@@ -27,6 +27,21 @@ final class AXStore {
 }
 
 enum AXHelpers {
+    private static let manualLock = NSLock()
+    private static var manualEnabledPIDs: Set<pid_t> = []
+
+    /// Enable Chromium/Electron accessibility tree on demand (`AXManualAccessibility` + `AXEnhancedUserInterface`).
+    static func enableManualAccessibilityIfNeeded(pid: pid_t) {
+        guard AppResolver.isElectron(pid: pid) else { return }
+        let already = manualLock.withLock { manualEnabledPIDs.contains(pid) }
+        if already { return }
+        let appEl = AXUIElementCreateApplication(pid)
+        _ = AXUIElementSetAttributeValue(appEl, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        _ = AXUIElementSetAttributeValue(appEl, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+        manualLock.withLock { manualEnabledPIDs.insert(pid) }
+        usleep(150_000)
+    }
+
     static func attr(_ el: AXUIElement, _ name: String) -> AnyObject? {
         var ref: CFTypeRef?
         let err = AXUIElementCopyAttributeValue(el, name as CFString, &ref)
@@ -95,6 +110,7 @@ enum AXTree {
         guard AXIsProcessTrusted() else {
             throw NativeError.permission("accessibility")
         }
+        AXHelpers.enableManualAccessibilityIfNeeded(pid: app.pid)
         let appEl = AXUIElementCreateApplication(app.pid)
         guard let winEl = AXHelpers.mainWindowElement(pid: app.pid) else {
             throw NativeError.notFound("no accessible window for \(app.name)")

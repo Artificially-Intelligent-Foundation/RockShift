@@ -16,6 +16,40 @@ struct WindowInfo {
 }
 
 enum AppResolver {
+    private static let electronLock = NSLock()
+    private static var electronCache: [pid_t: Bool] = [:]
+
+    static func displayName(for app: NSRunningApplication, fallback: String) -> String {
+        if let url = app.bundleURL, let bundle = Bundle(url: url) {
+            if let disp = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String, !disp.isEmpty {
+                return disp
+            }
+            if let name = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String, !name.isEmpty {
+                return name
+            }
+        }
+        if let loc = app.localizedName, !loc.isEmpty { return loc }
+        return fallback
+    }
+
+    static func isElectron(pid: pid_t) -> Bool {
+        if let cached = electronLock.withLock({ electronCache[pid] }) {
+            return cached
+        }
+        var detected = false
+        if let app = NSRunningApplication(processIdentifier: pid), let url = app.bundleURL {
+            let electronFw = url.appendingPathComponent("Contents/Frameworks/Electron Framework.framework")
+            let chromiumFw = url.appendingPathComponent("Contents/Frameworks/Chromium Embedded Framework.framework")
+            detected = FileManager.default.fileExists(atPath: electronFw.path)
+                || FileManager.default.fileExists(atPath: chromiumFw.path)
+        }
+        electronLock.withLock {
+            if electronCache.count > 64 { electronCache.removeAll() }
+            electronCache[pid] = detected
+        }
+        return detected
+    }
+
     /// Resolve bundle id, localized app name or `.app` path to a running application.
     /// Launches in the background (`activates = false`) when not running.
     static func resolve(_ query: String) async throws -> ResolvedApp {
@@ -38,7 +72,7 @@ enum AppResolver {
         }
         return ResolvedApp(
             pid: app.processIdentifier,
-            name: app.localizedName ?? query,
+            name: displayName(for: app, fallback: query),
             bundleID: app.bundleIdentifier ?? query,
             runningApp: app
         )
@@ -47,15 +81,16 @@ enum AppResolver {
     static func findRunning(_ query: String) -> ResolvedApp? {
         let byID = NSRunningApplication.runningApplications(withBundleIdentifier: query)
         if let app = byID.first {
-            return ResolvedApp(pid: app.processIdentifier, name: app.localizedName ?? query, bundleID: app.bundleIdentifier ?? query, runningApp: app)
+            return ResolvedApp(pid: app.processIdentifier, name: displayName(for: app, fallback: query), bundleID: app.bundleIdentifier ?? query, runningApp: app)
         }
         let lower = query.lowercased()
         let all = NSWorkspace.shared.runningApplications
         for app in all {
             let name = app.localizedName ?? ""
+            let disp = displayName(for: app, fallback: name)
             let path = app.bundleURL?.path ?? ""
-            if name == query || path == query || name.lowercased() == lower {
-                return ResolvedApp(pid: app.processIdentifier, name: name.isEmpty ? query : name, bundleID: app.bundleIdentifier ?? query, runningApp: app)
+            if name == query || disp == query || path == query || name.lowercased() == lower || disp.lowercased() == lower {
+                return ResolvedApp(pid: app.processIdentifier, name: disp.isEmpty ? query : disp, bundleID: app.bundleIdentifier ?? query, runningApp: app)
             }
         }
         return nil

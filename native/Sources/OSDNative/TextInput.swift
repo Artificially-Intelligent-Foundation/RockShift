@@ -12,35 +12,74 @@ enum TextInput {
             throw NativeError.permission("accessibility")
         }
         guard !text.isEmpty else { return }
+        AXHelpers.enableManualAccessibilityIfNeeded(pid: pid)
+
+        let isElectron = AppResolver.isElectron(pid: pid)
+        let editable = findEditableElement(pid: pid)
 
         // Multi-line AXTextArea accepts full Unicode + newlines + tabs atomically via AXSelectedText
         // even when the app is in the background (where CGEvent Return/Tab may be ignored).
-        if let el = findEditableElement(pid: pid), AXHelpers.str(el, kAXRoleAttribute) == "AXTextArea" {
-            if setSelectedText(el, text: text) {
+        if let el = editable, AXHelpers.str(el, kAXRoleAttribute) == "AXTextArea" {
+            let before = AXHelpers.str(el, kAXValueAttribute)
+            if insertAndVerify(el, text: text, before: before) {
                 return
             }
         }
 
+        let beforeVal = editable.map { AXHelpers.str($0, kAXValueAttribute) }
         var run = ""
         for ch in text {
             if ch == "\n" || ch == "\r" {
-                if !run.isEmpty { try sendRun(pid: pid, text: run); run = "" }
+                if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable); run = "" }
                 try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return))
             } else if ch == "\t" {
-                if !run.isEmpty { try sendRun(pid: pid, text: run); run = "" }
+                if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable); run = "" }
                 try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab))
             } else {
                 run.append(ch)
             }
         }
         if !run.isEmpty {
-            try sendRun(pid: pid, text: run)
+            try sendRun(pid: pid, text: run, editable: editable)
+        }
+
+        // Verify readback on Electron apps or when an editable AX control was targeted.
+        if isElectron {
+            usleep(60_000)
+            guard let el = editable ?? findEditableElement(pid: pid) else {
+                throw NativeError.needsFocus("no accessible editable element in background Electron app")
+            }
+            let afterVal = AXHelpers.str(el, kAXValueAttribute)
+            if afterVal == (beforeVal ?? "") {
+                throw NativeError.needsFocus("text did not land in background Electron element")
+            }
         }
     }
 
-    private static func sendRun(pid: pid_t, text: String) throws {
-        if let el = findEditableElement(pid: pid), setSelectedText(el, text: text) {
-            return
+    private static func insertAndVerify(_ el: AXUIElement, text: String, before: String) -> Bool {
+        if setSelectedText(el, text: text) {
+            usleep(30_000)
+            if AXHelpers.str(el, kAXValueAttribute) != before { return true }
+        }
+        // Fallback for Chromium/Monaco AXTextArea that rejects AXSelectedText but accepts AXValue.
+        var valSettable = DarwinBoolean(false)
+        if AXUIElementIsAttributeSettable(el, kAXValueAttribute as CFString, &valSettable) == .success,
+           valSettable.boolValue {
+            let next = before + text
+            if AXUIElementSetAttributeValue(el, kAXValueAttribute as CFString, next as CFTypeRef) == .success {
+                usleep(30_000)
+                if AXHelpers.str(el, kAXValueAttribute) != before { return true }
+            }
+        }
+        return false
+    }
+
+    private static func sendRun(pid: pid_t, text: String, editable: AXUIElement?) throws {
+        if let el = editable ?? findEditableElement(pid: pid) {
+            let before = AXHelpers.str(el, kAXValueAttribute)
+            if insertAndVerify(el, text: text, before: before) {
+                return
+            }
         }
         try postUnicodeEvents(pid: pid, text: text)
     }
@@ -69,11 +108,11 @@ enum TextInput {
         // BFS for the first editable AXTextArea or AXTextField in the main window.
         var queue: [(AXUIElement, Int)] = [(win, 0)]
         var visited = 0
-        while !queue.isEmpty && visited < 400 {
+        while !queue.isEmpty && visited < 800 {
             let (el, d) = queue.removeFirst()
             visited += 1
             if isEditableText(el) { return el }
-            if d < 12 {
+            if d < 24 {
                 for c in AXHelpers.children(el) { queue.append((c, d + 1)) }
             }
         }
@@ -84,7 +123,13 @@ enum TextInput {
         let role = AXHelpers.str(el, kAXRoleAttribute)
         guard role == "AXTextArea" || role == "AXTextField" || role == "AXComboBox" else { return false }
         var settable = DarwinBoolean(false)
-        return AXUIElementIsAttributeSettable(el, kAXSelectedTextAttribute as CFString, &settable) == .success && settable.boolValue
+        if AXUIElementIsAttributeSettable(el, kAXSelectedTextAttribute as CFString, &settable) == .success && settable.boolValue {
+            return true
+        }
+        if AXUIElementIsAttributeSettable(el, kAXValueAttribute as CFString, &settable) == .success && settable.boolValue {
+            return true
+        }
+        return false
     }
 
     /// Post CGEvent keyboard events directly to `pid` carrying UTF-16 payloads.
