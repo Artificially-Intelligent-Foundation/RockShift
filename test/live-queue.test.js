@@ -1,18 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HELD_ENV, enterLiveQueue, listQueue, queueCommand, startOf } from "../src/live-queue.js";
+import { HELD_ENV, HOLDER, SHARED_HELD_ENV, enterLiveQueue, holderOf, listQueue, queueCommand, startOf } from "../src/live-queue.js";
 
 const scratch = () => mkdtempSync(join(tmpdir(), "osd-queue-"));
 const quiet = { pollMs: 30, log() {} };
 const MODULE = new URL("../src/live-queue.js", import.meta.url).href;
 
 // A separate process that holds the queue for `holdMs` and records when it ran.
-function holder(dir, out, label, holdMs) {
+function holder(dir, out, label, holdMs, { early = false } = {}) {
   const code = `import { enterLiveQueue } from ${JSON.stringify(MODULE)};
+    ${early ? "const now = Date.now; let first = true; Date.now = () => (first ? ((first = false), 1) : now());" : ""}
     import { appendFileSync } from "node:fs";
     const release = await enterLiveQueue(${JSON.stringify(label)}, { dir: ${JSON.stringify(dir)}, pollMs: 30, log() {} });
     appendFileSync(${JSON.stringify(out)}, "start ${label} " + Date.now() + "\\n");
@@ -21,6 +22,7 @@ function holder(dir, out, label, holdMs) {
     release();`;
   const env = { ...process.env };
   delete env[HELD_ENV];
+  delete env[SHARED_HELD_ENV];
   const p = spawn(process.execPath, ["--input-type=module", "-e", code], { stdio: "inherit", env });
   return new Promise((ok) => p.on("exit", ok));
 }
@@ -76,4 +78,53 @@ test("queue runs a command and returns its exit code", async () => {
   const dir = scratch();
   assert.equal(await queueCommand(["--", process.execPath, "-e", "process.exit(3)"], { dir }), 3);
   assert.deepEqual(listQueue(dir), []);
+});
+
+test("eight holders started at once never overlap", async () => {
+  const dir = scratch();
+  const out = join(scratch(), "log");
+  await Promise.all(Array.from({ length: 8 }, (_, i) => holder(dir, out, `H${i}`, 60)));
+  const ev = readFileSync(out, "utf8").trim().split("\n").map((l) => l.split(" "));
+  assert.equal(ev.length, 16);
+  for (let i = 0; i < ev.length; i += 2) {
+    assert.equal(ev[i][0], "start");
+    assert.equal(ev[i + 1][0], "end");
+    assert.equal(ev[i][1], ev[i + 1][1], `${ev[i][1]} ran alone`);
+  }
+});
+
+test("a dead holder's lock is reaped", async () => {
+  const dir = scratch();
+  writeFileSync(join(dir, HOLDER), JSON.stringify({ pid: 999999, start: "x", ticket: "0000000000001-999999.json" }));
+  const release = await enterLiveQueue("after a crash", { dir, ...quiet });
+  assert.equal(holderOf(dir).pid, process.pid);
+  release();
+  assert.equal(holderOf(dir), null);
+});
+
+test("a TEST_QUEUE_HELD entry from the host tool passes through", async () => {
+  const dir = scratch();
+  const release = await enterLiveQueue("outer", { dir, ...quiet });
+  const name = holderOf(dir).ticket;
+  delete process.env[HELD_ENV];
+  process.env[SHARED_HELD_ENV] = `/elsewhere/x.json:${realpathSync(dir)}/${name}`;
+  const inner = await enterLiveQueue("inner", { dir, ...quiet });
+  assert.equal(listQueue(dir).length, 1, "no second ticket");
+  inner();
+  release();
+});
+
+test("a ticket stamped earlier but written later waits for the holder", async () => {
+  // Stamping and writing a ticket are not one step: a later arrival can list itself alone at the
+  // head, and then an earlier-stamped ticket lands in front of it. The holder lock keeps it single.
+  const dir = scratch();
+  const out = join(scratch(), "log");
+  const release = await enterLiveQueue("A", { dir, ...quiet });
+  const b = holder(dir, out, "B", 10, { early: true });
+  await new Promise((ok) => setTimeout(ok, 400));
+  const freed = Date.now();
+  release();
+  await b;
+  const start = Number(readFileSync(out, "utf8").split("\n")[0].split(" ")[2]);
+  assert.ok(start >= freed, `B started ${freed - start} ms before A released`);
 });
