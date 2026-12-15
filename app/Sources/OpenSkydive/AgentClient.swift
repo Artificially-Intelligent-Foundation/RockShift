@@ -8,7 +8,7 @@ import Foundation
 
 enum AgentEvent {
     case status(runID: String?, state: String, message: String?)
-    case step(runID: String?, app: String?, action: String?, label: String?, point: CGPoint?)
+    case step(runID: String?, agentID: String?, agent: String?, app: String?, action: String?, label: String?, point: CGPoint?)
     case text(runID: String?, delta: String)
     case final(runID: String?, ok: Bool, text: String)
 }
@@ -93,7 +93,10 @@ struct AgentClient {
         case "status":
             return .status(runID: run, state: (o["state"] ?? o["status"]) as? String ?? "", message: o["message"] as? String)
         case "step":
-            return .step(runID: run, app: o["app"] as? String, action: (o["action"] ?? o["tool"]) as? String,
+            let agent = (o["agent"] ?? o["client"]) as? String
+            let agentID = (o["agent_id"] as? String) ?? agent ?? run
+            return .step(runID: run, agentID: agentID, agent: agent, app: o["app"] as? String,
+                         action: (o["action"] ?? o["tool"]) as? String,
                          label: (o["label"] ?? o["description"]) as? String, point: point(o))
         case "text", "delta":
             return .text(runID: run, delta: (o["delta"] ?? o["text"]) as? String ?? "")
@@ -119,7 +122,7 @@ struct AgentClient {
 extension AgentEvent {
     var runID: String? {
         switch self {
-        case .status(let r, _, _), .step(let r, _, _, _, _), .text(let r, _), .final(let r, _, _): return r
+        case .status(let r, _, _), .step(let r, _, _, _, _, _, _), .text(let r, _), .final(let r, _, _): return r
         }
     }
 }

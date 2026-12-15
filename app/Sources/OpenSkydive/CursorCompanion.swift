@@ -1,48 +1,120 @@
-// The cursor companion: a click-through split-ring mark with a rounded pointer inside that glides to the
-// target of each agent step, with a caption saying what the step does. The real pointer never moves.
+// On-screen agent cursors: one click-through small rounded pointer with an agent-name tag per
+// active agent. Several agents can operate on screen at once, each moving independently and
+// disappearing a few seconds after its last step. The real pointer never moves.
 import AppKit
 import SwiftUI
 
 @MainActor
 final class CursorCompanion {
-    private let panel: NSPanel
-    private let state = CompanionState()
-    private var hideWork: DispatchWorkItem?
-    static let size = NSSize(width: 260, height: 120)
+    private var cursors: [String: AgentCursor] = [:]
+    private let idleTimeout: Double = 3.5
 
-    init() {
-        panel = NSPanel(contentRect: NSRect(origin: .zero, size: Self.size),
-                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    /// Moves or creates the cursor for `id` so its pointer tip lands on `point` (top-left main-screen points).
+    func follow(id: String, agent: String, point: CGPoint?, label: String) {
+        let cursor = cursors[id] ?? makeCursor(id: id, agent: agent)
+        cursor.follow(agent: agent, point: point, idleTimeout: idleTimeout)
+    }
+
+    /// Shortens the dismiss timer for one agent's cursor without disturbing other active agents.
+    func dismiss(id: String, after seconds: Double) {
+        cursors[id]?.dismiss(after: seconds)
+    }
+
+    /// For scripted screenshots: show two distinct agent cursors at once.
+    func preview() {
+        guard let screen = NSScreen.main else { return }
+        let top = (NSScreen.screens.first?.frame.height ?? screen.frame.height) - screen.visibleFrame.maxY
+        follow(id: "preview-claude", agent: "Claude Code", point: CGPoint(x: screen.visibleFrame.midX - 60, y: top + 200), label: "")
+        follow(id: "preview-codex", agent: "Codex", point: CGPoint(x: screen.visibleFrame.midX + 80, y: top + 240), label: "")
+    }
+
+    private func makeCursor(id: String, agent: String) -> AgentCursor {
+        let index = cursors.count
+        let cursor = AgentCursor(agent: agent, color: Self.accentColor(for: agent), slot: index) { [weak self] in
+            self?.cursors.removeValue(forKey: id)
+        }
+        cursors[id] = cursor
+        return cursor
+    }
+
+    /// Distinct, readable pill colour per agent name so simultaneous cursors stay easy to tell apart.
+    static func accentColor(for agent: String) -> Color {
+        switch agent.lowercased() {
+        case "claude code": return Color(red: 0.85, green: 0.45, blue: 0.32)
+        case "codex": return Color(red: 0.08, green: 0.62, blue: 0.48)
+        case "grok", "grok bot": return Color(red: 0.34, green: 0.39, blue: 0.85)
+        case "workbuddy": return Color(red: 0.16, green: 0.46, blue: 0.88)
+        case "doubao": return Color(red: 0.07, green: 0.58, blue: 0.84)
+        case "deepseek": return Color(red: 0.29, green: 0.36, blue: 0.88)
+        default:
+            let palette: [Color] = [
+                Color(red: 0.16, green: 0.46, blue: 0.88),
+                Color(red: 0.56, green: 0.32, blue: 0.82),
+                Color(red: 0.08, green: 0.60, blue: 0.56),
+                Color(red: 0.84, green: 0.44, blue: 0.24),
+                Color(red: 0.78, green: 0.28, blue: 0.46),
+                Color(red: 0.24, green: 0.54, blue: 0.32),
+            ]
+            let hash = agent.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) }
+            return palette[abs(hash) % palette.count]
+        }
+    }
+}
+
+private final class CursorPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
+@MainActor
+private final class AgentCursor {
+    private let panel: CursorPanel
+    private let state: AgentCursorState
+    private let slot: Int
+    private let onDismiss: () -> Void
+    private var hideWork: DispatchWorkItem?
+
+    static let size = NSSize(width: 210, height: 64)
+    /// Pointer tip offset from the panel's top-left corner (matches AgentCursorView layout).
+    static let tipOffset = CGPoint(x: 9, y: 9)
+
+    init(agent: String, color: Color, slot: Int, onDismiss: @escaping () -> Void) {
+        self.state = AgentCursorState(agent: agent, accent: color)
+        self.slot = slot
+        self.onDismiss = onDismiss
+        panel = CursorPanel(contentRect: NSRect(origin: .zero, size: Self.size),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .statusBar
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = false
+        panel.hidesOnDeactivate = false
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        panel.contentView = NSHostingView(rootView: CompanionView(state: state))
+        panel.contentView = NSHostingView(rootView: AgentCursorView(state: state))
     }
 
-    /// `point` is in screen points with a top-left origin on the main display (the service's frame).
-    func follow(point: CGPoint?, label: String) {
-        hideWork?.cancel()
-        state.label = label
+    func follow(agent: String, point: CGPoint?, idleTimeout: Double) {
+        state.agent = agent
         if let point {
             let flippedY = (NSScreen.screens.first?.frame.height ?? 0) - point.y
             move(to: NSPoint(x: point.x, y: flippedY))
         } else if !panel.isVisible {
             let m = NSEvent.mouseLocation
-            move(to: NSPoint(x: m.x + 40, y: m.y - 40))
+            let step = CGFloat(slot % 4)
+            move(to: NSPoint(x: m.x + 36 + step * 24, y: m.y - 36 - step * 28))
         }
         panel.orderFrontRegardless()
+        dismiss(after: idleTimeout)
     }
 
-    /// Places the ring's pointer tip on `p` (AppKit coordinates).
+    /// Places the pointer tip on `p` (AppKit bottom-left coordinates).
     private func move(to p: NSPoint) {
-        let origin = NSPoint(x: p.x - 40, y: p.y - Self.size.height + 40)
+        let origin = NSPoint(x: p.x - Self.tipOffset.x, y: p.y - Self.size.height + Self.tipOffset.y)
         let frame = NSRect(origin: origin, size: Self.size)
         if panel.isVisible {
             NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.35
+                ctx.duration = 0.28
                 ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
                 panel.animator().setFrame(frame, display: true)
             }
@@ -52,48 +124,72 @@ final class CursorCompanion {
     }
 
     func dismiss(after seconds: Double) {
-        let work = DispatchWorkItem { [weak self] in self?.panel.orderOut(nil) }
+        hideWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.panel.orderOut(nil)
+            self.onDismiss()
+        }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
+}
 
-    /// For scripted screenshots: show it beside the command bar.
-    func preview() {
-        guard let screen = NSScreen.main else { return }
-        state.label = "Clicking “=” in Calculator"
-        move(to: NSPoint(x: screen.visibleFrame.midX + 60, y: screen.visibleFrame.maxY - 200))
-        panel.orderFrontRegardless()
+private final class AgentCursorState: ObservableObject {
+    @Published var agent: String
+    let accent: Color
+    init(agent: String, accent: Color) {
+        self.agent = agent
+        self.accent = accent
     }
 }
 
-final class CompanionState: ObservableObject {
-    @Published var label = ""
+/// Small white rounded-triangle pointer (tip at top-left, soft rounded corners, subtle concave tail).
+private struct AgentPointerShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        let pt = { (x: CGFloat, y: CGFloat) in CGPoint(x: rect.minX + x * w, y: rect.minY + y * h) }
+        var p = Path()
+        p.move(to: pt(0.24, 0.08))
+        p.addLine(to: pt(0.78, 0.26))
+        p.addCurve(to: pt(0.76, 0.54), control1: pt(0.95, 0.32), control2: pt(0.94, 0.49))
+        p.addQuadCurve(to: pt(0.55, 0.72), control: pt(0.60, 0.58))
+        p.addCurve(to: pt(0.23, 0.78), control1: pt(0.49, 0.94), control2: pt(0.30, 0.95))
+        p.addLine(to: pt(0.06, 0.25))
+        p.addCurve(to: pt(0.24, 0.08), control1: pt(0.01, 0.11), control2: pt(0.11, 0.03))
+        p.closeSubpath()
+        return p
+    }
 }
 
-struct CompanionView: View {
-    @ObservedObject var state: CompanionState
-    @State private var breathe = false
+private struct AgentCursorView: View {
+    @ObservedObject var state: AgentCursorState
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Image(nsImage: BrandMark.companionImage(diameter: 72))
-                .resizable()
-                .frame(width: 72, height: 72)
-                .scaleEffect(breathe ? 1.05 : 0.95)
-                .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
-                .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: breathe)
-            if !state.label.isEmpty {
-                Text(state.label)
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(2)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .glass(in: Capsule())
-                    .padding(.top, 52)
+        ZStack(alignment: .topLeading) {
+            AgentPointerShape()
+                .fill(Color.white)
+                .overlay(AgentPointerShape().stroke(Color.black.opacity(0.22), lineWidth: 0.75))
+                .frame(width: 22, height: 23)
+                .shadow(color: .black.opacity(0.32), radius: 2.5, x: 0, y: 1.5)
+                .offset(x: 6, y: 6)
+
+            if !state.agent.isEmpty {
+                Text(state.agent)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3.5)
+                    .background(state.accent, in: Capsule())
+                    .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 0.6))
+                    .shadow(color: .black.opacity(0.28), radius: 3, x: 0, y: 1.5)
+                    .frame(maxWidth: 168, alignment: .leading)
+                    .offset(x: 24, y: 24)
             }
         }
-        .frame(width: CursorCompanion.size.width, height: CursorCompanion.size.height, alignment: .topLeading)
-        .padding(.leading, 4)
-        .onAppear { breathe = true }
+        .frame(width: AgentCursor.size.width, height: AgentCursor.size.height, alignment: .topLeading)
     }
 }

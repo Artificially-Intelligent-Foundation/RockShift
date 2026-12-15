@@ -14,6 +14,7 @@ import { contextTokens } from "../config.js";
 import { Channel } from "./channel.js";
 import { wantsDraw, drawNote } from "./tools.js";
 import { isLocal } from "../status.js";
+import { agentName } from "../step.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -32,6 +33,7 @@ export class RunManager {
     this.memory = new AgentMemory(rt.cfg.logDir);
     this.threads = new Threads(this.memory);
     this.channel = new Channel(rt, this);
+    if (rt && !rt.onStep) rt.onStep = (ev) => this.publish(ev);
   }
 
   publish(e) {
@@ -39,7 +41,8 @@ export class RunManager {
     this.events.push(ev);
     if (this.events.length > KEEP_EVENTS) this.events.splice(0, this.events.length - KEEP_EVENTS);
     for (const s of this.subs) s(ev);
-    this.rt.log?.(`agent ${e.run_id} ${e.type}${e.state ? ` ${e.state}` : ""}${e.name ? ` ${e.name}` : ""}`);
+    if (e.source === "mcp") this.rt.log?.(`mcp-step ${e.agent ?? "unknown"} ${e.action ?? "step"}`);
+    else this.rt.log?.(`agent ${e.run_id} ${e.type}${e.state ? ` ${e.state}` : ""}${e.name ? ` ${e.name}` : ""}`);
   }
 
   // Events after seq `after` (all kept events when undefined), then live ones until unsubscribed.
@@ -94,6 +97,7 @@ export class RunManager {
     const drawing = wantsDraw([{ role: "user", content: instruction }, ...t.log.filter((m) => m.role === "user").slice(-4)]);
     const run = new AgentRun({
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
+      agent: agentName(p.model || p.name),
       maxTurns: maxTurns ?? settings.maxTurns,
       system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (drawing ? drawNote(canDraw) : ""),
     });

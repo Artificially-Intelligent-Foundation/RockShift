@@ -4,6 +4,7 @@
 // The HUD drives the built-in agent through /agent, /agent/steer, /agent/stop and /events (SSE);
 // an MCP agent that takes over its decisions attaches through /channel/* (agent/channel.js).
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Runtime, VERSION } from "./tools.js";
 import { RunManager } from "./agent/runs.js";
@@ -12,11 +13,36 @@ import { axTrusted } from "./executor/axframe.js";
 import { mcpLine } from "./mcplog.js";
 import { modelStatus, noteClient } from "./status.js";
 
+const GENERIC_UA = /^(node|undici|curl|python|axios|got|fetch|mozilla)/i;
+
+// Recover the MCP client name for a stateless HTTP request: explicit header/query, the session id
+// issued on initialize, a non-generic User-Agent token, or the most recent initialize client.
+export function resolveHttpClient(req, url, body, sessions, seen) {
+  const msgs = Array.isArray(body) ? body : body ? [body] : [];
+  const initName = msgs.find((m) => m?.method === "initialize")?.params?.clientInfo?.name;
+  const header = req.headers["x-openskydive-client"] ?? url.searchParams.get("client");
+  if (typeof header === "string" && header.trim()) return { client: header.trim().slice(0, 60), sessionId: null };
+  if (initName) {
+    const client = String(initName).trim().slice(0, 60);
+    const sid = randomUUID();
+    sessions.set(sid, client);
+    if (sessions.size > 200) sessions.delete(sessions.keys().next().value);
+    return { client, sessionId: sid };
+  }
+  const sid = req.headers["mcp-session-id"];
+  if (typeof sid === "string" && sessions.has(sid)) return { client: sessions.get(sid), sessionId: null };
+  const ua = String(req.headers["user-agent"] ?? "").trim();
+  const token = ua.split(/[\s(]/)[0];
+  if (token && !GENERIC_UA.test(token)) return { client: token.slice(0, 60), sessionId: null };
+  return { client: seen.lastClient?.name ?? "unknown", sessionId: null };
+}
+
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
   const rt = new Runtime();
   const runs = new RunManager(rt);
   const started = new Date().toISOString();
   const seen = {};
+  const sessions = new Map();
 
   const http = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
@@ -38,7 +64,9 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
       rt.log(mcpLine(req, body));
       noteClient(seen, body);
-      const server = rt.server();
+      const { client, sessionId } = resolveHttpClient(req, url, body, sessions, seen);
+      if (sessionId) res.setHeader("mcp-session-id", sessionId);
+      const server = rt.server(client);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => { transport.close(); server.close(); });
       await server.connect(transport);

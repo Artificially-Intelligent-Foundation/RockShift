@@ -10,6 +10,7 @@ import { createExecutor } from "./executor/native/backend.js";
 import { Vision } from "./vision/index.js";
 import { Engine } from "./engine.js";
 import { imageSize } from "./vision/grounding.js";
+import { agentName, resolveStep } from "./step.js";
 
 export const VERSION = "0.1.0";
 
@@ -54,6 +55,8 @@ export class Runtime {
     this.executor = createExecutor(cfg.executor, this.log);
     this.engine = new Engine(this.executor, new Vision(cfg.provider), { pollMs: cfg.pollMs });
     this.queue = Promise.resolve();
+    this.latest = new Map(); // app -> newest AX text, for naming element targets in MCP step events
+    this.onStep = null; // optional sink wired by RunManager to publish direct MCP steps to /events
   }
 
   // Serialize requests from all agents and drop bindings afterwards. The built-in agent passes
@@ -71,12 +74,22 @@ export class Runtime {
     try {
       const result = await this.run(async () => {
         if (name === "observe") {
-          const content = [{ type: "text", text: await this.engine.x.ax(args.app) }];
+          const ax = await this.engine.x.ax(args.app);
+          if (args.app && ax) this.latest.set(args.app, ax);
+          const content = [{ type: "text", text: ax }];
           if (args.screenshot) content.push(image(await this.engine.x.frame(args.app)));
           return { content };
         }
         if (name === "act") {
-          const { image: img, ...rest } = await this.engine.plan(args, hooks);
+          const effective = hooks.onStep || !this.onStep ? hooks : {
+            ...hooks,
+            onStep: async (s) => {
+              const ev = await resolveStep(this.engine.x, this.latest.get(s.app), s);
+              this.onStep({ ...ev, source: "mcp", agent: agentName(client), agent_id: `mcp:${client}`, t: Date.now() });
+            },
+          };
+          const { image: img, ...rest } = await this.engine.plan(args, effective);
+          if (args.app && rest.state) this.latest.set(args.app, rest.state);
           const content = [{ type: "text", text: JSON.stringify(rest, null, 1) }];
           if (img) content.push(image(img));
           return { content, isError: !rest.ok };
@@ -92,11 +105,12 @@ export class Runtime {
   }
 
   // A fresh MCP Server bound to this runtime (one per stdio process or HTTP request).
-  server() {
+  // `clientHint` carries the HTTP client name recovered from mcp-session-id, header or User-Agent.
+  server(clientHint) {
     const s = new Server({ name: "openskydive", version: VERSION }, { capabilities: { tools: {} } });
     s.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
     s.setRequestHandler(CallToolRequestSchema, async (req) => {
-      const client = s.getClientVersion()?.name ?? "unknown";
+      const client = s.getClientVersion()?.name ?? clientHint ?? "unknown";
       return this.call(req.params.name, req.params.arguments, client);
     });
     return s;

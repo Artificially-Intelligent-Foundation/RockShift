@@ -72,12 +72,16 @@ final class HUDController {
             }
         }
 
-        model.onStep = { [weak self] point, label in self?.companion.follow(point: point, label: label) }
+        model.onStep = { [weak self] id, agent, point, label in
+            self?.companion.follow(id: id, agent: agent, point: point, label: label)
+        }
         model.onRunStarted = { [weak self] in
             guard let self, !self.settings.keepFocusInHUD else { return }
             self.panel.orderOut(nil)
         }
-        model.onRunEnded = { [weak self] in self?.companion.dismiss(after: 1.5) }
+        model.onRunEnded = { [weak self] id in
+            if let id { self?.companion.dismiss(id: id, after: 1.8) }
+        }
         installFnTap()
     }
 

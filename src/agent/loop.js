@@ -6,8 +6,7 @@
 // request is a projection of that log (projection.js). Every action goes through Runtime.run,
 // so runs and MCP clients share one queue and every request ends with the executor's reset().
 import { SYSTEM_PROMPT, toPlan, openApp, toolsFor, wantsFront } from "./tools.js";
-import { toScreen } from "../executor/window.js";
-import { parseAxLine } from "../executor/axframe.js";
+import { resolveStep } from "../step.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
 import { RealtimeBrain } from "./realtime.js";
 import { Thread, withContext } from "./thread.js";
@@ -20,8 +19,8 @@ const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
   // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
-  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false }) {
-    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing });
+  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive" }) {
+    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent });
     this.thread = thread ?? new Thread();
     this.threadId = this.thread.id;
     this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
@@ -214,23 +213,9 @@ export class AgentRun {
     return { app: plan.app, text, state: res.state, image: res.image };
   }
 
-  // Step event for the HUD, with the target in global screen points: a pixel target is converted
-  // through the window frame; an element target is named from the AX line the model saw and
-  // placed at the element's own centre when the Accessibility API can reach it.
-  async onStep({ app, action, point, size, label }) {
-    const x = this.rt.engine.x;
-    const idx = /^element (\d+)$/.exec(label ?? "")?.[1];
-    const line = idx && new RegExp(`^\\s*${idx} (.*)$`, "m").exec(this.latest.get(app) ?? "")?.[1];
-    const el = line ? parseAxLine(line) : null;
-    const [frame, centre] = await Promise.all([
-      x.windowFrame?.(app).catch(() => null),
-      el ? x.elementCentre?.(app, el).catch(() => null) : null,
-    ]);
-    if (el) label = el.label;
-    let sz = size ?? (point ? x.lastSize?.(app) : null);
-    if (point && !sz) sz = await x.frame(app).then(() => x.lastSize(app)).catch(() => null);
-    const screen = centre?.point ?? toScreen(point, sz, frame);
-    this.emit({ type: "step", app, action, ...(screen && { point: screen, x: screen[0], y: screen[1] }), ...(label && { label }),
-      ...(frame && { window_frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height } }) });
+  // Step event for the HUD, with the target in global screen points and the planner's agent name.
+  async onStep(step) {
+    const ev = await resolveStep(this.rt.engine.x, this.latest.get(step.app), step);
+    this.emit({ ...ev, agent: this.agent, agent_id: `planner:${this.agent}` });
   }
 }

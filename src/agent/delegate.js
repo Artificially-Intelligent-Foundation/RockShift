@@ -13,8 +13,7 @@
 import { withContext } from "./thread.js";
 import { logCall } from "./carry.js";
 import { openApp, wantsDraw } from "./tools.js";
-import { toScreen } from "../executor/window.js";
-import { parseAxLine } from "../executor/axframe.js";
+import { agentName, resolveStep } from "../step.js";
 
 export const CLIENT = "claude-code-channel"; // log name of calls that come through the bridge
 const STEER_PUSH_MS = 4000;
@@ -190,20 +189,10 @@ export class DelegateRun {
     }
   }
 
-  // Step event in global screen points, as the built-in loop emits it (loop.js onStep).
-  async onStep({ app, action, point, size, label }) {
-    const x = this.rt.engine.x;
-    const idx = /^element (\d+)$/.exec(label ?? "")?.[1];
-    const line = idx && new RegExp(`^\\s*${idx} (.*)$`, "m").exec(this.latest.get(app) ?? "")?.[1];
-    const el = line ? parseAxLine(line) : null;
-    const [frame, centre] = await Promise.all([
-      x.windowFrame?.(app).catch(() => null),
-      el ? x.elementCentre?.(app, el).catch(() => null) : null,
-    ]);
-    if (el) label = el.label;
-    const sz = size ?? (point ? x.lastSize?.(app) : null);
-    const screen = centre?.point ?? toScreen(point, sz, frame);
-    this.emit({ type: "step", app, action, ...(screen && { point: screen, x: screen[0], y: screen[1] }), ...(label && { label }),
-      ...(frame && { window_frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height } }) });
+  // Step event in global screen points, with the attached channel agent's name.
+  async onStep(step) {
+    const ev = await resolveStep(this.rt.engine.x, this.latest.get(step.app), step);
+    const raw = this.hub.label();
+    this.emit({ ...ev, agent: agentName(raw), agent_id: `channel:${raw}` });
   }
 }

@@ -28,11 +28,14 @@ final class HUDModel: ObservableObject {
 
     let supervisor: ServiceSupervisor
     let settings: AppSettings
-    var onStep: ((CGPoint?, String) -> Void)?
-    var onRunEnded: (() -> Void)?
+    /// `(agentID, agentName, screenPoint, stepDescription)` for every acting agent.
+    var onStep: ((String, String, CGPoint?, String) -> Void)?
+    /// Passes the active agent id for this command bar's run when it finishes.
+    var onRunEnded: ((String?) -> Void)?
     var onRunStarted: (() -> Void)?
     let speech = SpeechInput()
     private var runID: String?
+    private var activeAgentID: String?
     /// Corrections typed after a run was requested but before its run_id arrived.
     private var pending: [(text: String, context: [String: Any]?)] = []
     /// Runs that ended here; their late events must not touch the run that follows.
@@ -50,6 +53,8 @@ final class HUDModel: ObservableObject {
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.flushQueue() }
         }
+        // Subscribe to /events on launch so direct MCP agents show their cursors even before the bar opens.
+        followEvents()
     }
 
     var client: AgentClient { AgentClient(base: supervisor.baseURL) }
@@ -128,7 +133,8 @@ final class HUDModel: ObservableObject {
             pending.removeAll()
             phase = .queued
             activity = "Queued: \(instruction) (\(why))"
-            onRunEnded?()
+            onRunEnded?(activeAgentID)
+            activeAgentID = nil
         }
     }
 
@@ -162,7 +168,8 @@ final class HUDModel: ObservableObject {
         pending.removeAll()
         phase = .idle
         activity = "Stopped"
-        onRunEnded?()
+        onRunEnded?(activeAgentID)
+        activeAgentID = nil
     }
 
     private func markEnded(_ id: String?) {
@@ -183,6 +190,22 @@ final class HUDModel: ObservableObject {
     }
 
     private func handle(_ event: AgentEvent) {
+        // Step events drive the on-screen cursors for every agent, including direct MCP clients and
+        // runs started by other callers; only this bar's own active run updates `activity`.
+        if case .step(let run, let agentID, let agent, let app, let action, let label, let point) = event {
+            let line = Self.describe(action: action, app: app, label: label)
+            let name = Self.displayAgent(agent)
+            let key = agentID ?? name
+            if let run, phase != .running, run != runID, run != lastRunID, !ended.contains(run) {
+                foreign.insert(run)
+                if foreign.count > 200 { foreign.removeAll() }
+            } else if let run, mine(run), phase == .running {
+                activeAgentID = key
+                activity = line
+            }
+            onStep?(key, name, point, line)
+            return
+        }
         if phase != .running, let run = event.runID, run != runID, run != lastRunID, !ended.contains(run) {
             foreign.insert(run)
             if foreign.count > 200 { foreign.removeAll() }
@@ -194,17 +217,31 @@ final class HUDModel: ObservableObject {
             if ["stopped", "error", "done"].contains(state) { finish(run, ok: state == "done", text: message ?? state); return }
             guard !activity.hasPrefix("Steering: ") || message != "steered" else { return }
             activity = message.map { "\(state.capitalized) · \($0)" } ?? state.capitalized
-        case .step(let run, let app, let action, let label, let point):
-            guard mine(run), phase == .running else { return }
-            let line = Self.describe(action: action, app: app, label: label)
-            activity = line
-            onStep?(point, line)
+        case .step:
+            break
         case .text(let run, let delta):
             guard mine(run), phase == .running else { return }
             activity = String((activity + delta).suffix(120))
         case .final(let run, let ok, let text):
             guard mine(run) else { return }
             finish(run, ok: ok, text: text)
+        }
+    }
+
+    static func displayAgent(_ raw: String?) -> String {
+        let s = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.isEmpty || s == "unknown" { return "MCP Agent" }
+        let base = s.split(separator: "/", maxSplits: 1).first.map(String.init)?.lowercased() ?? s.lowercased()
+        switch base {
+        case "claude-code", "claude-code-channel", "claude": return "Claude Code"
+        case "codex", "codex-cli", "openai-codex": return "Codex"
+        case "grok", "grok-cli": return "Grok"
+        case "grok-bot": return "Grok Bot"
+        case "workbuddy", "work-buddy": return "WorkBuddy"
+        case "doubao", "doubao-work": return "Doubao"
+        case "dsh", "dsh-mcp-client", "deepseek-harness": return "DeepSeek"
+        case "antigravity", "agy": return "Antigravity"
+        default: return s
         }
     }
 
@@ -228,7 +265,8 @@ final class HUDModel: ObservableObject {
         markEnded(runID ?? run)
         phase = ok ? .finished(true) : .failed(text)
         activity = text.isEmpty ? (ok ? "Done" : "Failed") : text
-        onRunEnded?()
+        onRunEnded?(activeAgentID)
+        activeAgentID = nil
         // Corrections typed before the run's id arrived, for a run that ended that fast.
         guard !pending.isEmpty else { return }
         let rest = pending
@@ -249,6 +287,6 @@ final class HUDModel: ObservableObject {
     func previewRunning() {
         phase = .running
         activity = "Clicking “+” in Calculator"
-        onStep?(nil, activity)
+        onStep?("preview-claude", "Claude Code", nil, activity)
     }
 }
