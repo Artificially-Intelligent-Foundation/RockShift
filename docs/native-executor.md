@@ -1,0 +1,86 @@
+# Native executor: contract
+
+OpenSkydive's own macOS executor, with no OpenAI code. It replaces the backend that drives the ChatGPT
+app's computer-use runtime (`src/executor/openskydive.js`, kept as the `chatgpt` backend for comparison
+until the native one matches it). Founder 2026-12-15: build the whole executor in-house and compare the two
+on background computer-use tasks.
+
+## Parts and owners
+
+| Part | Path | Language | Owner tab |
+|---|---|---|---|
+| Helper app: AX tree, window capture, AX actions, keyboard and text input, socket server | `native/` (Swift package; product `OpenSkydiveNative.app`) | Swift | NAT·核心 |
+| Background pointer input (click, drag, scroll into a window that is not frontmost, pointer never moves) | `native/Sources/OSDNative/Pointer/` | Swift | NAT·指针 |
+| JS backend over the socket, backend switch, doctor, bundling into OpenSkydive.app | `src/executor/native.js`, `src/executor/native/`, `src/config.js` (`executor.backend`), `app/build.sh` | JavaScript, shell | NAT·接入 |
+| Comparison harness and report | `bench/compare/`, `docs/native-executor-results.md` | JavaScript | NAT·对照 |
+
+Each tab edits only its paths; a change to this contract is committed here first and announced to the other
+tabs with `session-send`.
+
+## Process and permissions
+
+1. `OpenSkydiveNative.app` is an LSUIElement app bundle, signed with the Developer ID identity `app/build.sh`
+   already uses, so its Accessibility and Screen Recording grants survive rebuilds.
+2. The service starts it through LaunchServices (`open -g -j -a`), so it is its own responsible process for TCC,
+   never the service's Node. One instance per user; a second launch exits.
+3. It listens on the Unix socket `~/.local/state/openskydive/native.sock` (0600). Requests and replies are JSON
+   lines: `{"id": n, "op": "...", ...}` → `{"id": n, "ok": true, ...}` or `{"id": n, "ok": false, "error": "..."}`.
+4. Without a grant it answers `{"ok": false, "error": "permission: accessibility"}` (or `screen-recording`) and
+   never prompts by itself; onboarding in OpenSkydive.app asks.
+
+## Operations
+
+`app` is a bundle id, an app name or an `.app` path; the helper resolves it to a running pid and launches the
+app in the background (`NSWorkspace.openApplication`, `activates = false`) when it is not running.
+
+| op | arguments | reply | Meaning |
+|---|---|---|---|
+| `ax` | `app`, `full` | `text` | Accessibility tree of the app's main window plus its menu bar, in the text format below |
+| `frame` | `app` | `png` (base64), `width`, `height`, `scale`, `window` | One window, captured with ScreenCaptureKit (`SCScreenshotManager`, window filter); no stream outlives the call |
+| `hash` | `app` | `hash` | Cheap change detector of the same window (pixels or AX, the helper's choice) |
+| `click` | `app`, `target`, `button?`, `count?` | | `target` is an element index from the last `ax` of this app, or `[x, y]` in the last `frame`'s pixel space |
+| `drag` | `app`, `from`, `to` | | Pixel points of the last frame |
+| `scroll` | `app`, `target`, `direction`, `pages` | | |
+| `type` | `app`, `text` | | Unicode text arrives intact (Chinese, emoji); `\n` and `\t` act as keys |
+| `key` | `app`, `key` | | xdotool-style: `Return`, `Escape`, `super+a`, `ctrl+shift+Tab` |
+| `window` | `app` | `x`, `y`, `width`, `height` | Main window frame in global screen points |
+| `element` | `app`, `index` or `want` | `x`, `y` | Centre of an element in global screen points |
+| `reset` | | | Drop every cached element and window binding; release anything held |
+
+Every op must leave the front app, the key window and the pointer position exactly as they were. Anything that
+would need focus fails with `error: "needs-focus: <why>"` instead of taking it.
+
+## AX text format
+
+Same as the `chatgpt` backend, because the engine, the agent and the vision fallback parse it
+(`src/executor/axframe.js` `parseAxLine`, `ax_contains`). One element per line, tab-indented by depth, index first:
+
+```
+Window: "Calculator", App: Calculator.
+0 standard window Calculator, ID: main, Secondary Actions: Raise
+	1 split group main, SidebarNavigationSplitView
+			7 text Description: Edit field, Value: 1,048,576
+			17 button Description: 5, ID: Five
+			27 button Equals
+34 menu bar
+	35 Calculator
+```
+
+Role nouns are the AX role description in lower case; attributes are `Description`, `ID` (AXIdentifier),
+`Value`, `Help`, `Secondary Actions`, separated by `, `. Indices are stable until the next `ax` of that app.
+
+## JS backend
+
+`src/executor/native.js` exports `NativeExecutor` with the same methods as `OpenSkydiveExecutor`: `ax`, `frame`,
+`lastSize`, `hash`, `click`, `type`, `key`, `drag`, `strokes`, `scroll`, `windowFrame`, `elementCentre`, `reset`,
+`close`. `executor.backend` in the config (`OPENSKYDIVE_EXECUTOR`): `native` or `chatgpt`; the default stays
+`chatgpt` until the comparison says native is at least as good.
+
+## Comparison (acceptance for switching the default)
+
+The harness runs the same background tasks on both backends and records, per task and backend: success
+(independent readback, never the executor's own "ok"), latency, pointer moved, front app changed, key window
+changed, leftover processes and capture streams, WindowServer CPU. App matrix: Calculator (AppKit), TextEdit
+(Chinese and emoji), Notes, Finder, System Settings (SwiftUI), a Catalyst app, an Electron app (VS Code or Orca),
+Xcode's simulator chooser or another heavy AppKit app, Preview. Native becomes the default when it matches or beats
+`chatgpt` on success for every app in the matrix and never moves the pointer or the front app.
