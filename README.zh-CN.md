@@ -52,6 +52,52 @@ agent 就会把它带到前面（必要时先启动），让你看清每一步�
 - 命令栏可以把决策交给已接入的 agent，例如一个 Claude Code 会话（[说明](docs/clients/claude-code-channel.md)）；
   没有接入 agent 时由内置规划器兜底。
 
+## 与传统 computer use 的速度对比
+
+传统 computer use 每个动作都要花一轮模型调用：截图、思考、点击，再截图。OpenSkydive 一次调用接收整个意图，
+每一步在本机检查。同一个任务，Claude 用的轮次和费用都不到原来的一半：
+
+<p align="center"><img src="docs/charts/agent-loop.zh-CN.svg" width="900" alt="模型轮次 3 vs 7，任务耗时 19.6 秒 vs 22.9 秒，费用 0.17 vs 0.43 美元"></p>
+
+每一步本身也更快。同一批后台任务分别交给 OpenSkydive 自研内核和 ChatGPT 桌面应用自带的 computer-use 运行时执行，
+下图是两边 3 次都通过的 7 个任务（[完整结果](docs/native-executor-results.md)）：
+
+<p align="center"><img src="docs/charts/kernel-speed.zh-CN.svg" width="900" alt="各任务耗时，OpenSkydive 自研内核 vs ChatGPT 应用运行时：快 1.2 到 13 倍"></p>
+
+## 自研内核：真正的后台控制
+
+OpenSkydive 不借用其他产品的运行时，macOS 内核在本仓库中自主开发（`native/`，Swift）。它以一个小型辅助应用
+`OpenSkydiveNative.app` 运行，拥有自己的“辅助功能”和“屏幕录制”权限，通过本地 socket 与服务通信。
+
+- **只看一个窗口。** 读取目标应用的辅助功能树，用 ScreenCaptureKit 只截取这一个窗口；截完不留任何录屏流，
+  窗口被其他窗口挡住也能截。
+- **点击不动鼠标。** 通过辅助功能动作直接按下界面元素；需要按像素点击时，把鼠标事件直接投递给目标应用的进程，
+  并带上窗口编号和窗口内坐标。被遮挡的窗口、其他桌面空间（Space）里的窗口都能收到，你的鼠标指针不会移动。
+- **输入只进目标应用。** 按键和 Unicode 文本直接发给目标进程，中文和表情完整送达，你在别处照常打字。
+- **不留痕迹。** 每个操作都必须让前台应用、焦点窗口和鼠标指针保持原样；需要抢焦点的操作宁可失败也不抢。
+  对比测试中，自研内核在每个任务期间系统事件监听（event tap）数量都不变，ChatGPT 运行时工作时最多会多出 6 个。
+
+[native-executor.md](docs/native-executor.md) 记录了两个例外：未激活的 Electron 代码编辑器会短暂获取焦点（不到 1 秒）后归还；
+在画布上绘图只在你要求画图时才使用真实鼠标。
+
+## 产品截图
+
+命令栏（Ctrl+Space）。任务“用计算器算 12 × 34 + 5”在后台完成，前后台应用没有变化。
+
+<p align="center">
+  <img src="docs/images/command-bar-running.png" width="580" alt="任务执行中的命令栏：步骤说明和停止按钮"><br>
+  <img src="docs/images/command-bar-done.png" width="580" alt="任务完成后的命令栏：12 × 34 + 5 = 413"><br>
+  <img src="docs/images/command-bar-calculator.png" width="160" alt="计算器显示 413">
+</p>
+
+设置界面：快捷键、模型提供方，以及已接入服务的 agent。
+
+<p align="center">
+  <img src="docs/images/settings-general.png" width="32%" alt="设置：通用">
+  <img src="docs/images/settings-model.png" width="32%" alt="设置：模型">
+  <img src="docs/images/settings-agents.png" width="32%" alt="设置：Agents">
+</p>
+
 ## 支持的平台
 
 | 操作系统 | 状态 |
@@ -117,7 +163,8 @@ node test/e2e-http.js                   # 在计算器上做端到端检查（ma
 
 ## 更多文档
 
-模型配置、工具参数、内置 agent 的 HTTP API 与事件、agent 设置和多目标定位等完整参考，见英文版 [README.md](README.md)。
+模型配置和工具参数的完整参考见英文版 [README.md](README.md)；内置 agent 的 HTTP API、事件、agent 设置和多目标定位见
+[docs/built-in-agent.md](docs/built-in-agent.md)。
 
 ## 许可证
 

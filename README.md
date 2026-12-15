@@ -66,6 +66,62 @@ Several agents can work at the same time:
 - The command bar can hand its decisions to an attached agent, such as a Claude Code session
   ([guide](docs/clients/claude-code-channel.md)). The built-in planner is the fallback.
 
+## Speed against traditional computer use
+
+Traditional computer use spends one model turn on every action: take a screenshot, think, click,
+take another screenshot. OpenSkydive takes the whole intent in one call and checks each step on the
+Mac. On the same task, Claude needed fewer than half the turns and less than half the cost:
+
+<p align="center"><img src="docs/charts/agent-loop.en.svg" width="900" alt="Model turns 3 vs 7, task time 19.6 s vs 22.9 s, cost $0.17 vs $0.43"></p>
+
+Each step is fast as well. The same background tasks ran through OpenSkydive's own kernel and through
+the computer-use runtime that ships with the ChatGPT desktop app. These are the seven tasks that both
+passed 3 of 3 times ([full results](docs/native-executor-results.md)):
+
+<p align="center"><img src="docs/charts/kernel-speed.en.svg" width="900" alt="Per-task time, OpenSkydive kernel vs ChatGPT app runtime: 1.2x to 13x faster"></p>
+
+## Our own kernel: real background control
+
+OpenSkydive does not drive another product's runtime: its macOS kernel is written in this
+repository (`native/`, Swift). It runs as a small helper app, `OpenSkydiveNative.app`, with its own
+Accessibility and Screen Recording grants, and it talks to the service over a local socket.
+
+- **Sees one window.** It reads the target app's accessibility tree and captures that one window
+  with ScreenCaptureKit. No capture stream stays open, and the window can be covered by others.
+- **Clicks without the pointer.** It presses elements through accessibility actions. For a pixel
+  target it posts the mouse event straight to the app's process, tagged with the window and the
+  point inside it. The event reaches a covered window, or one on another Space, and your pointer
+  does not move.
+- **Types into the app, not the keyboard.** Keys and Unicode text go to the target process, so
+  Chinese and emoji arrive intact while you keep typing elsewhere.
+- **Leaves no trace.** Every operation must leave the front app, the key window and the pointer as
+  they were. An operation that would need focus fails instead of taking it. In the comparison runs
+  the count of system event taps stayed the same during every task; the ChatGPT runtime added up to
+  six while it worked.
+
+Two exceptions are documented in [native-executor.md](docs/native-executor.md): an inactive Electron
+code editor takes focus for under a second and gets it back, and drawing on a canvas uses the real
+mouse only when you ask for a picture.
+
+## Screenshots
+
+The command bar (Ctrl+Space). The task "用计算器算 12 × 34 + 5" (compute 12 × 34 + 5 in Calculator)
+ran in the background. The front app was the same before and after.
+
+<p align="center">
+  <img src="docs/images/command-bar-running.png" width="580" alt="Command bar while the task runs: a step caption and a stop button"><br>
+  <img src="docs/images/command-bar-done.png" width="580" alt="Command bar after the task: 12 × 34 + 5 = 413"><br>
+  <img src="docs/images/command-bar-calculator.png" width="160" alt="Calculator showing 413">
+</p>
+
+Settings: shortcuts, the model provider and the agents connected to the service.
+
+<p align="center">
+  <img src="docs/images/settings-general.png" width="32%" alt="Settings, General tab">
+  <img src="docs/images/settings-model.png" width="32%" alt="Settings, Model tab">
+  <img src="docs/images/settings-agents.png" width="32%" alt="Settings, Agents tab">
+</p>
+
 ## Supported platforms
 
 | Operating system | Status |
@@ -124,7 +180,7 @@ OpenSkydive app service ── request queue (one UI at a time) ── js_reset 
   ends natively, so no event tap or capture stream outlives it, and text with Chinese or
   other non-keyboard characters is pasted in plain text runs. An app a task names is approved automatically;
   browsers, password managers and terminals never are. `openskydive trust allow|revoke|list` manages
-  approvals by hand. More backends (native macOS, Linux) are planned behind the same interface
+  approvals by hand. A Linux backend is planned behind the same interface
   (`src/executor/`).
 - **Vision.** Any endpoint that speaks Chat Completions with image input works. With
   `stream: true`, a grounding answer is used as soon as its coordinate pair closes, and generation
@@ -220,65 +276,8 @@ default, or Ollama, LM Studio, vLLM, llama.cpp or a hosted open-model gateway.
 - **Success comes only from tool results.** A turn without tool calls is the answer. Text the model
   writes is never treated as an action.
 
-### HTTP API (same port as `/mcp`)
-
-| Request | Body | Reply |
-|---|---|---|
-| `POST /agent` | `{instruction, provider?, max_turns?}` | `{run_id}`. A run in progress is stopped first. |
-| `POST /agent/steer` | `{run_id?, text}` | `{run_id}`. A finished run starts a new one. |
-| `POST /agent/stop` | `{run_id?}` | `{run_id, stopped}` |
-| `POST /agent/memory/reset` | `{}` | `{reset: true}` |
-| `GET /events` | `?run_id=`, `Last-Event-ID` | SSE stream, one JSON object per `data:` line |
-
-Events carry `type` and `run_id`:
-
-- `{type: "status", state: "planning" | "acting" | "done" | "stopped" | "error", message?}`
-- `{type: "text", delta}`: streamed model text.
-- `{type: "step", app, action, label?, point?, x?, y?, window_frame?}`: sent just before each action.
-  `point` is in global screen points (top-left origin of the main display). For a pixel or vision
-  target, it is converted through the window frame. For an AX element, it is the element's own centre
-  when the service may use the Accessibility API (`/health` reports `ax_trusted`).
-- `{type: "tool", name, state: "started" | "done" | "failed", ms?, note?}`
-- `{type: "turn", n, ms, first_token_ms, tool_calls}`
-- `{type: "final", ok, text, turns, tool_calls, ms}`
-
-A subscriber without `Last-Event-ID` first receives the events of the run in progress, so connecting
-just after `POST /agent` misses nothing. A ping comment is sent every 15 s. Requests that carry an
-`Origin` header, and POSTs that are not `application/json`, are refused, so a web page cannot drive
-the desktop. `OPENSKYDIVE_TOKEN` applies here as well.
-
-### Agent settings (`config.json`, re-read at the start of every run)
-
-```json
-{
-  "agent": { "provider": "local-qwen4", "speed": "fast", "instructions": "Answer in one sentence." }
-}
-```
-
-- `speed`: `fast` sets reasoning off, `balanced` low, `thorough` high. Reasoning is set only on
-  providers whose `extraBody` already carries `chat_template_kwargs.reasoning_effort`.
-- Turn budget: a run keeps going while it makes progress, up to 40 (`fast`), 60 (`balanced`) or 100
-  (`thorough`) model turns, or `agent.maxTurns`. It pauses early when it stalls: 5 turns in a row whose
-  calls all failed, or a loop (the last turns repeat a cycle of up to 12 turns three times, with the
-  same calls leaving the app in the same states). Repeating a call that changes the app, such as
-  scrolling a long list, counts as progress. A steer starts a fresh budget. A paused run
-  asks the model for a short report of what is done and what is left, ends with state `error` and
-  message `paused: …`, and continues on the same thread when the user replies "continue".
-- `instructions`: appended to the planner's system prompt.
-- Memory: the last 8 runs' instructions and answers, in
-  `~/.local/state/openskydive/agent-memory.json`, are shown to the planner as context.
-- A provider may take its key from `apiKey`, from `apiKeyEnv`, or from `apiKeyCommand` (an argv array,
-  for example a Keychain lookup).
-- **Realtime brain (optional, off by default).** A provider with `"realtime": "gemini-live"` runs the
-  same loop over a Gemini Live session (`src/agent/realtime.js`). It is enabled only with
-  `agent.realtime: true`.
-
-### Multi-target grounding
-
-With `static_layout`, consecutive `locate_click` steps are grounded on one frame. By default this is
-one model call that returns every `point_2d` (`multiTarget: "batch"`). It falls back to one call per
-target when the answer is short. The other modes are `"parallel"` and `"sequential"`.
-`node bench/grounding-multi.js` compares the three modes.
+The HTTP API, its events, the agent settings and multi-target grounding are described in
+[docs/built-in-agent.md](docs/built-in-agent.md).
 
 ## Roadmap
 

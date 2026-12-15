@@ -52,6 +52,52 @@ agent 就會把它帶到前面（必要時先啟動），讓你看清每一步�
 - 指令列可以把決策交給已接入的 agent，例如一個 Claude Code 工作階段（[說明](docs/clients/claude-code-channel.md)）；
   沒有接入 agent 時由內建規劃器接手。
 
+## 與傳統 computer use 的速度比較
+
+傳統 computer use 每個動作都要花一輪模型呼叫：截圖、思考、點擊，再截圖。OpenSkydive 一次呼叫接收整個意圖，
+每一步在本機檢查。同一個任務，Claude 用的輪次和費用都不到原來的一半：
+
+<p align="center"><img src="docs/charts/agent-loop.zh-TW.svg" width="900" alt="模型輪次 3 vs 7，任務耗時 19.6 秒 vs 22.9 秒，費用 0.17 vs 0.43 美元"></p>
+
+每一步本身也更快。同一批背景任務分別交給 OpenSkydive 自研核心和 ChatGPT 桌面應用程式內附的 computer-use 執行環境執行，
+下圖是兩邊 3 次都通過的 7 個任務（[完整結果](docs/native-executor-results.md)）：
+
+<p align="center"><img src="docs/charts/kernel-speed.zh-TW.svg" width="900" alt="各任務耗時，OpenSkydive 自研核心 vs ChatGPT 應用程式執行環境：快 1.2 到 13 倍"></p>
+
+## 自研核心：真正的背景控制
+
+OpenSkydive 不借用其他產品的執行環境，macOS 核心在本儲存庫中自主開發（`native/`，Swift）。它以一個小型輔助應用程式
+`OpenSkydiveNative.app` 執行，擁有自己的「輔助使用」和「螢幕錄製」權限，透過本機 socket 與服務通訊。
+
+- **只看一個視窗。** 讀取目標應用程式的輔助使用樹，用 ScreenCaptureKit 只擷取這一個視窗；擷取完不留任何錄影串流，
+  視窗被其他視窗擋住也能擷取。
+- **點擊不動滑鼠。** 透過輔助使用動作直接按下介面元素；需要按像素點擊時，把滑鼠事件直接傳送給目標應用程式的程序，
+  並帶上視窗編號和視窗內座標。被遮住的視窗、其他桌面空間（Space）裡的視窗都能收到，你的滑鼠游標不會移動。
+- **輸入只進目標應用程式。** 按鍵和 Unicode 文字直接送給目標程序，中文和表情符號完整送達，你在別處照常打字。
+- **不留痕跡。** 每個操作都必須讓前景應用程式、焦點視窗和滑鼠游標保持原樣；需要搶焦點的操作寧可失敗也不搶。
+  比較測試中，自研核心在每個任務期間系統事件監聽（event tap）數量都不變，ChatGPT 執行環境工作時最多會多出 6 個。
+
+[native-executor.md](docs/native-executor.md) 記錄了兩個例外：未啟用的 Electron 程式碼編輯器會短暫取得焦點（不到 1 秒）後歸還；
+在畫布上繪圖只在你要求畫圖時才使用真實滑鼠。
+
+## 產品截圖
+
+指令列（Ctrl+Space）。任務「用计算器算 12 × 34 + 5」（用計算機算 12 × 34 + 5）在背景完成，前景應用程式前後沒有變化。
+
+<p align="center">
+  <img src="docs/images/command-bar-running.png" width="580" alt="任務執行中的指令列：步驟說明和停止按鈕"><br>
+  <img src="docs/images/command-bar-done.png" width="580" alt="任務完成後的指令列：12 × 34 + 5 = 413"><br>
+  <img src="docs/images/command-bar-calculator.png" width="160" alt="計算機顯示 413">
+</p>
+
+設定介面：快速鍵、模型提供者，以及已接入服務的 agent。
+
+<p align="center">
+  <img src="docs/images/settings-general.png" width="32%" alt="設定：一般">
+  <img src="docs/images/settings-model.png" width="32%" alt="設定：模型">
+  <img src="docs/images/settings-agents.png" width="32%" alt="設定：Agents">
+</p>
+
 ## 支援的平台
 
 | 作業系統 | 狀態 |
@@ -117,7 +163,8 @@ node test/e2e-http.js                   # 在計算機上做端對端檢查（ma
 
 ## 更多文件
 
-模型設定、工具參數、內建 agent 的 HTTP API 與事件、agent 設定和多目標定位等完整參考，見英文版 [README.md](README.md)。
+模型設定和工具參數的完整參考見英文版 [README.md](README.md)；內建 agent 的 HTTP API、事件、agent 設定和多目標定位見
+[docs/built-in-agent.md](docs/built-in-agent.md)。
 
 ## 授權條款
 
