@@ -45,7 +45,7 @@ app in the background (`NSWorkspace.openApplication`, `activates = false`) when 
 | `key` | `app`, `key` | | xdotool-style: `Return`, `Escape`, `super+a`, `ctrl+shift+Tab` |
 | `window` | `app` | `x`, `y`, `width`, `height` | Main window frame in global screen points |
 | `element` | `app`, `index` or `want` | `x`, `y` | Centre of an element in global screen points |
-| `reset` | | | Drop window bindings and release anything held. Element indices stay valid until the next `ax` of the app replaces them (a client observes in one request and clicks in the next); apps that quit are dropped |
+| `reset` | | | Drop window bindings and release anything held. The activity indicator (below) ends 4 s later unless another request comes first. Element indices stay valid until the next `ax` of the app replaces them (a client observes in one request and clicks in the next); apps that quit are dropped |
 
 Every op must leave the front app, the key window and the pointer position exactly as they were. Anything that
 would need focus fails with `error: "needs-focus: <why>"` instead of taking it, with one exception (founder
@@ -53,6 +53,18 @@ would need focus fails with `error: "needs-focus: <why>"` instead of taking it, 
 VS Code) that rejects background input, the helper briefly activates the target app and raises its window,
 sends window-tagged key events, verifies readback, and immediately restores the previous front app and key
 window, replying with `focusTaken: true` and `focusMs` (target under 1 s). No other app class takes focus.
+
+## Activity indicator
+
+While the helper works on an app, macOS marks that app's window with its window-sharing indicator: a purple pill
+the target app itself draws at the window's top-left, the same mark a window shared in a call carries. It tells
+the person which window an agent is driving. The helper holds a 2x2, 1 fps single-window `SCStream` on the
+window from the first request that names the app (`frame` moves it to the window it captured) and drops its
+frames; single-shot `SCScreenshotManager` captures never show the pill. It ends 4 s after `reset` unless another
+request comes first, so it does not blink off between an agent's requests, and after 60 s without any request
+from a client that never resets. If the person stops sharing from the pill, that app stays unmarked until the
+indicators end. The pill covers the window's close, minimize and zoom buttons while it shows, and frames include
+it. `OPENSKYDIVE_INDICATOR=0` in the helper's environment turns it off.
 
 ## AX text format
 

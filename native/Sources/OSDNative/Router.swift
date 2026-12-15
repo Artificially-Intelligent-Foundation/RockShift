@@ -37,6 +37,7 @@ final class Router {
             // clicks in the next) until the next ax of the app replaces them; dead apps are dropped.
             axStore.prune { NSRunningApplication(processIdentifier: $0) != nil }
             clearFrameState()
+            await ShareIndicator.shared.clear()
             return [:]
         case "ax":
             let app = try await requireApp(req)
@@ -47,6 +48,7 @@ final class Router {
             let win = try requireWindow(app)
             let cap = try await FrameCapture.capture(pid: app.pid, window: win)
             recordFrame(pid: app.pid, size: CGSize(width: cap.width, height: cap.height), window: cap.window)
+            await ShareIndicator.shared.show(pid: app.pid, window: cap.window.id, replace: true)
             return [
                 "png": cap.pngBase64,
                 "width": cap.width,
@@ -165,7 +167,9 @@ final class Router {
         guard let q = req["app"] as? String, !q.isEmpty else {
             throw NativeError.invalidArgs("missing app")
         }
-        return try await AppResolver.resolve(q)
+        let app = try await AppResolver.resolve(q)
+        await ShareIndicator.shared.show(pid: app.pid, window: AppResolver.mainWindow(pid: app.pid)?.id, replace: false)
+        return app
     }
 
     private func requireWindow(_ app: ResolvedApp) throws -> WindowInfo {
