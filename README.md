@@ -2,6 +2,8 @@
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
 
+<p align="center"><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/launch-film-20261216"><img src="docs/images/launch-film-cover.jpg" width="720" alt="OpenSkydive launch film"></a><br><sub>▶ Launch film (2:17, Chinese with subtitles): click the picture to watch</sub></p>
+
 # OpenSkydive
 
 **Fast computer use for any AI agent.** Agents get one MCP call for each intent, waits run on the

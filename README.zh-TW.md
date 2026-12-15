@@ -2,6 +2,8 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b></p>
 
+<p align="center"><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/launch-film-20261216"><img src="docs/images/launch-film-cover.jpg" width="720" alt="OpenSkydive launch film"></a><br><sub>▶ 發布宣傳片（2 分 17 秒，中文配字幕）：點擊圖片觀看</sub></p>
+
 # OpenSkydive
 
 **讓任何 AI agent 都能快速操作電腦。** agent 每個意圖只需一次 MCP 呼叫，等待在本機完成，所有操作都在背景進行。
