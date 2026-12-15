@@ -2,6 +2,7 @@
 // openskydive CLI
 //   openskydive serve [--port 18790]   run the app service (MCP over HTTP for every agent)
 //   openskydive mcp                   stdio MCP server (for agents without HTTP MCP support)
+//   openskydive restart [--port 18790] restart the service (OpenSkydive.app starts it again) and wait
 //   openskydive doctor                check the executor and the vision provider
 //   openskydive claude [-- <args>]    start the Claude Code session that decides the command bar's
 //                                     tasks (a channel session; extra args go to claude)
@@ -26,6 +27,9 @@ if (cmd === "serve") {
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
   process.stdin.on("close", stop);
   await rt.server().connect(new StdioServerTransport());
+} else if (cmd === "restart") {
+  const { restart } = await import("../src/restart.js");
+  process.exitCode = await restart(Number(flag("port", process.env.OPENSKYDIVE_PORT || 18790)));
 } else if (cmd === "channel") {
   const { runBridge } = await import("../src/channel/bridge.js");
   const port = process.env.OPENSKYDIVE_PORT || 18790;
@@ -47,5 +51,5 @@ if (cmd === "serve") {
   const { trust } = await import("../src/trust.js");
   process.exitCode = trust(rest);
 } else {
-  console.log("usage: openskydive serve [--port 18790] | mcp | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
+  console.log("usage: openskydive serve [--port 18790] | mcp | restart | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
 }

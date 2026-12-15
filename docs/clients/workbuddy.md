@@ -11,7 +11,7 @@ Status: verified end to end on 2026-12-15 over native Streamable HTTP (`http://1
 
 ## Setup
 
-1. Ensure the OpenSkydive LaunchAgent (`fun.brezza.openskydive`) is running and healthy (`curl -s http://127.0.0.1:18790/health`).
+1. Ensure OpenSkydive.app is running and its service is healthy (`curl -s http://127.0.0.1:18790/health`).
 2. Add `openskydive` to `~/.workbuddy-ai/mcp.json` (back up the file first if it already exists):
 
    ```json

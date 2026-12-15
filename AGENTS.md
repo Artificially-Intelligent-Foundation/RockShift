@@ -28,11 +28,12 @@ reports whether the app is usable. Keep this true: do not make the executor depe
   a hotkey-summoned "talk or type" bar, a listening state, stop, a cursor companion, settings) as a reference,
   but never copy OpenAI's assets, icons, exact copy or visuals. The brand mark is an infinity loop made of
   translucent, Photos-like coloured glass petals, with a mouse cursor in the centre.
-- The app service listens on `127.0.0.1:18790` (`/mcp`, `/health`). On this host it runs as LaunchAgent
-  `fun.brezza.openskydive`; after a change under `src/`, run
-  `launchctl kickstart -k gui/$UID/fun.brezza.openskydive`, then `node test/e2e-http.js`. Check with
-  `lsof -nP -iTCP:18790 -sTCP:LISTEN` that the repo serves the port: when the LaunchAgent was down, OpenSkydive.app
-  hosts its bundled copy of `src/` and the LaunchAgent exits with EADDRINUSE; stop that child, then kickstart.
+- The app service listens on `127.0.0.1:18790` (`/mcp`, `/health`). On this host OpenSkydive.app hosts it (founder
+  2026-12-15), so the service runs under the app's Accessibility and Screen Recording grants (`/health` ax_trusted true);
+  the app opens at login and runs this checkout's service (`defaults read fun.brezza.openskydive.app serviceHome`).
+  After a change under `src/`, run `openskydive restart` (the app starts the service again within about 1 s), then
+  `node test/e2e-http.js`. The LaunchAgent `fun.brezza.openskydive` is retired: never bootstrap or kickstart it, since a
+  launchd-started node may not post mouse events.
 - Tests: `npm test` (unit). `node test/e2e-http.js` drives Calculator: `openskydive trust allow
   com.apple.calculator` before and `openskydive trust revoke` after, and `open -g -a Calculator` (never activate it).
 - Every request must end with the executor's `reset()` (`turn_ended`, then `js_reset`). A turn that never ends keeps the

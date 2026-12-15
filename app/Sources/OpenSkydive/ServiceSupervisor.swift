@@ -2,7 +2,10 @@
 // A service that already answers /health (for example a LaunchAgent) is used as is. Only when none
 // answers after a patient probe does the app start its own child, so it never races a service that
 // is merely restarting for the port. The child runs under the app, so macOS attributes its screen
-// recording and accessibility use to OpenSkydive.app.
+// recording and accessibility use to OpenSkydive.app. On a development host UserDefaults
+// "serviceHome" (a checkout) makes the child run that checkout's service instead of the bundled copy:
+//   defaults write fun.brezza.openskydive.app serviceHome /path/to/OpenSkydive
+// Restart the child by sending its node process SIGTERM (`openskydive restart`); the app starts it again.
 import Foundation
 
 struct ServiceHealth: Decodable, Equatable {
@@ -121,6 +124,15 @@ final class ServiceSupervisor: ObservableObject {
         child = nil
         guard !stopping else { return }
         mode = .down("exited with status \(status)")
+        // A clean exit is a restart someone asked for (SIGTERM, `openskydive restart`): start again
+        // at once. A crash backs off.
+        if status == 0 {
+            Task {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                if await probe() == nil { spawn() } else { await locateOrSpawn() }
+            }
+            return
+        }
         let delay = restartDelay
         restartDelay = min(restartDelay * 2, 60)
         Task {
@@ -164,6 +176,9 @@ final class ServiceSupervisor: ObservableObject {
         var candidates: [URL] = []
         if let env = ProcessInfo.processInfo.environment["OPENSKYDIVE_HOME"] {
             candidates.append(URL(fileURLWithPath: env).appendingPathComponent("bin/openskydive.js"))
+        }
+        if let home = UserDefaults.standard.string(forKey: "serviceHome"), !home.isEmpty {
+            candidates.append(URL(fileURLWithPath: (home as NSString).expandingTildeInPath).appendingPathComponent("bin/openskydive.js"))
         }
         if let res = Bundle.main.resourceURL { candidates.append(res.appendingPathComponent("service/bin/openskydive.js")) }
         return candidates.first { fm.fileExists(atPath: $0.path) }
