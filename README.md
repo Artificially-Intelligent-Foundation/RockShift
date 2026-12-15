@@ -30,7 +30,7 @@ returns once, with timings and the final state.
   app, account or sign-in.
 - **A macOS app (preview).** Menu bar and Dock, permission onboarding, settings and a command bar
   (Ctrl+Space opens and closes it by default). Type or speak an instruction, in English or Chinese:
-  tap Fn anywhere to start talking, or hold it while you talk. Ctrl+Option+Esc stops a run. All three
+  tap Left Control anywhere to start talking, or hold it while you talk. Ctrl+Option+Esc stops a run. All three
   keys can be changed in Settings.
 - **A built-in agent.** The command bar runs its own planner on a local or open model. It streams its
   progress; you can steer it with a new message or stop it at any moment.

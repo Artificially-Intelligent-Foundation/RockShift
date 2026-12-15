@@ -131,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             unavailable.insert(settings.stopHotkey.display)
         }
         if settings.unavailableHotkeys != unavailable { settings.unavailableHotkeys = unavailable }
-        hud.watchVoiceKey(VoiceKey(rawValue: settings.voiceKey) ?? .fn)
+        hud.watchVoiceKey(VoiceKey(rawValue: settings.voiceKey) ?? .standard)
     }
 
     // MARK: Status item

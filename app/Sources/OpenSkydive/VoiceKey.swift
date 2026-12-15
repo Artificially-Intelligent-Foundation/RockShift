@@ -9,12 +9,16 @@ import Carbon.HIToolbox
 import os
 
 enum VoiceKey: String, CaseIterable, Identifiable {
-    case fn, rightOption, rightCommand, off
+    case leftControl, fn, rightOption, rightCommand, off
+
+    /// Left Control: every keyboard sends it, while many external keyboards keep Fn to themselves.
+    static let standard = VoiceKey.leftControl
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .leftControl: return "Left ⌃ Control"
         case .fn: return "Fn (🌐)"
         case .rightOption: return "Right ⌥ Option"
         case .rightCommand: return "Right ⌘ Command"
@@ -25,6 +29,7 @@ enum VoiceKey: String, CaseIterable, Identifiable {
     /// Short form for menus and hints.
     var symbol: String {
         switch self {
+        case .leftControl: return "Left ⌃"
         case .fn: return "Fn"
         case .rightOption: return "Right ⌥"
         case .rightCommand: return "Right ⌘"
@@ -34,6 +39,7 @@ enum VoiceKey: String, CaseIterable, Identifiable {
 
     fileprivate var keyCode: Int64? {
         switch self {
+        case .leftControl: return Int64(kVK_Control)
         case .fn: return Int64(kVK_Function)
         case .rightOption: return Int64(kVK_RightOption)
         case .rightCommand: return Int64(kVK_RightCommand)
@@ -43,6 +49,7 @@ enum VoiceKey: String, CaseIterable, Identifiable {
 
     fileprivate var flag: CGEventFlags {
         switch self {
+        case .leftControl: return .maskControl
         case .fn: return .maskSecondaryFn
         case .rightOption: return .maskAlternate
         case .rightCommand: return .maskCommand
@@ -52,12 +59,14 @@ enum VoiceKey: String, CaseIterable, Identifiable {
 }
 
 /// Tells taps from holds. The key must be pressed alone: any other key or modifier during the press
-/// (Fn+arrows, Fn+F-keys, ⌥-typed characters, ⌘ shortcuts) cancels it, so ordinary use never talks.
+/// (⌃C, Fn+arrows, ⌥-typed characters, ⌘ shortcuts) cancels it, so ordinary use never talks. A key
+/// pressed during a hold (a slow ⌃C) discards the take that the hold started.
 @MainActor
 final class VoiceKeyMonitor {
     var onTap: () -> Void = {}
     var onHoldStart: () -> Void = {}
     var onHoldEnd: () -> Void = {}
+    var onHoldAbort: () -> Void = {}
 
     /// A press longer than this is a hold.
     static let holdAfter: TimeInterval = 0.4
@@ -134,12 +143,12 @@ final class VoiceKeyMonitor {
         }
         if type == .keyDown {
             if code == Self.globeKeyCode { return }
-            if down, !holding { Self.log.debug("cancelled by key \(code)"); cancel() }
+            if down { interrupt("key \(code)") }
             return
         }
         guard type == .flagsChanged else { return }
         guard code == key.keyCode else {
-            if down, !holding { Self.log.debug("cancelled by modifier \(code)"); cancel() }
+            if down { interrupt("modifier \(code)") }
             return
         }
         if flags.contains(key.flag) {
@@ -161,6 +170,14 @@ final class VoiceKeyMonitor {
             Self.log.notice("\(wasHolding ? "hold end" : "tap", privacy: .public)")
             wasHolding ? onHoldEnd() : onTap()
         }
+    }
+
+    /// Another key joined the press: a pending tap is dropped, and a hold's take is discarded.
+    private func interrupt(_ by: String) {
+        let wasHolding = holding
+        cancel()
+        Self.log.notice("\(wasHolding ? "hold aborted" : "cancelled", privacy: .public) by \(by, privacy: .public)")
+        if wasHolding { onHoldAbort() }
     }
 
     private func cancel() {

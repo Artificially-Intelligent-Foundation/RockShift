@@ -17,7 +17,7 @@ final class AppSettings: ObservableObject {
 
     @Published var launcherHotkey: KeyCombo { didSet { save(launcherHotkey, "launcherHotkey"); hotkeysDidChange() } }
     @Published var stopHotkey: KeyCombo { didSet { save(stopHotkey, "stopHotkey"); hotkeysDidChange() } }
-    /// The key tapped or held alone for voice input: a VoiceKey raw value, Fn by default.
+    /// The key tapped or held alone for voice input: a VoiceKey raw value, left Control by default.
     @Published var voiceKey: String { didSet { d.set(voiceKey, forKey: "voiceKey"); hotkeysDidChange() } }
     /// Displays of hotkeys that macOS refused to register (another app holds them). Not stored.
     @Published var unavailableHotkeys: Set<String> = []
@@ -45,7 +45,7 @@ final class AppSettings: ObservableObject {
     private init() {
         launcherHotkey = Self.load("launcherHotkey") ?? Self.defaultLauncher
         stopHotkey = Self.load("stopHotkey") ?? Self.defaultStop
-        voiceKey = d.string(forKey: "voiceKey") ?? VoiceKey.fn.rawValue
+        voiceKey = d.string(forKey: "voiceKey") ?? VoiceKey.standard.rawValue
         keepFocusInHUD = d.object(forKey: "keepFocusInHUD") as? Bool ?? true
         listenOnOpen = d.bool(forKey: "listenOnOpen")
         speechLanguage = d.string(forKey: "speechLanguage") ?? SpeechLanguage.automatic
@@ -64,7 +64,7 @@ final class AppSettings: ObservableObject {
     func restoreDefaultShortcuts() {
         launcherHotkey = Self.defaultLauncher
         stopHotkey = Self.defaultStop
-        voiceKey = VoiceKey.fn.rawValue
+        voiceKey = VoiceKey.standard.rawValue
     }
 
     private func hotkeysDidChange() { NotificationCenter.default.post(name: Self.hotkeysChanged, object: nil) }

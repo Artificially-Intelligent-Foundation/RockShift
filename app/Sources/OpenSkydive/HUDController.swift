@@ -45,6 +45,8 @@ final class HUDController {
     private let panel: HUDPanel
     private let flight = PanelFlight()
     private let voiceKey = VoiceKeyMonitor()
+    /// The bar's state when a voice-key hold began, kept so an aborted hold can put it back.
+    private var beforeHold: (visible: Bool, text: String)?
     static let size = NSSize(width: 600, height: 130)
 
     init(settings: AppSettings, supervisor: ServiceSupervisor) {
@@ -138,11 +140,21 @@ final class HUDController {
         }
         voiceKey.onHoldStart = { [weak self] in
             guard let self, !self.model.isListening else { return }
+            self.beforeHold = (self.isVisible, self.model.text)
             self.startVoice()
         }
         voiceKey.onHoldEnd = { [weak self] in
             guard let self, self.model.isListening else { return }
             self.model.toggleListening()
+        }
+        // A key pressed during the hold (a slow ⌃C) means it was a shortcut, not speech: drop the
+        // take, restore the draft and close the bar if the hold opened it.
+        voiceKey.onHoldAbort = { [weak self] in
+            guard let self, let before = self.beforeHold else { return }
+            self.beforeHold = nil
+            if self.model.isListening { self.model.stop() }
+            self.model.text = before.text
+            if !before.visible, !self.model.isBusy { self.hide() }
         }
         voiceKey.watch(key)
     }
