@@ -124,7 +124,14 @@ export const TASKS_B = [
       await sleep(1500); // the editor reloads the emptied file
       return { file, text: "OSD bench 中文 🚀 line one\nline two ✅" };
     },
-    async run(x, s) { await x.type(CURSOR, s.text); await x.key(CURSOR, "super+s"); },
+    async run(x, s) {
+      // Focus may sit on the workbench (a notification or the screen-reader prompt takes it): click
+      // the editor first, as a planner would.
+      const i = axIndex(await x.ax(CURSOR), /^editor\b/);
+      if (i !== null) await x.click(CURSOR, i).catch(() => {}); // a failed click stays in the op log
+      await x.type(CURSOR, s.text);
+      await x.key(CURSOR, "super+s");
+    },
     async check(s) {
       const got = await until(() => { const t = readFileSync(s.file, "utf8"); return t === s.text ? t : null; }, 4000);
       return { ok: !!got, detail: JSON.stringify(got ?? readFileSync(s.file, "utf8")).slice(0, 100) };
@@ -144,9 +151,12 @@ export const TASKS_B = [
       // A background Freeform keeps every Edit command disabled (its canvas is not first responder),
       // so no backend can delete a note it inserted: reuse a note, insert one only on an empty board.
       if (!(await stickies()).length) {
-        const i = axIndex(await x.ax(FREEFORM), /^button Insert Sticky Note\b/);
-        if (i === null) throw new Error("no Insert Sticky Note button in the AX text");
-        await x.click(FREEFORM, i);
+        const insert = /^button (Insert Sticky Note\b|Description: Insert Sticky Note\b)/;
+        const t = await x.ax(FREEFORM);
+        // Never create a board: Freeform boards sync to the person's iCloud and a background Freeform
+        // cannot delete one (File > Delete stays disabled). Without an open board the task is skipped.
+        if (axIndex(t, insert) === null) throw new Error("skip: no Freeform board is open (the harness never creates one)");
+        await x.click(FREEFORM, axIndex(t, insert));
       }
       const note = await until(async () => (await stickies())[0] ?? null, 3000);
       if (!note) throw new Error("no sticky note on the board (independent AX read)");

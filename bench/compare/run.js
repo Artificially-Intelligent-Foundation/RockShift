@@ -26,6 +26,7 @@ const RESULTS = new URL("./results/", import.meta.url);
 mkdirSync(RESULTS, { recursive: true });
 
 const log = [];
+let ownFront = null;
 const procOf = (t) => t.proc ?? t.app.split(".").pop();
 const say = (m) => { console.error(m); };
 
@@ -33,7 +34,8 @@ async function runTask(x, task, rep) {
   const row = { task: task.name, app: task.app, rep };
   if (task.guard) {
     const s0 = await snapshot();
-    if (s0.front === task.guard) return { ...row, status: "skipped", detail: `${task.guard} is frontmost (in use)` };
+    // A front app our own previous task brought forward (Finder Go to Folder) is not the person using it.
+    if (s0.front === task.guard && s0.front !== ownFront) return { ...row, status: "skipped", detail: `${task.guard} is frontmost (in use)` };
   }
   let s;
   try {
@@ -69,7 +71,7 @@ async function runTask(x, task, rep) {
   const effects = diff(before, settled, { targetApp: task.app, ignorePids: [...ignorePids, ...(await pidsOf(procOf(task)))] });
   return {
     ...row,
-    status: check.ok ? "pass" : "fail",
+    status: error?.startsWith("skip:") ? "skipped" : check.ok ? "pass" : "fail",
     detail: check.detail,
     error,
     wallMs: wall,
@@ -102,6 +104,7 @@ async function runBackend(name) {
         say(`${name} ${task.name} #${rep}`);
         const r = await runTask(x, task, rep);
         say(`  ${r.status} ${r.wallMs ?? ""} ms ${r.detail ?? ""}${r.error ? ` error: ${r.error}` : ""}`);
+        if (r.frontToTarget) ownFront = r.frontAfter; else if (r.frontAfter && r.frontAfter !== ownFront) ownFront = null;
         rows.push(r);
       }
     }
@@ -132,9 +135,10 @@ function merge(backend, res) {
   if (!res.rows.length) return res;
   let old = null;
   try { old = JSON.parse(readFileSync(new URL(`${backend}.json`, RESULTS), "utf8")); } catch { return res; }
-  const ran = new Set(res.rows.map((r) => r.task));
+  const ran = new Set(res.rows.filter((r) => r.status !== "skipped").map((r) => r.task));
+  const fresh = res.rows.filter((r) => ran.has(r.task));
   const kept = (old.rows ?? []).filter((r) => !ran.has(r.task)).map((r) => ({ ...r, runAt: r.runAt ?? old.at }));
-  return { ...res, rows: [...kept, ...res.rows], runs: [...new Set([...(old.runs ?? [old.at]), res.at])] };
+  return { ...res, rows: [...kept, ...fresh], runs: [...new Set([...(old.runs ?? [old.at]), res.at])] };
 }
 
 const approvedBefore = new Set(listApproved());
