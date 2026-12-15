@@ -142,9 +142,17 @@ final class HUDModel: ObservableObject {
         if phase == .listening { speech.finishNow(); return }
         phase = .listening
         let locale = SpeechLanguage.locale(for: settings.speechLanguage)
-        listeningLanguage = locale.map { "Listening in \(SpeechLanguage.displayName($0))" } ?? ""
+        let doubao = settings.speechEngine == "doubao" ? DoubaoASR.credentials(appID: settings.doubaoAppID) : nil
+        if settings.speechEngine == "doubao", doubao == nil {
+            phase = .failed("Doubao voice needs an App ID and Access Token in Settings")
+            activity = "Doubao voice needs an App ID and Access Token in Settings"
+            return
+        }
+        listeningLanguage = doubao != nil ? "Listening · Doubao (Volcengine)"
+            : locale.map { "Listening in \(SpeechLanguage.displayName($0))" } ?? ""
         speech.start(
             locale: locale,
+            doubao: doubao,
             onPartial: { [weak self] in self?.text = $0 },
             onLevel: { [weak self] in self?.push(level: $0) },
             onEnd: { [weak self] final, error in

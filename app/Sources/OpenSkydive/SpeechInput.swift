@@ -1,6 +1,7 @@
-// Voice input with the Speech framework. Recognition runs on this Mac whenever the recognizer
-// supports it; audio is captured only while listening. A pause of 1.6 s after speech ends the take.
-// The caller picks the locale (SpeechLanguage); one take recognises one language.
+// Voice input. Two engines: Apple's Speech framework (on this Mac whenever the recognizer supports it,
+// one locale per take, picked by SpeechLanguage) or Doubao streaming ASR on Volcengine (DoubaoASR,
+// cloud, mixed Chinese and English). Audio is captured only while listening; a pause of 1.6 s after
+// speech ends the take.
 import AVFoundation
 import Speech
 
@@ -9,31 +10,62 @@ final class SpeechInput {
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
+    private var doubao: DoubaoASR?
     private var latest = ""
     private var lastChange = Date()
     private var silenceTimer: Timer?
+    private var finalTimer: Timer?
     private var onEnd: ((String?, String?) -> Void)?
 
-    func start(locale: Locale?, onPartial: @escaping (String) -> Void, onLevel: @escaping (CGFloat) -> Void,
-               onEnd: @escaping (String?, String?) -> Void) {
+    /// With `doubao` credentials the take goes to Volcengine; otherwise Apple's recognizer for `locale`.
+    func start(locale: Locale?, doubao credentials: DoubaoASR.Credentials?, onPartial: @escaping (String) -> Void,
+               onLevel: @escaping (CGFloat) -> Void, onEnd: @escaping (String?, String?) -> Void) {
         self.onEnd = onEnd
+        latest = ""
+        lastChange = Date()
+        let heard: (String, Bool) -> Void = { [weak self] text, isFinal in
+            guard let self else { return }
+            if !text.isEmpty, text != self.latest { self.latest = text; self.lastChange = Date(); onPartial(text) }
+            if isFinal { self.end(error: nil) }
+        }
         Task {
-            guard await Self.authorized() else {
+            guard await Self.authorized(speech: credentials == nil) else {
                 end(error: "Allow Microphone and Speech Recognition in Settings to talk to OpenSkydive")
                 return
             }
-            let recognizer = locale.flatMap { SFSpeechRecognizer(locale: $0) }
-            guard let recognizer, recognizer.isAvailable else { end(error: "Speech recognition is unavailable"); return }
-            let request = SFSpeechAudioBufferRecognitionRequest()
-            request.shouldReportPartialResults = true
-            if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
-            self.request = request
-            latest = ""
-            lastChange = Date()
+            var sink: (AVAudioPCMBuffer) -> Void
+            if let credentials {
+                let asr = DoubaoASR(credentials: credentials,
+                                    onText: { text, isFinal in DispatchQueue.main.async { MainActor.assumeIsolated { heard(text, isFinal) } } },
+                                    onError: { [weak self] message in
+                                        DispatchQueue.main.async { MainActor.assumeIsolated { self?.end(error: message) } }
+                                    })
+                doubao = asr
+                sink = { asr.append($0) }
+            } else {
+                let recognizer = locale.flatMap { SFSpeechRecognizer(locale: $0) }
+                guard let recognizer, recognizer.isAvailable else { end(error: "Speech recognition is unavailable"); return }
+                let request = SFSpeechAudioBufferRecognitionRequest()
+                request.shouldReportPartialResults = true
+                if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+                self.request = request
+                sink = { request.append($0) }
+                task = recognizer.recognitionTask(with: request) { result, error in
+                    let text = result?.bestTranscription.formattedString ?? ""
+                    let isFinal = (result?.isFinal ?? false) || error != nil
+                    DispatchQueue.main.async { MainActor.assumeIsolated { heard(text, isFinal && (error == nil || !self.latest.isEmpty)) } }
+                }
+            }
 
+            if let path = ProcessInfo.processInfo.environment["OPENSKYDIVE_VOICE_FILE"] {
+                // Scripted end-to-end check: play a recording into the same pipeline instead of the microphone.
+                startSilenceTimer()
+                Self.feed(file: URL(fileURLWithPath: path), into: sink)
+                return
+            }
             let input = engine.inputNode
             input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
-                request.append(buffer)
+                sink(buffer)
                 let level = Self.rms(buffer)
                 DispatchQueue.main.async { onLevel(level) }
             }
@@ -44,50 +76,80 @@ final class SpeechInput {
                 end(error: "Microphone could not start: \(error.localizedDescription)")
                 return
             }
-            task = recognizer.recognitionTask(with: request) { result, error in
-                let text = result?.bestTranscription.formattedString
-                let isFinal = result?.isFinal ?? false
-                DispatchQueue.main.async {
-                    MainActor.assumeIsolated {
-                        if let text, text != self.latest { self.latest = text; self.lastChange = Date(); onPartial(text) }
-                        if isFinal || (error != nil && !self.latest.isEmpty) { self.end(error: nil) }
-                    }
-                }
-            }
-            silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
-                MainActor.assumeIsolated {
-                    guard !self.latest.isEmpty, Date().timeIntervalSince(self.lastChange) > 1.6 else { return }
-                    self.finishNow()
-                }
+            startSilenceTimer()
+        }
+    }
+
+    private func startSilenceTimer() {
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                guard !self.latest.isEmpty, Date().timeIntervalSince(self.lastChange) > 1.6 else { return }
+                self.finishNow()
             }
         }
     }
 
-    /// Ends the take and delivers what was heard.
-    func finishNow() { request?.endAudio(); end(error: nil) }
+    /// Reads an audio file in real time (100 ms buffers), then 3 s of silence, into a recognizer sink.
+    nonisolated private static func feed(file url: URL, into sink: @escaping (AVAudioPCMBuffer) -> Void) {
+        Thread.detachNewThread {
+            guard let file = try? AVAudioFile(forReading: url) else { return }
+            let format = file.processingFormat, frames = AVAudioFrameCount(format.sampleRate / 10)
+            for _ in 0..<Int(file.length / Int64(frames)) + 30 {
+                guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return }
+                if (try? file.read(into: buffer, frameCount: frames)) == nil || buffer.frameLength == 0 {
+                    buffer.frameLength = frames // silence after the recording
+                    for c in 0..<Int(format.channelCount) { buffer.floatChannelData?[c].update(repeating: 0, count: Int(frames)) }
+                }
+                sink(buffer)
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+        }
+    }
+
+    /// Ends the take and delivers what was heard. Doubao gets up to 2 s to send its final text.
+    func finishNow() {
+        guard let doubao else { request?.endAudio(); end(error: nil); return }
+        guard finalTimer == nil else { return }
+        silenceTimer?.invalidate()
+        stopAudio()
+        doubao.finish()
+        finalTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { _ in
+            MainActor.assumeIsolated { self.end(error: nil) }
+        }
+    }
 
     /// Ends the take without delivering it.
     func stop() { onEnd = nil; end(error: nil) }
 
+    private func stopAudio() {
+        if engine.isRunning { engine.stop() }
+        engine.inputNode.removeTap(onBus: 0)
+    }
+
     private func end(error: String?) {
         silenceTimer?.invalidate()
         silenceTimer = nil
-        if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        finalTimer?.invalidate()
+        finalTimer = nil
+        stopAudio()
         task?.cancel()
         task = nil
         request = nil
+        doubao?.cancel()
+        doubao = nil
         let callback = onEnd
         onEnd = nil
         callback?(error == nil ? latest : nil, error)
     }
 
-    private static func authorized() async -> Bool {
-        let speech = await withCheckedContinuation { c in
-            SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) }
+    private static func authorized(speech needsSpeech: Bool) async -> Bool {
+        if needsSpeech {
+            let speech = await withCheckedContinuation { c in
+                SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) }
+            }
+            guard speech else { return false }
         }
-        let mic = await AVCaptureDevice.requestAccess(for: .audio)
-        return speech && mic
+        return await AVCaptureDevice.requestAccess(for: .audio)
     }
 
     nonisolated private static func rms(_ buffer: AVAudioPCMBuffer) -> CGFloat {
