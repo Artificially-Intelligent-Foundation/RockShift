@@ -15,6 +15,11 @@ export const BACKENDS = {
     const { NativeExecutor } = await import(path);
     return new NativeExecutor({}, log);
   },
+  // A third-party tool for comparison (bench/compare/agent-desktop.js).
+  "agent-desktop": async () => {
+    const { AgentDesktopExecutor } = await import("./agent-desktop.js");
+    return new AgentDesktopExecutor();
+  },
 };
 
 const OPS = ["ax", "frame", "hash", "click", "type", "key", "drag", "scroll"];

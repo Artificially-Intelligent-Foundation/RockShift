@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Background computer-use comparison: the same tasks through each executor backend, imported
 // directly (never through the service on port 18790).
-//   node bench/compare/run.js [--backend chatgpt,native] [--task name,...] [--skip name,...] [--reps 3] [--keep-cursor]
+//   node bench/compare/run.js [--backend chatgpt,native,agent-desktop] [--task name,...] [--skip name,...] [--reps 3] [--keep-cursor] [--results <dir>]
 //   node bench/compare/run.js --start-cursor   (once: start the throwaway Cursor profile; it takes focus)
 // Per task and backend it records success by independent readback, latency per operation,
 // pointer, front app and key window before/after, event taps during and after, processes left
@@ -10,6 +10,7 @@
 // harness started are quit, and approvals the executor added are revoked. A run waits its turn in
 // the host-wide live-test queue (src/live-queue.js) before it touches any app.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { BACKENDS, timed } from "./backends.js";
 import { SCRATCH, isRunning, quitIfStarted, run } from "./apps.js";
 import { diff, frontWatch, pidsOf, snapshot, wsBaseline } from "./probes.js";
@@ -24,7 +25,7 @@ const only = arg("task", "") ? arg("task").split(",") : null;
 const reps = Number(arg("reps", "1"));
 const skip = arg("skip", "").split(",");
 const TASKS = [...TASKS_A, ...TASKS_B].filter((t) => (!only || only.includes(t.name)) && !skip.includes(t.name));
-const RESULTS = new URL("./results/", import.meta.url);
+const RESULTS = arg("results") ? new URL(`file://${resolve(arg("results"))}/`) : new URL("./results/", import.meta.url);
 mkdirSync(RESULTS, { recursive: true });
 
 const log = [];

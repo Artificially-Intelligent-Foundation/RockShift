@@ -12,6 +12,10 @@ node bench/compare/run.js --backend chatgpt,native [--task name,...] [--reps 3]
 node bench/compare/report.js --out docs/native-executor-results.md
 ```
 
+The README's three-tool chart adds the `agent-desktop` backend (`bench/compare/agent-desktop.js`, the
+headless agent-desktop CLI) and keeps its results apart from these: `node bench/compare/run.js --backend
+native,chatgpt,agent-desktop --reps 3 --results bench/compare/results/tools`, then `node docs/charts/build.js`.
+
 Each backend writes `bench/compare/results/<backend>.json`. The run approves no app by itself; approvals the
 `chatgpt` runtime adds while it works are revoked at the end, apps the harness started are quit, and every task
 restores what it changed (test documents closed without saving, the test note deleted, the sticky note removed,

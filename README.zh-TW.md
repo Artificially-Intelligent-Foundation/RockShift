@@ -59,10 +59,26 @@ agent 就會把它帶到前面（必要時先啟動），讓你看清每一步�
 
 <p align="center"><img src="docs/charts/agent-loop.zh-TW.svg" width="900" alt="模型輪次 3 vs 7，任務耗時 19.6 秒 vs 22.9 秒，費用 0.17 vs 0.43 美元"></p>
 
-每一步本身也更快。同一批背景任務分別交給 OpenSkydive 自研核心和 ChatGPT 桌面應用程式內附的 computer-use 執行環境執行，
-下圖是兩邊 3 次都通過的 7 個任務（[完整結果](docs/native-executor-results.md)）：
+### 與其他 computer use 工具比較
 
-<p align="center"><img src="docs/charts/kernel-speed.zh-TW.svg" width="900" alt="各任務耗時，OpenSkydive 自研核心 vs ChatGPT 應用程式執行環境：快 1.2 到 13 倍"></p>
+每一步本身也更快。同一批 7 個背景任務在同一時段交給三種工具，各跑 3 次，每個結果都用獨立讀取核對
+（[測試程式](bench/compare/)、[原始結果](bench/compare/results/tools/)）：
+
+- **OpenSkydive**，使用自研核心。
+- **ChatGPT 桌面應用程式內建的 computer-use 執行環境**，LCU 和 cc-computer 技能底層用的也是它。
+- **[agent-desktop](https://github.com/vercel-labs/agent-desktop)**，給 agent 用的開源輔助使用命令列工具，使用無介面模式。
+
+<p align="center"><img src="docs/charts/tools-speed.zh-TW.svg" width="900" alt="OpenSkydive、ChatGPT 應用程式執行環境和 agent-desktop 各任務耗時"></p>
+
+| | OpenSkydive | ChatGPT 應用程式執行環境 | agent-desktop |
+|---|---|---|---|
+| 通過次數 | 21/21 | 20/21 | 21/21 |
+| 三者中最快的任務數（共 7 個） | 6 | 0 | 1（Finder 捲動） |
+| 移動滑鼠游標或切換前景應用程式 | 從不 | 從不 | 從不 |
+| 工作時額外增加的系統事件監聽 | 0 | 1 到 6 | 0 |
+| 按像素座標點擊 | 背景完成 | 背景完成 | 支援無介面的視窗內座標點擊；拖曳、懸停和滾輪需要 `--headed`，會移動滑鼠游標 |
+| 按文字描述找目標 | 內建（`locate_click`，任意視覺模型） | 不支援，由 agent 自己的模型看截圖 | 不支援，由 agent 自己讀介面樹 |
+| 依賴 | 自帶輔助應用程式 | ChatGPT 桌面應用程式 | 命令列工具 |
 
 ## 自研核心：真正的背景控制
 
@@ -163,7 +179,7 @@ node test/e2e-http.js                   # 在計算機上做端對端檢查（ma
 
 ## 更多文件
 
-模型設定和工具參數的完整參考見英文版 [README.md](README.md)；內建 agent 的 HTTP API、事件、agent 設定和多目標定位見
+模型設定見 [docs/models.md](docs/models.md)，工具參數見英文版 [README.md](README.md#tools)；內建 agent 的 HTTP API、事件、agent 設定和多目標定位見
 [docs/built-in-agent.md](docs/built-in-agent.md)。
 
 ## 授權條款

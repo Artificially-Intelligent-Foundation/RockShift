@@ -75,11 +75,29 @@ Mac. On the same task, Claude needed fewer than half the turns and less than hal
 
 <p align="center"><img src="docs/charts/agent-loop.en.svg" width="900" alt="Model turns 3 vs 7, task time 19.6 s vs 22.9 s, cost $0.17 vs $0.43"></p>
 
-Each step is fast as well. The same background tasks ran through OpenSkydive's own kernel and through
-the computer-use runtime that ships with the ChatGPT desktop app. These are the seven tasks that both
-passed 3 of 3 times ([full results](docs/native-executor-results.md)):
+### Compared with other computer-use tools
 
-<p align="center"><img src="docs/charts/kernel-speed.en.svg" width="900" alt="Per-task time, OpenSkydive kernel vs ChatGPT app runtime: 1.2x to 13x faster"></p>
+Each step is fast as well. The same seven background tasks ran through three tools in one session,
+3 times each, and an independent readback checked every result
+([harness](bench/compare/), [raw results](bench/compare/results/tools/)):
+
+- **OpenSkydive**, with its own kernel.
+- **The computer-use runtime inside the ChatGPT desktop app**, which LCU and the cc-computer skill
+  also drive.
+- **[agent-desktop](https://github.com/vercel-labs/agent-desktop)**, an open-source accessibility
+  CLI for agents, in its headless mode.
+
+<p align="center"><img src="docs/charts/tools-speed.en.svg" width="900" alt="Per-task time for OpenSkydive, the ChatGPT app runtime and agent-desktop"></p>
+
+| | OpenSkydive | ChatGPT app runtime | agent-desktop |
+|---|---|---|---|
+| Runs passed | 21/21 | 20/21 | 21/21 |
+| Fastest of the three (7 tasks) | 6 | 0 | 1 (Finder scroll) |
+| Pointer moved or front app changed | never | never | never |
+| Extra system event taps while working | 0 | 1 to 6 | 0 |
+| Click on a pixel point | in the background | in the background | headless window-relative click; drag, hover and wheel need `--headed`, which moves the pointer |
+| Find a target described in words | built in (`locate_click`, any vision model) | no, the agent's model reads the screenshot | no, the agent reads the tree |
+| Needs | its own helper app | the ChatGPT desktop app | the CLI |
 
 ## Our own kernel: real background control
 
@@ -219,25 +237,8 @@ Set `OPENSKYDIVE_TOKEN` to require `Authorization: Bearer <token>` on the HTTP e
 
 ## Models
 
-Configure providers in `~/.config/openskydive/config.json`, or with `OPENSKYDIVE_BASE_URL`,
-`OPENSKYDIVE_MODEL`, `OPENSKYDIVE_CONVENTION`, `OPENSKYDIVE_STREAM` and `OPENSKYDIVE_API_KEY_ENV`:
-
-```json
-{
-  "provider": "local-qwen4",
-  "providers": [
-    { "name": "local-qwen4", "baseUrl": "http://127.0.0.1:8130/v1", "model": "qwen4", "convention": "norm1000",
-      "stream": true, "extraBody": { "chat_template_kwargs": { "reasoning_effort": "off" } } },
-    { "name": "ollama", "baseUrl": "http://127.0.0.1:11434/v1", "model": "qwen2.5vl:7b", "convention": "pixels", "stream": true },
-    { "name": "openrouter", "baseUrl": "https://openrouter.ai/api/v1", "model": "qwen/qwen2.5-vl-72b-instruct",
-      "apiKeyEnv": "OPENROUTER_API_KEY", "convention": "pixels", "stream": true }
-  ]
-}
-```
-
-`convention` sets how the model writes coordinates: `norm1000` (Qwen native `point_2d`), `norm1`
-(fractions) or `pixels`. A wrong convention puts clicks in the wrong place, so benchmark a new model
-first. Only `local-qwen4` has been measured; the other entries are untested examples.
+Any OpenAI-compatible endpoint with image input works: local Qwen4 on oMLX (measured), Ollama,
+OpenRouter and others. Configuration, coordinate conventions and examples: [docs/models.md](docs/models.md).
 
 ## Tools
 

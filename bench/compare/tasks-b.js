@@ -85,7 +85,7 @@ export const TASKS_B = [
     async setup() { const was = await isRunning(STOCKS); await openBackground(STOCKS); return { was }; },
     async run(x, s) {
       const t = await x.ax(STOCKS);
-      const row = /^\s*(\d+) (?:generic )?element (?:\(selected\) )?Description: (.+?), [A-Z.]+, Value:/;
+      const row = /^\s*(\d+) (?:generic )?(?:element|group) (?:\(selected\) )?Description: (.+?), [A-Z.]+, Value:/;
       const lines = t.split("\n").filter((l) => row.test(l));
       const m = row.exec(lines.at(-1) ?? "");
       if (!m) throw new Error("no stock rows in the AX text");
