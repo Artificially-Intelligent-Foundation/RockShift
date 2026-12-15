@@ -2,7 +2,9 @@
 // openskydive CLI
 //   openskydive serve [--port 18790]   run the app service (MCP over HTTP for every agent)
 //   openskydive mcp                   stdio MCP server (for agents without HTTP MCP support)
-//   openskydive restart [--port 18790] restart the service (OpenSkydive.app starts it again) and wait
+//   openskydive restart [--port 18790] restart the service (OpenSkydive.app starts it again) and wait;
+//                                     waits first for a live test in the queue to finish
+//   openskydive queue [-- <command>]   show the live-test queue, or run a command holding it
 //   openskydive doctor                check the executor and the vision provider
 //   openskydive claude [-- <args>]    start the Claude Code session that decides the command bar's
 //                                     tasks (a channel session; extra args go to claude)
@@ -29,6 +31,8 @@ if (cmd === "serve") {
   await rt.server().connect(new StdioServerTransport());
 } else if (cmd === "restart") {
   const { restart } = await import("../src/restart.js");
+  const { enterLiveQueue } = await import("../src/live-queue.js");
+  await enterLiveQueue("openskydive restart");
   process.exitCode = await restart(Number(flag("port", process.env.OPENSKYDIVE_PORT || 18790)));
 } else if (cmd === "channel") {
   const { runBridge } = await import("../src/channel/bridge.js");
@@ -47,9 +51,12 @@ if (cmd === "serve") {
   } catch (e) {
     console.log(`vision    ${cfg.provider.name} UNREACHABLE at ${cfg.provider.baseUrl}: ${e.message}`);
   }
+} else if (cmd === "queue") {
+  const { queueCommand } = await import("../src/live-queue.js");
+  process.exitCode = await queueCommand(rest);
 } else if (cmd === "trust") {
   const { trust } = await import("../src/trust.js");
   process.exitCode = trust(rest);
 } else {
-  console.log("usage: openskydive serve [--port 18790] | mcp | restart | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
+  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [-- <command>] | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
 }

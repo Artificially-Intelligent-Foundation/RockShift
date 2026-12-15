@@ -36,8 +36,12 @@ reports whether the app is usable. Keep this true: do not make the executor depe
   After a change under `src/`, run `openskydive restart` (the app starts the service again within about 1 s), then
   `node test/e2e-http.js`. The LaunchAgent `fun.brezza.openskydive` is retired: never bootstrap or kickstart it, since a
   launchd-started node may not post mouse events.
-- Tests: `npm test` (unit). `node test/e2e-http.js` drives Calculator: `openskydive trust allow
-  com.apple.calculator` before and `openskydive trust revoke` after, and `open -g -a Calculator` (never activate it).
+- Tests: `npm test` (unit) uses fakes, temp dirs and port 0, so it runs any time, in parallel. Live tests (anything that
+  drives real apps, the pointer, the approvals list or the service: `test/e2e-*.js`, `bench/*`) and `openskydive
+  restart` wait their turn in one host-wide FIFO queue (`src/live-queue.js`); they join it themselves. See it with
+  `openskydive queue`; wrap a sequence the scripts do not queue themselves in `openskydive queue -- <command>`. Never
+  start a live test outside it. `node test/e2e-http.js` drives Calculator: it approves and starts it in the background
+  (`open -g`) and revokes the approval it added on exit, so do not trust or revoke Calculator by hand around it.
 - Every request must end with the executor's `reset()` (`turn_ended`, then `js_reset`). A turn that never ends keeps the
   Computer Use service's event taps on the app; a leaked binding keeps ScreenCaptureKit
   streams alive and loads WindowServer.

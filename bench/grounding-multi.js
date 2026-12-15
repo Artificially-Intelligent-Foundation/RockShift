@@ -3,13 +3,16 @@
 // and in one model call. Agreement is measured against the sequential single-target points
 // (20/20 hits on Calculator in the 0.1.0 benchmark); a batch point agrees within `tol` pixels.
 //   node bench/grounding-multi.js [reps=5] [app=com.apple.calculator]
-// Needs `openskydive trust allow <app>` and the app running in the background (`open -g`).
+// Waits its turn in the live-test queue, approves the app and starts it in the background, and
+// revokes the approval it added on exit.
 import { loadConfig } from "../src/config.js";
 import { OpenSkydiveExecutor } from "../src/executor/openskydive.js";
 import { Vision } from "../src/vision/index.js";
+import { liveSetup } from "../test/live-setup.js";
 
 const reps = Number(process.argv[2] || 5);
 const app = process.argv[3] || "com.apple.calculator";
+await liveSetup("bench/grounding-multi.js", [app]);
 const tol = 24;
 const label = (k) => `the round calculator button labelled "${k}"`;
 const SETS = [["5", "6", "="], ["1", "2", "3", "+", "4", "="]];

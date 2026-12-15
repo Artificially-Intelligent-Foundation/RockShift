@@ -1,15 +1,19 @@
-// End-to-end check against a running app service (macOS, Calculator approved):
+// End-to-end check against a running app service (macOS):
 //   node test/e2e-http.js [url]
+// Waits its turn in the live-test queue, approves and starts Calculator in the background, and
+// revokes the approval it added on exit.
 // Runs an AX plan, a vision plan and a vision wait; the front app must not change.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { execFileSync } from "node:child_process";
+import { liveSetup } from "./live-setup.js";
 
 const url = process.argv[2] || "http://127.0.0.1:18790/mcp";
 const front = () => execFileSync("lsappinfo", ["front"]).toString().trim();
+const app = "com.apple.calculator";
+await liveSetup("test/e2e-http.js", [app]);
 const client = new Client({ name: "openskydive-e2e", version: "0" }, { capabilities: {} });
 await client.connect(new StreamableHTTPClientTransport(new URL(url)));
-const app = "com.apple.calculator";
 const before = front();
 let failures = 0;
 async function act(label, args, expect) {

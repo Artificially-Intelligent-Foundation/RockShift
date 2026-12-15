@@ -3,17 +3,20 @@
 //   node test/e2e-agent.js [--base http://127.0.0.1:18790] [--provider name] [--rounds 1] [--json out.json]
 // Success is judged by an independent read of Calculator's display (MCP observe), never by the
 // model's answer. Also checks steer and stop, and that the front app never changes. The agent
-// memory is reset before every run, so runs are independent.
+// memory is reset before every run, so runs are independent. Waits its turn in the live-test queue,
+// approves and starts Calculator in the background, and revokes the approval it added on exit.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { liveSetup } from "./live-setup.js";
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const base = arg("base", "http://127.0.0.1:18790");
 const provider = arg("provider");
 const rounds = Number(arg("rounds", 1));
 const app = "com.apple.calculator";
+await liveSetup("test/e2e-agent.js", [app]);
 const TASKS = [
   ["In Calculator, compute 17 × 23 and tell me the result.", "391"],
   ["Use the Calculator app to work out 144 divided by 12.", "12"],

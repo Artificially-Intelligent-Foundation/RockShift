@@ -7,7 +7,8 @@
 // pointer, front app and key window before/after, event taps during and after, processes left
 // behind and WindowServer CPU. Results go to bench/compare/results/<backend>.json; render the
 // table with `node bench/compare/report.js`. Every app state a task changes is restored, apps the
-// harness started are quit, and approvals the executor added are revoked.
+// harness started are quit, and approvals the executor added are revoked. A run waits its turn in
+// the host-wide live-test queue (src/live-queue.js) before it touches any app.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { BACKENDS, timed } from "./backends.js";
 import { SCRATCH, isRunning, quitIfStarted, run } from "./apps.js";
@@ -15,6 +16,7 @@ import { diff, pidsOf, snapshot, wsBaseline } from "./probes.js";
 import { TASKS_A } from "./tasks-a.js";
 import { TASKS_B } from "./tasks-b.js";
 import { listApproved, revoke } from "../../src/executor/approvals.js";
+import { enterLiveQueue } from "../../src/live-queue.js";
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
 const backends = arg("backend", "chatgpt").split(",");
@@ -118,6 +120,8 @@ async function runBackend(name) {
   return { backend: name, at: new Date(t0).toISOString(), durationS: Math.round((Date.now() - t0) / 1000), reps, rows,
     afterClose: { leftover: closing.leftover, tapsBefore: start.taps, tapsAfter: end.taps } };
 }
+
+await enterLiveQueue(`bench/compare/run.js ${process.argv.slice(2).join(" ")}`.trim());
 
 if (process.argv.includes("--start-cursor")) {
   const p = `${SCRATCH}/cursor-profile`;
