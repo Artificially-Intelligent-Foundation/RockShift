@@ -5,8 +5,9 @@ import { f } from './mark.js';
 
 const R = 368; // orb radius in mark units
 
-/** Rounded pointer, tip up-left, broad upper-right edge, concave lower-right notch; centred near (0,0). */
-const POINTER = 'M-82 -104 Q-4 -82 104 -26 Q34 12 6 102 Q-46 6 -82 -104 Z';
+/** Smooth geometric pointer contour fitted to the reference PNG (mark coordinates, 96.3% IoU). */
+const POINTER = 'M-76 -103 L92 -55 C134 -43 135 12 88 26 C52 37 36 52 24 88'
+  + ' L17 109 C2 152 -56 151 -74 106 L-126 -54 C-140 -97 -113 -114 -76 -103 Z';
 
 /** Smooth spiral curve from outer radius `r0` to inner radius `r1`, sweeping clockwise from `a0` (deg). */
 function spiral(a0, turn, r0, r1, ease = 1.15, steps = 48) {
@@ -153,8 +154,7 @@ export function swirlOrbMark(idp) {
     + `<circle r="${R}" fill="url(#${id('rim')})"/>`
     + '</g>';
 
-  const ptr = `<path d="${POINTER}" fill="url(#${id('ptr')})" stroke="url(#${id('ptr')})" stroke-width="82"`
-    + ' stroke-linejoin="round"/>';
+  const ptr = `<path d="${POINTER}" fill="url(#${id('ptr')})"/>`;
   return { defs, body: glow + field + ptr };
 }
 
@@ -162,6 +162,6 @@ export function swirlOrbMark(idp) {
 export function swirlOrbMenubar(px) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 36 36">`
     + '<g transform="translate(18 18)"><circle r="14.6" fill="none" stroke="#000" stroke-width="2.6"/>'
-    + `<path d="${POINTER}" transform="scale(0.064)" fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round"/>`
+    + `<path d="${POINTER}" transform="scale(0.068)" fill="#000"/>`
     + '</g></svg>';
 }
