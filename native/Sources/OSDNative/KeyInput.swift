@@ -3,6 +3,7 @@ import ApplicationServices
 import Carbon
 import CoreGraphics
 import Foundation
+import OSDNativeSupport
 
 /// Parses xdotool-style key specifications (`Return`, `Escape`, `super+a`, `ctrl+shift+Tab`)
 /// and posts CGEvent keystrokes directly to a target process without activating it or stealing focus.
@@ -97,6 +98,9 @@ enum KeyInput {
         if let named = namedKeys[token.lowercased()] {
             return (named, false)
         }
+        if let ch = KeysymAlias.character(for: token), let mapped = asciiKeys[ch] {
+            return mapped
+        }
         if token.count == 1, let ch = token.first {
             if let mapped = asciiKeys[ch] { return mapped }
             if ch.isUppercase, let lower = ch.lowercased().first, let mapped = asciiKeys[lower] {
@@ -110,6 +114,12 @@ enum KeyInput {
         "return": CGKeyCode(kVK_Return),
         "enter": CGKeyCode(kVK_Return),
         "kp_enter": CGKeyCode(kVK_ANSI_KeypadEnter),
+        "kp_multiply": CGKeyCode(kVK_ANSI_KeypadMultiply),
+        "kp_add": CGKeyCode(kVK_ANSI_KeypadPlus),
+        "kp_subtract": CGKeyCode(kVK_ANSI_KeypadMinus),
+        "kp_divide": CGKeyCode(kVK_ANSI_KeypadDivide),
+        "kp_decimal": CGKeyCode(kVK_ANSI_KeypadDecimal),
+        "kp_equal": CGKeyCode(kVK_ANSI_KeypadEquals),
         "tab": CGKeyCode(kVK_Tab),
         "space": CGKeyCode(kVK_Space),
         "backspace": CGKeyCode(kVK_Delete),

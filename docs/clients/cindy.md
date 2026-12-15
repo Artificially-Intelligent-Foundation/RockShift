@@ -77,8 +77,10 @@ The command bar labels these calls **Cindy**.
   bindings at the end of each request. This is the same OpenSkydive service issue seen with OpenClaw; it affects
   every client on the native backend.
 - **`asterisk` key name.** The second `act` sent the xdotool key `asterisk` and failed with
-  `native key: invalid-args: unknown key: asterisk`: the native helper accepts the literal `*` but not that name
-  (`native/Sources/OSDNative/KeyInput.swift`). The model recovered with clicks. Also an OpenSkydive issue.
+  `native key: invalid-args: unknown key: asterisk`: the native helper accepted the literal `*` but not that name.
+  The model recovered with clicks. Fixed in the native helper on 2026-12-16 (`KeysymAlias`: xdotool symbol
+  names such as `asterisk` and `parenleft`, plus `KP_Multiply` and the other keypad names). The copy nested in
+  OpenSkydive.app gets it with the next `app/build.sh`.
 - **Two MCP routes in the Claude Code engine.** Cindy's Claude Code engine also loads the Mac's own Claude Code
   configuration. If `openskydive` is already registered there (`claude mcp add`), that engine sees it twice: once
   from that config and once from Cindy. The Codex engine uses Cindy's own Codex home
