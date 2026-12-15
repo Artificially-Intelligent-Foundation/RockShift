@@ -20,9 +20,9 @@ const AFTER_SETTLE_MS = 250; // the Space slide ends a moment after the frame st
 const WARM_MS = 300;
 const MIN_PT = 200; // smaller than this, the window is still a Stage Manager thumbnail
 
-// mode "frame" (argv[1] = bundle id or name) -> the app's largest on-screen window, or null, with
-// top: no other app's window covers its centre; "lift" (argv[1]) -> AXRaise on that window, then
-// activates the app;
+// mode "frame" (argv[1] = bundle id or name, argv[2] = CGWindowID or "") -> that on-screen window of
+// the app (without an id, its largest), or null, with top: no other app's window covers its centre;
+// "lift" (argv[1], argv[2]) -> AXRaise on that window (matched by its bounds), then activates the app;
 // "hit" (argv[1] = JSON points) -> per point the owner pid of the topmost window there (win) and the
 // AX roles from the element there up (a canvas may live in another process, e.g. PaperKitExtension);
 // "front" -> {pid, bundle} of the front app; "wait" (argv[1] = bundle id or name) -> whether
@@ -38,32 +38,40 @@ function run(argv) {
     const want = argv[1].toLowerCase(); const apps = [];
     const all = $.NSWorkspace.sharedWorkspace.runningApplications;
     for (let i = 0; i < all.count; i++) { const a = all.objectAtIndex(i); if ((ObjC.unwrap(a.bundleIdentifier) || '').toLowerCase() === want || (ObjC.unwrap(a.localizedName) || '').toLowerCase() === want) apps.push(a); }
-    const pids = apps.map((a) => a.processIdentifier);
+    const pids = apps.map((a) => a.processIdentifier); const id = Number(argv[2] || 0);
+    const cg = (opt) => ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(opt, 0))) || [];
     if (mode === 'lift') {
+      const t = id ? cg($.kCGWindowListExcludeDesktopElements).find((w) => w.kCGWindowNumber === id) : null;
+      const nums = (v) => (ObjC.unwrap(ObjC.castRefToObject(v).description).match(/-?\\d+(\\.\\d+)?/g) || []).slice(-2).map(Number);
       for (const pid of pids) {
         const r = Ref(); if ($.AXUIElementCopyAttributeValue($.AXUIElementCreateApplication(pid), $('AXWindows'), r) !== 0) continue;
-        const W = ObjC.castRefToObject(r[0]); let best = null, area = 0;
+        const W = ObjC.castRefToObject(r[0]); let best = null, area = 0, exact = null;
         for (let i = 0; i < W.count; i++) {
-          const w = W.objectAtIndex(i); const z = Ref();
+          const w = W.objectAtIndex(i); const z = Ref(), o = Ref();
           if ($.AXUIElementCopyAttributeValue(w, $('AXSize'), z) !== 0) continue;
-          const n = (ObjC.unwrap(ObjC.castRefToObject(z[0]).description).match(/-?\\d+(\\.\\d+)?/g) || []).slice(-2).map(Number);
+          const n = nums(z[0]);
           if (n.length === 2 && n[0] * n[1] > area) { area = n[0] * n[1]; best = w; }
+          if (t && $.AXUIElementCopyAttributeValue(w, $('AXPosition'), o) === 0) {
+            const p = nums(o[0]); const b = t.kCGWindowBounds;
+            if ([p[0] - b.X, p[1] - b.Y, n[0] - b.Width, n[1] - b.Height].every((d) => Math.abs(d) < 2)) exact = w;
+          }
         }
+        best = exact || best;
         if (best) $.AXUIElementPerformAction(best, $('AXRaise'));
       }
       for (const a of apps) a.activateWithOptions(3);
       return 'ok';
     }
-    const list = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly | $.kCGWindowListExcludeDesktopElements, 0)))
-      .filter((w) => w.kCGWindowLayer === 0 && w.kCGWindowAlpha > 0);
-    const mine = list.filter((w) => pids.includes(w.kCGWindowOwnerPID))
-      .sort((a, b) => b.kCGWindowBounds.Width * b.kCGWindowBounds.Height - a.kCGWindowBounds.Width * a.kCGWindowBounds.Height)[0];
+    const list = cg($.kCGWindowListOptionOnScreenOnly | $.kCGWindowListExcludeDesktopElements).filter((w) => w.kCGWindowLayer === 0 && w.kCGWindowAlpha > 0);
+    const own = list.filter((w) => pids.includes(w.kCGWindowOwnerPID));
+    const mine = id ? own.find((w) => w.kCGWindowNumber === id)
+      : own.sort((a, b) => b.kCGWindowBounds.Width * b.kCGWindowBounds.Height - a.kCGWindowBounds.Width * a.kCGWindowBounds.Height)[0];
     if (!mine) return 'null';
     const b = mine.kCGWindowBounds; const cx = b.X + b.Width / 2, cy = b.Y + b.Height / 2;
     const above = list.slice(0, list.indexOf(mine)).filter((w) => !pids.includes(w.kCGWindowOwnerPID)).some((w) => {
       const o = w.kCGWindowBounds; return cx >= o.X && cx < o.X + o.Width && cy >= o.Y && cy < o.Y + o.Height;
     });
-    return JSON.stringify({ x: b.X, y: b.Y, width: b.Width, height: b.Height, top: !above, pid: mine.kCGWindowOwnerPID });
+    return JSON.stringify({ x: b.X, y: b.Y, width: b.Width, height: b.Height, top: !above, pid: mine.kCGWindowOwnerPID, id: mine.kCGWindowNumber });
   }
   if (mode === 'hit') {
     const sys = $.AXUIElementCreateSystemWide(); const out = [];
@@ -121,7 +129,7 @@ function open(target) {
   return new Promise((ok, fail) => execFile("open", args, { timeout: 15000 }, (e) => (e ? fail(new Error(`open ${target}: ${e.message}`)) : ok())));
 }
 
-const onScreenFrame = async (app) => JSON.parse(await jxa("frame", app));
+const onScreenFrame = async (app, id) => JSON.parse(await jxa("frame", app, String(id || "")));
 
 // Controls a stroke must never cross: a drag there selects, reorders or deletes (a note row dragged
 // in Notes goes to Recently Deleted). The element at a point and its ancestors are checked.
@@ -151,9 +159,9 @@ function verdict(pts, res, pid) {
 }
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-// The app's largest on-screen window once SETTLE_READS reads 120 ms apart agree and it is full
-// size, or null.
-export async function settledFrame(app, { frameOf = onScreenFrame, timeoutMs = SETTLE_MS, after = AFTER_SETTLE_MS } = {}) {
+// The app's window `id` (without one, its largest on-screen window) once SETTLE_READS reads 120 ms
+// apart agree and it is full size, or null.
+export async function settledFrame(app, { id, frameOf = (a) => onScreenFrame(a, id), timeoutMs = SETTLE_MS, after = AFTER_SETTLE_MS } = {}) {
   const same = (a, b) => a && b && ["x", "y", "width", "height"].every((k) => Math.abs(a[k] - b[k]) < 1);
   const end = Date.now() + timeoutMs;
   let last = null;
@@ -168,20 +176,23 @@ export async function settledFrame(app, { frameOf = onScreenFrame, timeoutMs = S
   return null;
 }
 
-// Bring `app` to the front, draw `lines` (window frame pixels measured on a frame of `size`), then
-// restore the pointer and the app that was in front. Stops between chunks when `signal` aborts.
-// Resolves {segments, frame}. Nothing is pressed when a stroke would land off the canvas.
-export async function drawFront(app, pixelLines, { size, signal } = {}) {
+// Bring `app` to the front, draw `lines` (window frame pixels measured on a frame of `size`, taken of
+// the window `window`: {id, width, height}), then restore the pointer and the app that was in front.
+// Stops between chunks when `signal` aborts. Resolves {segments, frame}. Nothing is pressed when a
+// stroke would land off the canvas or the window in front is not the one the screenshot shows.
+export async function drawFront(app, pixelLines, { size, window, signal } = {}) {
+  const id = window?.id;
   const was = JSON.parse(await jxa("front"));
   const pointer = JSON.parse(await jxa("point"));
   const total = pixelLines.reduce((n, l) => n + l.length - 1, 0);
   let done = 0;
   let regained = 0;
   try {
-    const frame = await bringUp(app);
-    if (!frame) throw new Error(`${app}'s window did not come to the top of the screen; nothing was drawn`);
+    const frame = await bringUp(app, id);
+    if (!frame) throw new Error(`${app}'s window${id ? ` ${id} (the one the screenshot shows)` : ""} did not come to the top of the screen; nothing was drawn`);
     const lines = pixelLines.map((l) => l.map((p) => toScreen(p, size, frame)));
-    const where = `window ${frame.width}x${frame.height} pt at (${frame.x}, ${frame.y}), screenshot ${size.width}x${size.height} px`;
+    const where = `window ${frame.id ?? "?"} ${frame.width}x${frame.height} pt at (${frame.x}, ${frame.y}), screenshot ${size.width}x${size.height} px`;
+    if (!sameShape(size, frame)) throw new Error(`nothing drawn: the window in front is not the one the last screenshot shows (${where}); take a new screenshot of the window to draw in`);
     try { await checkTargets(lines, frame.pid); } catch (e) { throw new Error(`nothing drawn: ${e.message} (${where})`); }
     // The first press after a Space slide can land before the window takes mouse input (only a
     // dot is drawn): hover over the canvas first. The hover also proves the events arrive: macOS
@@ -205,9 +216,9 @@ export async function drawFront(app, pixelLines, { size, signal } = {}) {
         throw new Error(`interrupted after drawing ${done} of ${total} segment(s)`);
       }
       // Another app can take the front mid-drawing (a launch, a dialog): strokes would land on it.
-      if (!(await stillUp(app, frame))) {
+      if (!(await stillUp(app, frame, id))) {
         if (++regained > MAX_REGAINS) throw new Error(`${app} kept losing the front; stopped after drawing ${done} of ${total} segment(s)`);
-        const again = await bringUp(app);
+        const again = await bringUp(app, id);
         if (!again || !sameFrame(again, frame)) throw new Error(`${app}'s window moved or was covered after ${done} of ${total} segment(s); stopped`);
       }
       done += Number(await jxa("draw", JSON.stringify(lines.slice(i, i + CHUNK))));
@@ -221,21 +232,23 @@ export async function drawFront(app, pixelLines, { size, signal } = {}) {
 
 const MAX_REGAINS = 3;
 const sameFrame = (a, b) => ["x", "y", "width", "height"].every((k) => Math.abs(a[k] - b[k]) < 1);
+// A screenshot of a window keeps its aspect ratio (scale only); another window's frame does not.
+export const sameShape = (size, frame) => Math.abs(size.width / size.height - frame.width / frame.height) <= 0.02 * (frame.width / frame.height);
 
 // Raise and activate the app, then wait for its window to settle on top; the frame or null.
-async function bringUp(app) {
-  await jxa("lift", app);
+async function bringUp(app, id) {
+  await jxa("lift", app, String(id || ""));
   await open(app);
   if ((await jxa("wait", app)) !== "true") throw new Error(`${app} did not come to the front`);
-  return settledFrame(app);
+  return settledFrame(app, { id });
 }
 
 // The app is still the front app and its window is still on top where it was.
-async function stillUp(app, frame) {
+async function stillUp(app, frame, id) {
   const f = JSON.parse(await jxa("front"));
   const want = app.toLowerCase();
   if ((f.bundle || "").toLowerCase() !== want && (f.name || "").toLowerCase() !== want) return false;
-  const now = await onScreenFrame(app);
+  const now = await onScreenFrame(app, id);
   return !!now && now.top !== false && sameFrame(now, frame);
 }
 

@@ -14,6 +14,7 @@ export class NativeExecutor {
     this.log = log;
     this.timeoutMs = timeoutMs;
     this.sizes = new Map();
+    this.windows = new Map(); // app -> window of the last frame captured ({x, y, width, height, id})
     this.client = deps.client ?? new NativeClient({
       path: socket,
       log,
@@ -45,6 +46,7 @@ export class NativeExecutor {
     const r = await this.op("frame", { app });
     const buf = Buffer.from(r.png, "base64");
     if (r.width && r.height) this.sizes.set(app, { width: r.width, height: r.height });
+    if (r.window) this.windows.set(app, r.window);
     return buf;
   }
 
@@ -105,7 +107,8 @@ export class NativeExecutor {
     const size = this.lastSize(app);
     if (!size) throw new Error(`no window of ${app} to draw in`);
     await this.reset();
-    return drawFront(app, lines, { size, signal });
+    // The window the model saw: a second window (a note opened on its own) is drawn in, not the largest.
+    return drawFront(app, lines, { size, window: this.windows.get(app) ?? (await this.windowFrame(app)), signal });
   }
 
   // End of a request: drop the helper's element and window bindings. Never launches the helper.

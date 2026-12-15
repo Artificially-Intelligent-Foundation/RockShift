@@ -125,7 +125,8 @@ export class OpenSkydiveExecutor {
     const size = this.lastSize(app);
     if (!size) throw new Error(`no window of ${app} to draw in`);
     await this.reset();
-    return drawFront(app, lines, { size, signal });
+    // The runtime captures the app's frontmost window; drawing targets the same one.
+    return drawFront(app, lines, { size, window: await windowFrame(app, 0), signal });
   }
   scroll(app, target, direction = "down", pages = 1) {
     return this.kernel(app, `await A.scroll(${q(target)}, ${q(direction)}, ${q(pages)}); ${out(q("ok"))}`);

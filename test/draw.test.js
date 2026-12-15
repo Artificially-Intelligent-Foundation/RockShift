@@ -151,3 +151,19 @@ test("the native executor draws through pen.js in pixels of its last frame", asy
   x.sizes.set("Notes", { width: 2536, height: 2604 });
   assert.deepEqual(x.lastSize("Notes"), { width: 2536, height: 2604 });
 });
+
+test("a drawing targets the window the screenshot shows, not the app's largest window", async () => {
+  const { sameShape, settledFrame } = await import("../src/executor/pen.js");
+  const shot = { width: 2536, height: 1386 }; // a 1268x693 pt note window at 2x
+  assert.equal(sameShape(shot, { width: 1268, height: 693 }), true);
+  assert.equal(sameShape(shot, { width: 1268, height: 1302 }), false, "the main window has another shape");
+  const ids = [];
+  const note = { x: 556, y: 570, width: 1268, height: 693, id: 4242 };
+  const f = await settledFrame("Notes", { id: 4242, frameOf: async (app) => { ids.push(app); return note; }, after: 0 });
+  assert.deepEqual(f, note);
+  const { NativeExecutor } = await import("../src/executor/native.js");
+  const client = { connected: true, close() {}, call: async () => ({ png: "", width: 2536, height: 1386, window: note }) };
+  const x = new NativeExecutor({}, () => {}, { client });
+  await x.frame("com.apple.Notes");
+  assert.deepEqual(x.windows.get("com.apple.Notes"), note, "the frame's window is kept for drawing");
+});
