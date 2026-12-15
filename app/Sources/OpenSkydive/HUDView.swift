@@ -18,12 +18,11 @@ struct HUDView: View {
 
     private var bar: some View {
         HStack(spacing: 12) {
-            BrandBadge(size: 24)
             input
             if model.phase == .listening || model.phase == .running { LevelMeter(levels: model.levels, live: model.phase == .listening) }
             controls
         }
-        .padding(.leading, 14)
+        .padding(.leading, 22)
         .padding(.trailing, 8)
         .frame(width: 560, height: 56)
         .glass(in: Capsule())
