@@ -5,24 +5,11 @@ final class AXStore {
     private let lock = NSLock()
     private var byPID: [pid_t: [Int: AXUIElement]] = [:]
 
-    func set(pid: pid_t, elements: [Int: AXUIElement]) {
-        lock.lock(); defer { lock.unlock() }
-        byPID[pid] = elements
-    }
-
-    func element(pid: pid_t, index: Int) -> AXUIElement? {
-        lock.lock(); defer { lock.unlock() }
-        return byPID[pid]?[index]
-    }
-
-    func allElements(pid: pid_t) -> [Int: AXUIElement] {
-        lock.lock(); defer { lock.unlock() }
-        return byPID[pid] ?? [:]
-    }
-
+    func set(pid: pid_t, elements: [Int: AXUIElement]) { lock.withLock { byPID[pid] = elements } }
+    func element(pid: pid_t, index: Int) -> AXUIElement? { lock.withLock { byPID[pid]?[index] } }
+    func allElements(pid: pid_t) -> [Int: AXUIElement] { lock.withLock { byPID[pid] ?? [:] } }
     func clear(pid: pid_t? = nil) {
-        lock.lock(); defer { lock.unlock() }
-        if let pid { byPID.removeValue(forKey: pid) } else { byPID.removeAll() }
+        lock.withLock { if let pid { byPID.removeValue(forKey: pid) } else { byPID.removeAll() } }
     }
 }
 
@@ -149,29 +136,66 @@ enum AXTree {
         nextIndex: inout Int
     ) {
         if nextIndex >= maxNodes || depth > maxDepth { return }
+        let kids = AXHelpers.children(el)
+        if depth > 0 && isEmptyWrapper(el) && !kids.isEmpty {
+            for child in kids {
+                if nextIndex >= maxNodes { break }
+                walk(child, depth: depth, lines: &lines, map: &map, nextIndex: &nextIndex)
+            }
+            return
+        }
+
         let idx = nextIndex; nextIndex += 1
         map[idx] = el
 
         let indent = String(repeating: "\t", count: depth)
         lines.append("\(indent)\(idx) \(formatElement(el))")
 
-        for child in AXHelpers.children(el) {
+        for child in kids {
             if nextIndex >= maxNodes { break }
             walk(child, depth: depth + 1, lines: &lines, map: &map, nextIndex: &nextIndex)
         }
     }
 
+    private static func isEmptyWrapper(_ el: AXUIElement) -> Bool {
+        let role = AXHelpers.str(el, kAXRoleAttribute)
+        guard role == "AXGroup" else { return false }
+        return clean(AXHelpers.str(el, kAXTitleAttribute)).isEmpty
+            && clean(AXHelpers.str(el, kAXDescriptionAttribute)).isEmpty
+            && clean(AXHelpers.str(el, kAXIdentifierAttribute)).isEmpty
+            && clean(AXHelpers.str(el, kAXHelpAttribute)).isEmpty
+            && formatValue(el, role: role).isEmpty
+            && secondaryActions(el).isEmpty
+    }
+
+    private static func normalizeRoleDesc(_ raw: String, role: String) -> String {
+        switch raw {
+        case "group", "collection": return "container"
+        case "generic element": return "element"
+        case "": return humanizeRole(role)
+        default: return raw
+        }
+    }
+
     private static func formatElement(_ el: AXUIElement) -> String {
         let role = AXHelpers.str(el, kAXRoleAttribute)
-        var roleDesc = AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased()
-        if roleDesc.isEmpty {
-            roleDesc = humanizeRole(role)
-        }
-        let title = clean(AXHelpers.str(el, kAXTitleAttribute))
-        let desc = clean(AXHelpers.str(el, kAXDescriptionAttribute))
+        let roleDesc = normalizeRoleDesc(AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased(), role: role)
+        var title = clean(AXHelpers.str(el, kAXTitleAttribute))
+        var desc = clean(AXHelpers.str(el, kAXDescriptionAttribute))
         let help = clean(AXHelpers.str(el, kAXHelpAttribute))
-        let id = clean(AXHelpers.str(el, kAXIdentifierAttribute))
+        var id = clean(AXHelpers.str(el, kAXIdentifierAttribute))
         let val = formatValue(el, role: role)
+
+        // Match chatgpt format: buttons whose Description equals ID (e.g. Multiply, Equals) print as "button Title".
+        if role == "AXButton" {
+            if title.isEmpty && !desc.isEmpty && desc == id {
+                title = desc
+                desc = ""
+                id = ""
+            } else if !title.isEmpty && desc.caseInsensitiveCompare(title) == .orderedSame {
+                desc = ""
+            }
+        }
 
         var states: [String] = []
         if AXHelpers.bool(el, kAXEnabledAttribute) == false { states.append("disabled") }
