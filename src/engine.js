@@ -62,6 +62,14 @@ export function penLines(v) {
   return lines;
 }
 
+// A click or drag step's modifiers ["cmd", "shift", "alt", "ctrl"], or undefined.
+function modifiersOf(step) {
+  const m = step.modifiers;
+  if (m == null) return undefined;
+  if (!Array.isArray(m) || m.some((k) => !/^(cmd|command|super|meta|shift|alt|option|opt|ctrl|control)$/i.test(k))) throw new Error("modifiers must be a list of cmd, shift, alt, ctrl");
+  return m;
+}
+
 export class Engine {
   constructor(executor, vision, { pollMs = 250, typeChunkSize = DEFAULT_TYPE_CHUNK_SIZE } = {}) {
     this.x = executor;
@@ -127,7 +135,8 @@ export class Engine {
       await on("click", Array.isArray(t) ? t : null, Array.isArray(t) ? this.x.lastSize?.(app) : null, Array.isArray(t) ? undefined : `element ${t}`);
       checkAbort(sig);
       if (step.hold_ms != null && !(Number.isFinite(step.hold_ms) && step.hold_ms >= 0 && step.hold_ms <= 5000)) throw new Error("hold_ms must be 0-5000");
-      await this.x.click(app, t, step.hold_ms != null ? { holdMs: step.hold_ms } : undefined);
+      const opts = { ...(step.hold_ms != null && { holdMs: step.hold_ms }), ...(modifiersOf(step) && { modifiers: modifiersOf(step) }) };
+      await this.x.click(app, t, Object.keys(opts).length ? opts : undefined);
       return "clicked";
     }
     if ("type" in step) { await on("type", null, null, step.type); checkAbort(sig); return this.typeText(app, step.type, sig); }
@@ -142,7 +151,7 @@ export class Engine {
       const { from, to } = step.drag;
       await on("drag", from, this.x.lastSize?.(app), "drag");
       checkAbort(sig);
-      await this.x.drag(app, from, to);
+      await (modifiersOf(step) ? this.x.drag(app, from, to, { modifiers: modifiersOf(step) }) : this.x.drag(app, from, to));
       return "dragged";
     }
     if ("strokes" in step) {

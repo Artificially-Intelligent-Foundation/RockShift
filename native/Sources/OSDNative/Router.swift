@@ -85,6 +85,7 @@ final class Router {
             let button = (req["button"] as? String) ?? "left"
             let count = intVal(req["count"]) ?? 1
             let holdMs = min(max(intVal(req["hold_ms"]) ?? 22, 0), 5000)
+            let mods = req["modifiers"] as? [String]
             if let idx = intVal(req["target"]) {
                 if try AXActions.clickElement(pid: app.pid, index: idx, button: button, count: count, store: axStore) {
                     return [:]
@@ -92,12 +93,12 @@ final class Router {
                 let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
                 let (win, size) = try windowAndSize(app, req)
                 let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
-                try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, button: button, count: count, holdMs: holdMs)
+                try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, button: button, count: count, holdMs: holdMs, flags: WindowEventPoster.modifierFlags(mods ?? [], bundleID: app.bundleID))
                 return [:]
             }
             if let pt = pointVal(req["target"]) {
                 let (win, size) = try windowAndSize(app, req)
-                try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, button: button, count: count, holdMs: holdMs)
+                try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, button: button, count: count, holdMs: holdMs, flags: WindowEventPoster.modifierFlags(mods, bundleID: app.bundleID))
                 return [:]
             }
             throw NativeError.invalidArgs("click target must be an element index or [x, y]")
@@ -107,7 +108,7 @@ final class Router {
                 throw NativeError.invalidArgs("drag requires from [x, y] and to [x, y]")
             }
             let (win, size) = try windowAndSize(app, req)
-            try PointerLocator.shared.drag(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, from: from, to: to)
+            try PointerLocator.shared.drag(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, from: from, to: to, flags: WindowEventPoster.modifierFlags(req["modifiers"] as? [String], bundleID: app.bundleID))
             return [:]
         case "scroll":
             let app = try await requireApp(req)

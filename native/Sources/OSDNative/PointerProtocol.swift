@@ -11,7 +11,9 @@ import Foundation
 public protocol BackgroundPointer: AnyObject {
     /// Click at `point` in window-local pixel coordinates (matching `frameSize` of the last `frame`).
     /// `windowFrame` is in global screen points (top-left origin, CoreGraphics coordinates).
-    /// `holdMs` is how long the button stays down (a streamed device view drops very short presses).
+    /// `holdMs` is how long the button stays down; `flags` (CGEventFlags raw value) ride on the
+    /// button events, as if those modifier keys were held (Device Hub forwards a click on a streamed
+    /// physical iPhone only with Command).
     func click(
         pid: pid_t,
         windowID: CGWindowID,
@@ -20,7 +22,8 @@ public protocol BackgroundPointer: AnyObject {
         point: CGPoint,
         button: String,
         count: Int,
-        holdMs: Int
+        holdMs: Int,
+        flags: UInt64
     ) throws
 
     /// Drag from `from` to `to` in window-local pixel coordinates.
@@ -30,7 +33,8 @@ public protocol BackgroundPointer: AnyObject {
         windowFrame: CGRect,
         frameSize: CGSize,
         from: CGPoint,
-        to: CGPoint
+        to: CGPoint,
+        flags: UInt64
     ) throws
 
     /// Scroll at `point` in window-local pixel coordinates in `direction` ("up"|"down"|"left"|"right") by `pages`.
@@ -46,11 +50,11 @@ public protocol BackgroundPointer: AnyObject {
 }
 
 final class UnimplementedPointer: BackgroundPointer {
-    func click(pid: pid_t, windowID: CGWindowID, windowFrame: CGRect, frameSize: CGSize, point: CGPoint, button: String, count: Int, holdMs: Int) throws {
+    func click(pid: pid_t, windowID: CGWindowID, windowFrame: CGRect, frameSize: CGSize, point: CGPoint, button: String, count: Int, holdMs: Int, flags: UInt64) throws {
         throw NativeError.unimplemented("coordinate pointer driver not installed (NAT·指针)")
     }
 
-    func drag(pid: pid_t, windowID: CGWindowID, windowFrame: CGRect, frameSize: CGSize, from: CGPoint, to: CGPoint) throws {
+    func drag(pid: pid_t, windowID: CGWindowID, windowFrame: CGRect, frameSize: CGSize, from: CGPoint, to: CGPoint, flags: UInt64) throws {
         throw NativeError.unimplemented("coordinate pointer driver not installed (NAT·指针)")
     }
 

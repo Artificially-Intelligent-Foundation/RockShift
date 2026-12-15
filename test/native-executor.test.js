@@ -212,3 +212,28 @@ test("a click step's hold_ms reaches the helper as hold_ms; out-of-range values 
     await h.close();
   }
 });
+
+test("click and drag modifiers reach the helper; without them nothing is sent (the helper picks its default)", async () => {
+  const path = socketPath();
+  const h = await fakeHelper(path);
+  const x = make(path);
+  const { Engine } = await import("../src/engine.js");
+  const engine = new Engine(x, null);
+  try {
+    await engine.act("Hub", { click: [10, 20], modifiers: ["cmd"] });
+    await engine.act("Hub", { click: [10, 20], modifiers: [] });
+    await engine.act("Hub", { drag: { from: [1, 2], to: [3, 4] }, modifiers: ["shift"] });
+    await engine.act("Hub", { drag: { from: [1, 2], to: [3, 4] } });
+    await assert.rejects(engine.act("Hub", { click: [10, 20], modifiers: ["fn"] }), /modifiers must be a list/);
+    const sent = h.seen.filter((r) => r.op === "click" || r.op === "drag").map(({ id, app, ...r }) => r);
+    assert.deepEqual(sent, [
+      { op: "click", target: [10, 20], modifiers: ["cmd"] },
+      { op: "click", target: [10, 20], modifiers: [] },
+      { op: "drag", from: [1, 2], to: [3, 4], modifiers: ["shift"] },
+      { op: "drag", from: [1, 2], to: [3, 4] },
+    ]);
+  } finally {
+    await x.close();
+    await h.close();
+  }
+});

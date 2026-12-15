@@ -64,14 +64,14 @@ export class NativeExecutor {
     return w?.id && size ? { window: w.id, size } : {};
   }
 
-  async click(app, target, { button, count, holdMs } = {}) {
-    await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...this.measured(app, target) });
+  async click(app, target, { button, count, holdMs, modifiers } = {}) {
+    await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...this.measured(app, target) });
     return "ok";
   }
 
   async type(app, text) { await this.op("type", { app, text }, Math.max(this.timeoutMs, 50 * text.length)); return "ok"; }
   async key(app, key) { await this.op("key", { app, key }); return "ok"; }
-  async drag(app, from, to) { await this.op("drag", { app, from, to, ...this.measured(app, from) }); return "ok"; }
+  async drag(app, from, to, { modifiers } = {}) { await this.op("drag", { app, from, to, ...(modifiers && { modifiers }), ...this.measured(app, from) }); return "ok"; }
 
   // Polylines: each segment is one background drag. Returns the number of segments drawn.
   async strokes(app, lines) {

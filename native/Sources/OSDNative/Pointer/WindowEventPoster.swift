@@ -6,6 +6,24 @@ import Foundation
 enum WindowEventPoster {
     private static let lock = NSLock()
     private static var eventCounter: Int = 1000
+    private static let deviceHub = "com.apple.dt.Devices"
+
+    /// Modifier names (cmd, shift, alt/option, ctrl) as a CGEventFlags raw value. Without names,
+    /// coordinate input into Device Hub carries Command: its view of a streamed physical iPhone
+    /// forwards a click or drag to the phone only then (measured 2026-12-16, iPhone 17 Pro Max:
+    /// plain presses of 0-150 ms were dropped, Command presses of 0-80 ms all landed).
+    static func modifierFlags(_ names: [String]?, bundleID: String) -> UInt64 {
+        guard let names else { return bundleID == deviceHub ? CGEventFlags.maskCommand.rawValue : 0 }
+        return names.reduce(UInt64(0)) { acc, n in
+            switch n.lowercased() {
+            case "cmd", "command", "super", "meta": return acc | CGEventFlags.maskCommand.rawValue
+            case "shift": return acc | CGEventFlags.maskShift.rawValue
+            case "alt", "option", "opt": return acc | CGEventFlags.maskAlternate.rawValue
+            case "ctrl", "control": return acc | CGEventFlags.maskControl.rawValue
+            default: return acc
+            }
+        }
+    }
 
     private static func nextEventNumber() -> Int {
         lock.withLock {
@@ -51,7 +69,8 @@ enum WindowEventPoster {
         eventNumber: Int,
         clickCount: Int,
         pressure: Float,
-        delta: CGPoint? = nil
+        delta: CGPoint? = nil,
+        flags: UInt64 = 0
     ) -> CGEvent? {
         let nsLoc = compensatedNSEventLocation(localTopLeft: localTopLeft)
         guard let ns = NSEvent.mouseEvent(
@@ -70,6 +89,7 @@ enum WindowEventPoster {
         cg.setIntegerValueField(.eventTargetUnixProcessID, value: Int64(pid))
         cg.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(windowID))
         cg.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(windowID))
+        if flags != 0, type != .mouseMoved { cg.flags = CGEventFlags(rawValue: flags) }
         if let delta {
             cg.setIntegerValueField(.mouseEventDeltaX, value: Int64(delta.x.rounded()))
             cg.setIntegerValueField(.mouseEventDeltaY, value: Int64(delta.y.rounded()))
@@ -83,7 +103,8 @@ enum WindowEventPoster {
         localTopLeft: CGPoint,
         button: String,
         count: Int,
-        holdMs: Int = 22
+        holdMs: Int = 22,
+        flags: UInt64 = 0
     ) throws {
         let (downType, upType): (NSEvent.EventType, NSEvent.EventType)
         switch button.lowercased() {
@@ -111,15 +132,21 @@ enum WindowEventPoster {
             let evNum = nextEventNumber()
             guard let down = makeEvent(
                 type: downType, windowID: windowID, localTopLeft: localTopLeft,
-                pid: pid, eventNumber: evNum, clickCount: idx, pressure: 1.0
-            ), let up = makeEvent(
-                type: upType, windowID: windowID, localTopLeft: localTopLeft,
-                pid: pid, eventNumber: evNum, clickCount: idx, pressure: 0.0
+                pid: pid, eventNumber: evNum, clickCount: idx, pressure: 1.0, flags: flags
             ) else {
                 throw NativeError.failed("failed to construct mouse CGEvent")
             }
             down.postToPid(pid)
             usleep(useconds_t(max(holdMs, 0)) * 1000)
+            // Built after the hold: an event carries its creation time, and a receiver that measures
+            // the press from the timestamps (Device Hub streaming a physical iPhone drops a press of
+            // ~0 ms as noise) must see the hold.
+            guard let up = makeEvent(
+                type: upType, windowID: windowID, localTopLeft: localTopLeft,
+                pid: pid, eventNumber: evNum, clickCount: idx, pressure: 0.0, flags: flags
+            ) else {
+                throw NativeError.failed("failed to construct mouse CGEvent")
+            }
             up.postToPid(pid)
             if idx < clicks {
                 usleep(40_000)
@@ -133,7 +160,8 @@ enum WindowEventPoster {
         fromLocal: CGPoint,
         toLocal: CGPoint,
         steps: Int = 14,
-        stepDelayUs: useconds_t = 12_000
+        stepDelayUs: useconds_t = 12_000,
+        flags: UInt64 = 0
     ) throws {
         let evNum = nextEventNumber()
         if let mv = makeEvent(
@@ -145,7 +173,7 @@ enum WindowEventPoster {
         }
         guard let down = makeEvent(
             type: .leftMouseDown, windowID: windowID, localTopLeft: fromLocal,
-            pid: pid, eventNumber: evNum, clickCount: 1, pressure: 1.0
+            pid: pid, eventNumber: evNum, clickCount: 1, pressure: 1.0, flags: flags
         ) else {
             throw NativeError.failed("failed to construct drag mouseDown CGEvent")
         }
@@ -163,7 +191,7 @@ enum WindowEventPoster {
             let delta = CGPoint(x: cur.x - prev.x, y: cur.y - prev.y)
             if let dragEv = makeEvent(
                 type: .leftMouseDragged, windowID: windowID, localTopLeft: cur,
-                pid: pid, eventNumber: evNum, clickCount: 1, pressure: 1.0, delta: delta
+                pid: pid, eventNumber: evNum, clickCount: 1, pressure: 1.0, delta: delta, flags: flags
             ) {
                 dragEv.postToPid(pid)
             }
@@ -173,7 +201,7 @@ enum WindowEventPoster {
 
         if let up = makeEvent(
             type: .leftMouseUp, windowID: windowID, localTopLeft: toLocal,
-            pid: pid, eventNumber: evNum, clickCount: 1, pressure: 0.0
+            pid: pid, eventNumber: evNum, clickCount: 1, pressure: 0.0, flags: flags
         ) {
             up.postToPid(pid)
         }

@@ -22,7 +22,8 @@ final class PointerDriver: NSObject, BackgroundPointer {
         point: CGPoint,
         button: String,
         count: Int,
-        holdMs: Int
+        holdMs: Int,
+        flags: UInt64
     ) throws {
         let resolved = WindowEventPoster.resolvePoints(
             pixelPoint: point,
@@ -51,7 +52,8 @@ final class PointerDriver: NSObject, BackgroundPointer {
                 localTopLeft: resolved.localTopLeft,
                 button: button,
                 count: count,
-                holdMs: holdMs
+                holdMs: holdMs,
+                flags: flags
             )
         } catch {
             if AXPointerFallback.performClick(
@@ -73,7 +75,8 @@ final class PointerDriver: NSObject, BackgroundPointer {
         windowFrame: CGRect,
         frameSize: CGSize,
         from: CGPoint,
-        to: CGPoint
+        to: CGPoint,
+        flags: UInt64
     ) throws {
         let fromResolved = WindowEventPoster.resolvePoints(
             pixelPoint: from,
@@ -89,7 +92,8 @@ final class PointerDriver: NSObject, BackgroundPointer {
             pid: pid,
             windowID: windowID,
             fromLocal: fromResolved.localTopLeft,
-            toLocal: toResolved.localTopLeft
+            toLocal: toResolved.localTopLeft,
+            flags: flags
         )
     }
 
