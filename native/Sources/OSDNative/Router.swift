@@ -1,3 +1,4 @@
+import AppKit
 import ApplicationServices
 import CoreGraphics
 import Foundation
@@ -130,15 +131,20 @@ final class Router {
             guard let text = req["text"] as? String else {
                 throw NativeError.invalidArgs("type requires text")
             }
+            let prevFront = NSWorkspace.shared.frontmostApplication
             try TextInput.type(pid: app.pid, text: text)
-            return [:]
+            let changed = restoreFrontIfStolen(prev: prevFront, targetPID: app.pid, waitMs: 30)
+            return changed ? ["frontChanged": true] : [:]
         case "key":
             let app = try await requireApp(req)
             guard let key = req["key"] as? String else {
                 throw NativeError.invalidArgs("key requires key string")
             }
+            let prevFront = NSWorkspace.shared.frontmostApplication
             try KeyInput.press(pid: app.pid, spec: key)
-            return [:]
+            let hasCmd = key.lowercased().contains("super+") || key.lowercased().contains("cmd+") || key.lowercased().contains("command+")
+            let changed = restoreFrontIfStolen(prev: prevFront, targetPID: app.pid, waitMs: hasCmd ? 180 : 30)
+            return changed ? ["frontChanged": true] : [:]
         default:
             throw NativeError.invalidArgs("unknown op: \(op)")
         }
@@ -212,6 +218,26 @@ final class Router {
         guard let arr = v as? [Any], arr.count == 2,
               let x = doubleVal(arr[0]), let y = doubleVal(arr[1]) else { return nil }
         return CGPoint(x: x, y: y)
+    }
+
+    private func restoreFrontIfStolen(prev: NSRunningApplication?, targetPID: pid_t, waitMs: Int) -> Bool {
+        guard let prev, prev.processIdentifier != targetPID else { return false }
+        let deadline = Date().addingTimeInterval(Double(waitMs) / 1000.0)
+        var stolen = false
+        while true {
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID {
+                stolen = true
+                break
+            }
+            if Date() >= deadline { break }
+            usleep(15_000)
+        }
+        guard stolen else { return false }
+        DispatchQueue.main.sync {
+            prev.activate(options: .activateIgnoringOtherApps)
+        }
+        usleep(40_000)
+        return true
     }
 
     private func fail(id: Any?, error: Error) -> [String: Any] {
