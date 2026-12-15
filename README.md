@@ -165,9 +165,15 @@ the desktop. `OPENSKYDIVE_TOKEN` applies here as well.
 }
 ```
 
-- `speed`: `fast` sets reasoning off and allows 8 turns. `balanced` sets reasoning low and allows 12
-  turns. `thorough` sets reasoning high and allows 20 turns. Reasoning is set only on providers whose
-  `extraBody` already carries `chat_template_kwargs.reasoning_effort`.
+- `speed`: `fast` sets reasoning off, `balanced` low, `thorough` high. Reasoning is set only on
+  providers whose `extraBody` already carries `chat_template_kwargs.reasoning_effort`.
+- Turn budget: a run keeps going while it makes progress, up to 40 (`fast`), 60 (`balanced`) or 100
+  (`thorough`) model turns, or `agent.maxTurns`. It pauses early when it stalls: 5 turns in a row whose
+  calls all failed, or a loop (the last turns repeat a cycle of up to 12 turns three times, with the
+  same calls leaving the app in the same states). Repeating a call that changes the app, such as
+  scrolling a long list, counts as progress. A steer starts a fresh budget. A paused run
+  asks the model for a short report of what is done and what is left, ends with state `error` and
+  message `paused: …`, and continues on the same thread when the user replies "continue".
 - `instructions`: appended to the planner's system prompt.
 - Memory: the last 8 runs' instructions and answers, in
   `~/.local/state/openskydive/agent-memory.json`, are shown to the planner as context.

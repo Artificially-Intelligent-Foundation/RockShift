@@ -11,7 +11,7 @@ const qwen = { name: "q", baseUrl: "http://x/v1", model: "qwen4", extraBody: { c
 
 test("speed sets the planner's reasoning only where the provider supports it", () => {
   const s = agentSettings({ cfg: { agent: { speed: "thorough" } } });
-  assert.equal(s.maxTurns, 20);
+  assert.equal(s.maxTurns, 100);
   assert.equal(plannerConfig(qwen, s).agentExtraBody.chat_template_kwargs.reasoning_effort, "high");
   const hosted = { name: "g", baseUrl: "https://g/v1", model: "gemma" };
   assert.equal(plannerConfig(hosted, s), hosted, "no unknown fields for a hosted gateway");

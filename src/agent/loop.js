@@ -13,6 +13,7 @@ import { RealtimeBrain } from "./realtime.js";
 import { Thread, withContext } from "./thread.js";
 import { limitsFor } from "./projection.js";
 import { record } from "./record.js";
+import { Budget, wrapUp } from "./budget.js";
 
 const KEEP = { reset: false };
 const STOPPED = "(Stopped by the user before finishing.)";
@@ -96,9 +97,16 @@ export class AgentRun {
     this.runStart = t.log.length;
     t.push({ role: "user", content: withContext(this.instruction, this.context) }, { kind: "instruction", run: this.id });
     this.status("planning");
-    for (let turn = 1; turn <= this.maxTurns; turn++) {
+    const budget = new Budget(this.maxTurns);
+    for (let turn = 1; ; turn++) {
       if (this.stopped) return this.finish(false, "Stopped.", "stopped");
+      if (this.inbox.length) budget.reset();
       while (this.inbox.length) t.push({ role: "user", content: this.inbox.shift() }, { kind: "steer", run: this.id });
+      if (budget.stalled() || !budget.take()) {
+        const end = await this.pause(budget);
+        if (end) return end;
+        continue; // steered while wrapping up: the steer starts a fresh budget
+      }
       this.ctl = new AbortController();
       const signal = this.ctl.signal;
       if (turn > 1) this.status("planning", `turn ${turn}`);
@@ -123,6 +131,7 @@ export class AgentRun {
       if (results.length) record(t, r?.text ?? "", results, this.seen, this.id);
       if (err && !signal.aborted) throw err;
       if (signal.aborted) continue;
+      budget.settle(results);
       if (!results.length && !r.text && !this.nudged) {
         // An empty reply is neither an action nor an answer: ask once more.
         this.nudged = true;
@@ -131,8 +140,30 @@ export class AgentRun {
       }
       if (!results.length) return this.finish(!!r.text, r.text || "The model gave no answer.");
     }
+  }
+
+  // The budget ran out: one more request, without acting, for a progress report the user can
+  // continue from. Returns the result, or null when a steer arrived meanwhile.
+  async pause(budget) {
+    const why = budget.reason();
+    this.status("planning", "wrapping up");
+    this.ctl = new AbortController();
+    const signal = this.ctl.signal;
+    let text = "";
+    try {
+      const r = await this.brain.turn({
+        messages: [...this.view(), wrapUp(why)], tools: toolsFor(this.saidMessages()), signal,
+        onText: (delta) => this.emit({ type: "text", delta }), onToolCall: () => {},
+      });
+      this.stats.turns++;
+      this.stats.model_ms += r.ms ?? 0;
+      text = (r.text ?? "").trim();
+    } catch (e) {
+      if (!signal.aborted) this.rt.log?.(`agent: wrap-up failed: ${e.message}`);
+    }
     if (this.stopped) return this.finish(false, "Stopped.", "stopped");
-    return this.finish(false, `No answer after ${this.maxTurns} model turns.`);
+    if (this.inbox.length) return null;
+    return this.finish(false, text || `Paused: ${why}. Reply "continue" to resume.`, "error", `paused: ${why}`);
   }
 
   saidMessages() { return this.said.map((content) => ({ role: "user", content })); }

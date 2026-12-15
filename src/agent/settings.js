@@ -1,6 +1,7 @@
 // Per-run agent settings, re-read from config.json at the start of every run so the app's
 // Settings take effect without a restart:
-//   agent.speed         fast | balanced | thorough: planner reasoning effort and turn budget
+//   agent.speed         fast | balanced | thorough: planner reasoning effort and the hard cap on
+//                       model turns (a run that stalls ends sooner; see budget.js)
 //   agent.instructions  custom instructions appended to the system prompt
 //   agent.memoryProvider  provider for the observer and reflector (default: the planner's)
 // and the agent memory (~/.local/state/openskydive/agent-memory.json): the last runs and the
@@ -11,9 +12,9 @@ import { loadConfig } from "../config.js";
 import { SYSTEM_PROMPT } from "./tools.js";
 
 export const SPEEDS = {
-  fast: { reasoning: "off", maxTurns: 8 },
-  balanced: { reasoning: "low", maxTurns: 12 },
-  thorough: { reasoning: "high", maxTurns: 20 },
+  fast: { reasoning: "off", maxTurns: 40 },
+  balanced: { reasoning: "low", maxTurns: 60 },
+  thorough: { reasoning: "high", maxTurns: 100 },
 };
 const MEMORY_RUNS = 8;
 
