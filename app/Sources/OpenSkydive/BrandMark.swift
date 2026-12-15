@@ -1,5 +1,5 @@
 // Brand drawing. The bundle carries the rendered assets from design/; this code draws a fallback
-// (the fiery crimson-gold swirl orb with a dark burgundy rounded pointer, after design/src/orb.js)
+// (the fiery crimson-gold swirl orb with a dark burgundy pointer, after design/src/orb.js)
 // when they are absent, and renders the placeholder iconset. Pure Core Graphics, so it works offscreen.
 import AppKit
 
@@ -44,7 +44,7 @@ enum BrandMark {
         }
     }
 
-    /// Menu-bar template after orb.js swirlOrbMenubar: an orb ring with a solid rounded pointer.
+    /// Menu-bar template after orb.js swirlOrbMenubar: an orb ring with a solid pointer.
     static func menuBarImage() -> NSImage {
         if let img = Bundle.main.image(forResource: "MenuBarTemplate") {
             img.isTemplate = true
@@ -56,8 +56,9 @@ enum BrandMark {
             ctx.setFillColor(.black)
             ctx.setLineWidth(2.6)
             ctx.strokeEllipse(in: CGRect(x: -14.6, y: -14.6, width: 29.2, height: 29.2))
-            ctx.scaleBy(x: 0.064, y: 0.064)
-            roundedPointer(ctx, width: 44)
+            ctx.scaleBy(x: 0.068, y: 0.068)
+            ctx.addPath(pointer)
+            ctx.fillPath()
         }
         img.isTemplate = true
         return img

@@ -1,5 +1,5 @@
 // The swirl orb mark drawn in Core Graphics, a port of design/src/orb.js: colour field, translucent
-// spiral ribbons, glowing core, tapered filaments, rim light and a dark burgundy rounded pointer.
+// spiral ribbons, glowing core, tapered filaments, rim light and a dark burgundy pointer.
 import AppKit
 
 extension BrandMark {
@@ -49,20 +49,25 @@ extension BrandMark {
         return p
     }
 
-    /// Rounded pointer: tip up-left, broad upper-right edge, concave lower-right notch.
+    /// Pointer contour fitted to the reference artwork (design/src/orb.js POINTER, 8e4c54f), filled without a stroke.
     static let pointer: CGPath = {
         let p = CGMutablePath()
-        p.move(to: CGPoint(x: -82, y: -104))
-        p.addQuadCurve(to: CGPoint(x: 104, y: -26), control: CGPoint(x: -4, y: -82))
-        p.addQuadCurve(to: CGPoint(x: 6, y: 102), control: CGPoint(x: 34, y: 12))
-        p.addQuadCurve(to: CGPoint(x: -82, y: -104), control: CGPoint(x: -46, y: 6))
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+        p.move(to: pt(-76, -103))
+        p.addLine(to: pt(92, -55))
+        p.addCurve(to: pt(88, 26), control1: pt(134, -43), control2: pt(135, 12))
+        p.addCurve(to: pt(24, 88), control1: pt(52, 37), control2: pt(36, 52))
+        p.addLine(to: pt(17, 109))
+        p.addCurve(to: pt(-74, 106), control1: pt(2, 152), control2: pt(-56, 151))
+        p.addLine(to: pt(-126, -54))
+        p.addCurve(to: pt(-76, -103), control1: pt(-140, -97), control2: pt(-113, -114))
         p.closeSubpath()
         return p
     }()
 
     /// Fills `path` with a linear gradient across its bounding box (SVG objectBoundingBox x1,y1 → x2,y2).
     static func fill(_ ctx: CGContext, _ path: CGPath, _ g: CGGradient, from: CGPoint = .zero, to: CGPoint = CGPoint(x: 1, y: 1), alpha: CGFloat = 1) {
-        let b = path.boundingBox
+        let b = path.boundingBoxOfPath
         ctx.saveGState()
         ctx.setAlpha(alpha)
         ctx.addPath(path)
@@ -128,23 +133,8 @@ extension BrandMark {
         ctx.drawRadialGradient(rim, startCenter: CGPoint(x: -0.12 * R, y: -0.12 * R), startRadius: 0,
                                endCenter: CGPoint(x: -0.12 * R, y: -0.12 * R), endRadius: 1.12 * R, options: [])
         ctx.restoreGState()
-        // Rounded pointer: fill plus a round-joined 82-unit stroke, painted with the burgundy gradient.
-        let b = pointer.boundingBox.insetBy(dx: -41, dy: -41)
-        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-        roundedPointer(ctx, width: 82)
-        ctx.setBlendMode(.sourceIn)
-        ctx.drawLinearGradient(gradient([(0, 0x7a0409, 1), (0.55, 0x4e0107, 1), (1, 0x300005, 1)]),
-                               start: CGPoint(x: b.minX + 0.2 * b.width, y: b.minY), end: CGPoint(x: b.minX + 0.6 * b.width, y: b.maxY), options: [])
-        ctx.endTransparencyLayer()
-    }
-
-    /// Fills and strokes the pointer with round joins in `color`.
-    static func roundedPointer(_ ctx: CGContext, width: CGFloat, color: CGColor = .black) {
-        ctx.addPath(pointer)
-        ctx.setFillColor(color)
-        ctx.setStrokeColor(color)
-        ctx.setLineWidth(width)
-        ctx.setLineJoin(.round)
-        ctx.drawPath(using: .fillStroke)
+        // Pointer: pure fill with the burgundy gradient across its bounding box.
+        fill(ctx, pointer, gradient([(0, 0x7a0409, 1), (0.55, 0x4e0107, 1), (1, 0x300005, 1)]),
+             from: CGPoint(x: 0.2, y: 0), to: CGPoint(x: 0.6, y: 1))
     }
 }
