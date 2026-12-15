@@ -240,6 +240,7 @@ final class HUDModel: ObservableObject {
         case "workbuddy", "work-buddy": return "WorkBuddy"
         case "doubao", "doubao-work": return "Doubao"
         case "dsh", "dsh-mcp-client", "deepseek-harness": return "DeepSeek"
+        case "opencode", "opencode-cli": return "OpenCode"
         case "antigravity", "agy": return "Antigravity"
         default: return s
         }
