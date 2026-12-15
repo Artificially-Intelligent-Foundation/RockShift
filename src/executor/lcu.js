@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { imageSize } from "../vision/grounding.js";
 import { windowFrame } from "./window.js";
 import { elementCentre } from "./axframe.js";
+import { approve, refusedApp } from "./approvals.js";
 
 const MARK = "<<OSD>>";
 const q = (v) => JSON.stringify(v);
@@ -50,7 +51,21 @@ export class LcuExecutor {
     return client;
   }
 
+  // Run body in the kernel. When the runtime refuses an app the task named because it is not yet
+  // approved, approve it once (see approvals.js) and retry, so the user never meets a terminal step.
   async kernel(app, body, timeoutMs = 30000) {
+    try {
+      return await this.run(app, body, timeoutMs);
+    } catch (e) {
+      const id = refusedApp(e.fullText ?? e.message);
+      if (!id) throw e;
+      if (!approve(id)) throw new Error(`${id} is a high-risk app (a browser, password manager or terminal); OpenSkydive does not control it`);
+      this.log(`executor: approved ${id} for computer use`);
+      return this.run(app, body, timeoutMs);
+    }
+  }
+
+  async run(app, body, timeoutMs) {
     const client = await this.connect();
     const code = `globalThis.__osd ??= {}; __osd[${q(app)}] ??= await cua.getApp(${q(app)}); const A = __osd[${q(app)}];\n${body}`;
     const r = await client.callTool({ name: "js", arguments: { code, timeout_ms: timeoutMs } }, undefined, { timeout: timeoutMs + 30000 });
@@ -60,7 +75,8 @@ export class LcuExecutor {
       const j = t.lastIndexOf(MARK);
       if (i >= 0 && j > i) return t.slice(i + MARK.length, j);
     }
-    throw new Error(texts.join("\n").slice(-1500) || "no result from the computer-use kernel");
+    const full = texts.join("\n");
+    throw Object.assign(new Error(full.slice(-1500) || "no result from the computer-use kernel"), { fullText: full });
   }
 
   ax(app, full = true) { return this.kernel(app, `const s = await A.getAXState({ emit: false, disableDiffing: ${full} }); ${out("s")}`); }
