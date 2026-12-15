@@ -130,4 +130,4 @@ unsaved, approvals back to the session-start list, apps the bench started quit, 
 
 Rerun: `node bench/compare/run.js --start-cursor` once (Cursor takes the front for about 8 s; restore it), then
 `node bench/compare/run.js --backend chatgpt,native --reps 3 --keep-cursor`, then
-`node bench/compare/report.js --out docs/native-executor-results.md`.
+`node bench/compare/report.js --out docs/native-executor-results.md`. Since ac9d0e6 `bench/*` runs wait in the host test queue (`openskydive queue`), so they no longer collide with other on-device tests.
