@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { fakeLLM, text, call, finish, FakeExecutor } from "./fake-llm.js";
 import { ChatBrain, stripThought, retryDelay } from "../src/agent/chat.js";
 import { AgentRun } from "../src/agent/loop.js";
+import { toPlan, toolsFor } from "../src/agent/tools.js";
 import { Engine } from "../src/engine.js";
 
 const APP = '{"app": "com.apple.calculator", ';
@@ -134,4 +135,27 @@ test("a rate-limited turn waits and retries", async () => {
   assert.deepEqual(retries.map((x) => x.status), [429]);
   assert.equal(retryDelay(null, '"retryDelay": "17s"', 0), 17000);
   assert.equal(retryDelay(null, "", 2), 8000);
+});
+
+test("activate_app is offered only after the user asks for the front", () => {
+  const names = (...said) => toolsFor(said.map((content) => ({ role: "user", content }))).map((t) => t.function.name);
+  assert.ok(!names("Clear Calculator, then compute 8 × 7 + 6.").includes("activate_app"));
+  assert.ok(!names("打开计算器算 6 × 7").includes("activate_app"));
+  for (const s of ["把计算器切到前台", "切换到 Safari", "Bring Calculator to the front", "switch to Notes"]) assert.ok(names(s).includes("activate_app"), s);
+  assert.ok(names("compute 2+2", "now bring it to the front").includes("activate_app"), "a later message can ask");
+  assert.deepEqual(toPlan("activate_app", { app: "Calculator" }), { open: "Calculator", front: true });
+  assert.deepEqual(toPlan("open_app", { app: "Calculator" }), { open: "Calculator" });
+});
+
+test("an unrequested activate_app is refused and never runs", async () => {
+  const llm = await fakeLLM([
+    [call(0, { id: "a", function: { name: "activate_app", arguments: '{"app": "com.apple.calculator"}' } }), finish("tool_calls")],
+    [text("Done.")],
+  ]);
+  const { run } = runWith(llm.url, new FakeExecutor(), "compute 6 × 7");
+  await run.start();
+  llm.close();
+  const tool = llm.requests[1].messages.find((m) => m.role === "tool");
+  assert.match(tool.content, /^error: the user did not ask/);
+  assert.ok(!llm.requests[0].tools.some((t) => t.function.name === "activate_app"), "not offered to the model");
 });

@@ -4,7 +4,7 @@
 //   stop()       aborts and ends the run
 // Every action goes through Runtime.run, so runs and MCP clients share one queue and every
 // request ends with the executor's reset().
-import { AGENT_TOOLS, SYSTEM_PROMPT, toPlan, openApp } from "./tools.js";
+import { SYSTEM_PROMPT, toPlan, openApp, toolsFor, wantsFront } from "./tools.js";
 import { toScreen } from "../executor/window.js";
 import { parseAxLine } from "../executor/axframe.js";
 import { imageSize } from "../vision/grounding.js";
@@ -53,7 +53,7 @@ export class AgentRun {
   }
 
   async loop() {
-    const messages = [{ role: "system", content: this.system }, { role: "user", content: this.instruction }];
+    const messages = (this.messages = [{ role: "system", content: this.system }, { role: "user", content: this.instruction }]);
     this.status("planning");
     for (let turn = 1; turn <= this.maxTurns; turn++) {
       if (this.stopped) return this.finish(false, "Stopped.", "stopped");
@@ -67,7 +67,7 @@ export class AgentRun {
       let err = null;
       try {
         r = await this.brain.turn({
-          messages, tools: AGENT_TOOLS, signal,
+          messages, tools: toolsFor(messages), signal,
           onText: (delta) => this.emit({ type: "text", delta }),
           onRetry: (r) => this.status("planning", `model busy (HTTP ${r.status}), retrying in ${Math.round(r.wait_ms / 1000)} s`),
           onToolCall: (call) => { const p = (chain = chain.then(() => this.exec(call, signal))); execs.push(p); },
@@ -99,14 +99,19 @@ export class AgentRun {
     if (signal.aborted) return { call, text: "cancelled: the user interrupted before this ran" };
     let args;
     try { args = JSON.parse(call.function.arguments || "{}"); } catch { return { call, text: "error: arguments are not valid JSON" }; }
-    const p = toPlan(name, args);
+    const p = name === "activate_app" && !wantsFront(this.messages)
+      ? { error: "the user did not ask to bring an app to the front; operate it in the background" }
+      : toPlan(name, args);
     this.emit({ type: "tool", name, args, state: "started" });
     this.status("acting", name);
     const t0 = Date.now();
     let out;
     try {
       if (p.error) out = { text: `error: ${p.error}` };
-      else if (p.open) { await openApp(p.open); out = { text: `ok: ${p.open} is running in the background` }; }
+      else if (p.open) {
+        await openApp(p.open, { front: p.front });
+        out = { text: p.front ? `ok: ${p.open} is now the front app` : `ok: ${p.open} is running in the background` };
+      }
       else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), KEEP);
       else out = await this.rt.run(() => this.plan(p.plan, signal), KEEP);
     } catch (e) {

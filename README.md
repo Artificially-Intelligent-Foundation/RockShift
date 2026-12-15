@@ -118,6 +118,9 @@ default, or Ollama, LM Studio, vLLM, llama.cpp or a hosted open-model gateway.
   `type_text`, `press_key`, `scroll`, `wait_for` and `open_app` each map to one engine plan. The
   arguments are validated before anything runs. Every result lists what changed on screen since the
   model last looked.
+- **Front only on request.** `activate_app` brings an app to the front. The model is offered it only
+  after the user asks for that in words ("bring Calculator to the front", "把计算器切到前台"); otherwise
+  every app stays in the background and an unrequested call is refused.
 - **Success comes only from tool results.** A turn without tool calls is the answer. Text the model
   writes is never treated as an action.
 

@@ -20,7 +20,15 @@ export const AGENT_TOOLS = [
   fn("wait_for", "Wait until the app shows text (contains), stops showing text (gone), or a yes/no question about the screen becomes yes (question).",
     { app: APP, contains: { type: "string" }, gone: { type: "string" }, question: { type: "string" }, timeout_ms: { type: "integer" } }, ["app"]),
   fn("open_app", "Launch an app in the background (it is never brought to the front).", { app: APP }, ["app"]),
+  fn("activate_app", "Bring an app to the front, launching it if needed. This moves the user's focus: use it only when the user asks to switch to, show or bring up an app.",
+    { app: APP }, ["app"]),
 ];
+
+// activate_app moves the user's focus, so it exists only once the user asked for the front in
+// words: given the tool, small models also activate apps they could operate in the background.
+const FRONT = /前台|切到|切换到|切回|调出|置顶|\b(front|foreground|switch to|bring up|activate|focus)\b/i;
+export const wantsFront = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && FRONT.test(m.content));
+export const toolsFor = (messages) => (wantsFront(messages) ? AGENT_TOOLS : AGENT_TOOLS.filter((t) => t.function.name !== "activate_app"));
 
 const str = (v) => typeof v === "string" && v.length > 0;
 const num = (v) => typeof v === "number" && Number.isFinite(v);
@@ -32,6 +40,7 @@ export function toPlan(name, a = {}) {
   switch (name) {
     case "observe": return { observe: { app, screenshot: !!a.screenshot } };
     case "open_app": return { open: app };
+    case "activate_app": return { open: app, front: true };
     case "click": {
       const kinds = [Number.isInteger(a.element), str(a.description), num(a.x) && num(a.y)].filter(Boolean).length;
       if (kinds !== 1) return { error: "give exactly one of element, description, or x and y" };
@@ -53,14 +62,18 @@ export function toPlan(name, a = {}) {
   }
 }
 
-// Launch in the background: `open -g` never activates the app.
-export function openApp(app) {
-  const args = /^[\w-]+(\.[\w-]+)+$/.test(app) && !app.endsWith(".app") ? ["-g", "-b", app] : ["-g", "-a", app];
+// Launch in the background: `open -g` never activates the app. With front, plain `open` launches
+// or activates it (and reopens a window if it has none); it needs no Apple Events permission.
+export function openApp(app, { front = false } = {}) {
+  const target = /^[\w-]+(\.[\w-]+)+$/.test(app) && !app.endsWith(".app") ? ["-b", app] : ["-a", app];
+  const args = front ? target : ["-g", ...target];
   return new Promise((ok, fail) => execFile("open", args, { timeout: 15000 }, (e) => (e ? fail(new Error(`open ${app}: ${e.message}`)) : ok())));
 }
 
 export const SYSTEM_PROMPT = `You operate macOS apps for the user, in the background, through tools.
-Every action runs without moving the user's pointer or changing the front app.
+Every action runs without moving the user's pointer or changing the front app, except activate_app,
+which brings an app to the front. Call activate_app only when the user asks to switch to, show or bring up an app;
+the other tools work on background apps, so never activate an app just to operate it.
 
 How to work:
 1. Start with observe on the app unless you already know its elements.
