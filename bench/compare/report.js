@@ -33,10 +33,10 @@ function summarise(res) {
       pointer: ran.length ? (sw ? `moved ×${sw}` : "no") : "—",
       front: ran.length ? (ran.some((r) => r.frontToTarget) ? "**to target**" : ran.some((r) => r.frontChanged) ? "changed (not to target)" : "no") : "—",
       key: ran.length ? (ran.some((r) => r.keyWindowChanged) ? "changed" : "no") : "—",
-      taps: ran.length ? `${median(ran.map((r) => r.tapsBefore))}→${median(ran.map((r) => r.tapsDuring))}→${median(ran.map((r) => r.tapsAfterReset ?? r.tapsAfter))}` : "—",
-      left: [...new Set(ran.flatMap((r) => r.leftover ?? []).map((p) => p.replace(/\(\d+\)$/, "")))].join(", ") || "none",
+      taps: ran.length ? `${median(ran.map((r) => r.tapsBefore))}→${median(ran.map((r) => r.tapsDuring))}→${median(ran.map((r) => r.tapsAfterReset ?? r.tapsAfter))}→${median(ran.map((r) => r.tapsAfter))}` : "—",
+      left: [...new Set(ran.flatMap((r) => (r.leftover ?? []).filter((p) => !p.startsWith("("))).map((p) => p.replace(/\(\d+\)$/, "")))].join(", ") || "none",
       ws: ran.length ? `${median(ran.map((r) => r.wsCpuPct))} (idle ${median(ran.map((r) => r.wsIdlePct))})` : "—",
-      detail: (ran.find((r) => r.status === "fail") ?? rows.find((r) => r.status !== "pass") ?? ran[0])?.detail ?? "",
+      detail: (ran.find((r) => r.status === "fail") ?? ran[0] ?? rows[0])?.detail ?? "",
       error: rows.map((r) => r.error).find(Boolean) ?? "",
     });
   }
@@ -51,10 +51,10 @@ export function render(backends = ["chatgpt", "native"]) {
   const tasks = [...new Set(data.flatMap(([, r]) => (r?.rows ?? []).map((x) => x.task)))];
   const lines = [];
   for (const [b, r] of data) {
-    lines.push(r ? `- **${b}**: run ${r.at}, ${r.reps} rep(s), ${r.durationS} s, macOS ${r.host?.macos}; after close: taps ${r.afterClose?.tapsBefore}→${r.afterClose?.tapsAfter}, leftover ${r.afterClose?.leftover?.join(", ") || "none"}${r.unavailable ? `; unavailable: ${r.unavailable}` : ""}`
+    lines.push(r ? `- **${b}**: last run ${r.at} (rows from ${(r.runs ?? [r.at]).length} run(s)), ${r.reps} rep(s), ${r.durationS} s, macOS ${r.host?.macos}; after close: taps ${r.afterClose?.tapsBefore}→${r.afterClose?.tapsAfter}, leftover ${r.afterClose?.leftover?.join(", ") || "none"}${r.unavailable ? `; unavailable: ${r.unavailable}` : ""}`
       : `- **${b}**: no results yet`);
   }
-  lines.push("", "| Task | Backend | Pass | Wall ms (median) | Op ms (median) | Pointer moved by software | Front app | Key window | Event taps before→during→after | Left over | WindowServer CPU % |", "|---|---|---|---|---|---|---|---|---|---|---|");
+  lines.push("", "| Task | Backend | Pass | Wall ms (median) | Op ms (median) | Pointer moved by software | Front app | Key window | Event taps before→during→after reset→1 s later | Left over | WindowServer CPU % |", "|---|---|---|---|---|---|---|---|---|---|---|");
   for (const t of tasks) {
     for (const [b] of data) {
       const s = sums[b].get(t);

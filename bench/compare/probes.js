@@ -55,7 +55,7 @@ async function processes() {
     grew = false;
     for (const r of rows) if (!mine.has(r.pid) && mine.has(r.ppid)) { mine.add(r.pid); grew = true; }
   }
-  const procs = new Map(rows.filter((r) => r.pid !== process.pid && (mine.has(r.pid) || (r.ppid === 1 && EXECUTOR.test(r.comm))) && !/\b(ps|osascript|pgrep|lsappinfo|sw_vers|sysctl|open)$/.test(r.comm))
+  const procs = new Map(rows.filter((r) => r.pid !== process.pid && (mine.has(r.pid) || (r.ppid === 1 && EXECUTOR.test(r.comm))) && !/^\(.*\)$/.test(r.comm) && !/\b(ps|osascript|pgrep|lsappinfo|sw_vers|sysctl|open)$/.test(r.comm))
     .map((r) => [r.pid, r.comm]));
   return { procs, wsCpu: ws };
 }

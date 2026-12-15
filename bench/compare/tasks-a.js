@@ -63,7 +63,7 @@ export const TASKS_A = [
     setup: () => openBackground(CALC),
     async run(x) {
       const t = await x.ax(CALC);
-      const ids = [/ID: (AllClear|Clear)\b/, /ID: Seven\b/, /^button Multiply\b/, /ID: Six\b/, /^button Equals\b/].map((re) => axIndex(t, re));
+      const ids = [/ID: (AllClear|Clear)\b/, /ID: Seven\b/, /^button (Multiply\b|.*ID: Multiply\b)/, /ID: Six\b/, /^button (Equals\b|.*ID: Equals\b)/].map((re) => axIndex(t, re));
       if (ids.includes(null)) throw new Error(`calculator buttons not found in the AX text: ${ids}`);
       for (const i of ids) await x.click(CALC, i);
     },

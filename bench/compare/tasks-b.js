@@ -81,7 +81,7 @@ export const TASKS_B = [
   {
     name: "stocks-catalyst-click",
     app: STOCKS,
-    what: "AX click on the last stock in the list; its detail heading appears",
+    what: "AX click on the last stock in the list; that row turns selected (AX value) or its detail heading appears",
     async setup() { const was = await isRunning(STOCKS); await openBackground(STOCKS); return { was }; },
     async run(x, s) {
       const t = await x.ax(STOCKS);
@@ -93,9 +93,11 @@ export const TASKS_B = [
       await x.click(STOCKS, Number(m[1]));
     },
     async check(s) {
-      const hit = (e) => e.role === "AXHeading" && [e.title, e.desc, e.value].some((v) => v?.startsWith(s.company));
-      const got = await until(() => axFind(STOCKS, hit, 800), 4000);
-      return { ok: !!got, detail: got ? `heading "${s.company}"` : `no heading "${s.company}"` };
+      const heading = (e) => e.role === "AXHeading" && [e.title, e.desc, e.value].some((v) => v?.startsWith(s.company));
+      const selected = (e) => e.desc?.startsWith(`${s.company}, `) && /^selected\b/.test(e.value ?? "");
+      const got = await until(() => axFind(STOCKS, (e) => heading(e) || selected(e), 800), 4000);
+      const row = await axFind(STOCKS, (e) => e.desc?.startsWith(`${s.company}, `), 800);
+      return { ok: !!got, detail: got ? `"${s.company}" ${heading(got) ? "heading shown" : "row selected"}` : `"${s.company}" not selected (row value: ${row?.value?.slice(0, 40)})` };
     },
     async cleanup(x, s) {
       const i = axIndex(await x.ax(STOCKS), /^text .*Business News/);
@@ -170,20 +172,21 @@ export const TASKS_B = [
     name: "finder-scroll-list",
     app: FINDER,
     guard: FINDER,
-    what: "scroll the list view of a 150-file folder down 3 pages; its scroll bar value grows",
+    what: "scroll the list view of a 150-file folder 3 pages (down from the top half, up from the bottom half: Finder restores a folder's position); the scroll bar value moves that way",
     async setup() {
       const id = await finderWindow(longFolder());
       const before = await until(verticalBar, 5000);
-      return { id, before: Number(before?.value ?? NaN) };
+      const v = Number(before?.value ?? NaN);
+      return { id, before: v, direction: v > 0.5 ? "up" : "down" };
     },
-    async run(x) {
+    async run(x, s) {
       const i = axIndex(await x.ax(FINDER), /^outline Description: list view\b/);
       if (i === null) throw new Error("no list view outline in the AX text");
-      await x.scroll(FINDER, i, "down", 3);
+      await x.scroll(FINDER, i, s.direction, 3);
     },
     async check(s) {
-      const v = await until(async () => { const b = Number((await verticalBar())?.value); return b > s.before + 0.05 ? b : null; }, 3000);
-      return { ok: v !== null, detail: `scroll bar ${s.before} -> ${v ?? (await verticalBar())?.value}` };
+      const v = await until(async () => { const b = Number((await verticalBar())?.value); return (s.direction === "down" ? b > s.before + 0.05 : b < s.before - 0.05) ? b : null; }, 3000);
+      return { ok: v !== null, detail: `scroll ${s.direction}: bar ${s.before} -> ${v ?? (await verticalBar())?.value}` };
     },
     cleanup: (x, s) => closeFinderWindow(s.id),
   },
