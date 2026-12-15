@@ -47,6 +47,20 @@ function findIndex(axText, pattern) {
   return null;
 }
 
+async function waitForAx(app, pattern, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  let last = "";
+  while (Date.now() < deadline) {
+    const r = await rpc({ op: "ax", app, full: true });
+    if (r.ok && r.text) {
+      last = r.text;
+      if (pattern.test(r.text)) return { matched: true, text: r.text };
+    }
+    await new Promise((r2) => setTimeout(r2, 100));
+  }
+  return { matched: false, text: last };
+}
+
 async function runTests() {
   const before = frontAndPointer();
   const health = await rpc({ op: "health" });
@@ -74,10 +88,17 @@ async function runTests() {
   const h1 = await rpc({ op: "hash", app: "com.apple.calculator" });
   console.log("calculator hash1:", h1.hash);
 
-  // Clear, then click 7 * 6 =
+  // Clear with Escape (and AllClear fallback if needed), polling up to 2 s for display 0.
   await rpc({ op: "key", app: "com.apple.calculator", key: "Escape" });
-  await new Promise((r) => setTimeout(r, 150));
-  const axFresh = await rpc({ op: "ax", app: "com.apple.calculator", full: true });
+  let cleared = await waitForAx("com.apple.calculator", /Value: 0\b|value:0\b/, 600);
+  if (!cleared.matched) {
+    const iAC = findIndex(cleared.text, /ID: AllClear\b/);
+    if (iAC != null) {
+      await rpc({ op: "click", app: "com.apple.calculator", target: iAC });
+      cleared = await waitForAx("com.apple.calculator", /Value: 0\b|value:0\b/, 2000);
+    }
+  }
+  const axFresh = cleared.text ? { ok: true, text: cleared.text } : await rpc({ op: "ax", app: "com.apple.calculator", full: true });
   const i7 = findIndex(axFresh.text, /ID: Seven\b/);
   const iMul = findIndex(axFresh.text, /button Multiply\b|ID: Multiply\b/);
   const i6 = findIndex(axFresh.text, /ID: Six\b/);
@@ -94,9 +115,8 @@ async function runTests() {
     if (!r.ok) throw new Error(`click ${idx} failed: ${r.error}`);
     await new Promise((r2) => setTimeout(r2, 80));
   }
-  await new Promise((r) => setTimeout(r, 150));
-  const axAfter = await rpc({ op: "ax", app: "com.apple.calculator", full: true });
-  const has42 = /Value: 42\b|value:42\b/.test(axAfter.text);
+  const res42 = await waitForAx("com.apple.calculator", /Value: 42\b|value:42\b/, 2000);
+  const has42 = res42.matched;
   const h2 = await rpc({ op: "hash", app: "com.apple.calculator" });
   console.log("calculator 7*6=42:", has42, "hash2:", h2.hash);
   if (!has42) throw new Error("calculator did not compute 42");
