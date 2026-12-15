@@ -2,27 +2,36 @@ import ApplicationServices
 import Foundation
 
 enum AXHelpers {
+    private static let electronLock = NSLock()
+    private static var enabledElectronPIDs: Set<pid_t> = []
+
     /// Enable Chromium/Electron accessibility tree on demand (`AXManualAccessibility` + `AXEnhancedUserInterface`)
-    /// and wait briefly for `AXWebArea` to appear if the tree is not yet populated.
+    /// and wait until `AXWebArea` has populated children (Chromium creates an empty AXWebArea before enabling).
     static func enableManualAccessibilityIfNeeded(pid: pid_t) {
-        guard AppResolver.isElectron(pid: pid), !hasWebArea(pid: pid) else { return }
+        guard AppResolver.isElectron(pid: pid) else { return }
+        if electronLock.withLock({ enabledElectronPIDs.contains(pid) }) { return }
         let appEl = AXUIElementCreateApplication(pid)
         _ = AXUIElementSetAttributeValue(appEl, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         _ = AXUIElementSetAttributeValue(appEl, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
         let deadline = Date().addingTimeInterval(0.8)
         while Date() < deadline {
-            if hasWebArea(pid: pid) { break }
+            if hasPopulatedWebArea(pid: pid) {
+                electronLock.withLock { _ = enabledElectronPIDs.insert(pid) }
+                return
+            }
             usleep(50_000)
         }
     }
 
-    private static func hasWebArea(pid: pid_t) -> Bool {
+    private static func hasPopulatedWebArea(pid: pid_t) -> Bool {
         guard let win = mainWindowElement(pid: pid) else { return false }
         var queue: [(AXUIElement, Int)] = [(win, 0)], visited = 0
-        while !queue.isEmpty && visited < 40 {
+        while !queue.isEmpty && visited < 80 {
             let (el, d) = queue.removeFirst(); visited += 1
-            if str(el, kAXRoleAttribute) == "AXWebArea" { return true }
-            if d < 6 { queue.append(contentsOf: children(el).map { ($0, d + 1) }) }
+            if str(el, kAXRoleAttribute) == "AXWebArea" {
+                return !children(el).isEmpty
+            }
+            if d < 12 { queue.append(contentsOf: children(el).map { ($0, d + 1) }) }
         }
         return false
     }

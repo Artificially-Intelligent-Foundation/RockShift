@@ -7,8 +7,13 @@ let package = Package(
     name: "OpenSkydiveNative",
     platforms: [.macOS(.v14)],
     targets: [
+        .target(
+            name: "OSDNativeSupport",
+            path: "Sources/OSDNativeSupport"
+        ),
         .executableTarget(
             name: "OSDNative",
+            dependencies: ["OSDNativeSupport"],
             path: "Sources/OSDNative",
             linkerSettings: [
                 .linkedFramework("AppKit"),
@@ -17,6 +22,11 @@ let package = Package(
                 .linkedFramework("CoreGraphics"),
                 .linkedFramework("ScreenCaptureKit"),
             ]
+        ),
+        .testTarget(
+            name: "OSDNativeTests",
+            dependencies: ["OSDNativeSupport"],
+            path: "Tests/OSDNativeTests"
         ),
     ]
 )
