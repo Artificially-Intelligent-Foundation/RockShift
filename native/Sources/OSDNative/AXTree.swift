@@ -14,19 +14,29 @@ final class AXStore {
 }
 
 enum AXHelpers {
-    private static let manualLock = NSLock()
-    private static var manualEnabledPIDs: Set<pid_t> = []
-
-    /// Enable Chromium/Electron accessibility tree on demand (`AXManualAccessibility` + `AXEnhancedUserInterface`).
+    /// Enable Chromium/Electron accessibility tree on demand (`AXManualAccessibility` + `AXEnhancedUserInterface`)
+    /// and wait briefly for `AXWebArea` to appear if the tree is not yet populated.
     static func enableManualAccessibilityIfNeeded(pid: pid_t) {
-        guard AppResolver.isElectron(pid: pid) else { return }
-        let already = manualLock.withLock { manualEnabledPIDs.contains(pid) }
-        if already { return }
+        guard AppResolver.isElectron(pid: pid), !hasWebArea(pid: pid) else { return }
         let appEl = AXUIElementCreateApplication(pid)
         _ = AXUIElementSetAttributeValue(appEl, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         _ = AXUIElementSetAttributeValue(appEl, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
-        manualLock.withLock { manualEnabledPIDs.insert(pid) }
-        usleep(150_000)
+        let deadline = Date().addingTimeInterval(0.8)
+        while Date() < deadline {
+            if hasWebArea(pid: pid) { break }
+            usleep(50_000)
+        }
+    }
+
+    private static func hasWebArea(pid: pid_t) -> Bool {
+        guard let win = mainWindowElement(pid: pid) else { return false }
+        var queue: [(AXUIElement, Int)] = [(win, 0)], visited = 0
+        while !queue.isEmpty && visited < 40 {
+            let (el, d) = queue.removeFirst(); visited += 1
+            if str(el, kAXRoleAttribute) == "AXWebArea" { return true }
+            if d < 6 { queue.append(contentsOf: children(el).map { ($0, d + 1) }) }
+        }
+        return false
     }
 
     static func attr(_ el: AXUIElement, _ name: String) -> AnyObject? {

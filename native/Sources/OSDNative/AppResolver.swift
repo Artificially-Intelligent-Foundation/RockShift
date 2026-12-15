@@ -20,13 +20,9 @@ enum AppResolver {
     private static var electronCache: [pid_t: Bool] = [:]
 
     static func displayName(for app: NSRunningApplication, fallback: String) -> String {
-        if let url = app.bundleURL, let bundle = Bundle(url: url) {
-            if let disp = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String, !disp.isEmpty {
-                return disp
-            }
-            if let name = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String, !name.isEmpty {
-                return name
-            }
+        if let url = app.bundleURL, let bundle = Bundle(url: url), let info = bundle.infoDictionary {
+            if let disp = info["CFBundleDisplayName"] as? String, !disp.isEmpty { return disp }
+            if let name = info["CFBundleName"] as? String, !name.isEmpty { return name }
         }
         if let loc = app.localizedName, !loc.isEmpty { return loc }
         return fallback

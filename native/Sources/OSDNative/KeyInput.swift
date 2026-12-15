@@ -1,3 +1,4 @@
+import AppKit
 import ApplicationServices
 import Carbon
 import CoreGraphics
@@ -36,8 +37,31 @@ enum KeyInput {
     }
 
     static func postKey(pid: pid_t, keyCode: CGKeyCode, flags: CGEventFlags = [], unicode: [UniChar]? = nil) throws {
-        guard let down = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
-              let up = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) else {
+        let winID = AppResolver.mainWindow(pid: pid)?.id ?? 0
+        let chars = unicode.map { String(utf16CodeUnits: $0, count: $0.count) } ?? ""
+        let nsFlags = toNSFlags(flags)
+        let down: CGEvent
+        let up: CGEvent
+        if winID != 0,
+           let nsDown = NSEvent.keyEvent(
+               with: .keyDown, location: .zero, modifierFlags: nsFlags,
+               timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: Int(winID),
+               context: nil, characters: chars, charactersIgnoringModifiers: chars,
+               isARepeat: false, keyCode: keyCode
+           )?.cgEvent,
+           let nsUp = NSEvent.keyEvent(
+               with: .keyUp, location: .zero, modifierFlags: nsFlags,
+               timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: Int(winID),
+               context: nil, characters: chars, charactersIgnoringModifiers: chars,
+               isARepeat: false, keyCode: keyCode
+           )?.cgEvent {
+            down = nsDown
+            up = nsUp
+        } else if let cgDown = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
+                  let cgUp = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) {
+            down = cgDown
+            up = cgUp
+        } else {
             throw NativeError.failed("failed to create CGEvent for keyCode \(keyCode)")
         }
         if !flags.isEmpty {
@@ -54,6 +78,16 @@ enum KeyInput {
         usleep(8_000)
         up.postToPid(pid)
         usleep(8_000)
+    }
+
+    private static func toNSFlags(_ flags: CGEventFlags) -> NSEvent.ModifierFlags {
+        var out: NSEvent.ModifierFlags = []
+        if flags.contains(.maskCommand) { out.insert(.command) }
+        if flags.contains(.maskControl) { out.insert(.control) }
+        if flags.contains(.maskAlternate) { out.insert(.option) }
+        if flags.contains(.maskShift) { out.insert(.shift) }
+        if flags.contains(.maskSecondaryFn) { out.insert(.function) }
+        return out
     }
 
     /// Map an xdotool key name or single ASCII character to (macOS virtual keycode, shift required).

@@ -15,11 +15,14 @@ enum TextInput {
         AXHelpers.enableManualAccessibilityIfNeeded(pid: pid)
 
         let isElectron = AppResolver.isElectron(pid: pid)
-        let editable = findEditableElement(pid: pid)
+        let editable = findEditableElement(pid: pid, isElectron: isElectron)
+        if isElectron, let el = editable {
+            _ = AXUIElementSetAttributeValue(el, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        }
 
         // Multi-line AXTextArea accepts full Unicode + newlines + tabs atomically via AXSelectedText
         // even when the app is in the background (where CGEvent Return/Tab may be ignored).
-        if let el = editable, AXHelpers.str(el, kAXRoleAttribute) == "AXTextArea" {
+        if let el = editable, isMultiLineEditor(el) {
             if isElectron {
                 let before = AXHelpers.str(el, kAXValueAttribute)
                 if insertAndVerify(el, text: text, before: before) { return }
@@ -45,23 +48,29 @@ enum TextInput {
             try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron)
         }
 
-        // Verify readback on Electron apps or when an editable AX control was targeted.
+        // Verify readback on Electron apps so we never report ok when text did not land.
         if isElectron {
-            usleep(60_000)
-            guard let el = editable ?? findEditableElement(pid: pid) else {
+            guard let el = editable ?? findEditableElement(pid: pid, isElectron: true) else {
                 throw NativeError.needsFocus("no accessible editable element in background Electron app")
             }
-            let afterVal = AXHelpers.str(el, kAXValueAttribute)
-            if afterVal == (beforeVal ?? "") {
+            if !waitValueChanged(el, from: beforeVal ?? "", timeoutMs: 250) {
                 throw NativeError.needsFocus("text did not land in background Electron element")
             }
         }
     }
 
+    private static func waitValueChanged(_ el: AXUIElement, from before: String, timeoutMs: Int) -> Bool {
+        let deadline = Date().addingTimeInterval(Double(timeoutMs) / 1000.0)
+        while true {
+            if AXHelpers.str(el, kAXValueAttribute) != before { return true }
+            if Date() >= deadline { return false }
+            usleep(25_000)
+        }
+    }
+
     private static func insertAndVerify(_ el: AXUIElement, text: String, before: String) -> Bool {
         if setSelectedText(el, text: text) {
-            usleep(30_000)
-            if AXHelpers.str(el, kAXValueAttribute) != before { return true }
+            if waitValueChanged(el, from: before, timeoutMs: 250) { return true }
         }
         // Fallback for Chromium/Monaco AXTextArea that rejects AXSelectedText but accepts AXValue.
         var valSettable = DarwinBoolean(false)
@@ -69,15 +78,14 @@ enum TextInput {
            valSettable.boolValue {
             let next = before + text
             if AXUIElementSetAttributeValue(el, kAXValueAttribute as CFString, next as CFTypeRef) == .success {
-                usleep(30_000)
-                if AXHelpers.str(el, kAXValueAttribute) != before { return true }
+                if waitValueChanged(el, from: before, timeoutMs: 250) { return true }
             }
         }
         return false
     }
 
     private static func sendRun(pid: pid_t, text: String, editable: AXUIElement?, isElectron: Bool) throws {
-        if let el = editable ?? findEditableElement(pid: pid) {
+        if let el = editable ?? findEditableElement(pid: pid, isElectron: isElectron) {
             if isElectron {
                 let before = AXHelpers.str(el, kAXValueAttribute)
                 if insertAndVerify(el, text: text, before: before) { return }
@@ -86,6 +94,12 @@ enum TextInput {
             }
         }
         try postUnicodeEvents(pid: pid, text: text)
+    }
+
+    private static func isMultiLineEditor(_ el: AXUIElement) -> Bool {
+        let role = AXHelpers.str(el, kAXRoleAttribute)
+        if role == "AXTextArea" { return true }
+        return AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased() == "editor"
     }
 
     /// Insert text at the current selection of an editable text control.
@@ -98,34 +112,46 @@ enum TextInput {
         return false
     }
 
-    private static func findEditableElement(pid: pid_t) -> AXUIElement? {
+    private static func findEditableElement(pid: pid_t, isElectron: Bool = false) -> AXUIElement? {
         let appEl = AXUIElementCreateApplication(pid)
         if let focused = AXHelpers.attr(appEl, kAXFocusedUIElementAttribute) {
             let el = focused as! AXUIElement
-            if isEditableText(el) { return el }
+            if isEditableText(el, allowUnsettable: isElectron) { return el }
         }
         guard let win = AXHelpers.mainWindowElement(pid: pid) else { return nil }
         if let focused = AXHelpers.attr(win, kAXFocusedUIElementAttribute) {
             let el = focused as! AXUIElement
-            if isEditableText(el) { return el }
+            if isEditableText(el, allowUnsettable: isElectron) { return el }
         }
-        // BFS for the first editable AXTextArea or AXTextField in the main window.
+        let maxNodes = isElectron ? 1500 : 800
+        let maxDepth = isElectron ? 32 : 24
         var queue: [(AXUIElement, Int)] = [(win, 0)]
         var visited = 0
-        while !queue.isEmpty && visited < 800 {
+        var fallbackEditable: AXUIElement?
+        while !queue.isEmpty && visited < maxNodes {
             let (el, d) = queue.removeFirst()
             visited += 1
-            if isEditableText(el) { return el }
-            if d < 24 {
+            let role = AXHelpers.str(el, kAXRoleAttribute)
+            if role == "AXWebArea", let webFocused = AXHelpers.attr(el, kAXFocusedUIElementAttribute) {
+                let fel = webFocused as! AXUIElement
+                if isEditableText(fel, allowUnsettable: isElectron) { return fel }
+            }
+            if isEditableText(el, allowUnsettable: isElectron) {
+                if isMultiLineEditor(el) { return el }
+                if fallbackEditable == nil { fallbackEditable = el }
+            }
+            if d < maxDepth {
                 for c in AXHelpers.children(el) { queue.append((c, d + 1)) }
             }
         }
-        return nil
+        return fallbackEditable
     }
 
-    private static func isEditableText(_ el: AXUIElement) -> Bool {
+    private static func isEditableText(_ el: AXUIElement, allowUnsettable: Bool = false) -> Bool {
         let role = AXHelpers.str(el, kAXRoleAttribute)
-        guard role == "AXTextArea" || role == "AXTextField" || role == "AXComboBox" else { return false }
+        let roleDesc = AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased()
+        let isTextRole = role == "AXTextArea" || role == "AXTextField" || role == "AXComboBox" || roleDesc == "editor"
+        guard isTextRole else { return false }
         var settable = DarwinBoolean(false)
         if AXUIElementIsAttributeSettable(el, kAXSelectedTextAttribute as CFString, &settable) == .success && settable.boolValue {
             return true
@@ -133,7 +159,7 @@ enum TextInput {
         if AXUIElementIsAttributeSettable(el, kAXValueAttribute as CFString, &settable) == .success && settable.boolValue {
             return true
         }
-        return false
+        return allowUnsettable && (role == "AXTextArea" || roleDesc == "editor")
     }
 
     /// Post CGEvent keyboard events directly to `pid` carrying UTF-16 payloads.
