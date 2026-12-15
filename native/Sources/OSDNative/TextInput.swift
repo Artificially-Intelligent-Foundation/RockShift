@@ -20,8 +20,10 @@ enum TextInput {
         // Multi-line AXTextArea accepts full Unicode + newlines + tabs atomically via AXSelectedText
         // even when the app is in the background (where CGEvent Return/Tab may be ignored).
         if let el = editable, AXHelpers.str(el, kAXRoleAttribute) == "AXTextArea" {
-            let before = AXHelpers.str(el, kAXValueAttribute)
-            if insertAndVerify(el, text: text, before: before) {
+            if isElectron {
+                let before = AXHelpers.str(el, kAXValueAttribute)
+                if insertAndVerify(el, text: text, before: before) { return }
+            } else if setSelectedText(el, text: text) {
                 return
             }
         }
@@ -30,17 +32,17 @@ enum TextInput {
         var run = ""
         for ch in text {
             if ch == "\n" || ch == "\r" {
-                if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable); run = "" }
+                if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron); run = "" }
                 try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return))
             } else if ch == "\t" {
-                if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable); run = "" }
+                if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron); run = "" }
                 try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab))
             } else {
                 run.append(ch)
             }
         }
         if !run.isEmpty {
-            try sendRun(pid: pid, text: run, editable: editable)
+            try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron)
         }
 
         // Verify readback on Electron apps or when an editable AX control was targeted.
@@ -74,10 +76,12 @@ enum TextInput {
         return false
     }
 
-    private static func sendRun(pid: pid_t, text: String, editable: AXUIElement?) throws {
+    private static func sendRun(pid: pid_t, text: String, editable: AXUIElement?, isElectron: Bool) throws {
         if let el = editable ?? findEditableElement(pid: pid) {
-            let before = AXHelpers.str(el, kAXValueAttribute)
-            if insertAndVerify(el, text: text, before: before) {
+            if isElectron {
+                let before = AXHelpers.str(el, kAXValueAttribute)
+                if insertAndVerify(el, text: text, before: before) { return }
+            } else if setSelectedText(el, text: text) {
                 return
             }
         }

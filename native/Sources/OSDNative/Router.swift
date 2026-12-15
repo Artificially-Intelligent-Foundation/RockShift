@@ -132,19 +132,19 @@ final class Router {
                 throw NativeError.invalidArgs("type requires text")
             }
             let prevFront = NSWorkspace.shared.frontmostApplication
+            let beforeSnap = windowSnapshot(pid: app.pid)
             try TextInput.type(pid: app.pid, text: text)
-            let changed = restoreFrontIfStolen(prev: prevFront, targetPID: app.pid, waitMs: 30)
-            return changed ? ["frontChanged": true] : [:]
+            return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: 30)
         case "key":
             let app = try await requireApp(req)
             guard let key = req["key"] as? String else {
                 throw NativeError.invalidArgs("key requires key string")
             }
             let prevFront = NSWorkspace.shared.frontmostApplication
+            let beforeSnap = windowSnapshot(pid: app.pid)
             try KeyInput.press(pid: app.pid, spec: key)
             let hasCmd = key.lowercased().contains("super+") || key.lowercased().contains("cmd+") || key.lowercased().contains("command+")
-            let changed = restoreFrontIfStolen(prev: prevFront, targetPID: app.pid, waitMs: hasCmd ? 180 : 30)
-            return changed ? ["frontChanged": true] : [:]
+            return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: hasCmd ? 300 : 30)
         default:
             throw NativeError.invalidArgs("unknown op: \(op)")
         }
@@ -220,8 +220,41 @@ final class Router {
         return CGPoint(x: x, y: y)
     }
 
-    private func restoreFrontIfStolen(prev: NSRunningApplication?, targetPID: pid_t, waitMs: Int) -> Bool {
-        guard let prev, prev.processIdentifier != targetPID else { return false }
+    private struct WindowSnap {
+        let normalIDs: Set<CGWindowID>   // all layer-0 windows (on- or off-screen)
+        let panelIDs: Set<CGWindowID>    // on-screen floating panels/sheets (layer > 0)
+        let sheets: Int
+    }
+
+    private func windowSnapshot(pid: pid_t) -> WindowSnap {
+        var normalIDs = Set<CGWindowID>()
+        var panelIDs = Set<CGWindowID>()
+        if let list = CGWindowListCopyWindowInfo([.excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] {
+            for entry in list {
+                guard let owner = entry[kCGWindowOwnerPID as String] as? pid_t, owner == pid else { continue }
+                guard let bounds = entry[kCGWindowBounds as String] as? [String: Any],
+                      let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                      rect.width > 50, rect.height > 50,
+                      let num = entry[kCGWindowNumber as String] as? UInt32 else { continue }
+                let layer = (entry[kCGWindowLayer as String] as? Int) ?? 0
+                let isOn = (entry[kCGWindowIsOnscreen as String] as? Bool) ?? false
+                if layer == 0 {
+                    normalIDs.insert(CGWindowID(num))
+                } else if isOn {
+                    panelIDs.insert(CGWindowID(num))
+                }
+            }
+        }
+        var sheets = 0
+        if AXIsProcessTrusted(), let win = AXHelpers.mainWindowElement(pid: pid),
+           let arr = AXHelpers.attr(win, "AXSheets") as? [AnyObject] {
+            sheets = arr.count
+        }
+        return WindowSnap(normalIDs: normalIDs, panelIDs: panelIDs, sheets: sheets)
+    }
+
+    private func handleFocusAfterInput(prev: NSRunningApplication?, targetPID: pid_t, before: WindowSnap, waitMs: Int) -> [String: Any] {
+        guard let prev, prev.processIdentifier != targetPID else { return [:] }
         let deadline = Date().addingTimeInterval(Double(waitMs) / 1000.0)
         var stolen = false
         while true {
@@ -232,12 +265,23 @@ final class Router {
             if Date() >= deadline { break }
             usleep(15_000)
         }
-        guard stolen else { return false }
+        guard stolen else { return [:] }
+        let remaining = deadline.timeIntervalSinceNow
+        if remaining > 0 {
+            usleep(useconds_t(min(remaining, 0.3) * 1_000_000))
+        }
+        let after = windowSnapshot(pid: targetPID)
+        let openedNew = !after.normalIDs.subtracting(before.normalIDs).isEmpty
+            || !after.panelIDs.subtracting(before.panelIDs).isEmpty
+            || after.sheets > before.sheets
+        if openedNew {
+            return ["frontChanged": true, "frontChangedReason": "target opened a new window, sheet, or panel"]
+        }
         DispatchQueue.main.sync {
-            prev.activate(options: .activateIgnoringOtherApps)
+            _ = prev.activate(options: .activateIgnoringOtherApps)
         }
         usleep(40_000)
-        return true
+        return ["frontChanged": true, "frontChangedReason": "restored previous front app"]
     }
 
     private func fail(id: Any?, error: Error) -> [String: Any] {
