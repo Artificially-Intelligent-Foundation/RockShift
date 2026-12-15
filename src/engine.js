@@ -126,7 +126,8 @@ export class Engine {
       const t = step.click;
       await on("click", Array.isArray(t) ? t : null, Array.isArray(t) ? this.x.lastSize?.(app) : null, Array.isArray(t) ? undefined : `element ${t}`);
       checkAbort(sig);
-      await this.x.click(app, t);
+      if (step.hold_ms != null && !(Number.isFinite(step.hold_ms) && step.hold_ms >= 0 && step.hold_ms <= 5000)) throw new Error("hold_ms must be 0-5000");
+      await this.x.click(app, t, step.hold_ms != null ? { holdMs: step.hold_ms } : undefined);
       return "clicked";
     }
     if ("type" in step) { await on("type", null, null, step.type); checkAbort(sig); return this.typeText(app, step.type, sig); }

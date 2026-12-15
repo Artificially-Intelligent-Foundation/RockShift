@@ -194,3 +194,21 @@ test("coordinate input names the window and size of the last frame; element indi
     await h.close();
   }
 });
+
+test("a click step's hold_ms reaches the helper as hold_ms; out-of-range values are refused", async () => {
+  const path = socketPath();
+  const h = await fakeHelper(path);
+  const x = make(path);
+  const { Engine } = await import("../src/engine.js");
+  const engine = new Engine(x, null);
+  try {
+    await engine.act("Hub", { click: [10, 20], hold_ms: 80 });
+    await engine.act("Hub", { click: [10, 20] });
+    await assert.rejects(engine.act("Hub", { click: [10, 20], hold_ms: 9000 }), /hold_ms must be 0-5000/);
+    const clicks = h.seen.filter((r) => r.op === "click").map(({ id, op, app, ...r }) => r);
+    assert.deepEqual(clicks, [{ target: [10, 20], hold_ms: 80 }, { target: [10, 20] }]);
+  } finally {
+    await x.close();
+    await h.close();
+  }
+});

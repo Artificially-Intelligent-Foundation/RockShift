@@ -64,8 +64,8 @@ export class NativeExecutor {
     return w?.id && size ? { window: w.id, size } : {};
   }
 
-  async click(app, target, { button, count } = {}) {
-    await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...this.measured(app, target) });
+  async click(app, target, { button, count, holdMs } = {}) {
+    await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...this.measured(app, target) });
     return "ok";
   }
 

@@ -38,7 +38,7 @@ app in the background (`NSWorkspace.openApplication`, `activates = false`) when 
 | `ax` | `app`, `full` | `text` | Accessibility tree of the app's main window plus its menu bar, in the text format below |
 | `frame` | `app` | `png` (base64), `width`, `height`, `scale`, `window` | One window, captured with ScreenCaptureKit (`SCScreenshotManager`, window filter); no stream outlives the call |
 | `hash` | `app` | `hash` | Cheap change detector of the same window (pixels or AX, the helper's choice) |
-| `click` | `app`, `target`, `button?`, `count?`, `window?`, `size?` | | `target` is an element index from the last `ax` of this app, or `[x, y]` in the pixel space of a frame: of window `window` (its CGWindowID) at `size` (`{width, height}`) when given, which the client sends from its last `frame`; a gone `window` fails |
+| `click` | `app`, `target`, `button?`, `count?`, `hold_ms?`, `window?`, `size?` | | `hold_ms` (default 22, at most 5000) is how long the button stays down; `target` is an element index from the last `ax` of this app, or `[x, y]` in the pixel space of a frame: of window `window` (its CGWindowID) at `size` (`{width, height}`) when given, which the client sends from its last `frame`; a gone `window` fails |
 | `drag` | `app`, `from`, `to`, `window?`, `size?` | | Pixel points of the last frame (or of `window` at `size`, as for `click`) |
 | `scroll` | `app`, `target`, `direction`, `pages`, `window?`, `size?` | | `target` as for `click` |
 | `type` | `app`, `text` | | Unicode text arrives intact (Chinese, emoji); `\n` and `\t` act as keys |

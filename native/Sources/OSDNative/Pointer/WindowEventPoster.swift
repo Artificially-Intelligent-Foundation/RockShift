@@ -82,7 +82,8 @@ enum WindowEventPoster {
         windowID: CGWindowID,
         localTopLeft: CGPoint,
         button: String,
-        count: Int
+        count: Int,
+        holdMs: Int = 22
     ) throws {
         let (downType, upType): (NSEvent.EventType, NSEvent.EventType)
         switch button.lowercased() {
@@ -118,7 +119,7 @@ enum WindowEventPoster {
                 throw NativeError.failed("failed to construct mouse CGEvent")
             }
             down.postToPid(pid)
-            usleep(22_000)
+            usleep(useconds_t(max(holdMs, 0)) * 1000)
             up.postToPid(pid)
             if idx < clicks {
                 usleep(40_000)

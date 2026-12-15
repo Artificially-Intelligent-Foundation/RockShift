@@ -30,7 +30,7 @@ export const TOOLS = [
   {
     name: "act",
     description: "Run a whole UI plan in one call, in the background (except draw). steps run in order; each is one of " +
-      "{click: elementIndex | [x, y]}, {type: text}, {key: xdotool key}, {scroll: {target, direction, pages}}, " +
+      "{click: elementIndex | [x, y], hold_ms?} (hold_ms: how long the button stays down, default 22; a streamed device view such as Device Hub may need about 80), {type: text}, {key: xdotool key}, {scroll: {target, direction, pages}}, " +
       "{drag: {from: [x, y], to: [x, y]}}, {strokes: [[[x, y], ...], ...]} (polylines; background drags do not draw on PencilKit canvases such as Notes Markup), " +
       "{draw: [[[x, y], ...], ...]} (polylines drawn with the real mouse, which does draw on PencilKit canvases: the app comes to the front while drawing, then the pointer and the previous front app come back; only when the user asked to draw), " +
       "{locate_click: description} (the configured vision model finds and clicks it; verify with a wait), " +
