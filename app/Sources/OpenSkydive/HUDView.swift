@@ -1,5 +1,5 @@
-// The command bar: a floating glass capsule with the input, a voice level meter, the mic and a
-// stop control, and under it a small capsule that says which model and service are in use, or
+// The command bar: a floating glass capsule with the input, a voice level meter while listening,
+// the mic or a stop control, and under it a small capsule that says which model and service are in use, or
 // what the run is doing. A caption over the input says whether the next message steers the
 // running task, continues the last one, or starts a new one (⌘N, handled by HUDController).
 import SwiftUI
@@ -22,7 +22,7 @@ struct HUDView: View {
     private var bar: some View {
         HStack(spacing: 12) {
             input
-            if model.isListening || model.phase == .running { LevelMeter(levels: model.levels, live: model.isListening) }
+            if model.isListening { LevelMeter(levels: model.levels) }
             controls
         }
         .padding(.leading, 22)
@@ -68,11 +68,14 @@ struct HUDView: View {
         }
     }
 
-    /// While listening the mic turns into one stop button that ends the take and sends what was
-    /// heard (Esc discards it). Otherwise the mic, plus a stop button while a run is going.
+    /// One control at a time. While listening, a stop button ends the take and sends what was heard
+    /// (Esc discards it); while a run is going, a stop button ends the run (Fn still speaks a
+    /// correction); otherwise the mic.
     @ViewBuilder private var controls: some View {
         if model.isListening {
             stopButton(action: model.toggleListening).help("Stop listening and send (Esc discards)")
+        } else if model.isBusy {
+            stopButton(action: model.stop).help("Stop (Esc)")
         } else {
             Button(action: model.toggleListening) {
                 Image(systemName: "waveform")
@@ -82,8 +85,7 @@ struct HUDView: View {
                     .background(Circle().fill(Color.white.opacity(0.14)))
             }
             .buttonStyle(.plain)
-            .help(model.phase == .running ? "Speak a correction" : "Speak a task")
-            if model.isBusy { stopButton(action: model.stop).help("Stop (Esc)") }
+            .help("Speak a task")
         }
     }
 
@@ -147,23 +149,17 @@ struct HUDView: View {
     }
 }
 
-/// Five capsules that follow the microphone level; a slow shimmer while a run is going.
+/// Five capsules that follow the microphone level while listening.
 struct LevelMeter: View {
     var levels: [CGFloat]
-    var live: Bool
-    @State private var phase = 0.0
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: live)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            HStack(spacing: 3) {
-                ForEach(0..<levels.count, id: \.self) { i in
-                    let h = live ? levels[i] : 0.3 + 0.25 * sin(t * 4 + Double(i) * 0.9)
-                    Capsule().fill(Color.primary.opacity(0.75)).frame(width: 3, height: 4 + 18 * max(0.1, h))
-                }
+        HStack(spacing: 3) {
+            ForEach(0..<levels.count, id: \.self) { i in
+                Capsule().fill(Color.primary.opacity(0.75)).frame(width: 3, height: 4 + 18 * max(0.1, levels[i]))
             }
-            .frame(height: 24)
-            .animation(.easeOut(duration: 0.12), value: levels)
         }
+        .frame(height: 24)
+        .animation(.easeOut(duration: 0.12), value: levels)
     }
 }
