@@ -55,14 +55,23 @@ export class NativeExecutor {
 
   async hash(app) { return String((await this.op("hash", { app })).hash); }
 
+  // Pixels mean the window of the last frame the model saw: coordinate input names that window and
+  // the frame's size, so the helper never maps them onto another window of the app (a note opened
+  // in its own window while the main window sits behind).
+  measured(app, point) {
+    const w = Array.isArray(point) ? this.windows.get(app) : null;
+    const size = this.lastSize(app);
+    return w?.id && size ? { window: w.id, size } : {};
+  }
+
   async click(app, target, { button, count } = {}) {
-    await this.op("click", { app, target, ...(button && { button }), ...(count && { count }) });
+    await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...this.measured(app, target) });
     return "ok";
   }
 
   async type(app, text) { await this.op("type", { app, text }, Math.max(this.timeoutMs, 50 * text.length)); return "ok"; }
   async key(app, key) { await this.op("key", { app, key }); return "ok"; }
-  async drag(app, from, to) { await this.op("drag", { app, from, to }); return "ok"; }
+  async drag(app, from, to) { await this.op("drag", { app, from, to, ...this.measured(app, from) }); return "ok"; }
 
   // Polylines: each segment is one background drag. Returns the number of segments drawn.
   async strokes(app, lines) {
@@ -72,7 +81,7 @@ export class NativeExecutor {
   }
 
   async scroll(app, target, direction = "down", pages = 1) {
-    await this.op("scroll", { app, target, direction, pages });
+    await this.op("scroll", { app, target, direction, pages, ...this.measured(app, target) });
     return "ok";
   }
 

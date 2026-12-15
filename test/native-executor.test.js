@@ -164,3 +164,33 @@ test("reset: sent while connected, never launches the helper, and failures are o
   }
   assert.equal(h.ops().filter((o) => o === "reset").length, 2); // close() resets too
 });
+
+test("coordinate input names the window and size of the last frame; element indices do not", async () => {
+  const path = socketPath();
+  const note = { x: 587, y: 424, width: 1268, height: 693, id: 93761 };
+  const h = await fakeHelper(path, { frame: () => ({ png: PNG.toString("base64"), width: 2536, height: 1386, scale: 2, window: note }) });
+  const x = make(path);
+  try {
+    await x.click("Notes", [2211, 52]); // before any frame: the helper picks the window itself
+    await x.frame("Notes");
+    await x.click("Notes", [2211, 52]);
+    await x.click("Notes", 24);
+    await x.drag("Notes", [10, 10], [20, 20]);
+    await x.scroll("Notes", [5, 5], "down", 1);
+    await x.reset(); // the window the model saw outlives the request
+    await x.click("Notes", [1, 2]);
+    const strip = ({ id, op, app, ...r }) => r;
+    const size = { width: 2536, height: 1386 };
+    assert.deepEqual(h.seen.filter((r) => r.op !== "frame" && r.op !== "reset").map(strip), [
+      { target: [2211, 52] },
+      { target: [2211, 52], window: 93761, size },
+      { target: 24 },
+      { from: [10, 10], to: [20, 20], window: 93761, size },
+      { target: [5, 5], direction: "down", pages: 1, window: 93761, size },
+      { target: [1, 2], window: 93761, size },
+    ]);
+  } finally {
+    await x.close();
+    await h.close();
+  }
+});

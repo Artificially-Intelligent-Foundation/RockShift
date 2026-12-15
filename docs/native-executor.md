@@ -38,14 +38,14 @@ app in the background (`NSWorkspace.openApplication`, `activates = false`) when 
 | `ax` | `app`, `full` | `text` | Accessibility tree of the app's main window plus its menu bar, in the text format below |
 | `frame` | `app` | `png` (base64), `width`, `height`, `scale`, `window` | One window, captured with ScreenCaptureKit (`SCScreenshotManager`, window filter); no stream outlives the call |
 | `hash` | `app` | `hash` | Cheap change detector of the same window (pixels or AX, the helper's choice) |
-| `click` | `app`, `target`, `button?`, `count?` | | `target` is an element index from the last `ax` of this app, or `[x, y]` in the last `frame`'s pixel space |
-| `drag` | `app`, `from`, `to` | | Pixel points of the last frame |
-| `scroll` | `app`, `target`, `direction`, `pages` | | |
+| `click` | `app`, `target`, `button?`, `count?`, `window?`, `size?` | | `target` is an element index from the last `ax` of this app, or `[x, y]` in the pixel space of a frame: of window `window` (its CGWindowID) at `size` (`{width, height}`) when given, which the client sends from its last `frame`; a gone `window` fails |
+| `drag` | `app`, `from`, `to`, `window?`, `size?` | | Pixel points of the last frame (or of `window` at `size`, as for `click`) |
+| `scroll` | `app`, `target`, `direction`, `pages`, `window?`, `size?` | | `target` as for `click` |
 | `type` | `app`, `text` | | Unicode text arrives intact (Chinese, emoji); `\n` and `\t` act as keys |
 | `key` | `app`, `key` | | xdotool-style: `Return`, `Escape`, `super+a`, `ctrl+shift+Tab` |
 | `window` | `app` | `x`, `y`, `width`, `height` | Main window frame in global screen points |
 | `element` | `app`, `index` or `want` | `x`, `y` | Centre of an element in global screen points |
-| `reset` | | | Drop every cached element and window binding; release anything held |
+| `reset` | | | Drop window bindings and release anything held. Element indices stay valid until the next `ax` of the app replaces them (a client observes in one request and clicks in the next); apps that quit are dropped |
 
 Every op must leave the front app, the key window and the pointer position exactly as they were. Anything that
 would need focus fails with `error: "needs-focus: <why>"` instead of taking it, with one exception (founder

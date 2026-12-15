@@ -33,7 +33,9 @@ final class Router {
                 "pid": ProcessInfo.processInfo.processIdentifier,
             ]
         case "reset":
-            axStore.clear()
+            // Element indices stay valid across requests (a client observes in one request and
+            // clicks in the next) until the next ax of the app replaces them; dead apps are dropped.
+            axStore.prune { NSRunningApplication(processIdentifier: $0) != nil }
             clearFrameState()
             return [:]
         case "ax":
@@ -87,13 +89,13 @@ final class Router {
                     return [:]
                 }
                 let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
-                let (win, size) = try windowAndSize(app)
+                let (win, size) = try windowAndSize(app, req)
                 let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
                 try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, button: button, count: count)
                 return [:]
             }
             if let pt = pointVal(req["target"]) {
-                let (win, size) = try windowAndSize(app)
+                let (win, size) = try windowAndSize(app, req)
                 try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, button: button, count: count)
                 return [:]
             }
@@ -103,7 +105,7 @@ final class Router {
             guard let from = pointVal(req["from"]), let to = pointVal(req["to"]) else {
                 throw NativeError.invalidArgs("drag requires from [x, y] and to [x, y]")
             }
-            let (win, size) = try windowAndSize(app)
+            let (win, size) = try windowAndSize(app, req)
             try PointerLocator.shared.drag(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, from: from, to: to)
             return [:]
         case "scroll":
@@ -115,13 +117,13 @@ final class Router {
                     return [:]
                 }
                 let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
-                let (win, size) = try windowAndSize(app)
+                let (win, size) = try windowAndSize(app, req)
                 let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
                 try PointerLocator.shared.scroll(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, direction: direction, pages: pages)
                 return [:]
             }
             if let pt = pointVal(req["target"]) {
-                let (win, size) = try windowAndSize(app)
+                let (win, size) = try windowAndSize(app, req)
                 try PointerLocator.shared.scroll(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, direction: direction, pages: pages)
                 return [:]
             }
@@ -176,12 +178,12 @@ final class Router {
         stateLock.withLock { lastFrameSize[pid] = size; lastWindow[pid] = window }
     }
 
-    private func windowAndSize(_ app: ResolvedApp) throws -> (WindowInfo, CGSize) {
-        let win = try requireWindow(app)
-        let cached = stateLock.withLock { lastFrameSize[app.pid] }
-        if let cached { return (win, cached) }
-        let scale = AppResolver.scaleFactor(for: win.frame)
-        return (win, CGSize(width: win.frame.width * scale, height: win.frame.height * scale))
+    // The window the request's pixels were measured on (AppResolver.measuredWindow).
+    private func windowAndSize(_ app: ResolvedApp, _ req: [String: Any]) throws -> (WindowInfo, CGSize) {
+        let s = req["size"] as? [String: Any]
+        let size = doubleVal(s?["width"]).flatMap { w in doubleVal(s?["height"]).map { CGSize(width: w, height: $0) } }
+        let last = stateLock.withLock { lastWindow[app.pid].flatMap { w in lastFrameSize[app.pid].map { (w, $0) } } }
+        return try AppResolver.measuredWindow(pid: app.pid, name: app.name, id: intVal(req["window"]), size: size, last: last)
     }
 
     private func toFramePixels(global: CGPoint, windowFrame: CGRect, frameSize: CGSize) -> CGPoint {

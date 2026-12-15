@@ -146,6 +146,34 @@ enum AppResolver {
         return onscreen ?? fallback
     }
 
+    /// Window `id` of `pid`, on or off screen, in global screen points; nil once it is gone.
+    static func window(pid: pid_t, id: CGWindowID) -> WindowInfo? {
+        guard let entry = (CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as? [[String: Any]])?.first,
+              (entry[kCGWindowOwnerPID as String] as? pid_t) == pid,
+              let bounds = entry[kCGWindowBounds as String] as? [String: Any],
+              let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
+        return WindowInfo(id: id, frame: rect, title: entry[kCGWindowName as String] as? String ?? "")
+    }
+
+    /// The window frame pixels were measured on, with the frame's size: window `id` (the client's
+    /// last frame), else `last` (this helper's last frame of the app) while it exists, else the
+    /// frontmost window. A requested window that is gone fails: its pixels mean nothing elsewhere.
+    static func measuredWindow(pid: pid_t, name: String, id: Int?, size: CGSize?, last: (WindowInfo, CGSize)?) throws -> (WindowInfo, CGSize) {
+        let scaled = { (w: WindowInfo) -> CGSize in
+            let s = scaleFactor(for: w.frame)
+            return CGSize(width: w.frame.width * s, height: w.frame.height * s)
+        }
+        if let id {
+            guard let win = window(pid: pid, id: CGWindowID(id)) else {
+                throw NativeError.notFound("window \(id) of \(name) is gone; take a new screenshot")
+            }
+            return (win, size ?? scaled(win))
+        }
+        if let last, let win = window(pid: pid, id: last.0.id) { return (win, last.1) }
+        guard let win = mainWindow(pid: pid) else { throw NativeError.notFound("no window for \(name)") }
+        return (win, scaled(win))
+    }
+
     /// Backing scale factor of the screen containing the window's centre.
     static func scaleFactor(for windowFrame: CGRect) -> CGFloat {
         let mid = CGPoint(x: windowFrame.midX, y: windowFrame.midY)
