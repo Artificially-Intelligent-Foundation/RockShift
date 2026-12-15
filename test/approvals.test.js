@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { approve, listApproved, refusedApp } from "../src/executor/approvals.js";
 
-const REFUSAL = "LCU: Computer Use needs the person's approval to control com.apple.calculator, and this MCP client could not show the approval prompt.";
+const REFUSAL = "Computer Use needs the person's approval to control com.apple.calculator, and this MCP client could not show the approval prompt.";
 
 test("refusedApp reads the bundle id from the runtime's refusal", () => {
   assert.equal(refusedApp(REFUSAL), "com.apple.calculator");
