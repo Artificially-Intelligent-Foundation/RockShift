@@ -1,5 +1,5 @@
 // Brand drawing. The bundle carries the rendered assets from design/; this code draws a fallback
-// (the fiery crimson-gold swirl orb with a dark burgundy pointer, after design/src/orb.js)
+// (the split ring with a white pointer on a black tile, after design/src/ring.js)
 // when they are absent, and renders the placeholder iconset. Pure Core Graphics, so it works offscreen.
 import AppKit
 
@@ -18,7 +18,8 @@ enum BrandMark {
         }
     }
 
-    /// Full icon, after design/src/concepts.js iconSvg: deep burgundy tile on the 824/1024 grid, orb at 0.86 × 1.02.
+    /// Full icon, after design/src/concepts.js iconSvg: black tile on the 824/1024 grid, ring at 0.86 × ringScale,
+    /// soft grey bevel inside the edge.
     static func appIcon(size: CGFloat) -> NSImage {
         image(size: CGSize(width: size, height: size)) { ctx, r in
             let u = r.width / 1024, tileRect = r.insetBy(dx: 100 * u, dy: 100 * u)
@@ -26,50 +27,61 @@ enum BrandMark {
             ctx.saveGState()
             ctx.setShadow(offset: CGSize(width: 0, height: -10 * u), blur: 20 * u, color: rgb(0, 0.3))
             ctx.addPath(tile)
-            ctx.setFillColor(rgb(0x39010d))
+            ctx.setFillColor(rgb(0x111213))
             ctx.fillPath()
             ctx.restoreGState()
             ctx.saveGState()
             ctx.addPath(tile)
             ctx.clip()
-            ctx.drawLinearGradient(gradient([(0, 0x5e030d, 1), (1, 0x39010d, 1)]),
+            ctx.drawLinearGradient(gradient([(0, 0x151618, 1), (1, 0x111213, 1)]),
                                    start: CGPoint(x: 0, y: tileRect.maxY), end: CGPoint(x: 0, y: tileRect.minY), options: [])
-            enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: u * 0.86 * 1.02)
-            drawOrb(ctx)
+            ctx.addPath(tile)
+            ctx.setStrokeColor(rgb(0x7a7a7a, 0.8))
+            ctx.setLineWidth(14 * u)
+            ctx.strokePath()
+            enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: u * 0.86 * ringScale)
+            drawRing(ctx)
             ctx.restoreGState()
             ctx.addPath(tile)
-            ctx.setStrokeColor(rgb(0xc52947, 0.55))
+            ctx.setStrokeColor(rgb(0x9a9a9a, 0.9))
             ctx.setLineWidth(max(0.5, 2 * u))
             ctx.strokePath()
         }
     }
 
-    /// Menu-bar template after orb.js swirlOrbMenubar: an orb ring with a solid pointer.
+    /// Menu-bar template after ring.js splitRingMenubar: the split ring with wider cuts and the pointer.
     static func menuBarImage() -> NSImage {
         if let img = Bundle.main.image(forResource: "MenuBarTemplate") {
             img.isTemplate = true
             return img
         }
         let img = image(size: CGSize(width: 18, height: 18)) { ctx, r in
-            enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: 0.5)
-            ctx.setStrokeColor(.black)
+            let s = 0.5 * 16.4 / R
+            enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: s)
+            ctx.saveGState()
+            clipRing(ctx, cutWidth: 1.3 / s)
             ctx.setFillColor(.black)
-            ctx.setLineWidth(2.6)
-            ctx.strokeEllipse(in: CGRect(x: -14.6, y: -14.6, width: 29.2, height: 29.2))
-            ctx.scaleBy(x: 0.068, y: 0.068)
+            ctx.fill(CGRect(x: -R, y: -R, width: 2 * R, height: 2 * R))
+            ctx.restoreGState()
             ctx.addPath(pointer)
+            ctx.setFillColor(.black)
             ctx.fillPath()
         }
         img.isTemplate = true
         return img
     }
 
-    /// Cursor-companion glyph after concepts.js glyphSvg: the mark without the tile, at 1.06 × 1.02.
+    /// Cursor-companion glyph after concepts.js glyphSvg: the mark on a dark coin, at 1.06 × ringScale.
     static func companionImage(diameter d: CGFloat) -> NSImage {
         if let img = Bundle.main.image(forResource: "companion-256") { return img }
         return image(size: CGSize(width: d, height: d)) { ctx, r in
-            enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: d / 1024 * 1.06 * 1.02)
-            drawOrb(ctx)
+            enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: d / 1024 * 1.06 * ringScale)
+            ctx.addEllipse(in: CGRect(x: -452, y: -452, width: 904, height: 904))
+            ctx.setFillColor(rgb(0x141516))
+            ctx.setStrokeColor(rgb(0x7a7a7a))
+            ctx.setLineWidth(6)
+            ctx.drawPath(using: .fillStroke)
+            drawRing(ctx)
         }
     }
 

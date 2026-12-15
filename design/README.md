@@ -1,20 +1,20 @@
 # OpenSkydive mark and icons
 
-The chosen mark (founder 2026-12-15) is `f-swirl-orb`: a vector redraw of the founder's raster reference, a
-glowing white-gold-orange-crimson orb of translucent spiral ribbons on a deep burgundy tile, with a dark burgundy
-rounded pointer in the luminous orange centre. Concepts A to E are kept for reference. Everything here is generated
-from code; edit `src/` and re-render, never hand-edit a PNG.
+The chosen mark (founder 2026-12-15, second pick) is `g-split-ring`: a vector redraw of the founder's raster reference
+(`reference/g-split-ring.png`), a thick ring cut into two half rings on a black tile. Each half runs white, peach and
+orange with a red glow on its inner edge, and a white rounded pointer sits in the centre. Concepts A to F are kept for
+reference. Everything here is generated from code; edit `src/` and re-render, never hand-edit a PNG.
 
 ## Files
 
 | Path | What | Used by |
 |---|---|---|
-| `concepts/<id>.svg/.png` | Six concepts on their own tile, 1024 px | founder choice |
+| `concepts/<id>.svg/.png` | Seven concepts on their own tile, 1024 px | founder choice |
 | `concepts/<id>-<light/dark>.svg/.png` | The same mark on the opposite tile | founder choice |
 | `icon/OpenSkydive.svg`, `icon/OpenSkydive-1024.png` | Chosen concept as a macOS app icon: 824 px continuous-corner tile on the 1024 grid (100 px margin), 10 px drop shadow | app bundle, README |
 | `icon/AppIcon.appiconset/` | 16 to 512 pt at @1x and @2x with `Contents.json` | `app/` asset catalog |
 | `icon/OpenSkydive.icns` | `iconutil` build of the same set | `app/` bundle without an asset catalog |
-| `glyph/companion.svg`, `glyph/companion-{64,128,256}.png` | Mark without tile, transparent | HUD cursor companion |
+| `glyph/companion.svg`, `glyph/companion-{64,128,256}.png` | Mark on a dark coin, transparent around it | HUD cursor companion |
 | `menubar/MenuBarTemplate.svg`, `MenuBarTemplate.png`, `MenuBarTemplate@2x.png` | Monochrome ring with pointer, 18 pt | `NSStatusItem` image (`isTemplate = true`) |
 
 ## Concepts
@@ -26,15 +26,18 @@ from code; edit `src/` and re-render, never hand-edit a PNG.
 | `c-twin-bloom` | two 7-petal rosettes, one per lobe | two blooms | white, ink edge | dark |
 | `d-wide-glass` | 12 wide, along the loop | wide and flat | frosted glass | midnight |
 | `e-petal-ring` | four lenses in a pinwheel ring (`src/bloom.js`) | open centre | dark navy, blurred, glowing | charcoal |
-| `f-swirl-orb` (chosen) | eight translucent spiral ribbons in a glowing fiery orb (`src/orb.js`) | orb | dark burgundy, rounded | deep burgundy |
+| `f-swirl-orb` | eight translucent spiral ribbons in a glowing fiery orb (`src/orb.js`) | orb | dark burgundy, rounded | deep burgundy |
+| `g-split-ring` (chosen) | two half rings, white to red, cut at 36° and 216° (`src/ring.js`, data in `src/ring-data.js`) | ring with a stepped inner edge | white, rounded | black, grey bevel |
 
-The icon, glyph and menu-bar image are rendered from `f-swirl-orb`. In Orca, "Change Project Icon" accepts
+The icon, glyph and menu-bar image are rendered from `g-split-ring`. `site/assets/` carries copies of the 512 px icon,
+the 64 px favicon and `companion-128.png`; copy them again after a re-render. In Orca, "Change Project Icon" accepts
 `icon/AppIcon.appiconset/icon_256x256.png` (PNG, under 256 KB).
 
 ## Render
 
 ```sh
-node design/src/render.js [concept-id]   # default f-swirl-orb
+node design/src/render.js [concept-id]   # default g-split-ring
+node design/src/fit-ring.js               # re-measure reference/g-split-ring.png into src/ring-data.js
 ```
 
 Needs `playwright-core` (set `PLAYWRIGHT_CORE` to its `index.js`) and Google Chrome (`CHROME_PATH`); Chrome runs

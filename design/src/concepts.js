@@ -2,6 +2,7 @@
 import { loopStations, petals, pointer, squircle, f } from './mark.js';
 import { petalRingMark, petalRingMenubar } from './bloom.js';
 import { swirlOrbMark, swirlOrbMenubar } from './orb.js';
+import { splitRingMark, splitRingMenubar, SPLIT_RING_SCALE } from './ring.js';
 
 const TILES = {
   dark: { stops: ['#2a2a30', '#141418'], rim: '#ffffff', rimOpacity: 0.10 },
@@ -9,6 +10,8 @@ const TILES = {
   midnight: { stops: ['#1d2540', '#0b0e1c'], rim: '#9fb4ff', rimOpacity: 0.14 },
   charcoal: { stops: ['#2f2f33', '#1b1b1e'], rim: '#ffffff', rimOpacity: 0.16 },
   crimson: { stops: ['#5e030d', '#39010d'], rim: '#c52947', rimOpacity: 0.55 },
+  // Black tile with a soft grey bevel just inside the edge, after the founder's split-ring reference.
+  black: { stops: ['#151618', '#111213'], rim: '#9a9a9a', rimOpacity: 0.9, bevel: { colour: '#7a7a7a', width: 9, blur: 3 } },
 };
 
 /** Two Photos-like rosettes, one per lobe, whose inner petals meet at the crossing. */
@@ -45,6 +48,11 @@ export const CONCEPTS = [
   { id: 'f-swirl-orb', name: '绯红光球 Swirl Orb', tile: 'crimson',
     note: '创始人参考图的矢量重绘：白金橙红螺旋光球，深红底板与深红圆角指针。',
     mark: swirlOrbMark, menubar: swirlOrbMenubar, markScale: 1.02 },
+  { id: 'g-split-ring', name: '分环光标 Split Ring', tile: 'black',
+    note: '创始人参考图的矢量重绘：两段粗环，白、桃、橙渐变，内缘红色光晕；黑色底板与白色圆角指针。',
+    mark: splitRingMark, menubar: splitRingMenubar, markScale: SPLIT_RING_SCALE,
+    // The white ring and pointer need a dark coin behind them on a light desktop.
+    backing: { r: 452, fill: '#141516', rim: '#7a7a7a' } },
 ];
 
 /** The mark alone, centred on (0,0); `scale` resizes it. Returns { defs, body }. */
@@ -70,17 +78,22 @@ export function iconSvg(c, tileName = c.tile) {
     + `<stop offset="1" stop-color="${t.stops[1]}"/></linearGradient>`
     + '<filter id="tsh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="10"'
     + ' flood-color="#000" flood-opacity="0.3"/></filter>'
+    + (t.bevel ? `<filter id="bev"><feGaussianBlur stdDeviation="${t.bevel.blur}"/></filter>` : '')
     + `<clipPath id="clip"><path d="${tile}"/></clipPath>${m.defs}</defs>`
     + `<path d="${tile}" fill="url(#bg)" filter="url(#tsh)"/>`
     + `<g clip-path="url(#clip)"><g transform="translate(512 512)">${m.body}</g></g>`
+    + (t.bevel ? `<path d="${tile}" fill="none" stroke="${t.bevel.colour}" stroke-width="${t.bevel.width * 2}"`
+      + ' clip-path="url(#clip)" filter="url(#bev)"/>' : '')
     + `<path d="${tile}" fill="none" stroke="${t.rim}" stroke-opacity="${t.rimOpacity}" stroke-width="2"/></svg>`;
 }
 
 /** Transparent cursor-companion glyph: the mark without the tile, square canvas of `size`. */
 export function glyphSvg(c, size = 1024) {
   const m = markLayers(c, (size / 1024) * 1.06 * (c.markScale ?? 1), `${c.id}-glyph`);
+  const k = (size / 1024) * 1.06 * (c.markScale ?? 1), b = c.backing;
+  const coin = b ? `<circle r="${b.r * k}" fill="${b.fill}" stroke="${b.rim}" stroke-width="${6 * k}"/>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`
-    + `<defs>${m.defs}</defs><g transform="translate(${size / 2} ${size / 2})">${m.body}</g></svg>`;
+    + `<defs>${m.defs}</defs><g transform="translate(${size / 2} ${size / 2})">${coin}${m.body}</g></svg>`;
 }
 
 /**
