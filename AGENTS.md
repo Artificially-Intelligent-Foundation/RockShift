@@ -53,7 +53,8 @@ reports whether the app is usable. Keep this true: do not make the executor depe
   pilot on Device Hub physical-iPhone flows is stable, Antigravity last; do not register other agents before that.
   Desktop agent apps are connected by hand over MCP (founder 2026-12-15): WorkBuddy, 豆包工作 (Doubao), Grok Bot and
   DeepSeek Harness (`dsh`, via `~/.dsh/cordis.patch.yml`). Open-source agent projects are supported the same way
-  (founder 2026-12-16): OpenCode, Oh My Pi (`omp`), Hermes Agent and OpenClaw, each connected over MCP by hand.
+  (founder 2026-12-16): OpenCode, Oh My Pi (`omp`), Hermes Agent, OpenClaw and Cindy (desktop app),
+  each connected over MCP by hand.
   Their setup and verified status live in `docs/clients/<client>.md`; Grok Bot is not the Grok CLI above.
   Grok Bot runs in the cloud and cannot add `127.0.0.1` as a connector: point it at `docs/clients/grok-bot.md`,
   which it reads on the Mac and uses to choose its own route (direct curl, a helper it builds, or a connector,

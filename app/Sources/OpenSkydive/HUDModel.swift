@@ -244,6 +244,7 @@ final class HUDModel: ObservableObject {
         case "omp", "omp-coding-agent", "oh-my-pi": return "Oh My Pi"
         case "openclaw", "openclaw-bundle-mcp", "openclaw-mcp": return "OpenClaw"
         case "hermes", "hermes-agent": return "Hermes"
+        case "cindy", "cindy-desktop": return "Cindy"
         case "antigravity", "agy": return "Antigravity"
         default: return s
         }

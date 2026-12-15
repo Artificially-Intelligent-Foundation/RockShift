@@ -132,6 +132,7 @@ OpenSkydive 不借用其他產品的執行環境，macOS 核心在本儲存庫�
 | Oh My Pi（`omp`） | 開源終端機 agent | 已驗證 2026-12-16 |
 | OpenClaw | 開源 agent | 已驗證 2026-12-16 |
 | Hermes Agent | 開源 agent | 已驗證 2026-12-16 |
+| Cindy | 開源桌面應用程式 | 已驗證 2026-12-16 |
 | Codex CLI、Grok CLI、Antigravity | 終端機 agent、agent IDE | 標準 MCP 設定 |
 | 其他任何 MCP 用戶端 | HTTP 或 stdio | 開放協定 |
 
@@ -170,6 +171,7 @@ node test/e2e-http.js                   # 在計算機上做端對端檢查（ma
 | Oh My Pi（`omp`） | `~/.omp/agent/mcp.json`：`"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`（[說明](docs/clients/oh-my-pi.md)） |
 | OpenClaw | `openclaw mcp add openskydive --url http://127.0.0.1:18790/mcp --transport streamable-http`（[說明](docs/clients/openclaw.md)） |
 | Hermes Agent | `~/.hermes/config.yaml`：`mcp_servers.openskydive`，`url: "http://127.0.0.1:18790/mcp"`，標頭 `X-OpenSkydive-Client: hermes-agent`（[說明](docs/clients/hermes-agent.md)） |
+| Cindy（桌面） | Settings → Tools → External tools → Add MCP server：HTTP，`http://127.0.0.1:18790/mcp`（也可以請 Cindy 在對話中開啟這個表單）（[說明](docs/clients/cindy.md)） |
 | WorkBuddy（桌面） | `~/.workbuddy-ai/mcp.json`：`"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`，然後在 Custom connectors 中選擇 Trust（[說明](docs/clients/workbuddy.md)） |
 | 豆包工作 / Doubao（桌面） | 插件 · 技能 → 添加 → 新建自定义连接器：HTTP，`http://127.0.0.1:18790/mcp`（[說明](docs/clients/doubao.md)） |
 | Grok Bot（桌面） | 沒有本機連接器（它的連接器執行在 Grok 的伺服器上）；透過「Execution on this computer」用 curl 呼叫端點（[說明](docs/clients/grok-bot.md)） |

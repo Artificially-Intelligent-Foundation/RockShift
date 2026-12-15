@@ -159,6 +159,7 @@ Settings: shortcuts, the model provider and the agents connected to the service.
 | Oh My Pi (`omp`) | Open-source terminal agent | Verified 2026-12-16 |
 | OpenClaw | Open-source agent | Verified 2026-12-16 |
 | Hermes Agent | Open-source agent | Verified 2026-12-16 |
+| Cindy | Open-source desktop app | Verified 2026-12-16 |
 | Codex CLI, Grok CLI, Antigravity | Terminal agent, agent IDE | Standard MCP config |
 | Any other MCP client | HTTP or stdio | Open protocol |
 
@@ -228,6 +229,7 @@ node test/e2e-http.js                   # end-to-end check on Calculator (macOS)
 | Oh My Pi (`omp`) | `~/.omp/agent/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}` ([guide](docs/clients/oh-my-pi.md)) |
 | OpenClaw | `openclaw mcp add openskydive --url http://127.0.0.1:18790/mcp --transport streamable-http` (saves `mcp.servers.openskydive` in `~/.openclaw/openclaw.json`) ([guide](docs/clients/openclaw.md)) |
 | Hermes Agent | `~/.hermes/config.yaml`: `mcp_servers.openskydive` with `url: "http://127.0.0.1:18790/mcp"` and header `X-OpenSkydive-Client: hermes-agent` ([guide](docs/clients/hermes-agent.md)) |
+| Cindy (desktop) | Settings → Tools → External tools → Add MCP server: HTTP, `http://127.0.0.1:18790/mcp` (or ask Cindy to open the form) ([guide](docs/clients/cindy.md)) |
 | WorkBuddy (desktop) | `~/.workbuddy-ai/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`, then Trust it under Custom connectors ([guide](docs/clients/workbuddy.md)) |
 | 豆包工作 / Doubao (desktop) | 插件 · 技能 → 添加 → 新建自定义连接器: HTTP, `http://127.0.0.1:18790/mcp` ([guide](docs/clients/doubao.md)) |
 | Grok Bot (desktop) | No local connector (its connectors run on Grok's servers); it calls the endpoint with curl through "Execution on this computer" ([guide](docs/clients/grok-bot.md)) |
