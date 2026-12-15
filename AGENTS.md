@@ -11,6 +11,15 @@ Repository deltas on top of the host rules in `~/.codex/AGENTS.md`. `CLAUDE.md` 
 | `app/` | macOS app: menu bar, permission onboarding, settings, control HUD, service lifecycle | Swift (AppKit, SwiftUI only where it is simpler) |
 | `design/` | icon and brand sources (SVG, Figma exports), app icon sets | SVG and PNG |
 
+## Requirement for users
+
+The macOS executor needs the ChatGPT desktop app (`/Applications/ChatGPT.app`, from chatgpt.com/download)
+installed with its defaults. Signing in to ChatGPT or Codex, activating Codex, or installing the Codex CLI is not
+needed: OpenSkydive starts the app's bundled computer-use runtime itself, with its own state directory
+(`~/.local/state/openskydive/runtime`), never Codex's `~/.codex`. On first use macOS asks to grant the app's
+Computer Use helper Accessibility and Screen Recording. Tell users without Codex exactly this; `openskydive doctor`
+reports whether the app is usable. Keep this true: do not make the executor depend on a Codex login or config.
+
 ## Rules
 
 - The project is public-facing open source. Docs, code comments, commit messages and UI strings are English.

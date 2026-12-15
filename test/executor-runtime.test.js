@@ -13,13 +13,15 @@ test("validate refuses an app that is missing or not OpenAI's", () => {
 });
 
 test("the runtime environment is built from scratch and trusts our Sky service", () => {
-  const env = environment(layout("/Applications/ChatGPT.app"), "s1", { HOME: "/Users/x", SECRET_TOKEN: "t", CLAUDE_CODE_SESSION_ID: "c", LANG: "en_US.UTF-8" });
+  const env = environment(layout("/Applications/ChatGPT.app"), "s1", { HOME: "/Users/x", CODEX_HOME: "/Users/x/.codex", SECRET_TOKEN: "t", CLAUDE_CODE_SESSION_ID: "c", LANG: "en_US.UTF-8" });
   assert.equal(env.SECRET_TOKEN, undefined);
   assert.equal(env.CLAUDE_CODE_SESSION_ID, undefined);
   assert.equal(env.LANG, "en_US.UTF-8");
   assert.match(JSON.parse(env.NODE_REPL_TRUSTED_SERVICES).sky, /src\/executor\/trusted\/sky-service\.mjs$/);
   assert.match(env.NODE_REPL_TRUSTED_CODE_PATHS.split(":")[0], /src\/executor\/trusted$/);
   assert.match(env.SKY_CUA_SERVICE_PATH, /@oai\/sky\/Codex Computer Use\.app$/);
+  assert.equal(env.CODEX_HOME, "/Users/x/.local/state/openskydive/runtime", "never the Codex home");
+  assert.ok(!env.NODE_REPL_TRUSTED_CODE_PATHS.split(":").includes("/Users/x/.codex"));
   assert.equal(JSON.parse(env.NODE_REPL_REQUEST_META)["x-codex-turn-metadata"].session_id, "s1");
 });
 

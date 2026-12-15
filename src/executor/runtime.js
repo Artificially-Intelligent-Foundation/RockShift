@@ -2,7 +2,7 @@
 // start it. OpenSkydive runs the app's own `@oai/cua-repl` MCP server with the app's own Node,
 // in place: nothing is copied, patched or redistributed. The one addition is our trusted Sky
 // service (trusted/sky-service.mjs), which ends turns natively (see that file).
-import { existsSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -69,18 +69,20 @@ export function buildStamp(l) {
 // its environment to the Computer Use service and to every app that service launches.
 export function environment(l, sessionId, env = process.env) {
   const home = env.HOME || homedir();
-  const codexHome = env.CODEX_HOME || join(home, ".codex");
+  // The runtime's state directory (it calls it CODEX_HOME). OpenSkydive keeps its own, so it never reads or
+  // writes a Codex installation's config, login or sessions under ~/.codex.
+  const runtimeHome = env.OPENSKYDIVE_RUNTIME_HOME || join(home, ".local/state/openskydive/runtime");
   const keep = Object.fromEntries(["USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "__CF_USER_TEXT_ENCODING"]
     .filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
   return {
     ...keep,
     HOME: home,
     PATH: `${join(l.nodeDir, "bin")}:/usr/bin:/bin:/usr/sbin:/sbin`,
-    CODEX_HOME: codexHome,
+    CODEX_HOME: runtimeHome,
     CUA_REPL_NODE_REPL_PATH: l.nodeRepl,
     NODE_REPL_NODE_PATH: l.node,
     NODE_REPL_NODE_MODULE_DIRS: l.modules,
-    NODE_REPL_TRUSTED_CODE_PATHS: [TRUSTED_DIR, codexHome, l.modules, join(l.resources, "plugins")].join(":"),
+    NODE_REPL_TRUSTED_CODE_PATHS: [TRUSTED_DIR, runtimeHome, l.modules, join(l.resources, "plugins")].join(":"),
     NODE_REPL_TRUSTED_SERVICES: JSON.stringify({ sky: join(TRUSTED_DIR, "sky-service.mjs") }),
     OPENSKYDIVE_SKY_SERVICE_PATH: l.skyService,
     OPENSKYDIVE_SKY_CLIENT_PATH: l.skyClient,
@@ -96,5 +98,7 @@ export function environment(l, sessionId, env = process.env) {
 
 // How to start the runtime's MCP server over stdio.
 export function launch(l, sessionId, env) {
-  return { command: l.node, args: [l.server], env: environment(l, sessionId, env), stderr: "pipe" };
+  const spec = environment(l, sessionId, env);
+  mkdirSync(spec.CODEX_HOME, { recursive: true, mode: 0o700 });
+  return { command: l.node, args: [l.server], env: spec, stderr: "pipe" };
 }
