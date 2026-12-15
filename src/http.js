@@ -1,0 +1,41 @@
+// The OpenSkydive app service: one local daemon that every agent connects to over MCP
+// Streamable HTTP (http://127.0.0.1:<port>/mcp). Stateless per request; the Runtime (executor,
+// vision provider, request queue) is shared, so agents never fight over the same window.
+import { createServer } from "node:http";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { Runtime, VERSION } from "./tools.js";
+
+export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
+  const rt = new Runtime();
+  const started = new Date().toISOString();
+
+  const http = createServer(async (req, res) => {
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    if (url.pathname === "/health") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ name: "openskydive", version: VERSION, started, provider: rt.cfg.provider.name, model: rt.cfg.provider.model }));
+      return;
+    }
+    if (url.pathname !== "/mcp") { res.writeHead(404).end(); return; }
+    if (token && req.headers.authorization !== `Bearer ${token}`) { res.writeHead(401).end(); return; }
+    try {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
+      const server = rt.server();
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      res.on("close", () => { transport.close(); server.close(); });
+      await server.connect(transport);
+      await transport.handleRequest(req, res, body);
+    } catch (e) {
+      rt.log(`http error ${e.message}`);
+      if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", error: { code: -32603, message: e.message }, id: null }));
+    }
+  });
+
+  http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
+  const stop = async () => { http.close(); await rt.executor.close(); process.exit(0); };
+  for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
+  return http;
+}

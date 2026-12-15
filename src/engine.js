@@ -1,0 +1,92 @@
+// Plan engine: one request runs a whole intent (clicks, typing, vision clicks, waits) on the
+// local machine, so an agent spends one model turn per intent instead of one per action.
+// Waits poll locally (AX text, frame hash, or the vision model), never through the agent.
+const q = (v) => JSON.stringify(v);
+
+export class Engine {
+  constructor(executor, vision, { pollMs = 250 } = {}) {
+    this.x = executor;
+    this.vision = vision;
+    this.pollMs = pollMs;
+  }
+
+  async act(app, step, located) {
+    if ("click" in step) { await this.x.click(app, step.click); return "clicked"; }
+    if ("type" in step) { await this.x.type(app, step.type); return "typed"; }
+    if ("key" in step) { await this.x.key(app, step.key); return "pressed"; }
+    if ("scroll" in step) {
+      const { target, direction, pages } = step.scroll;
+      await this.x.scroll(app, target, direction, pages);
+      return "scrolled";
+    }
+    if ("locate_click" in step) {
+      const r = located ?? (await this.vision.locate(await this.x.frame(app), step.locate_click));
+      if (!r.point) throw new Error(`vision could not place "${step.locate_click}" (${r.raw})`);
+      await this.x.click(app, r.point);
+      return `clicked ${q(r.point)} from vision in ${r.ms} ms${r.aborted ? " (stream stopped early)" : ""}`;
+    }
+    throw new Error(`unknown step ${q(step)}`);
+  }
+
+  async until(app, cond, baseline, timeoutMs) {
+    const end = Date.now() + timeoutMs;
+    let polls = 0;
+    let last = "";
+    for (;;) {
+      polls++;
+      if ("ax_contains" in cond || "ax_absent" in cond) {
+        const s = await this.x.ax(app);
+        if ("ax_contains" in cond ? s.includes(cond.ax_contains) : !s.includes(cond.ax_absent)) return `held after ${polls} poll(s)`;
+      } else if (cond.screen_changed) {
+        if ((await this.x.hash(app)) !== baseline) return `screen changed after ${polls} poll(s)`;
+      } else if ("vision" in cond) {
+        const r = await this.vision.check(await this.x.frame(app), cond.vision);
+        last = r.raw;
+        if (r.yes) return `vision yes after ${polls} poll(s)`;
+      } else {
+        throw new Error(`unknown condition ${q(cond)}`);
+      }
+      if (Date.now() >= end) throw new Error(`condition ${q(cond)} not met in ${timeoutMs} ms (${polls} polls)${last ? `; vision said: ${last}` : ""}`);
+      await new Promise((r) => setTimeout(r, this.pollMs));
+    }
+  }
+
+  // With static_layout, consecutive locate_click steps are grounded in parallel on one frame.
+  async prelocate(app, steps, i) {
+    let j = i;
+    while (j < steps.length && "locate_click" in steps[j]) j++;
+    if (j - i < 2) return [];
+    return this.vision.locateMany(await this.x.frame(app), steps.slice(i, j).map((s) => s.locate_click));
+  }
+
+  async plan({ app, steps = [], until, timeout_ms = 8000, screenshot = false, static_layout = false }) {
+    const t0 = Date.now();
+    const all = [...steps, ...(until ? [{ wait: until }] : [])];
+    const needHash = all.some((s) => s.wait?.screen_changed);
+    const events = [];
+    let baseline = null;
+    let failed = null;
+    let pre = [];
+    for (const [i, step] of all.entries()) {
+      const s0 = Date.now();
+      try {
+        let note;
+        if (step.wait) {
+          note = await this.until(app, step.wait, baseline, step.timeout_ms ?? timeout_ms);
+        } else {
+          if (needHash) baseline = await this.x.hash(app);
+          if (static_layout && "locate_click" in step && pre.length === 0) pre = await this.prelocate(app, all, i);
+          note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined);
+        }
+        events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note });
+      } catch (e) {
+        failed = { i, step, error: e.message };
+        events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note: `FAILED: ${e.message}` });
+        break;
+      }
+    }
+    const state = await this.x.ax(app).catch((e) => `AX state unavailable: ${e.message}`);
+    const image = screenshot || failed ? await this.x.frame(app).catch(() => null) : null;
+    return { ok: !failed, failed, total_ms: Date.now() - t0, events, state: state.slice(0, 6000), image };
+  }
+}

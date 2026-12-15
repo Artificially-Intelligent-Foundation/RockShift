@@ -1,0 +1,103 @@
+// MCP surface shared by the stdio entry and the HTTP app: `observe` and `act`.
+// One Runtime serves every connected agent; requests are serialized (one UI at a time) and each
+// ends by dropping app bindings, so no capture stream outlives a request.
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { loadConfig } from "./config.js";
+import { LcuExecutor } from "./executor/lcu.js";
+import { Vision } from "./vision/index.js";
+import { Engine } from "./engine.js";
+import { imageSize } from "./vision/grounding.js";
+
+export const VERSION = "0.1.0";
+
+const COND = {
+  type: "object",
+  description: "One of {ax_contains: text} | {ax_absent: text} | {screen_changed: true} | {vision: yes/no question}",
+  properties: { ax_contains: { type: "string" }, ax_absent: { type: "string" }, screen_changed: { type: "boolean" }, vision: { type: "string" } },
+};
+const APP = { type: "string", description: "Bundle id, app name or .app path" };
+
+export const TOOLS = [
+  {
+    name: "observe",
+    description: "Return an app's full accessibility tree (element indices usable by act), optionally with a screenshot. Background only: focus and pointer never move.",
+    inputSchema: { type: "object", required: ["app"], properties: { app: APP, screenshot: { type: "boolean" } } },
+  },
+  {
+    name: "act",
+    description: "Run a whole UI plan in one call, in the background. steps run in order; each is one of " +
+      "{click: elementIndex | [x, y]}, {type: text}, {key: xdotool key}, {scroll: {target, direction, pages}}, " +
+      "{locate_click: description} (the configured vision model finds and clicks it; verify with a wait), " +
+      "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +
+      "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
+      "Returns per-step timings, the AX tree after the plan, and a screenshot when asked or on failure.",
+    inputSchema: {
+      type: "object", required: ["app", "steps"],
+      properties: {
+        app: APP, steps: { type: "array", items: { type: "object" } }, until: COND,
+        timeout_ms: { type: "number" }, screenshot: { type: "boolean" }, static_layout: { type: "boolean" },
+      },
+    },
+  },
+];
+
+export class Runtime {
+  constructor(cfg = loadConfig()) {
+    this.cfg = cfg;
+    mkdirSync(cfg.logDir, { recursive: true });
+    this.log = (m) => appendFileSync(join(cfg.logDir, "openskydive.log"), `${new Date().toISOString()} ${process.pid} ${m}\n`);
+    this.executor = new LcuExecutor(cfg.executor, this.log);
+    this.engine = new Engine(this.executor, new Vision(cfg.provider), { pollMs: cfg.pollMs });
+    this.queue = Promise.resolve();
+  }
+
+  // Serialize requests from all agents; always drop bindings afterwards.
+  run(fn) {
+    const next = this.queue.then(fn).finally(() => this.executor.reset());
+    this.queue = next.catch(() => {});
+    return next;
+  }
+
+  async call(name, args = {}, client = "unknown") {
+    const t0 = Date.now();
+    try {
+      const result = await this.run(async () => {
+        if (name === "observe") {
+          const content = [{ type: "text", text: await this.engine.x.ax(args.app) }];
+          if (args.screenshot) content.push(image(await this.engine.x.frame(args.app)));
+          return { content };
+        }
+        if (name === "act") {
+          const { image: img, ...rest } = await this.engine.plan(args);
+          const content = [{ type: "text", text: JSON.stringify(rest, null, 1) }];
+          if (img) content.push(image(img));
+          return { content, isError: !rest.ok };
+        }
+        throw new Error(`unknown tool ${name}`);
+      });
+      this.log(`${client} ${name} ${args.app} ok=${!result.isError} ${Date.now() - t0}ms`);
+      return result;
+    } catch (e) {
+      this.log(`${client} ${name} error ${e.message}`);
+      return { content: [{ type: "text", text: `openskydive ${name} failed: ${e.message}` }], isError: true };
+    }
+  }
+
+  // A fresh MCP Server bound to this runtime (one per stdio process or HTTP request).
+  server() {
+    const s = new Server({ name: "openskydive", version: VERSION }, { capabilities: { tools: {} } });
+    s.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
+    s.setRequestHandler(CallToolRequestSchema, async (req) => {
+      const client = s.getClientVersion()?.name ?? "unknown";
+      return this.call(req.params.name, req.params.arguments, client);
+    });
+    return s;
+  }
+}
+
+function image(buf) {
+  return { type: "image", data: buf.toString("base64"), mimeType: imageSize(buf)?.mime ?? "image/jpeg" };
+}

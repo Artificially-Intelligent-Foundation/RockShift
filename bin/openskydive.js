@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// openskydive CLI
+//   openskydive serve [--port 18790]   run the app service (MCP over HTTP for every agent)
+//   openskydive mcp                   stdio MCP server (for agents without HTTP MCP support)
+//   openskydive doctor                check the executor and the vision provider
+import { loadConfig } from "../src/config.js";
+
+const [cmd = "help", ...rest] = process.argv.slice(2);
+const flag = (name, dflt) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : dflt; };
+
+if (cmd === "serve") {
+  const { serve } = await import("../src/http.js");
+  serve({ port: Number(flag("port", process.env.OPENSKYDIVE_PORT || 18790)) });
+} else if (cmd === "mcp") {
+  const { Runtime } = await import("../src/tools.js");
+  const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/stdio.js");
+  const rt = new Runtime();
+  const stop = async () => { await rt.executor.close(); process.exit(0); };
+  for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
+  process.stdin.on("close", stop);
+  await rt.server().connect(new StdioServerTransport());
+} else if (cmd === "doctor") {
+  const cfg = loadConfig();
+  const { existsSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const lcu = join(cfg.executor.lcuHome, "bin/lcu");
+  console.log(`executor  lcu ${existsSync(lcu) ? "found" : "MISSING"} at ${lcu}`);
+  try {
+    const r = await fetch(`${cfg.provider.baseUrl}/models`, { signal: AbortSignal.timeout(5000) });
+    console.log(`vision    ${cfg.provider.name} (${cfg.provider.model}, ${cfg.provider.convention}, stream=${cfg.provider.stream ?? true}) HTTP ${r.status} at ${cfg.provider.baseUrl}`);
+  } catch (e) {
+    console.log(`vision    ${cfg.provider.name} UNREACHABLE at ${cfg.provider.baseUrl}: ${e.message}`);
+  }
+} else {
+  console.log("usage: openskydive serve [--port 18790] | mcp | doctor");
+}
