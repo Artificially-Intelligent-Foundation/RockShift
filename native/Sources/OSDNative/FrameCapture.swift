@@ -10,6 +10,7 @@ struct CapturedFrame {
     let height: Int
     let scale: Double
     let window: WindowInfo
+    let image: CGImage
 }
 
 enum FrameCapture {
@@ -41,7 +42,8 @@ enum FrameCapture {
             width: image.width,
             height: image.height,
             scale: scale,
-            window: WindowInfo(id: scWin.windowID, frame: scWin.frame, title: scWin.title ?? window.title)
+            window: WindowInfo(id: scWin.windowID, frame: scWin.frame, title: scWin.title ?? window.title),
+            image: image
         )
     }
 

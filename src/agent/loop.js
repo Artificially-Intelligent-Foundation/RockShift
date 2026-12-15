@@ -13,6 +13,7 @@ import { Thread, withContext } from "./thread.js";
 import { limitsFor } from "./projection.js";
 import { record } from "./record.js";
 import { Budget, wrapUp } from "./budget.js";
+import { observeApp } from "../screentext.js";
 
 const KEEP = { reset: false };
 const STOPPED = "(Stopped by the user before finishing.)";
@@ -201,9 +202,8 @@ export class AgentRun {
   }
 
   async observe({ app, screenshot }) {
-    const x = this.rt.engine.x;
-    const state = await x.ax(app);
-    return { app, text: `ok: state of ${app} follows`, state, image: screenshot ? await x.frame(app) : null };
+    const { text: state, png } = await observeApp(this.rt.engine.x, { app, screenshot });
+    return { app, text: `ok: state of ${app} follows`, state, image: png };
   }
 
   async plan(plan, signal) {

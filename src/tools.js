@@ -11,6 +11,7 @@ import { Vision } from "./vision/index.js";
 import { Engine } from "./engine.js";
 import { imageSize } from "./vision/grounding.js";
 import { agentName, resolveStep } from "./step.js";
+import { observeApp } from "./screentext.js";
 
 export const VERSION = "0.1.0";
 
@@ -24,8 +25,11 @@ const APP = { type: "string", description: "Bundle id, app name or .app path" };
 export const TOOLS = [
   {
     name: "observe",
-    description: "Return an app's full accessibility tree (element indices usable by act), optionally with a screenshot. Background only: focus and pointer never move.",
-    inputSchema: { type: "object", required: ["app"], properties: { app: APP, screenshot: { type: "boolean" } } },
+    description: "Return an app's full accessibility tree (element indices usable by act), optionally with a screenshot. " +
+      "When the tree has no content (WeChat, canvases, games) it adds the window's text, recognized on the Mac, " +
+      "with each line's pixel for act {click: [x, y]}; ocr forces it on or off. A hidden app or closed main window is " +
+      "reopened in the background. Background only: focus and pointer never move.",
+    inputSchema: { type: "object", required: ["app"], properties: { app: APP, screenshot: { type: "boolean" }, ocr: { type: "boolean" } } },
   },
   {
     name: "act",
@@ -74,10 +78,10 @@ export class Runtime {
     try {
       const result = await this.run(async () => {
         if (name === "observe") {
-          const ax = await this.engine.x.ax(args.app);
+          const { ax, text, png } = await observeApp(this.engine.x, args);
           if (args.app && ax) this.latest.set(args.app, ax);
-          const content = [{ type: "text", text: ax }];
-          if (args.screenshot) content.push(image(await this.engine.x.frame(args.app)));
+          const content = [{ type: "text", text }];
+          if (png) content.push(image(png));
           return { content };
         }
         if (name === "act") {

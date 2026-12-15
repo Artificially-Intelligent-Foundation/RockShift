@@ -42,12 +42,18 @@ export class NativeExecutor {
 
   async ax(app, full = true) { return (await this.op("ax", { app, full })).text; }
 
-  async frame(app) {
-    const r = await this.op("frame", { app });
-    const buf = Buffer.from(r.png, "base64");
+  async frame(app) { return (await this.capture(app)).png; }
+
+  // One frame plus its on-device OCR (Apple Vision): {png, width, height, window, text: [{text, x, y,
+  // width, height, confidence}]} in the frame's pixels, which coordinate input then takes.
+  async screenText(app) { return this.capture(app, true); }
+
+  async capture(app, ocr = false) {
+    const r = await this.op("frame", ocr ? { app, ocr } : { app });
+    const png = Buffer.from(r.png, "base64");
     if (r.width && r.height) this.sizes.set(app, { width: r.width, height: r.height });
     if (r.window) this.windows.set(app, r.window);
-    return buf;
+    return { png, width: r.width, height: r.height, window: r.window, text: r.text ?? [] };
   }
 
   // Size of the last frame captured for app (the space of coordinates a model saw), or null.

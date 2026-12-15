@@ -244,7 +244,8 @@ OpenRouter and others. Configuration, coordinate conventions and examples: [docs
 
 ## Tools
 
-- `observe {app, screenshot?}`: full accessibility tree, with element indices for `act`.
+- `observe {app, screenshot?, ocr?}`: full accessibility tree, with element indices for `act`. When the tree
+  has no content (WeChat, canvases) it adds the window's text, recognized on the Mac, with click pixels.
 - `act {app, steps, until?, timeout_ms?, screenshot?, static_layout?}`: steps run in order. Each step is
   `{click: index | [x, y]}`, `{type}`, `{key}`, `{scroll: {target, direction, pages}}`,
   `{drag}`, `{strokes}`, `{draw}`, `{locate_click: description}` or `{wait: condition}`. A condition is `{ax_contains}`, `{ax_absent}`,

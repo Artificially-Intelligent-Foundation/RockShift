@@ -49,13 +49,15 @@ final class Router {
             let cap = try await FrameCapture.capture(pid: app.pid, window: win)
             recordFrame(pid: app.pid, size: CGSize(width: cap.width, height: cap.height), window: cap.window)
             await ShareIndicator.shared.show(pid: app.pid, window: cap.window.id, replace: true)
-            return [
+            var out: [String: Any] = [
                 "png": cap.pngBase64,
                 "width": cap.width,
                 "height": cap.height,
                 "scale": cap.scale,
                 "window": windowDict(cap.window),
             ]
+            if (req["ocr"] as? Bool) == true { out["text"] = try TextRecognizer.recognize(cap.image) }
+            return out
         case "hash":
             let app = try await requireApp(req)
             let win = try requireWindow(app)
@@ -224,72 +226,6 @@ final class Router {
         guard let arr = v as? [Any], arr.count == 2,
               let x = doubleVal(arr[0]), let y = doubleVal(arr[1]) else { return nil }
         return CGPoint(x: x, y: y)
-    }
-
-    private struct WindowSnap {
-        let normalIDs: Set<CGWindowID>   // all layer-0 windows (on- or off-screen)
-        let panelIDs: Set<CGWindowID>    // on-screen floating panels/sheets (layer > 0)
-        let sheets: Int
-    }
-
-    private func windowSnapshot(pid: pid_t) -> WindowSnap {
-        var normalIDs = Set<CGWindowID>()
-        var panelIDs = Set<CGWindowID>()
-        if let list = CGWindowListCopyWindowInfo([.excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] {
-            for entry in list {
-                guard let owner = entry[kCGWindowOwnerPID as String] as? pid_t, owner == pid else { continue }
-                guard let bounds = entry[kCGWindowBounds as String] as? [String: Any],
-                      let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
-                      rect.width > 50, rect.height > 50,
-                      let num = entry[kCGWindowNumber as String] as? UInt32 else { continue }
-                let layer = (entry[kCGWindowLayer as String] as? Int) ?? 0
-                let isOn = (entry[kCGWindowIsOnscreen as String] as? Bool) ?? false
-                if layer == 0 {
-                    normalIDs.insert(CGWindowID(num))
-                } else if isOn && rect.width > 180 && rect.height > 60 {
-                    panelIDs.insert(CGWindowID(num))
-                }
-            }
-        }
-        var sheets = 0
-        if AXIsProcessTrusted(), let win = AXHelpers.mainWindowElement(pid: pid),
-           let arr = AXHelpers.attr(win, "AXSheets") as? [AnyObject] {
-            sheets = arr.count
-        }
-        return WindowSnap(normalIDs: normalIDs, panelIDs: panelIDs, sheets: sheets)
-    }
-
-    private func handleFocusAfterInput(
-        prev: NSRunningApplication?, targetPID: pid_t, before: WindowSnap, waitMs: Int, allowNewPanel: Bool
-    ) -> [String: Any] {
-        guard let prev, prev.processIdentifier != targetPID else { return [:] }
-        let deadline = Date().addingTimeInterval(Double(waitMs) / 1000.0)
-        var stolen = false
-        while true {
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID { stolen = true; break }
-            if Date() >= deadline { break }
-            usleep(15_000)
-        }
-        guard stolen else { return [:] }
-        if allowNewPanel {
-            let remaining = deadline.timeIntervalSinceNow
-            if remaining > 0 { usleep(useconds_t(min(remaining, 0.3) * 1_000_000)) }
-            let after = windowSnapshot(pid: targetPID)
-            let openedNew = !after.normalIDs.subtracting(before.normalIDs).isEmpty
-                || !after.panelIDs.subtracting(before.panelIDs).isEmpty
-                || after.sheets > before.sheets
-            if openedNew {
-                return ["frontChanged": true, "frontChangedReason": "target opened a new window, sheet, or panel"]
-            }
-        }
-        let prevAX = AXUIElementCreateApplication(prev.processIdentifier)
-        for _ in 0..<2 {
-            _ = AXUIElementSetAttributeValue(prevAX, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
-            DispatchQueue.main.sync { _ = prev.activate(options: []) }
-            usleep(50_000)
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier == prev.processIdentifier { break }
-        }
-        return ["frontChanged": true, "frontChangedReason": "restored previous front app"]
     }
 
     private func fail(id: Any?, error: Error) -> [String: Any] {
