@@ -1,7 +1,7 @@
-// The command bar: a floating glass capsule with the input, a voice level meter, the mic, a "new
-// task" control and a stop control, and under it a small capsule that says which model and
-// service are in use, or what the run is doing. A caption over the input says whether the next
-// message steers the running task, continues the last one, or starts a new one.
+// The command bar: a floating glass capsule with the input, a voice level meter, the mic and a
+// stop control, and under it a small capsule that says which model and service are in use, or
+// what the run is doing. A caption over the input says whether the next message steers the
+// running task, continues the last one, or starts a new one (⌘N, handled by HUDController).
 import SwiftUI
 
 struct HUDView: View {
