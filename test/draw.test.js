@@ -35,7 +35,7 @@ test("a draw step hands window pixels to the executor's real-mouse drawing", asy
 test("an executor without real-mouse drawing fails the step instead of tapping", async () => {
   const res = await new Engine(new FakeExecutor(), null).plan({ app: "Notes", steps: [{ draw: LINES }] });
   assert.equal(res.ok, false);
-  assert.match(res.failed.error, /cannot draw with the real mouse/);
+  assert.match(res.failed.error, /drawing is not available/);
 });
 
 test("the draw tool exists only for a planner that can draw, once the user asked for a picture", () => {
@@ -142,4 +142,12 @@ test("after the user stops a delegated run, its agent's calls are refused instea
   assert.match((await ch.call("act", { app: "Notes", steps: [{ draw: LINES }] })).content[0].text, /needs a command-bar task/);
   assert.equal((await ch.call("observe", { app: "Notes" })).content[0].text, "ran", "with no command-bar task, plain calls still run");
   assert.deepEqual(calls, ["observe"]);
+});
+
+test("the native executor draws through pen.js in pixels of its last frame", async () => {
+  const { NativeExecutor } = await import("../src/executor/native.js");
+  const x = new NativeExecutor({}, () => {}, { client: { connected: false, close() {} } });
+  assert.equal(typeof x.drawFront, "function");
+  x.sizes.set("Notes", { width: 2536, height: 2604 });
+  assert.deepEqual(x.lastSize("Notes"), { width: 2536, height: 2604 });
 });

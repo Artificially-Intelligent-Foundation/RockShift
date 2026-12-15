@@ -5,6 +5,7 @@
 // `needs-focus: ...` or `permission: ...` instead. Every request ends with reset().
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
+import { drawFront } from "./pen.js";
 
 const READS = new Set(["ax", "frame", "hash", "window", "element"]);
 
@@ -95,6 +96,16 @@ export class NativeExecutor {
     } catch {
       return null;
     }
+  }
+
+  // Drawing on a PencilKit canvas needs real mouse input in the foreground, which the helper never
+  // does: pen.js draws (the one place that takes the front), in pixels of the last frame captured.
+  async drawFront(app, lines, signal) {
+    if (!this.lastSize(app)) await this.frame(app);
+    const size = this.lastSize(app);
+    if (!size) throw new Error(`no window of ${app} to draw in`);
+    await this.reset();
+    return drawFront(app, lines, { size, signal });
   }
 
   // End of a request: drop the helper's element and window bindings. Never launches the helper.

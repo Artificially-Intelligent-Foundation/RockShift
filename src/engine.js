@@ -154,7 +154,7 @@ export class Engine {
       const lines = penLines(step.draw);
       await on("draw", lines[0][0], this.x.lastSize?.(app), `${lines.length} stroke(s)`);
       checkAbort(sig);
-      if (!this.x.drawFront) throw new Error("this executor cannot draw with the real mouse");
+      if (!this.x.drawFront) throw new Error("drawing is not available in this OpenSkydive service; nothing was drawn");
       const r = await this.x.drawFront(app, lines, sig);
       const n = typeof r === "number" ? r : r.segments;
       return `drew ${n} segment(s) with the real mouse${r.where ? ` (${r.where})` : ""}; ${app} was in front while drawing`;
