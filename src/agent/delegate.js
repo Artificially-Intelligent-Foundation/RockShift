@@ -7,7 +7,11 @@
 //          starts while words are unread is not run and returns them instead; words nobody picked
 //          up in STEER_PUSH_MS are pushed over the channel
 //   stop   aborts the act in flight and ends the run; later calls for it are refused
+// Like a built-in run, a delegated run works on a thread (thread.js): its instruction, steers, tool
+// calls with their results and its answer join the thread log (carry.js), and the task sent to the
+// agent carries the thread's memory when the agent may not have it (channel.js taskFor).
 import { withContext } from "./thread.js";
+import { logCall } from "./carry.js";
 import { openApp, wantsDraw } from "./tools.js";
 import { toScreen } from "../executor/window.js";
 import { parseAxLine } from "../executor/axframe.js";
@@ -15,11 +19,12 @@ import { parseAxLine } from "../executor/axframe.js";
 export const CLIENT = "claude-code-channel"; // log name of calls that come through the bridge
 const STEER_PUSH_MS = 4000;
 const IDLE_MS = 180000; // no tool call and no reply for this long: the agent has dropped the task
+const STOPPED = "(Stopped by the user before finishing.)";
 const text = (t, isError = false) => ({ content: [{ type: "text", text: t }], ...(isError && { isError: true }) });
 
 export class DelegateRun {
-  constructor({ id, instruction, context, hub, rt, emit }) {
-    Object.assign(this, { id, instruction, context, hub, rt, threadId: null, provider: undefined });
+  constructor({ id, instruction, context, hub, rt, emit, thread = null }) {
+    Object.assign(this, { id, instruction, context, hub, rt, thread, threadId: thread?.id ?? null, provider: undefined });
     this.emit = (e) => emit({ ...e, run_id: id, t: Date.now() });
     this.said = [instruction];
     this.inbox = [];
@@ -34,15 +39,30 @@ export class DelegateRun {
     const go = async () => {
       if (after) await after.catch(() => {});
       if (this.result) return;
+      const fresh = this.joinThread();
       if (!this.hub.attached()) await this.hub.waitAttach();
       if (this.result) return;
       this.status("planning", this.hub.label());
-      if (!this.hub.send({ type: "task", run_id: this.id, text: withContext(this.instruction, this.context) })) {
+      if (!this.hub.sendTask(this, fresh)) {
         return this.finish(false, "No MCP agent is attached to the command bar. Start one with `openskydive claude`.", "error");
       }
       this.arm();
     };
     return go().then(() => this.settled, (e) => this.finish(false, `Error: ${e.message}`, "error"));
+  }
+
+  // Take the thread (the previous run on it has settled) and log the instruction. Returns whether
+  // the thread had no history before this run.
+  joinThread() {
+    const t = this.thread;
+    if (!t) return false;
+    t.busy = true;
+    t.lastActive = Date.now();
+    t.activate();
+    const fresh = !t.log.length && !t.observations && !t.currentTask;
+    this.runStart = t.log.length;
+    t.push({ role: "user", content: withContext(this.instruction, this.context) }, { kind: "instruction", run: this.id });
+    return fresh;
   }
 
   // Watchdog: an agent that neither calls a tool nor replies has dropped the task.
@@ -55,6 +75,7 @@ export class DelegateRun {
     if (this.result) return;
     this.said.push(t);
     this.inbox.push(withContext(t, context));
+    this.thread?.push({ role: "user", content: withContext(t, context) }, { kind: "steer", run: this.id });
     this.status("planning", "steered");
     if (this.ctl) return this.ctl.abort(new Error("steered by the user"));
     clearTimeout(this.push);
@@ -90,21 +111,34 @@ export class DelegateRun {
     clearTimeout(this.idle);
     clearTimeout(this.push);
     const ms = Date.now() - this.stats.started;
+    const t = this.thread;
+    if (t && this.runStart !== undefined) {
+      t.push({ role: "assistant", content: state === "stopped" ? STOPPED : answer }, { kind: "answer", run: this.id });
+      t.busy = false;
+      t.lastActive = Date.now();
+    }
     this.result = { ok, text: answer, state, ...this.stats, ms };
-    this.emit({ type: "final", ok, text: answer, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: null });
+    this.emit({ type: "final", ok, text: answer, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t?.id ?? null });
     this.status(state, message);
     this.settle(this.result);
     return this.result;
   }
 
-  release() { this.latest.clear(); this.inbox = []; }
+  release() { this.latest.clear(); this.inbox = []; this.thread = null; }
 
-  // One tool call from the agent for this run.
+  // One tool call from the agent for this run. A call that is answered while the run is open
+  // enters the thread log (before the user's newer words are appended to its result).
   async call(name, args = {}) {
     if (this.stopped) return text("The user stopped this task. Do not continue it and do not call more tools for it.", true);
     this.arm();
     if (name === "reply") return this.reply(String(args.text ?? ""));
-    if (this.inbox.length) return this.withInbox(text(`not run: the user spoke before this ${name} started.`, true));
+    const result = await this.execute(name, args);
+    if (this.thread && !this.result) logCall(this.thread, this.id, name, args, result);
+    return this.stopped ? text("The user stopped this task. Do not continue it.", true) : this.withInbox(result);
+  }
+
+  async execute(name, args) {
+    if (this.inbox.length) return text(`not run: the user spoke before this ${name} started.`, true);
     // draw takes the real mouse and the front app: only for a task where the user asked for a picture.
     if (name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s) && !wantsDraw(this.said.map((content) => ({ role: "user", content })))) {
       return text("not run: draw moves the user's mouse and front app; use it only when the user asks for a drawing.", true);
@@ -126,7 +160,7 @@ export class DelegateRun {
     this.remember(name, args, note);
     this.emit({ type: "tool", name, state: result.isError ? "failed" : "done", ms: Date.now() - t0, note: note.slice(0, 300) });
     if (!this.result) this.status("planning");
-    return this.stopped ? text("The user stopped this task. Do not continue it.", true) : this.withInbox(result);
+    return result;
   }
 
   // The answer for the command bar. Words the user added since the agent last looked keep the run
@@ -135,6 +169,7 @@ export class DelegateRun {
     if (this.result) return text("This task already ended; the reply was not shown.", true);
     if (this.inbox.length) {
       if (answer) this.emit({ type: "text", delta: answer });
+      if (answer) this.thread?.push({ role: "assistant", content: answer }, { kind: "note", run: this.id });
       return this.withInbox(text("Not shown as final yet."));
     }
     this.finish(true, answer || "Done.");

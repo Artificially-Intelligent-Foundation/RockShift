@@ -1,7 +1,9 @@
 // The channel hub: MCP agents that take the command bar's words (src/channel/bridge.js, one per
 // Claude Code session started with `openskydive claude`) attach here, and the newest one decides.
-//   GET  /channel/attach?client=<name/version>  SSE; each `data:` line is {type: task|steer,
-//        run_id, text} for the agent. The newest attached bridge receives; others stay idle.
+//   GET  /channel/attach?client=<name/version>&bridge=<id>  SSE; each `data:` line is
+//        {type: task|steer, run_id, thread_id?, text} for the agent. The newest attached bridge
+//        receives; others stay idle. `bridge` is fixed for the life of one bridge process, so a
+//        reattach of the same session keeps what it was told about each thread (sendTask).
 //   GET  /channel/tools   the tools the bridge offers its agent (observe, act, open_app, reply)
 //   POST /channel/call    {name, arguments} -> MCP CallToolResult. Calls are attributed to the
 //        delegated run in progress (reply names its run_id); with none they run as plain MCP calls.
@@ -12,6 +14,8 @@ import { statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { TOOLS } from "../tools.js";
 import { DelegateRun, CLIENT } from "./delegate.js";
+import { withContext } from "./thread.js";
+import { taskText } from "./carry.js";
 
 export const CHANNEL_TOOLS = [
   ...TOOLS,
@@ -40,6 +44,7 @@ export class Channel {
     this.bridges = []; // newest last: {id, client, write}
     this.ids = 0;
     this.waiters = new Set();
+    this.delivered = new Map(); // bridge id -> {thread, observations} last given to that agent
     this.alive = rt.cfg?.logDir ? join(rt.cfg.logDir, "channel-alive") : null;
     let touched = 0;
     try { touched = this.alive ? statSync(this.alive).mtimeMs : 0; } catch { /* never attached */ }
@@ -79,6 +84,23 @@ export class Channel {
     return true;
   }
 
+  // Send a run's task. The thread's memory goes with it unless this bridge was already given this
+  // thread with these observations; a fresh thread says that earlier tasks are not part of it.
+  sendTask(run, fresh) {
+    const b = this.attached();
+    if (!b) return false;
+    const t = run.thread;
+    const instruction = withContext(run.instruction, run.context);
+    if (!t) return this.send({ type: "task", run_id: run.id, text: instruction });
+    const d = this.delivered.get(b.bridge);
+    const known = !!d && d.thread === t.id && d.observations === t.observations;
+    const text = taskText({ thread: t, instruction, fresh, known, end: run.runStart });
+    this.delivered.set(b.bridge, { thread: t.id, observations: t.observations });
+    if (this.delivered.size > 50) this.delivered.delete(this.delivered.keys().next().value);
+    this.rt.log?.(`channel thread ${t.id} -> ${b.bridge}: ${fresh ? "new" : known ? "continuing" : "memory sent"}`);
+    return this.send({ type: "task", run_id: run.id, thread_id: t.id, text });
+  }
+
   // agent.decider: "auto" (default) delegates when an agent is attached, "mcp" always, "local" never.
   // An explicit provider in the request picks the built-in planner.
   delegates(settings, provider) {
@@ -108,7 +130,9 @@ export class Channel {
   attach(req, res, url) {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive", "x-accel-buffering": "no" });
     res.write(": openskydive channel\n\n");
-    const b = { id: ++this.ids, client: (url.searchParams.get("client") || "MCP agent").slice(0, 60), write: (m) => res.write(`data: ${JSON.stringify(m)}\n\n`) };
+    const id = ++this.ids;
+    const b = { id, client: (url.searchParams.get("client") || "MCP agent").slice(0, 60), bridge: (url.searchParams.get("bridge") || `attach-${id}`).slice(0, 80),
+      write: (m) => res.write(`data: ${JSON.stringify(m)}\n\n`) };
     this.bridges.push(b);
     this.rt.log?.(`channel attach ${b.id} ${b.client}`);
     for (const w of [...this.waiters]) w(b);

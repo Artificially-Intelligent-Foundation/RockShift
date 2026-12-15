@@ -81,7 +81,7 @@ export class RunManager {
     if (typeof instruction !== "string" || !instruction.trim()) throw new Error("instruction is required");
     if (!MODES.includes(thread)) throw new Error(`thread must be "continue" or "new"`);
     const settings = agentSettings(this.rt);
-    if (this.channel.delegates(settings, provider)) return this.delegate(instruction, context);
+    if (this.channel.delegates(settings, provider)) return this.delegate(instruction, { context, thread, settings });
     const p = this.provider(provider, settings);
     const brain = this.brain(p, settings);
     const prev = this.active;
@@ -105,15 +105,17 @@ export class RunManager {
     return run;
   }
 
-  // A run decided by the attached MCP agent. It keeps its own context, so no thread is used.
-  delegate(instruction, context) {
+  // A run decided by the attached MCP agent, on a thread picked like start() does. The built-in
+  // planner's provider sizes the thread's memory and observes it after the run (afterRun).
+  delegate(instruction, { context, thread = "continue", settings = agentSettings(this.rt) } = {}) {
     const prev = this.active;
     if (prev && !prev.result) prev.stop();
-    const run = this.channel.run({ id: randomUUID(), instruction, context, emit: (e) => this.publish(e) });
-    run.closed = run.start(prev?.closed).then(() => {
-      try { this.memory.remember(run); } catch (e) { this.rt.log?.(`agent: memory not saved: ${e.message}`); }
-      run.release();
-    });
+    const t = this.threads.pick(thread);
+    let p = this.rt.cfg.provider;
+    try { p = this.provider(undefined, settings); } catch { /* keep the vision provider */ }
+    const limits = limitsFor(contextTokens(p));
+    const run = this.channel.run({ id: randomUUID(), instruction, context, thread: t, emit: (e) => this.publish(e) });
+    run.closed = run.start(prev?.closed).then(() => this.afterRun(run, settings, p, limits));
     this.runs.set(run.id, run);
     if (this.runs.size > KEEP_RUNS) this.runs.delete(this.runs.keys().next().value);
     this.active = run;

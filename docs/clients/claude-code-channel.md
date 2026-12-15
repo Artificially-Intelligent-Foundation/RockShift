@@ -52,6 +52,30 @@ on its next turn:
   within 4 s are pushed over the channel.
 - Stop aborts the `act` in flight, ends the run, and refuses that run's later calls.
 
+## Threads and memory
+
+A delegated run works on the same thread as the built-in planner. The `thread` argument of `/agent`
+works the same way: `continue` (the default) joins the current thread unless it has been idle for
+15 min, `new` starts a fresh thread, and a steer of a finished run continues that run's thread.
+`/agent`, `/agent/steer` and the `final` event return `thread_id`.
+
+What the thread log keeps: the instruction with its `[Pointer: …]` line, steers, each tool call
+with its result as text, and the answer. AX states are tagged `state` with a short head; images are
+never logged. After the run, the built-in planner's provider observes the thread in the background,
+as it does for its own runs (`GET /agent/thread`).
+
+What the deciding agent is told with each task (`src/agent/carry.js`):
+
+| Case | Task text |
+|---|---|
+| The thread has no history | "New command-bar conversation (thread …). Earlier command-bar tasks are not part of this one." |
+| This bridge was already given the thread, and the observations have not changed | "Continuing command-bar conversation (thread …)." and the instruction |
+| Otherwise: another agent session, other observations, or a switched thread | A `<thread-memory>` block (observations, current task, a compact transcript of the unobserved runs; about 2.5K tokens at most), then "Continuing …" |
+
+The bridge has a fixed id for its whole process. When its stream drops and it reattaches, it is not
+sent the block again. A new session is sent the block. So is any session after a service restart,
+because the service keeps what it has delivered only in memory.
+
 ## Drawing
 
 For "画一个鹈鹕骑自行车" the bridge's instructions tell Claude to open a canvas (in Notes: a new

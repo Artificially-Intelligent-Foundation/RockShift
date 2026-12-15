@@ -9,6 +9,7 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { randomUUID } from "node:crypto";
 import { VERSION } from "../tools.js";
 
 export const INSTRUCTIONS = `You decide and act for the OpenSkydive command bar on this Mac.
@@ -16,6 +17,7 @@ Each <channel source="openskydive" run_id="..."> message is what the user said o
 Do the task with this server's tools: observe (accessibility tree, optional screenshot), act (a whole UI plan per call; locate_click and waits run on a fast local vision model) and open_app. Everything runs in the background: never bring an app to the front unless the user asks.
 Drawing: when the user asks for a picture, open a canvas (in Notes: a new note, then the drawing or Markup button, then the pen), observe with a screenshot of the empty canvas, then design the whole figure as polylines in that screenshot's pixels, inside the canvas, and draw it in one act call with a {draw: [[[x, y], ...], ...]} step and screenshot: true. Curves need many points (one every 5-15 px); 20-80 strokes make a clear line drawing. draw uses the real mouse: the app is in front while it draws, then the pointer and the previous app come back. Background drag and strokes steps do not draw on these canvases.
 Prefer one act call per intent. A tool result may end with new words from the user: follow them, they may change or stop the task.
+A task may start with a <thread-memory> block: what this command-bar conversation did before, for when you do not remember it. "Continuing command-bar conversation" means a follow-up ("that result" refers to it); "New command-bar conversation" means earlier tasks do not count.
 Finish every task with reply(run_id, text): one or two short sentences in the user's language. Do not use files, shell or other tools for command-bar tasks unless the task itself needs them.`;
 
 export async function runBridge({ base = "http://127.0.0.1:18790", token = process.env.OPENSKYDIVE_TOKEN, log = () => {} } = {}) {
@@ -25,6 +27,7 @@ export async function runBridge({ base = "http://127.0.0.1:18790", token = proce
     instructions: INSTRUCTIONS,
   });
   const ctl = new AbortController();
+  const bridgeId = randomUUID(); // one per bridge process: a reattach keeps it, a new session does not
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const r = await fetch(`${base}/channel/tools`, { headers, signal: ctl.signal });
@@ -45,7 +48,7 @@ export async function runBridge({ base = "http://127.0.0.1:18790", token = proce
 
   const push = (m) => server.notification({ method: "notifications/claude/channel", params: {
     content: m.type === "steer" ? `Correction for the task in progress:\n${m.text}` : m.text,
-    meta: { run_id: String(m.run_id), kind: m.type },
+    meta: { run_id: String(m.run_id), kind: m.type, ...(m.thread_id && { thread_id: String(m.thread_id) }) },
   } });
 
   // Follow the service's channel stream for as long as the session lives; reattach after errors.
@@ -54,7 +57,7 @@ export async function runBridge({ base = "http://127.0.0.1:18790", token = proce
       try {
         const v = server.getClientVersion();
         const client = encodeURIComponent(v ? `${v.name}/${v.version}` : "MCP agent");
-        const r = await fetch(`${base}/channel/attach?client=${client}`, { headers: { ...headers, accept: "text/event-stream" }, signal: ctl.signal });
+        const r = await fetch(`${base}/channel/attach?client=${client}&bridge=${bridgeId}`, { headers: { ...headers, accept: "text/event-stream" }, signal: ctl.signal });
         if (r.ok) {
           log("attached");
           let buf = "";
