@@ -1,5 +1,7 @@
 <p align="center"><img src="design/icon/OpenSkydive-1024.png" width="128" height="128" alt="OpenSkydive icon"></p>
 
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
+
 # OpenSkydive
 
 **Fast computer use for any AI agent.** Agents get one MCP call for each intent, waits run on the
@@ -14,6 +16,78 @@ returns once, with timings and the final state.
 
 > OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
 > connected to OpenAI. See [NOTICE.md](NOTICE.md).
+
+## Features
+
+- **One call per intent.** Two MCP tools, `observe` and `act`. One `act` call carries a whole plan:
+  clicks, keys, typing, scrolling, dragging, drawing and waits.
+- **Local waits.** OpenSkydive checks each step on your machine. It reads accessibility text, compares
+  frame hashes or asks a small local vision model, with no model round trip per click.
+- **Vision on the model you choose.** Any OpenAI-compatible endpoint with image input: local Qwen4,
+  Ollama, LM Studio, vLLM, llama.cpp or a hosted gateway. With streaming, a click target is used as
+  soon as its coordinates arrive.
+- **Its own macOS executor.** It needs only Accessibility and Screen Recording. No ChatGPT or Codex
+  app, account or sign-in.
+- **A macOS app (preview).** Menu bar and Dock, permission onboarding, settings and a command bar
+  (Ctrl+Space by default). Type or speak an instruction, in English or Chinese. Ctrl+Option+Esc stops
+  a run.
+- **A built-in agent.** The command bar runs its own planner on a local or open model. It streams its
+  progress; you can steer it with a new message or stop it at any moment.
+- **Safe defaults.** The service listens only on `127.0.0.1`, and its agent endpoints refuse browser
+  requests. Browsers, password managers and terminals are never approved for control.
+  `OPENSKYDIVE_TOKEN` adds a bearer token.
+
+## Highlights
+
+### Background mode (default)
+
+The agent works in an app behind your windows while you keep typing in yours. OpenSkydive captures
+one app window, not your whole screen. It clicks and types through the accessibility tree and posts
+pointer events to that app only, so your pointer and your front app never move. Every MCP call
+(`observe`, `act`) and every built-in agent run starts in this mode.
+
+### Active mode (foreground, on request)
+
+Ask for an app in front ("bring Calculator to the front", "把计算器切到前台") and the agent brings it
+forward, launching it if needed, so you can watch every step. The agent never chooses this on its
+own: an unrequested switch is refused and the work stays in the background. A new message replans;
+the stop key ends the run. In both modes a cursor companion glides to each step's target with a
+caption, while your real pointer stays where it is.
+
+### Multi-agent access
+
+Any MCP client connects over HTTP (`http://127.0.0.1:18790/mcp`) or stdio (`openskydive mcp`).
+Nine clients have been connected and checked end to end; see [Supported platforms](#supported-platforms).
+Several agents can work at the same time:
+
+- One shared request queue runs one UI action at a time, so agents never fight over a window.
+- Each agent gets its own on-screen cursor with its name.
+- Settings → Connected agents lists every client with its calls, failures and last call.
+- The command bar can hand its decisions to an attached agent, such as a Claude Code session
+  ([guide](docs/clients/claude-code-channel.md)). The built-in planner is the fallback.
+
+## Supported platforms
+
+| Operating system | Status |
+|---|---|
+| macOS | Available: service, MCP endpoint, native executor; menu-bar app and command bar in preview |
+| Linux | Planned, behind the same executor interface (`src/executor/`) |
+
+| Agent | Kind | Status |
+|---|---|---|
+| Claude Code | Terminal agent | Verified 2026-12-15, benchmarked |
+| DeepSeek Harness (`dsh`) | Terminal agent | Verified 2026-12-15 |
+| WorkBuddy | Desktop app | Verified 2026-12-15 |
+| 豆包工作 / Doubao | Desktop app | Verified 2026-12-15 |
+| Grok Bot | Desktop app, cloud agent | Verified 2026-12-15 |
+| OpenCode | Open-source terminal agent | Verified 2026-12-16 |
+| Oh My Pi (`omp`) | Open-source terminal agent | Verified 2026-12-16 |
+| OpenClaw | Open-source agent | Verified 2026-12-16 |
+| Hermes Agent | Open-source agent | Verified 2026-12-16 |
+| Codex CLI, Grok CLI, Antigravity | Terminal agent, agent IDE | Standard MCP config |
+| Any other MCP client | HTTP or stdio | Open protocol |
+
+Configuration lines for each client are in [Connect an agent](#connect-an-agent).
 
 ## Measured (macOS, M5 Ultra, 2026-12-15)
 

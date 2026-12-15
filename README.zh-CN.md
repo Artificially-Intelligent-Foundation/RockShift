@@ -1,0 +1,124 @@
+<p align="center"><img src="design/icon/OpenSkydive-1024.png" width="128" height="128" alt="OpenSkydive 图标"></p>
+
+<p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a></p>
+
+# OpenSkydive
+
+**让任何 AI agent 都能快速操作电脑。** agent 每个意图只需一次 MCP 调用，等待在本机完成，所有操作都在后台进行。
+视觉模型由你选择：本地模型、开放权重模型或流式模型都可以。
+
+多数 computer-use agent 每个动作都要花一轮模型调用：截图、思考、点击，再截图。OpenSkydive 把这个循环留在你的电脑上。
+agent 一次发出完整计划，例如“点这三个按钮，然后等显示屏出现 56”。OpenSkydive 在本地执行计划并逐步检查：
+读取辅助功能（Accessibility）文本、比较画面哈希，或询问一个本地小视觉模型。最后只返回一次结果，附带耗时和最终状态。
+
+> OpenSkydive 是独立的开源项目，与 OpenAI 没有任何隶属、背书或关联关系。详见 [NOTICE.md](NOTICE.md)。
+
+## 产品功能
+
+- **一个意图一次调用。** 只有 `observe` 和 `act` 两个 MCP 工具。一次 `act` 调用就能带上完整计划：
+  点击、按键、输入、滚动、拖拽、绘图和等待。
+- **本地等待。** 每一步都在你的电脑上检查：读取辅助功能文本、比较画面哈希，或询问本地小视觉模型，不必每次点击都往返一次模型。
+- **视觉模型自由选择。** 任何支持图像输入的 OpenAI 兼容接口均可：本地 Qwen4、Ollama、LM Studio、vLLM、llama.cpp
+  或云端网关。开启流式输出后，坐标一出来就立即点击。
+- **自带 macOS 执行器。** 只需要“辅助功能”和“屏幕录制”两项权限，不需要 ChatGPT 或 Codex 应用、账号或登录。
+- **macOS 应用（预览版）。** 菜单栏与 Dock、权限引导、设置和命令栏（默认 Ctrl+Space）。可以用中文或英文输入或说出指令；
+  Ctrl+Option+Esc 随时停止。
+- **内置 agent。** 命令栏在本地或开放模型上运行自己的规划器，实时流式显示进度；发一条新消息即可改变方向，也可随时停止。
+- **默认安全。** 服务只监听 `127.0.0.1`，agent 接口拒绝来自浏览器的请求。浏览器、密码管理器和终端永远不会被授权控制。
+  设置 `OPENSKYDIVE_TOKEN` 可要求 Bearer 令牌。
+
+## 功能特色
+
+### 后台模式（默认）
+
+agent 在你窗口后面的应用里工作，你继续在自己的窗口里打字。OpenSkydive 只截取一个应用窗口，而不是整个屏幕；
+它通过辅助功能树点击和输入，并只向该应用发送指针事件，所以你的鼠标指针和前台应用都不会动。
+每一次 MCP 调用（`observe`、`act`）和每一次内置 agent 运行都从后台模式开始。
+
+### 主动模式（前台，按需开启）
+
+只要你用文字要求把某个应用切到前台（“把计算器切到前台”、“bring Calculator to the front”），
+agent 就会把它带到前面（必要时先启动），让你看清每一步。agent 从不自行切换：未经要求的切换会被拒绝，工作留在后台。
+发一条新消息即可重新规划，按停止键即可结束。两种模式下都有一个光标伴侣带着说明滑到每一步的目标位置，你真正的鼠标指针始终不动。
+
+### 多 agent 接入
+
+任何 MCP 客户端都可以通过 HTTP（`http://127.0.0.1:18790/mcp`）或 stdio（`openskydive mcp`）接入。
+已有 9 个客户端完成端到端验证，见[支持的平台](#支持的平台)。多个 agent 可以同时工作：
+
+- 所有请求共用一个队列，一次只执行一个界面操作，agent 之间不会抢同一个窗口。
+- 每个 agent 在屏幕上都有自己的光标，并标注名字。
+- “设置 → Connected agents”列出每个客户端的调用次数、失败次数和最近一次调用。
+- 命令栏可以把决策交给已接入的 agent，例如一个 Claude Code 会话（[说明](docs/clients/claude-code-channel.md)）；
+  没有接入 agent 时由内置规划器兜底。
+
+## 支持的平台
+
+| 操作系统 | 状态 |
+|---|---|
+| macOS | 已可用：服务、MCP 接口、原生执行器；菜单栏应用和命令栏为预览版 |
+| Linux | 计划中，使用同一套执行器接口（`src/executor/`） |
+
+| Agent | 类型 | 状态 |
+|---|---|---|
+| Claude Code | 终端 agent | 已验证 2026-12-15，含基准测试 |
+| DeepSeek Harness（`dsh`） | 终端 agent | 已验证 2026-12-15 |
+| WorkBuddy | 桌面应用 | 已验证 2026-12-15 |
+| 豆包工作 / Doubao | 桌面应用 | 已验证 2026-12-15 |
+| Grok Bot | 桌面应用（云端 agent） | 已验证 2026-12-15 |
+| OpenCode | 开源终端 agent | 已验证 2026-12-16 |
+| Oh My Pi（`omp`） | 开源终端 agent | 已验证 2026-12-16 |
+| OpenClaw | 开源 agent | 已验证 2026-12-16 |
+| Hermes Agent | 开源 agent | 已验证 2026-12-16 |
+| Codex CLI、Grok CLI、Antigravity | 终端 agent、agent IDE | 标准 MCP 配置 |
+| 其他任何 MCP 客户端 | HTTP 或 stdio | 开放协议 |
+
+各客户端的配置方法见[接入 agent](#接入-agent)。
+
+## 实测数据（macOS，M5 Ultra，2026-12-15）
+
+| 项目 | 结果 |
+|---|---|
+| 无界面 Claude，同一个纯像素任务（各 4 次） | 与逐步 computer use 相比，中位数 3 轮 vs 7 轮，$0.17 vs $0.43，19.6 s vs 22.9 s |
+| 本地定位（oMLX 上的 Qwen4-35B-A3B，20 个按钮） | 20/20 命中；流式中位数 557 ms，非流式 692 ms |
+| 经应用服务执行的 AX 计划（按键 + 输入 + 等待） | 约 1 s |
+| 内置 agent 通过 `POST /agent` 操作计算器（各 10 次，显示结果独立核对） | 本地 Qwen4 9/10，中位数 5.0 s，4 轮；Google 网关上的 Gemma 4 26B 10/10，中位数 19.9 s；Gemini Live（实时，可选）10/10，中位数 2.9 s，2 轮；三者的改向和停止全部通过 |
+| 多目标定位，同一画面 6 个按钮 | 单次调用 1143 ms，并行 1302 ms，串行 2103 ms；30/30 一致 |
+
+## 快速开始
+
+```sh
+git clone <本仓库> && cd OpenSkydive && npm install
+npm link                                # 把 `openskydive` 命令加入 PATH
+node bin/openskydive.js doctor          # 检查执行器和视觉模型是否可用
+node bin/openskydive.js serve           # 启动应用服务 http://127.0.0.1:18790/mcp
+node test/e2e-http.js                   # 在计算器上做端到端检查（macOS）
+```
+
+## 接入 agent
+
+| Agent | 注册方式 |
+|---|---|
+| Claude Code | `claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp` |
+| Codex CLI | `~/.codex/config.toml`：`[mcp_servers.openskydive]`，`url = "http://127.0.0.1:18790/mcp"` |
+| Grok CLI | `~/.grok/config.toml`：`[mcp_servers.openskydive]`，`url = "http://127.0.0.1:18790/mcp"` |
+| Antigravity | `~/.gemini/config/mcp_config.json`：`"openskydive": {"url": "http://127.0.0.1:18790/mcp"}` |
+| DeepSeek Harness（`dsh`） | `~/.dsh/cordis.patch.yml`：添加 `@deepseek-ai/dsh-mcp-client` 条目，`transport: streamable-http`，`url: http://127.0.0.1:18790/mcp`（[说明](docs/clients/deepseek-harness.md)） |
+| OpenCode | `~/.config/opencode/opencode.json`：`mcp.servers.openskydive`，`"type": "remote"`，`"url": "http://127.0.0.1:18790/mcp"`（[说明](docs/clients/opencode.md)） |
+| Oh My Pi（`omp`） | `~/.omp/agent/mcp.json`：`"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`（[说明](docs/clients/oh-my-pi.md)） |
+| OpenClaw | `openclaw mcp add openskydive --url http://127.0.0.1:18790/mcp --transport streamable-http`（[说明](docs/clients/openclaw.md)） |
+| Hermes Agent | `~/.hermes/config.yaml`：`mcp_servers.openskydive`，`url: "http://127.0.0.1:18790/mcp"`，请求头 `X-OpenSkydive-Client: hermes-agent`（[说明](docs/clients/hermes-agent.md)） |
+| WorkBuddy（桌面） | `~/.workbuddy-ai/mcp.json`：`"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`，然后在 Custom connectors 中选择 Trust（[说明](docs/clients/workbuddy.md)） |
+| 豆包工作 / Doubao（桌面） | 插件 · 技能 → 添加 → 新建自定义连接器：HTTP，`http://127.0.0.1:18790/mcp`（[说明](docs/clients/doubao.md)） |
+| Grok Bot（桌面） | 没有本地连接器（它的连接器运行在 Grok 的服务器上）；通过“Execution on this computer”用 curl 调用接口（[说明](docs/clients/grok-bot.md)） |
+| 仅支持 stdio 的客户端 | 命令 `node /path/to/OpenSkydive/bin/openskydive.js mcp` |
+
+设置 `OPENSKYDIVE_TOKEN` 后，HTTP 接口要求 `Authorization: Bearer <token>`。
+
+## 更多文档
+
+模型配置、工具参数、内置 agent 的 HTTP API 与事件、agent 设置和多目标定位等完整参考，见英文版 [README.md](README.md)。
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。
