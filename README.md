@@ -28,7 +28,7 @@ returns once, with timings and the final state.
 ## Architecture
 
 ```
-agents (Claude Code, Codex, Grok, Antigravity, any MCP client)
+agents (Claude Code, Codex, Grok, Antigravity, DeepSeek Harness, any MCP client)
    │  MCP over HTTP: http://127.0.0.1:18790/mcp   (or stdio: openskydive mcp)
    ▼
 HUD (macOS app) ── POST /agent, /agent/steer, /agent/stop · GET /events (SSE)
@@ -66,6 +66,7 @@ node test/e2e-http.js                   # end-to-end check on Calculator (macOS)
 | Codex CLI | `~/.codex/config.toml`: `[mcp_servers.openskydive]` with `url = "http://127.0.0.1:18790/mcp"` |
 | Grok CLI | `~/.grok/config.toml`: `[mcp_servers.openskydive]` with `url = "http://127.0.0.1:18790/mcp"` |
 | Antigravity | `~/.gemini/config/mcp_config.json`: `"openskydive": {"url": "http://127.0.0.1:18790/mcp"}` |
+| DeepSeek Harness (`dsh`) | `~/.dsh/cordis.patch.yml`: insert a `@deepseek-ai/dsh-mcp-client` entry with `transport: streamable-http` and `url: http://127.0.0.1:18790/mcp` ([guide](docs/clients/deepseek-harness.md)) |
 | WorkBuddy (desktop) | `~/.workbuddy-ai/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`, then Trust it under Custom connectors ([guide](docs/clients/workbuddy.md)) |
 | 豆包工作 / Doubao (desktop) | 插件 · 技能 → 添加 → 新建自定义连接器: HTTP, `http://127.0.0.1:18790/mcp` ([guide](docs/clients/doubao.md)) |
 | Grok Bot (desktop) | No local connector (its connectors run on Grok's servers); it calls the endpoint with curl through "Execution on this computer" ([guide](docs/clients/grok-bot.md)) |
