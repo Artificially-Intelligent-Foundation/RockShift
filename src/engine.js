@@ -1,63 +1,152 @@
 // Plan engine: one request runs a whole intent (clicks, typing, vision clicks, waits) on the
 // local machine, so an agent spends one model turn per intent instead of one per action.
 // Waits poll locally (AX text, frame hash, or the vision model), never through the agent.
-// Optional hooks: `signal` (AbortSignal) stops a plan between steps and inside waits, and
+// Optional hooks: `signal` (AbortSignal) stops a plan between steps, between chunks of long
+// actions (typing, multi-page scrolls, strokes), inside waits and in-flight vision calls;
 // `onStep({app, action, point, size, label})` fires just before each action runs, with the
 // target in frame pixels when the step has one (the HUD's cursor companion moves there).
 const q = (v) => JSON.stringify(v);
+// Warm executor kernel overhead is ~3-13 ms/call; 12 code points per chunk keeps overhead
+// small while letting a voice or typed correction cut in within ~150-300 ms.
+export const DEFAULT_TYPE_CHUNK_SIZE = 12;
+
+function abortError(signal) {
+  return signal.reason instanceof Error ? signal.reason : new Error(String(signal.reason ?? "aborted"));
+}
 
 function sleep(ms, signal) {
   return new Promise((ok, fail) => {
-    if (signal?.aborted) return fail(signal.reason ?? new Error("aborted"));
+    if (signal?.aborted) return fail(abortError(signal));
     const t = setTimeout(() => { signal?.removeEventListener("abort", stop); ok(); }, ms);
-    const stop = () => { clearTimeout(t); fail(signal.reason ?? new Error("aborted")); };
+    const stop = () => { clearTimeout(t); fail(abortError(signal)); };
     signal?.addEventListener("abort", stop, { once: true });
   });
 }
 
 function checkAbort(signal) {
-  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error(String(signal.reason ?? "aborted"));
+  if (signal?.aborted) throw abortError(signal);
+}
+
+function raceAbort(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    promise.catch(() => {});
+    return Promise.reject(abortError(signal));
+  }
+  return new Promise((ok, fail) => {
+    const onAbort = () => { promise.catch(() => {}); fail(abortError(signal)); };
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (v) => { signal.removeEventListener("abort", onAbort); ok(v); },
+      (e) => { signal.removeEventListener("abort", onAbort); fail(e); },
+    );
+  });
+}
+
+function preview(text) {
+  const chars = Array.from(text);
+  return q(chars.length <= 40 ? text : `${chars.slice(0, 18).join("")}…${chars.slice(-18).join("")}`);
 }
 
 export class Engine {
-  constructor(executor, vision, { pollMs = 250 } = {}) {
+  constructor(executor, vision, { pollMs = 250, typeChunkSize = DEFAULT_TYPE_CHUNK_SIZE } = {}) {
     this.x = executor;
     this.vision = vision;
     this.pollMs = pollMs;
+    this.typeChunkSize = Math.max(1, typeChunkSize);
+  }
+
+  async typeText(app, text, signal) {
+    const chars = Array.from(text);
+    if (chars.length === 0) return "typed";
+    let typed = 0;
+    let landed = "";
+    for (let i = 0; i < chars.length; i += this.typeChunkSize) {
+      if (signal?.aborted) {
+        if (typed === 0) checkAbort(signal);
+        throw new Error(`interrupted after typing ${typed} of ${chars.length} characters (${preview(landed)})`);
+      }
+      const chunk = chars.slice(i, i + this.typeChunkSize).join("");
+      await this.x.type(app, chunk);
+      typed += Math.min(this.typeChunkSize, chars.length - i);
+      landed += chunk;
+    }
+    return "typed";
+  }
+
+  async scrollPages(app, target, direction, pages, signal) {
+    if (!(pages > 1)) {
+      await this.x.scroll(app, target, direction, pages);
+      return "scrolled";
+    }
+    let done = 0;
+    while (done < pages) {
+      if (signal?.aborted) {
+        if (done === 0) checkAbort(signal);
+        throw new Error(`interrupted after scrolling ${done} of ${pages} pages ${direction}`);
+      }
+      const step = Math.min(1, +(pages - done).toFixed(6));
+      await this.x.scroll(app, target, direction, step);
+      done = +(done + step).toFixed(6);
+    }
+    return "scrolled";
+  }
+
+  async drawStrokes(app, lines, signal) {
+    const total = lines.reduce((n, l) => n + l.length - 1, 0);
+    let done = 0;
+    for (const line of lines) {
+      if (signal?.aborted) {
+        if (done === 0) checkAbort(signal);
+        throw new Error(`interrupted after drawing ${done} of ${total} segment(s)`);
+      }
+      done += Number(await this.x.strokes(app, [line]));
+    }
+    return `drew ${done} segment(s)`;
   }
 
   async act(app, step, located, hooks = {}) {
+    const sig = hooks.signal;
     const on = (action, point, size, label) => hooks.onStep?.({ app, action, point, size, label });
     if ("click" in step) {
       const t = step.click;
       await on("click", Array.isArray(t) ? t : null, Array.isArray(t) ? this.x.lastSize?.(app) : null, Array.isArray(t) ? undefined : `element ${t}`);
+      checkAbort(sig);
       await this.x.click(app, t);
       return "clicked";
     }
-    if ("type" in step) { await on("type", null, null, step.type); await this.x.type(app, step.type); return "typed"; }
-    if ("key" in step) { await on("key", null, null, step.key); await this.x.key(app, step.key); return "pressed"; }
+    if ("type" in step) { await on("type", null, null, step.type); checkAbort(sig); return this.typeText(app, step.type, sig); }
+    if ("key" in step) { await on("key", null, null, step.key); checkAbort(sig); await this.x.key(app, step.key); return "pressed"; }
     if ("scroll" in step) {
       const { target, direction, pages } = step.scroll;
       await on("scroll", Array.isArray(target) ? target : null, null, direction);
-      await this.x.scroll(app, target, direction, pages);
-      return "scrolled";
+      checkAbort(sig);
+      return this.scrollPages(app, target, direction, pages, sig);
     }
     if ("drag" in step) {
       const { from, to } = step.drag;
       await on("drag", from, this.x.lastSize?.(app), "drag");
+      checkAbort(sig);
       await this.x.drag(app, from, to);
       return "dragged";
     }
     if ("strokes" in step) {
       const lines = step.strokes.filter((l) => Array.isArray(l) && l.length > 1);
       await on("drag", lines[0]?.[0] ?? null, this.x.lastSize?.(app), `${lines.length} stroke(s)`);
-      return `drew ${await this.x.strokes(app, lines)} segment(s)`;
+      checkAbort(sig);
+      return this.drawStrokes(app, lines, sig);
     }
     if ("locate_click" in step) {
-      const r = located ?? (await this.vision.locate(await this.x.frame(app), step.locate_click));
+      let r = located;
+      if (!r) {
+        const frame = await raceAbort(this.x.frame(app), sig);
+        checkAbort(sig);
+        r = await raceAbort(this.vision.locate(frame, step.locate_click, { signal: sig }), sig);
+      }
       if (!r.point) throw new Error(`vision could not place "${step.locate_click}" (${r.raw})`);
-      checkAbort(hooks.signal);
+      checkAbort(sig);
       await on("click", r.point, r.size, step.locate_click);
+      checkAbort(sig);
       await this.x.click(app, r.point);
       return `clicked ${q(r.point)} from vision in ${r.ms} ms${r.aborted ? " (stream stopped early)" : ""}`;
     }
@@ -77,7 +166,9 @@ export class Engine {
       } else if (cond.screen_changed) {
         if ((await this.x.hash(app)) !== baseline) return `screen changed after ${polls} poll(s)`;
       } else if ("vision" in cond) {
-        const r = await this.vision.check(await this.x.frame(app), cond.vision);
+        const frame = await raceAbort(this.x.frame(app), signal);
+        checkAbort(signal);
+        const r = await raceAbort(this.vision.check(frame, cond.vision, { signal }), signal);
         last = r.raw;
         if (r.yes) return `vision yes after ${polls} poll(s)`;
       } else {
@@ -90,11 +181,13 @@ export class Engine {
 
   // With static_layout, consecutive locate_click steps are grounded on one frame: in one model
   // call when the vision provider supports it, otherwise in parallel.
-  async prelocate(app, steps, i) {
+  async prelocate(app, steps, i, signal) {
     let j = i;
     while (j < steps.length && "locate_click" in steps[j]) j++;
     if (j - i < 2) return [];
-    return this.vision.locateMany(await this.x.frame(app), steps.slice(i, j).map((s) => s.locate_click));
+    const frame = await raceAbort(this.x.frame(app), signal);
+    checkAbort(signal);
+    return raceAbort(this.vision.locateMany(frame, steps.slice(i, j).map((s) => s.locate_click)), signal);
   }
 
   async plan({ app, steps = [], until, timeout_ms = 8000, screenshot = false, static_layout = false }, hooks = {}) {
@@ -114,7 +207,7 @@ export class Engine {
           note = await this.until(app, step.wait, baseline, step.timeout_ms ?? timeout_ms, hooks.signal);
         } else {
           if (needHash) baseline = await this.x.hash(app);
-          if (static_layout && "locate_click" in step && pre.length === 0) pre = await this.prelocate(app, all, i);
+          if (static_layout && "locate_click" in step && pre.length === 0) pre = await this.prelocate(app, all, i, hooks.signal);
           note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, hooks);
         }
         events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note });
@@ -124,8 +217,9 @@ export class Engine {
         break;
       }
     }
-    const state = await this.x.ax(app).catch((e) => `AX state unavailable: ${e.message}`);
-    const image = screenshot || (failed && !failed.aborted) ? await this.x.frame(app).catch(() => null) : null;
+    const aborted = !!hooks.signal?.aborted;
+    const state = aborted ? "" : await this.x.ax(app).catch((e) => `AX state unavailable: ${e.message}`);
+    const image = !aborted && (screenshot || failed) ? await this.x.frame(app).catch(() => null) : null;
     return { ok: !failed, failed, total_ms: Date.now() - t0, events, state: state.slice(0, 6000), image };
   }
 }
