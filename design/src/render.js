@@ -11,7 +11,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PW = process.env.PLAYWRIGHT_CORE
   || '/Volumes/MarsWork/Workspaces/Mars_agent/Mars_CRM/web/node_modules/playwright-core/index.js';
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const pick = process.argv[2] || 'd-wide-glass';
+const pick = process.argv[2] || 'e-petal-ring';
 
 const pw = await import(PW);
 const chromium = pw.chromium ?? pw.default.chromium;
@@ -32,6 +32,7 @@ async function render(svg, px, pngPath, svgPath) {
 for (const c of CONCEPTS) {
   await render(iconSvg(c), 1024, join(ROOT, 'concepts', `${c.id}.png`), join(ROOT, 'concepts', `${c.id}.svg`));
   const alt = c.tile === 'light' ? 'dark' : 'light';
+  if (c.mark) continue;
   await render(iconSvg(c, alt), 1024, join(ROOT, 'concepts', `${c.id}-${alt}.png`), join(ROOT, 'concepts', `${c.id}-${alt}.svg`));
 }
 
@@ -66,8 +67,9 @@ for (const px of [64, 128, 256]) await render(glyphSvg(rec), px, join(glyphDir, 
 
 // 4. Menu-bar template image, 18 pt at @1x and @2x.
 const mb = join(ROOT, 'menubar');
-await render(menubarSvg(36), 18, join(mb, 'MenuBarTemplate.png'), join(mb, 'MenuBarTemplate.svg'));
-await render(menubarSvg(36), 36, join(mb, 'MenuBarTemplate@2x.png'));
+const mbSvg = (rec.menubar ?? menubarSvg)(36);
+await render(mbSvg, 18, join(mb, 'MenuBarTemplate.png'), join(mb, 'MenuBarTemplate.svg'));
+await render(mbSvg, 36, join(mb, 'MenuBarTemplate@2x.png'));
 
 await browser.close();
 console.log(`rendered ${CONCEPTS.length} concepts; icon, glyph and menu bar from ${rec.id}`);

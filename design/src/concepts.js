@@ -1,10 +1,12 @@
 // Concept definitions and SVG composition for the OpenSkydive mark, tile and glyphs.
 import { loopStations, petals, pointer, squircle, f } from './mark.js';
+import { petalRingMark, petalRingMenubar } from './bloom.js';
 
 const TILES = {
   dark: { stops: ['#2a2a30', '#141418'], rim: '#ffffff', rimOpacity: 0.10 },
   light: { stops: ['#ffffff', '#ececf1'], rim: '#000000', rimOpacity: 0.06 },
   midnight: { stops: ['#1d2540', '#0b0e1c'], rim: '#9fb4ff', rimOpacity: 0.14 },
+  charcoal: { stops: ['#2f2f33', '#1b1b1e'], rim: '#ffffff', rimOpacity: 0.16 },
 };
 
 /** Two Photos-like rosettes, one per lobe, whose inner petals meet at the crossing. */
@@ -35,10 +37,17 @@ export const CONCEPTS = [
     stations: () => loopStations(12, { a: 340, k: 0.82, phase: 0.5 }),
     petals: { orient: 'tangent', petal: [215, 118], opacity: 0.72, blend: 'normal', hueStart: 200 },
     pointer: 'glass' },
+  { id: 'e-petal-ring', name: '花瓣环光标 Petal Ring', tile: 'charcoal',
+    note: '四枚透镜形花瓣围成环，暖黄与淡紫渐变到白；中心为 iPadOS 式深色磨砂柔光指针。',
+    mark: petalRingMark, menubar: petalRingMenubar, markScale: 0.98 },
 ];
 
 /** The mark alone, centred on (0,0); `scale` resizes it. Returns { defs, body }. */
 export function markLayers(c, scale = 1, idp = c.id) {
+  if (c.mark) {
+    const m = c.mark(idp);
+    return { defs: m.defs, body: `<g transform="scale(${scale})">${m.body}</g>` };
+  }
   const p = petals(`${idp}-p`, c.stations(), c.petals);
   const ptr = pointer(`${idp}-c`, 0, 0, 240, c.pointer);
   return { defs: p.defs + ptr.defs, body: `<g transform="scale(${scale})">${p.body}${ptr.body}</g>` };
@@ -50,7 +59,7 @@ export function iconSvg(c, tileName = c.tile) {
   const tile = squircle(100, 100, 824);
   // Multiply only works on a light tile; a dark tile shows the same petals with plain alpha.
   const cc = tileName === 'light' ? c : { ...c, petals: { ...c.petals, blend: 'normal' } };
-  const m = markLayers(cc, 0.86, `${c.id}-${tileName}`);
+  const m = markLayers(cc, 0.86 * (c.markScale ?? 1), `${c.id}-${tileName}`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">`
     + `<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.stops[0]}"/>`
     + `<stop offset="1" stop-color="${t.stops[1]}"/></linearGradient>`
@@ -64,7 +73,7 @@ export function iconSvg(c, tileName = c.tile) {
 
 /** Transparent cursor-companion glyph: the mark without the tile, square canvas of `size`. */
 export function glyphSvg(c, size = 1024) {
-  const m = markLayers(c, (size / 1024) * 1.06, `${c.id}-glyph`);
+  const m = markLayers(c, (size / 1024) * 1.06 * (c.markScale ?? 1), `${c.id}-glyph`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`
     + `<defs>${m.defs}</defs><g transform="translate(${size / 2} ${size / 2})">${m.body}</g></svg>`;
 }
