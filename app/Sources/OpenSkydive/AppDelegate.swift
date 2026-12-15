@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sigterm.setEventHandler { NSApp.terminate(nil) }
         sigterm.resume()
         installStatusItem()
+        MainMenu.install(target: self)
         supervisor.start()
         registerHotkeys()
         NotificationCenter.default.addObserver(forName: AppSettings.hotkeysChanged, object: nil, queue: .main) { [weak self] _ in
@@ -36,6 +37,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else if !settings.onboardingDone || !Permissions.allGranted {
             showOnboarding(activate: false)
         }
+    }
+
+    /// A click on the Dock tile with no window open brings up the command bar.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !hud.isVisible && onboarding?.isVisible != true && settingsWindow?.isVisible != true { hud.show() }
+        return true
     }
 
     func applicationWillTerminate(_ note: Notification) {
@@ -146,10 +153,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return i
     }
 
-    @objc private func toggleHUD() { hud.toggle() }
+    @objc func toggleHUD() { hud.toggle() }
     @objc private func stopRun() { hud.model.stop() }
-    @objc private func openOnboarding() { showOnboarding() }
-    @objc private func openSettings() { showSettings() }
+    @objc func openOnboarding() { showOnboarding() }
+    @objc func openSettings() { showSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
 
     // MARK: Launch options

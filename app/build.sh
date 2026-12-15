@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Build OpenSkydive.app: compile the Swift app, embed the JS service and a Node runtime, sign.
 #
-#   app/build.sh [--no-node] [--identity "<codesign identity>" | --adhoc] [--notarize] [--worktree-service] [--open]
+#   app/build.sh [--no-node] [--identity "<codesign identity>" | --adhoc] [--notarize] [--worktree-service] [--install] [--open]
 #
 # Output: app/build/OpenSkydive.app. The service is the committed HEAD of bin, src and package.json
 # plus the installed node_modules (--worktree-service: the working tree). Node comes from $NODE or
@@ -10,6 +10,8 @@
 # --notarize also writes app/build/OpenSkydive-<version>.zip, notarized and stapled. It reads
 # NOTARY_PROFILE (a notarytool keychain profile) or NOTARY_KEY_PATH, NOTARY_KEY_ID and
 # NOTARY_ISSUER_ID (an App Store Connect API key).
+# --install quits a running copy, replaces /Applications/OpenSkydive.app with the build and, with
+# --open, launches that copy (in the background).
 set -euo pipefail
 
 APP_DIR=${0:A:h}
@@ -20,6 +22,7 @@ IDENTITY=""
 OPEN=0
 NOTARIZE=0
 WORKTREE_SERVICE=0
+INSTALL=0
 while (( $# )); do
   case "$1" in
     --no-node) EMBED_NODE=0 ;;
@@ -28,6 +31,7 @@ while (( $# )); do
     --open) OPEN=1 ;;
     --notarize) NOTARIZE=1 ;;
     --worktree-service) WORKTREE_SERVICE=1 ;;
+    --install) INSTALL=1 ;;
     *) print -u2 "unknown option $1"; exit 2 ;;
   esac
   shift
@@ -107,6 +111,18 @@ if (( NOTARIZE )); then
   rm -f "$ZIP"
   ditto -c -k --keepParent "$OUT" "$ZIP"
   print "notarized $ZIP"
+fi
+
+# 7. Install into /Applications so Finder, Launchpad and the Dock find it.
+if (( INSTALL )); then
+  DEST=/Applications/OpenSkydive.app
+  osascript -e 'quit app id "fun.brezza.openskydive.app"' 2>/dev/null || true
+  pkill -x OpenSkydive 2>/dev/null || true
+  rm -rf "$DEST"
+  ditto "$OUT" "$DEST"
+  codesign --verify --deep --strict "$DEST"
+  print "installed $DEST"
+  OUT=$DEST
 fi
 
 (( OPEN )) && open -g "$OUT"

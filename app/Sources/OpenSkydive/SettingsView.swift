@@ -41,6 +41,11 @@ struct GeneralSettings: View {
                 Text("Esc in the command bar also stops. ⌃Space is left alone: macOS uses it to switch input sources.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("App") {
+                Toggle("Show OpenSkydive in the Dock", isOn: $settings.showInDock)
+                Text("Off: OpenSkydive runs from the menu bar only and leaves the app switcher.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("While it works") {
                 Toggle("Keep the command bar open and focused while it controls apps", isOn: $settings.keepFocusInHUD)
                 LabeledContent("Mouse speed") {

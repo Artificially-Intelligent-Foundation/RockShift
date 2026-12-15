@@ -1,4 +1,5 @@
-// Entry point. OpenSkydive is a menu bar app (LSUIElement): it never activates itself on launch.
+// Entry point. OpenSkydive shows a Dock tile and a menu bar item (Settings can hide the Dock tile).
+// Scripted launches (open -g, the launch options below) never activate it.
 //
 // Launch options (for scripted checks and screenshots; none of them activates the app):
 //   --show onboarding|hud|listening|running|settings|companion|draghelper   open one surface
@@ -24,6 +25,6 @@ MainActor.assumeIsolated {
     let app = NSApplication.shared
     let delegate = AppDelegate()
     app.delegate = delegate
-    app.setActivationPolicy(.accessory)
+    AppSettings.shared.applyDockPolicy()
     app.run()
 }

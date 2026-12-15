@@ -2,7 +2,7 @@
 
 # OpenSkydive for macOS
 
-A menu bar app that owns the macOS permissions OpenSkydive needs (Screen Recording, Accessibility,
+A Dock and menu bar app that owns the macOS permissions OpenSkydive needs (Screen Recording, Accessibility,
 Microphone), hosts the local service and gives you a command bar to hand tasks to the built-in agent.
 
 ## What it does
@@ -13,6 +13,7 @@ Microphone), hosts the local service and gives you a command bar to hand tasks t
 | Setup | One card per approval with live status. Screen Recording and Accessibility open their System Settings list; a helper panel docks on that window with a tile you drag into the list. |
 | Command bar | ⌃⌥Space opens or closes it (⌃Space is left alone: macOS uses it for input sources). Type a task and press Return, or click the waveform and speak (Speech framework, on this Mac when supported). While a task runs, typing again steers it; Esc, the stop button or ⌃⌥Esc stops it. Without a reachable agent loop the task is queued and sent once the service answers. |
 | Cursor companion | A click-through glass mark that glides to the screen point of each agent step (`GET /events`, `type: "step"`), with a caption. The real pointer never moves. |
+| Dock | The app shows a Dock tile and a menu bar item. Clicking the tile with no window open brings up the command bar. Settings › General › App can hide the tile (menu bar only). |
 | Settings | Shortcuts, focus and voice options, model provider, speed and custom instructions (written to `~/.config/openskydive/config.json`, unknown keys kept), reset memory, connected agents (from the service log) and service status. |
 
 ## Build
@@ -20,6 +21,7 @@ Microphone), hosts the local service and gives you a command bar to hand tasks t
 ```sh
 app/build.sh                 # compile (through cpu-build-gate when present), bundle, sign
 app/build.sh --notarize      # also notarize, staple and write app/build/OpenSkydive-<version>.zip
+app/build.sh --install --open  # replace /Applications/OpenSkydive.app with the build and launch it
 open -g app/build/OpenSkydive.app
 ```
 

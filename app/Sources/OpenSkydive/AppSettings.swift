@@ -1,6 +1,6 @@
 // App-only preferences (UserDefaults). Model, speed and custom instructions live in the service's
 // config.json instead (ConfigFile), because the service and the agent loop read them too.
-import Foundation
+import AppKit
 import Carbon.HIToolbox
 
 @MainActor
@@ -23,6 +23,8 @@ final class AppSettings: ObservableObject {
     /// Reserved: the executor moves no visible pointer today; kept for a future native backend.
     @Published var mouseSpeed: Double { didSet { d.set(mouseSpeed, forKey: "mouseSpeed") } }
     @Published var onboardingDone: Bool { didSet { d.set(onboardingDone, forKey: "onboardingDone") } }
+    /// Show the app in the Dock and the app switcher (default), or run from the menu bar only.
+    @Published var showInDock: Bool { didSet { d.set(showInDock, forKey: "showInDock"); applyDockPolicy() } }
 
     /// Port of the service. OPENSKYDIVE_PORT wins, then the stored value, then 18790.
     var servicePort: Int {
@@ -39,6 +41,12 @@ final class AppSettings: ObservableObject {
         speechLanguage = d.string(forKey: "speechLanguage") ?? SpeechLanguage.automatic
         mouseSpeed = d.object(forKey: "mouseSpeed") as? Double ?? 1.0
         onboardingDone = d.bool(forKey: "onboardingDone")
+        showInDock = d.object(forKey: "showInDock") as? Bool ?? true
+    }
+
+    /// Regular apps get a Dock tile; accessory apps live in the menu bar only.
+    func applyDockPolicy() {
+        NSApp.setActivationPolicy(showInDock ? .regular : .accessory)
     }
 
     private func hotkeysDidChange() { NotificationCenter.default.post(name: Self.hotkeysChanged, object: nil) }
