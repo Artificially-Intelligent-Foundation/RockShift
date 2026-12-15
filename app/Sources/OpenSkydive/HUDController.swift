@@ -43,6 +43,7 @@ final class HUDController {
     let companion = CursorCompanion()
     private let settings: AppSettings
     private let panel: HUDPanel
+    private let flight = PanelFlight()
     static let size = NSSize(width: 600, height: 130)
 
     init(settings: AppSettings, supervisor: ServiceSupervisor) {
@@ -59,7 +60,8 @@ final class HUDController {
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let host = NSHostingView(rootView: HUDView(model: model, supervisor: supervisor))
+        let view = HUDView(model: model, supervisor: supervisor).modifier(FlightEffect(state: flight.state))
+        let host = NSHostingView(rootView: view)
         panel.contentView = host
         panel.onCancel = { [weak self] in self?.escape() }
         panel.onUserClick = { [weak self] in self?.model.focusRequest += 1 }
@@ -92,20 +94,34 @@ final class HUDController {
     /// `takeKey` is true when the user summoned the bar: it then receives typing while another app
     /// stays frontmost. Scripted opens pass false so they never capture the user's keystrokes.
     /// The pointer's context is noted before the bar appears, so "this" means what the user was
-    /// pointing at, not the bar.
-    func show(takeKey: Bool = true) {
+    /// pointing at, not the bar. `anchor` (a Dock click) makes the bar fly up out of that point.
+    func show(takeKey: Bool = true, from anchor: NSPoint? = nil) {
         model.capturePointer()
         position()
+        let target = anchor.map { flight.prepare(panel, from: $0) }
+        if anchor == nil { flight.anchor = nil }
         panel.allowsKey = takeKey
         if !takeKey, panel.isKeyWindow { panel.resignKey() }
         panel.orderFrontRegardless()
         if takeKey { panel.makeKey(); model.focusRequest += 1 }
+        if let target { flight.launch(panel, to: target) }
         // Listening also opens during a run, so the user can steer it by voice; scripted opens never listen.
         if takeKey, settings.listenOnOpen, !model.isListening { model.toggleListening() }
     }
 
+    /// Closes the bar; one opened from the Dock flies back into the Dock tile.
     func hide() {
-        panel.orderOut(nil)
+        flight.land(panel) { [panel] in panel.orderOut(nil) }
+    }
+
+    /// A Dock click toggles the bar with the anchor animation. The click can close an idle bar on its own
+    /// (it takes the keyboard away), so a click just after a close is not read as a request to reopen.
+    func dockClicked(at point: NSPoint) {
+        if isVisible {
+            if !flight.isLanding { hide() }
+        } else if Date().timeIntervalSince(flight.landedAt) > 0.3 {
+            show(from: point)
+        }
     }
 
     /// A tap of Fn (pressed and released alone, within 0.6 s) while the bar has the keyboard starts

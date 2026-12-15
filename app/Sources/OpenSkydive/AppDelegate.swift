@@ -40,9 +40,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// A click on the Dock tile with no window open brings up the command bar.
+    /// A click on the Dock tile toggles the command bar, which flies up out of the tile and back into it.
+    /// The anchor is the tile itself; the pointer location stands in when the Dock cannot be read.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !hud.isVisible && onboarding?.isVisible != true && settingsWindow?.isVisible != true { hud.show() }
+        if onboarding?.isVisible != true && settingsWindow?.isVisible != true {
+            hud.dockClicked(at: PanelFlight.dockTileCentre() ?? NSEvent.mouseLocation)
+        }
         return true
     }
 
