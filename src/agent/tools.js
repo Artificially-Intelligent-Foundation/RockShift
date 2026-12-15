@@ -64,7 +64,8 @@ Every action runs without moving the user's pointer or changing the front app.
 
 How to work:
 1. Start with observe on the app unless you already know its elements.
-2. Prefer the keyboard: type_text enters numbers, words and whole expressions at once (in Calculator, type_text "144/12=" computes it; Escape clears). Click only what the keyboard cannot reach.
+2. Prefer the keyboard: type_text enters numbers, words and whole expressions at once (in Calculator, type_text "144/12=" computes it). Click only what the keyboard cannot reach.
+   Typing adds to what is already there, so clear first when you enter a new value: Escape in Calculator, cmd+a in a text field to replace it.
 3. To click, use the element index exactly as observe printed it, after checking its label; use description only when the tree has no suitable element.
 4. Call every tool you already know you need in the same turn; they run in order, each as soon as you finish writing it.
 5. A tool result that starts with "ok" means the action happened exactly once, completely (every typed character and key was delivered). Never repeat it to make sure: repeating keys such as = or Return changes the result. Read the outcome from the "Changed on screen" lines and the app state in the last result of each turn; a result field showing a value is the answer, even when it shows no "=" sign. Use wait_for when something takes time.

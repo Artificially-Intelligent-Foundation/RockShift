@@ -82,7 +82,13 @@ export class AgentRun {
       if (err && !signal.aborted) throw err;
       if (results.length) record(messages, r?.text ?? "", results, this.seen);
       if (signal.aborted) continue;
-      if (!results.length) return this.finish(true, r.text || "Done.");
+      if (!results.length && !r.text && !this.nudged) {
+        // An empty reply is neither an action nor an answer: ask once more.
+        this.nudged = true;
+        messages.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." });
+        continue;
+      }
+      if (!results.length) return this.finish(!!r.text, r.text || "The model gave no answer.");
     }
     return this.finish(false, `No answer after ${this.maxTurns} model turns.`);
   }

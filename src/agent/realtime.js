@@ -42,6 +42,7 @@ export class RealtimeBrain {
     });
     ws.onmessage = async (m) => this.handlers?.(JSON.parse(await text(m.data)));
     ws.onclose = (e) => { this.ws = null; this.handlers?.({ closed: `${e.code} ${e.reason}` }); };
+    if (this.closed) { ws.close(); throw new Error(`${this.name}: closed`); }
     this.ws = ws;
     this.sent = messages.findIndex((m) => m.role !== "system");
   }
@@ -50,7 +51,15 @@ export class RealtimeBrain {
   async turn({ messages, tools, signal, onText, onToolCall }) {
     const t0 = Date.now();
     const reconnect = !this.ws;
-    await this.connect(messages, tools);
+    // Session setup takes about a second; stop and steer must not wait for it.
+    let off;
+    const aborted = new Promise((_, fail) => {
+      if (signal?.aborted) return fail(signal.reason);
+      off = () => fail(signal.reason);
+      signal?.addEventListener("abort", off, { once: true });
+    });
+    try { await Promise.race([this.connect(messages, tools), aborted]); } finally { signal?.removeEventListener("abort", off); }
+    aborted.catch(() => {});
     const fresh = messages.slice(this.sent);
     this.sent = messages.length;
     // A new session (first turn, or after an interrupt closed the old one) has no pending tool
@@ -63,10 +72,12 @@ export class RealtimeBrain {
     let out = "";
     let firstTokenMs = null;
     const calls = [];
+    // Tool responses plus new user input in one turn yield two completions; the first is empty.
+    let interrupted = responses.length > 0 && parts.length > 0;
     this.names ??= {};
     return new Promise((ok, fail) => {
       const end = (v, e) => { this.handlers = null; signal?.removeEventListener("abort", abort); e ? fail(e) : ok(v); };
-      const abort = () => { this.close(); end(null, signal.reason); };
+      const abort = () => { this.ws?.close(); this.ws = null; end(null, signal.reason); };
       signal?.addEventListener("abort", abort, { once: true });
       this.handlers = (v) => {
         if (v.closed) return end(null, new Error(`${this.name}: session closed (${v.closed})`));
@@ -80,13 +91,18 @@ export class RealtimeBrain {
           calls.push(call);
           onToolCall?.(call, calls.length - 1);
         }
+        // A generation cut short by our new input reports interrupted, and its turnComplete
+        // carries nothing: the answer to the new input follows, so wait for that one.
+        if (sc?.interrupted) { interrupted = true; return; }
+        if (sc?.turnComplete && !out && !calls.length && interrupted) { interrupted = false; return; }
         // Live waits for tool responses after a toolCall, so that ends this turn too.
         if (sc?.turnComplete || v.toolCall) end({ text: out.trim(), toolCalls: calls, finishReason: v.toolCall ? "tool_calls" : "stop", ms: Date.now() - t0, firstTokenMs });
       };
     });
   }
 
-  close() { this.ws?.close(); this.ws = null; }
+  // Ends the session; also one still being set up, which closes itself when setup completes.
+  close() { this.closed = true; this.ws?.close(); this.ws = null; }
 }
 
 async function text(data) { return typeof data === "string" ? data : Buffer.from(await data.arrayBuffer?.() ?? data).toString("utf8"); }
