@@ -12,7 +12,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { BACKENDS, timed } from "./backends.js";
 import { SCRATCH, isRunning, quitIfStarted, run } from "./apps.js";
-import { diff, pidsOf, snapshot, wsBaseline } from "./probes.js";
+import { diff, frontWatch, pidsOf, snapshot, wsBaseline } from "./probes.js";
 import { TASKS_A } from "./tasks-a.js";
 import { TASKS_B } from "./tasks-b.js";
 import { listApproved, revoke } from "../../src/executor/approvals.js";
@@ -50,6 +50,7 @@ async function runTask(x, task, rep) {
   const wsIdlePct = await wsBaseline();
   const ignorePids = await pidsOf(procOf(task));
   const before = await snapshot();
+  const stopWatch = frontWatch();
   const t0 = performance.now();
   let out;
   let error = null;
@@ -59,6 +60,7 @@ async function runTask(x, task, rep) {
     error = e.message.slice(0, 300);
   }
   const wall = Math.round(performance.now() - t0);
+  const frontSeen = await stopWatch();
   const during = await snapshot();
   const r0 = performance.now();
   await x.reset();
@@ -80,6 +82,8 @@ async function runTask(x, task, rep) {
     resetMs,
     ops,
     tapsDuring: during.taps,
+    // Every front app seen while the task ran, with how long it stayed (100 ms sampling).
+    frontSeen,
     tapsAfterReset: after.taps,
     wsIdlePct,
     ...effects,

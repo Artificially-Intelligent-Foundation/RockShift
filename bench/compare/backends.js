@@ -36,6 +36,22 @@ export function timed(x) {
       }
     };
   }
+  // The native backend's raw op(name, args) returns the helper's whole reply; a task calls it to
+  // see reply fields such as focusTaken and focusMs, which the typed methods drop.
+  if (typeof x.op === "function") {
+    fns.op = async (name, args, ...rest) => {
+      const t0 = performance.now();
+      try {
+        const r = await x.op(name, args, ...rest);
+        ops.push({ op: name, ms: Math.round(performance.now() - t0),
+          ...(r?.focusTaken !== undefined && { focusTaken: r.focusTaken, focusMs: r.focusMs }) });
+        return r;
+      } catch (e) {
+        ops.push({ op: name, ms: Math.round(performance.now() - t0), error: String(e.message).slice(0, 200) });
+        throw e;
+      }
+    };
+  }
   // Other members pass through bound to the executor, so its own state is never shadowed.
   const wrapped = new Proxy(x, { get: (t, p) => fns[p] ?? (typeof t[p] === "function" ? t[p].bind(t) : t[p]) });
   return { x: wrapped, ops };

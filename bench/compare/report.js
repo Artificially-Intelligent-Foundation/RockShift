@@ -31,7 +31,7 @@ function summarise(res) {
       wall: median(ran.map((r) => r.wallMs)),
       ops: opText || "—",
       pointer: ran.length ? (sw ? `moved ×${sw}` : "no") : "—",
-      front: ran.length ? (ran.some((r) => r.frontToTarget) ? "**to target**" : ran.some((r) => r.frontChanged) ? "changed (not to target)" : "no") : "—",
+      front: frontCell(ran),
       key: ran.length ? (ran.some((r) => r.keyWindowChanged) ? "changed" : "no") : "—",
       taps: ran.length ? `${median(ran.map((r) => r.tapsBefore))}→${median(ran.map((r) => r.tapsDuring))}→${median(ran.map((r) => r.tapsAfterReset ?? r.tapsAfter))}→${median(ran.map((r) => r.tapsAfter))}` : "—",
       left: [...new Set(ran.flatMap((r) => (r.leftover ?? []).filter((p) => !p.startsWith("("))).map((p) => p.replace(/\(\d+\)$/, "")))].join(", ") || "none",
@@ -41,6 +41,19 @@ function summarise(res) {
     });
   }
   return out;
+}
+
+// Front app: a lasting change (to the task's app or another), or a brief take seen by the 100 ms
+// sampling while the task ran and undone before it ended.
+function frontCell(ran) {
+  if (!ran.length) return "—";
+  if (ran.some((r) => r.frontToTarget)) return "**to target**";
+  const brief = ran.filter((r) => !r.frontChanged && (r.frontSeen?.length ?? 0) > 1);
+  if (brief.length) {
+    const ms = Math.max(...brief.flatMap((r) => r.frontSeen.slice(1, -1).map((f) => f.ms)));
+    return `taken briefly ×${brief.length} (max ${ms} ms), restored`;
+  }
+  return ran.some((r) => r.frontChanged) ? "changed (not to target)" : "no";
 }
 
 const esc = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ").slice(0, 140);

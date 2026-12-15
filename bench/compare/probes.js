@@ -99,6 +99,30 @@ export async function wsBaseline(ms = 1500) {
   return a.wsCpu != null && b.wsCpu != null ? Math.round(((b.wsCpu - a.wsCpu) / ((Date.now() - t0) / 1000)) * 1000) / 10 : null;
 }
 
+// Front app sampled every everyMs while a task runs, so a brief focus take (the native backend's
+// Electron fallback activates the app for a few hundred ms) shows even when the front app is
+// back by the time the after-snapshot is taken. stop() returns the distinct front apps in order.
+export function frontWatch(everyMs = 100) {
+  const seen = [];
+  let on = true;
+  const loop = (async () => {
+    while (on) {
+      const asn = (await sh("lsappinfo", ["front"])).trim();
+      if (asn && seen.at(-1)?.asn !== asn) seen.push({ asn, at: Date.now() });
+      await new Promise((r) => setTimeout(r, everyMs));
+    }
+  })();
+  return async () => {
+    on = false;
+    await loop;
+    for (const s of seen) {
+      const info = await sh("lsappinfo", ["info", "-only", "bundleid", s.asn]);
+      s.app = /bundleID="([^"]+)"/.exec(info)?.[1] ?? s.asn;
+    }
+    return seen.map((s, i) => ({ app: s.app, ms: (seen[i + 1]?.at ?? Date.now()) - s.at }));
+  };
+}
+
 // Pids of an app, so its own processes are not counted as leftovers of the task that opened it.
 export async function pidsOf(name) {
   const out = await sh("pgrep", ["-if", name]);

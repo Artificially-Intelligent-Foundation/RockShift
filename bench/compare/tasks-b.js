@@ -129,8 +129,14 @@ export const TASKS_B = [
       // the editor first, as a planner would.
       const i = axIndex(await x.ax(CURSOR), /^editor\b/);
       if (i !== null) await x.click(CURSOR, i).catch(() => {}); // a failed click stays in the op log
-      await x.type(CURSOR, s.text);
-      await x.key(CURSOR, "super+s");
+      // Native: the raw op keeps the helper's focusTaken / focusMs in the op log.
+      if (typeof x.op === "function") {
+        await x.op("type", { app: CURSOR, text: s.text }, 30000);
+        await x.op("key", { app: CURSOR, key: "super+s" });
+      } else {
+        await x.type(CURSOR, s.text);
+        await x.key(CURSOR, "super+s");
+      }
     },
     async check(s) {
       const got = await until(() => { const t = readFileSync(s.file, "utf8"); return t === s.text ? t : null; }, 4000);
