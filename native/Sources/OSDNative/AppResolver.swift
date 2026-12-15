@@ -1,0 +1,128 @@
+import AppKit
+import CoreGraphics
+import Foundation
+
+struct ResolvedApp {
+    let pid: pid_t
+    let name: String
+    let bundleID: String
+    let runningApp: NSRunningApplication
+}
+
+struct WindowInfo {
+    let id: CGWindowID
+    let frame: CGRect // global screen points, CoreGraphics top-left origin
+    let title: String
+}
+
+enum AppResolver {
+    /// Resolve bundle id, localized app name or `.app` path to a running application.
+    /// Launches in the background (`activates = false`) when not running.
+    static func resolve(_ query: String) async throws -> ResolvedApp {
+        if let existing = findRunning(query) {
+            return existing
+        }
+        guard let url = findAppURL(query) else {
+            throw NativeError.notFound("application not found: \(query)")
+        }
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = false
+        config.hides = false
+        config.addsToRecentItems = false
+        let app = try await NSWorkspace.shared.openApplication(at: url, configuration: config)
+        // Wait briefly for the launched app to finish registering its windows.
+        let deadline = Date().addingTimeInterval(3.0)
+        while Date() < deadline {
+            if mainWindow(pid: app.processIdentifier) != nil { break }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        return ResolvedApp(
+            pid: app.processIdentifier,
+            name: app.localizedName ?? query,
+            bundleID: app.bundleIdentifier ?? query,
+            runningApp: app
+        )
+    }
+
+    static func findRunning(_ query: String) -> ResolvedApp? {
+        let byID = NSRunningApplication.runningApplications(withBundleIdentifier: query)
+        if let app = byID.first {
+            return ResolvedApp(pid: app.processIdentifier, name: app.localizedName ?? query, bundleID: app.bundleIdentifier ?? query, runningApp: app)
+        }
+        let lower = query.lowercased()
+        let all = NSWorkspace.shared.runningApplications
+        for app in all {
+            let name = app.localizedName ?? ""
+            let path = app.bundleURL?.path ?? ""
+            if name == query || path == query || name.lowercased() == lower {
+                return ResolvedApp(pid: app.processIdentifier, name: name.isEmpty ? query : name, bundleID: app.bundleIdentifier ?? query, runningApp: app)
+            }
+        }
+        return nil
+    }
+
+    private static func findAppURL(_ query: String) -> URL? {
+        if query.hasSuffix(".app") {
+            let url = URL(fileURLWithPath: query)
+            if FileManager.default.fileExists(atPath: url.path) { return url }
+        }
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: query) {
+            return url
+        }
+        let roots = [
+            "/Applications",
+            "/System/Applications",
+            "/System/Applications/Utilities",
+            (NSHomeDirectory() as NSString).appendingPathComponent("Applications"),
+        ]
+        let candidate = query.hasSuffix(".app") ? query : "\(query).app"
+        for root in roots {
+            let full = (root as NSString).appendingPathComponent(candidate)
+            if FileManager.default.fileExists(atPath: full) {
+                return URL(fileURLWithPath: full)
+            }
+        }
+        return nil
+    }
+
+    /// Frontmost normal window of `pid` in global screen points (CoreGraphics top-left origin).
+    static func mainWindow(pid: pid_t) -> WindowInfo? {
+        guard let list = CGWindowListCopyWindowInfo([.excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
+            return nil
+        }
+        let screenWidths = Set(NSScreen.screens.map { Int($0.frame.width.rounded()) })
+        var onscreen: WindowInfo?
+        var fallback: WindowInfo?
+
+        for entry in list {
+            guard let ownerPID = entry[kCGWindowOwnerPID as String] as? pid_t, ownerPID == pid else { continue }
+            guard let layer = entry[kCGWindowLayer as String] as? Int, layer == 0 else { continue }
+            guard let boundsDict = entry[kCGWindowBounds as String] as? [String: Any],
+                  let rect = CGRect(dictionaryRepresentation: boundsDict as CFDictionary),
+                  rect.width > 50, rect.height > 50 else { continue }
+            guard let num = entry[kCGWindowNumber as String] as? UInt32 else { continue }
+            let title = entry[kCGWindowName as String] as? String ?? ""
+            let info = WindowInfo(id: CGWindowID(num), frame: rect, title: title)
+            let isOn = (entry[kCGWindowIsOnscreen as String] as? Bool) ?? false
+            if isOn, onscreen == nil {
+                onscreen = info
+                break
+            }
+            if fallback == nil, !screenWidths.contains(Int(rect.width.rounded())) {
+                fallback = info
+            }
+        }
+        return onscreen ?? fallback
+    }
+
+    /// Backing scale factor of the screen containing the window's centre.
+    static func scaleFactor(for windowFrame: CGRect) -> CGFloat {
+        let mid = CGPoint(x: windowFrame.midX, y: windowFrame.midY)
+        let mainHeight = NSScreen.screens.first?.frame.height ?? 0
+        let cocoaPt = CGPoint(x: mid.x, y: mainHeight - mid.y)
+        for screen in NSScreen.screens where screen.frame.contains(cocoaPt) {
+            return screen.backingScaleFactor
+        }
+        return NSScreen.main?.backingScaleFactor ?? 2.0
+    }
+}

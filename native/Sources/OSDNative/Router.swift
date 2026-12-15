@@ -1,0 +1,222 @@
+import ApplicationServices
+import CoreGraphics
+import Foundation
+
+final class Router {
+    private let axStore = AXStore()
+    private let stateLock = NSLock()
+    private var lastFrameSize: [pid_t: CGSize] = [:]
+    private var lastWindow: [pid_t: WindowInfo] = [:]
+
+    func handle(_ req: [String: Any]) async -> [String: Any] {
+        let id = req["id"]
+        guard let op = req["op"] as? String else {
+            return fail(id: id, error: NativeError.invalidArgs("missing op"))
+        }
+        do {
+            var payload = try await dispatch(op: op, req: req)
+            payload["ok"] = true
+            if let id { payload["id"] = id }
+            return payload
+        } catch {
+            return fail(id: id, error: error)
+        }
+    }
+
+    private func dispatch(op: String, req: [String: Any]) async throws -> [String: Any] {
+        switch op {
+        case "ping", "health":
+            return [
+                "accessibility": AXIsProcessTrusted(),
+                "screenRecording": CGPreflightScreenCaptureAccess(),
+                "pid": ProcessInfo.processInfo.processIdentifier,
+            ]
+        case "reset":
+            axStore.clear()
+            clearFrameState()
+            return [:]
+        case "ax":
+            let app = try await requireApp(req)
+            let text = try AXTree.dump(app: app, store: axStore)
+            return ["text": text]
+        case "frame":
+            let app = try await requireApp(req)
+            let win = try requireWindow(app)
+            let cap = try await FrameCapture.capture(pid: app.pid, window: win)
+            recordFrame(pid: app.pid, size: CGSize(width: cap.width, height: cap.height), window: cap.window)
+            return [
+                "png": cap.pngBase64,
+                "width": cap.width,
+                "height": cap.height,
+                "scale": cap.scale,
+                "window": windowDict(cap.window),
+            ]
+        case "hash":
+            let app = try await requireApp(req)
+            let win = try requireWindow(app)
+            let h = try await FrameCapture.hash(pid: app.pid, window: win)
+            return ["hash": h]
+        case "window":
+            let app = try await requireApp(req)
+            let win = try requireWindow(app)
+            return [
+                "x": Double(win.frame.origin.x),
+                "y": Double(win.frame.origin.y),
+                "width": Double(win.frame.width),
+                "height": Double(win.frame.height),
+                "windowId": Int(win.id),
+            ]
+        case "element":
+            let app = try await requireApp(req)
+            if let idx = intVal(req["index"]) {
+                let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
+                return ["x": pt.x, "y": pt.y, "label": pt.label]
+            }
+            if let want = req["want"] as? [String: Any] {
+                let pt = try AXActions.centre(pid: app.pid, wantID: want["id"] as? String, wantText: want["text"] as? String, store: axStore)
+                return ["x": pt.x, "y": pt.y, "label": pt.label]
+            }
+            throw NativeError.invalidArgs("element requires index or want")
+        case "click":
+            let app = try await requireApp(req)
+            let button = (req["button"] as? String) ?? "left"
+            let count = intVal(req["count"]) ?? 1
+            if let idx = intVal(req["target"]) {
+                if try AXActions.clickElement(pid: app.pid, index: idx, button: button, count: count, store: axStore) {
+                    return [:]
+                }
+                let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
+                let (win, size) = try windowAndSize(app)
+                let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
+                try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, button: button, count: count)
+                return [:]
+            }
+            if let pt = pointVal(req["target"]) {
+                let (win, size) = try windowAndSize(app)
+                try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, button: button, count: count)
+                return [:]
+            }
+            throw NativeError.invalidArgs("click target must be an element index or [x, y]")
+        case "drag":
+            let app = try await requireApp(req)
+            guard let from = pointVal(req["from"]), let to = pointVal(req["to"]) else {
+                throw NativeError.invalidArgs("drag requires from [x, y] and to [x, y]")
+            }
+            let (win, size) = try windowAndSize(app)
+            try PointerLocator.shared.drag(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, from: from, to: to)
+            return [:]
+        case "scroll":
+            let app = try await requireApp(req)
+            let direction = (req["direction"] as? String) ?? "down"
+            let pages = doubleVal(req["pages"]) ?? 1.0
+            if let idx = intVal(req["target"]) {
+                if try AXActions.scrollElement(pid: app.pid, index: idx, direction: direction, pages: pages, store: axStore) {
+                    return [:]
+                }
+                let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
+                let (win, size) = try windowAndSize(app)
+                let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
+                try PointerLocator.shared.scroll(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, direction: direction, pages: pages)
+                return [:]
+            }
+            if let pt = pointVal(req["target"]) {
+                let (win, size) = try windowAndSize(app)
+                try PointerLocator.shared.scroll(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, direction: direction, pages: pages)
+                return [:]
+            }
+            throw NativeError.invalidArgs("scroll target must be an element index or [x, y]")
+        case "type":
+            let app = try await requireApp(req)
+            guard let text = req["text"] as? String else {
+                throw NativeError.invalidArgs("type requires text")
+            }
+            try TextInput.type(pid: app.pid, text: text)
+            return [:]
+        case "key":
+            let app = try await requireApp(req)
+            guard let key = req["key"] as? String else {
+                throw NativeError.invalidArgs("key requires key string")
+            }
+            try KeyInput.press(pid: app.pid, spec: key)
+            return [:]
+        default:
+            throw NativeError.invalidArgs("unknown op: \(op)")
+        }
+    }
+
+    private func requireApp(_ req: [String: Any]) async throws -> ResolvedApp {
+        guard let q = req["app"] as? String, !q.isEmpty else {
+            throw NativeError.invalidArgs("missing app")
+        }
+        return try await AppResolver.resolve(q)
+    }
+
+    private func requireWindow(_ app: ResolvedApp) throws -> WindowInfo {
+        guard let win = AppResolver.mainWindow(pid: app.pid) else {
+            throw NativeError.notFound("no window for \(app.name)")
+        }
+        return win
+    }
+
+    private func clearFrameState() {
+        stateLock.withLock {
+            lastFrameSize.removeAll()
+            lastWindow.removeAll()
+        }
+    }
+
+    private func recordFrame(pid: pid_t, size: CGSize, window: WindowInfo) {
+        stateLock.withLock {
+            lastFrameSize[pid] = size
+            lastWindow[pid] = window
+        }
+    }
+
+    private func windowAndSize(_ app: ResolvedApp) throws -> (WindowInfo, CGSize) {
+        let win = try requireWindow(app)
+        let cached = stateLock.withLock { lastFrameSize[app.pid] }
+        if let cached { return (win, cached) }
+        let scale = AppResolver.scaleFactor(for: win.frame)
+        return (win, CGSize(width: win.frame.width * scale, height: win.frame.height * scale))
+    }
+
+    private func toFramePixels(global: CGPoint, windowFrame: CGRect, frameSize: CGSize) -> CGPoint {
+        let sx = windowFrame.width > 0 ? frameSize.width / windowFrame.width : 1
+        let sy = windowFrame.height > 0 ? frameSize.height / windowFrame.height : 1
+        return CGPoint(x: (global.x - windowFrame.minX) * sx, y: (global.y - windowFrame.minY) * sy)
+    }
+
+    private func windowDict(_ w: WindowInfo) -> [String: Any] {
+        [
+            "x": Double(w.frame.origin.x),
+            "y": Double(w.frame.origin.y),
+            "width": Double(w.frame.width),
+            "height": Double(w.frame.height),
+            "id": Int(w.id),
+        ]
+    }
+
+    private func intVal(_ v: Any?) -> Int? {
+        if let i = v as? Int { return i }
+        if let n = v as? NSNumber, !(v is Bool) { return n.intValue }
+        return nil
+    }
+
+    private func doubleVal(_ v: Any?) -> Double? {
+        if let d = v as? Double { return d }
+        if let n = v as? NSNumber, !(v is Bool) { return n.doubleValue }
+        return nil
+    }
+
+    private func pointVal(_ v: Any?) -> CGPoint? {
+        guard let arr = v as? [Any], arr.count == 2,
+              let x = doubleVal(arr[0]), let y = doubleVal(arr[1]) else { return nil }
+        return CGPoint(x: x, y: y)
+    }
+
+    private func fail(id: Any?, error: Error) -> [String: Any] {
+        var out: [String: Any] = ["ok": false, "error": error.localizedDescription]
+        if let id { out["id"] = id }
+        return out
+    }
+}
