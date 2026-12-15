@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Build OpenSkydive.app: compile the Swift app, embed the JS service and a Node runtime, sign.
 #
-#   app/build.sh [--no-node] [--identity "<codesign identity>" | --adhoc] [--notarize] [--worktree-service] [--install] [--open]
+#   app/build.sh [--no-node] [--no-native] [--identity "<codesign identity>" | --adhoc] [--notarize] [--worktree-service] [--install] [--open]
 #
 # Output: app/build/OpenSkydive.app. The service is the committed HEAD of bin, src and package.json
 # plus the installed node_modules (--worktree-service: the working tree). Node comes from $NODE or
@@ -10,6 +10,9 @@
 # --notarize also writes app/build/OpenSkydive-<version>.zip, notarized and stapled. It reads
 # NOTARY_PROFILE (a notarytool keychain profile) or NOTARY_KEY_PATH, NOTARY_KEY_ID and
 # NOTARY_ISSUER_ID (an App Store Connect API key).
+# The native executor helper (native/build.sh, OpenSkydiveNative.app) is built with the same identity
+# and nested at Contents/Helpers/OpenSkydiveNative.app, where the service looks for it first;
+# --no-native leaves it out (the native backend then uses OPENSKYDIVE_NATIVE_APP or another installed copy).
 # --install quits a running copy, replaces /Applications/OpenSkydive.app with the build and, with
 # --open, launches that copy (in the background).
 set -euo pipefail
@@ -18,6 +21,7 @@ APP_DIR=${0:A:h}
 ROOT=${APP_DIR:h}
 OUT="$APP_DIR/build/OpenSkydive.app"
 EMBED_NODE=1
+EMBED_NATIVE=1
 IDENTITY=""
 OPEN=0
 NOTARIZE=0
@@ -26,6 +30,7 @@ INSTALL=0
 while (( $# )); do
   case "$1" in
     --no-node) EMBED_NODE=0 ;;
+    --no-native) EMBED_NATIVE=0 ;;
     --identity) IDENTITY="$2"; shift ;;
     --adhoc) IDENTITY="-" ;;
     --open) OPEN=1 ;;
@@ -91,6 +96,15 @@ fi
 STAMP=--timestamp
 [[ "$IDENTITY" == "-" ]] && STAMP=--timestamp=none
 SIGN=(codesign --force "$STAMP" --options runtime --sign "$IDENTITY")
+# The helper signs itself (its own entitlements) with the same identity, so its TCC grants match
+# the copy native/build.sh installs; it is nested before the outer app is signed.
+if (( EMBED_NATIVE )) && [[ -x "$ROOT/native/build.sh" ]]; then
+  "$ROOT/native/build.sh" --identity "$IDENTITY"
+  mkdir -p "$OUT/Contents/Helpers"
+  ditto "$ROOT/native/build/OpenSkydiveNative.app" "$OUT/Contents/Helpers/OpenSkydiveNative.app"
+elif (( EMBED_NATIVE )); then
+  print -u2 "note: native/build.sh not found; OpenSkydiveNative.app is not bundled"
+fi
 if (( EMBED_NODE )); then
   "${SIGN[@]}" --entitlements "$APP_DIR/Support/node.entitlements" "$OUT/Contents/Resources/runtime/node"
 fi

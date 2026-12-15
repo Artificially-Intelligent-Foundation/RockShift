@@ -35,13 +35,8 @@ if (cmd === "serve") {
   process.exitCode = rest[0] === "--args" ? printArgs() : await launchClaude(rest[0] === "--" ? rest.slice(1) : rest);
 } else if (cmd === "doctor") {
   const cfg = loadConfig();
-  const { validate } = await import("../src/executor/runtime.js");
-  try {
-    const l = validate(cfg.executor.app);
-    console.log(`executor  computer-use runtime found in ${l.app}`);
-  } catch (e) {
-    console.log(`executor  NOT READY: ${e.message}`);
-  }
+  const { doctorLines } = await import("../src/executor/native/doctor.js");
+  for (const l of await doctorLines(cfg.executor)) console.log(l);
   try {
     const r = await fetch(`${cfg.provider.baseUrl}/models`, { signal: AbortSignal.timeout(5000) });
     console.log(`vision    ${cfg.provider.name} (${cfg.provider.model}, ${cfg.provider.convention}, stream=${cfg.provider.stream ?? true}) HTTP ${r.status} at ${cfg.provider.baseUrl}`);

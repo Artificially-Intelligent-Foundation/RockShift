@@ -41,11 +41,29 @@ export function loadConfig(env = process.env) {
     provider,
     providers: providers.map((p) => (p.name === provider.name ? provider : p)),
     agent: agentCfg,
-    // The ChatGPT desktop app whose computer-use runtime the executor drives.
-    executor: { app: env.OPENSKYDIVE_CHATGPT_APP || fromFile.chatgptApp || "/Applications/ChatGPT.app" },
+    // backend: chatgpt (the ChatGPT desktop app's computer-use runtime, at `app`) or native
+    // (OpenSkydive's own helper app); see src/executor/native/backend.js.
+    executor: executorConfig(env, fromFile),
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
     logDir: env.OPENSKYDIVE_LOG_DIR || join(homedir(), ".local/state/openskydive"),
   };
+}
+
+// Executor settings: the file's `executor` object ({backend, nativeApp, socket}) and the older
+// top-level `chatgptApp`, overridden by OPENSKYDIVE_EXECUTOR, OPENSKYDIVE_CHATGPT_APP,
+// OPENSKYDIVE_NATIVE_APP and OPENSKYDIVE_NATIVE_SOCKET.
+export function executorConfig(env, fromFile = {}) {
+  const f = fromFile.executor ?? {};
+  const cfg = {
+    backend: env.OPENSKYDIVE_EXECUTOR || f.backend || "chatgpt",
+    app: env.OPENSKYDIVE_CHATGPT_APP || f.app || fromFile.chatgptApp || "/Applications/ChatGPT.app",
+  };
+  const nativeApp = env.OPENSKYDIVE_NATIVE_APP || f.nativeApp;
+  const socket = env.OPENSKYDIVE_NATIVE_SOCKET || f.socket;
+  if (nativeApp) cfg.nativeApp = nativeApp;
+  if (socket) cfg.socket = socket;
+  if (!["chatgpt", "native"].includes(cfg.backend)) throw new Error(`executor backend must be chatgpt or native, not "${cfg.backend}"`);
+  return cfg;
 }
 
 // API key of a provider: apiKey, the variable named by apiKeyEnv, or the output of apiKeyCommand
