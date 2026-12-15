@@ -1,6 +1,7 @@
 // Owns the command bar panel: a borderless, non-activating panel near the top of the screen that
 // can take keyboard input without bringing OpenSkydive to the front.
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 final class HUDPanel: NSPanel {
@@ -77,6 +78,7 @@ final class HUDController {
             self.panel.orderOut(nil)
         }
         model.onRunEnded = { [weak self] in self?.companion.dismiss(after: 1.5) }
+        installFnTap()
     }
 
     var isVisible: Bool { panel.isVisible }
@@ -100,6 +102,25 @@ final class HUDController {
 
     func hide() {
         panel.orderOut(nil)
+    }
+
+    /// A tap of Fn (pressed and released alone, within 0.6 s) while the bar has the keyboard starts
+    /// voice input, and a second tap ends it. Fn held with another key (Fn+arrows, Fn+F-keys) is ignored.
+    private func installFnTap() {
+        var downAt: Date?
+        NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
+            guard let self, self.panel.isVisible, self.panel.isKeyWindow else { downAt = nil; return event }
+            if event.type == .keyDown { downAt = nil; return event }
+            guard event.keyCode == UInt16(kVK_Function) else { downAt = nil; return event }
+            let others = event.modifierFlags.intersection([.command, .option, .control, .shift])
+            if event.modifierFlags.contains(.function) {
+                downAt = others.isEmpty ? Date() : nil
+            } else if let start = downAt, Date().timeIntervalSince(start) < 0.6 {
+                downAt = nil
+                self.model.toggleListening()
+            }
+            return event
+        }
     }
 
     /// Esc stops listening first, then the run; with nothing going on it closes the bar.

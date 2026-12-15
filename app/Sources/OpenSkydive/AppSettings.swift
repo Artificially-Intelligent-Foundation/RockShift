@@ -9,8 +9,9 @@ final class AppSettings: ObservableObject {
     static let hotkeysChanged = Notification.Name("OpenSkydiveHotkeysChanged")
     private let d = UserDefaults.standard
 
-    /// Ctrl+Option+Space. Ctrl+Space is avoided: macOS uses it to switch input sources.
-    static let defaultLauncher = KeyCombo(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey))
+    /// Ctrl+Space. macOS binds it to "Select the previous input source" by default; that system
+    /// shortcut must be off for this one to fire (Settings says so).
+    static let defaultLauncher = KeyCombo(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey))
     /// Ctrl+Option+Escape.
     static let defaultStop = KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: UInt32(controlKey | optionKey))
 
