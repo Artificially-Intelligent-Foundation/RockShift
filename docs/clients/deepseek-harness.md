@@ -72,10 +72,10 @@ gateway in `~/.dsh/profiles/headless/cordis.patch.yml`:
 ## Verify
 
 ```sh
-~/.local/bin/lcu-trust allow com.apple.calculator
+openskydive trust allow com.apple.calculator
 open -g -a Calculator
 dsh --profile headless --json "Use the openskydive MCP tools (mcp__openskydive__observe and mcp__openskydive__act) on the app Calculator: clear it, compute 12 * 34 + 5, wait until the display shows the result, then tell me the number on the display. Do not use shell commands."
-~/.local/bin/lcu-trust revoke com.apple.calculator
+openskydive trust revoke com.apple.calculator
 ```
 
 Verified results:
@@ -103,7 +103,7 @@ Service log (`~/.local/state/openskydive/openskydive.log`), first run:
 
 - **Developer preview.** dsh announces breaking changes between versions. The config shape above is from
   0.3.0-rc.2. The test host ran it on Node 25.9, which is outside its declared engine range; nothing failed.
-- **Per-app LCU trust.** When an app is not allowed, `observe` fails. dsh's model then tried to run `lcu apps allow`
+- **Per-app trust.** When an app is not allowed, `observe` fails. dsh's model then tried to run the approval command named in the error
   through bash, and the dsh sandbox refused it. Allow the app yourself before the task.
 - **Stateless logging.** The `tools/call` lines log the client as `unknown`. The `initialize` line
   (`client=dsh-mcp-client/…`) and `ua=node` identify dsh.

@@ -1,8 +1,8 @@
-// The Computer Use app approvals file the LCU runtime reads before it controls an app. When the
+// The Computer Use app approvals file the runtime reads before it controls an app. When the
 // runtime refuses an app the user named in a task, the executor adds that app here and retries, so
 // the user is never sent to a terminal. High-risk apps (browsers, password managers, terminals,
 // iPhone Mirroring) are never added: they stay behind the runtime's own owner approval.
-// The write mirrors LCU's `lcu apps allow`: other keys kept, atomic rename, and a re-read before the
+// A write keeps other keys, replaces the file with an atomic rename, and re-reads it before the
 // rename because the runtime writes the same file without a shared lock.
 import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
@@ -39,19 +39,32 @@ function read(path) {
 
 export function listApproved(path = APPROVALS_PATH) { return read(path).ids; }
 
-// Add bundleId to the approvals file. Returns true when it is approved afterwards.
-export function approve(bundleId, path = APPROVALS_PATH) {
-  if (HIGH_RISK.has(bundleId.toLowerCase())) return false;
+// Replace the id list with change(ids) unless done(ids) already holds; returns once done holds on disk.
+function update(path, change, done, what) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const { raw, doc, ids } = read(path);
-    if (ids.includes(bundleId)) return true;
-    doc[KEY] = [...ids, bundleId];
+    if (done(ids)) return;
+    doc[KEY] = change(ids);
     mkdirSync(dirname(path), { recursive: true });
     const tmp = join(dirname(path), `.approvals.${process.pid}.${Date.now()}.${attempt}`);
     writeFileSync(tmp, `${JSON.stringify(doc, null, 2)}\n`, { mode: 0o600, flag: "wx" });
     if (read(path).raw !== raw) { rmSync(tmp, { force: true }); continue; }
     renameSync(tmp, path);
-    if (read(path).ids.includes(bundleId)) return true;
+    if (done(read(path).ids)) return;
   }
-  throw new Error(`${path} kept changing; ${bundleId} was not approved`);
+  throw new Error(`${path} kept changing; ${what}`);
+}
+
+// Add bundleId to the approvals file. Returns true when it is approved afterwards.
+export function approve(bundleId, path = APPROVALS_PATH) {
+  if (HIGH_RISK.has(bundleId.toLowerCase())) return false;
+  update(path, (ids) => [...ids, bundleId], (ids) => ids.includes(bundleId), `${bundleId} was not approved`);
+  return true;
+}
+
+// Remove bundleId from the approvals file. Returns true when it was there.
+export function revoke(bundleId, path = APPROVALS_PATH) {
+  if (!read(path).ids.includes(bundleId)) return false;
+  update(path, (ids) => ids.filter((i) => i !== bundleId), (ids) => !ids.includes(bundleId), `${bundleId} was not removed`);
+  return true;
 }

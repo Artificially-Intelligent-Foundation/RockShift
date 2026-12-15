@@ -3,6 +3,9 @@
 //   openskydive serve [--port 18790]   run the app service (MCP over HTTP for every agent)
 //   openskydive mcp                   stdio MCP server (for agents without HTTP MCP support)
 //   openskydive doctor                check the executor and the vision provider
+//   openskydive trust allow|revoke <bundle id | App.app> | list
+//                                     manage the apps the executor may control (approved
+//                                     automatically when a task names one; high-risk apps never)
 import { loadConfig } from "../src/config.js";
 
 const [cmd = "help", ...rest] = process.argv.slice(2);
@@ -23,14 +26,17 @@ if (cmd === "serve") {
   const cfg = loadConfig();
   const { existsSync } = await import("node:fs");
   const { join } = await import("node:path");
-  const lcu = join(cfg.executor.lcuHome, "bin/lcu");
-  console.log(`executor  lcu ${existsSync(lcu) ? "found" : "MISSING"} at ${lcu}`);
+  const bridge = join(cfg.executor.home, "bin/lcu");
+  console.log(`executor  bridge ${existsSync(bridge) ? "found" : "MISSING"} at ${bridge}`);
   try {
     const r = await fetch(`${cfg.provider.baseUrl}/models`, { signal: AbortSignal.timeout(5000) });
     console.log(`vision    ${cfg.provider.name} (${cfg.provider.model}, ${cfg.provider.convention}, stream=${cfg.provider.stream ?? true}) HTTP ${r.status} at ${cfg.provider.baseUrl}`);
   } catch (e) {
     console.log(`vision    ${cfg.provider.name} UNREACHABLE at ${cfg.provider.baseUrl}: ${e.message}`);
   }
+} else if (cmd === "trust") {
+  const { trust } = await import("../src/trust.js");
+  process.exitCode = trust(rest);
 } else {
-  console.log("usage: openskydive serve [--port 18790] | mcp | doctor");
+  console.log("usage: openskydive serve [--port 18790] | mcp | doctor | trust allow|revoke <app> | trust list");
 }

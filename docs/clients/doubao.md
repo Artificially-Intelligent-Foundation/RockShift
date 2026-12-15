@@ -38,7 +38,7 @@ not granted for this test.
 1. Doubao's log shows the connector as ready:
    `grep CONNECTOR_SERVICE ~/Library/Application\ Support/Doubao/sdk_storage/log/saman_*.log | tail -1`
    should show `name=openskydive ... status=READY ... mcp_tool_count=2`.
-2. Prepare a target: `lcu-trust allow com.apple.TextEdit`, create an empty
+2. Prepare a target: `openskydive trust allow com.apple.TextEdit`, create an empty
    `$TMPDIR/openskydive-doubao.txt` and open it with `open -g -a TextEdit <file>`.
 3. In a 新工作任务, ask: use only the openskydive tools `act` and `observe`, type
    `OpenSkydive via Doubao` into that TextEdit document, then report the window text.

@@ -22,8 +22,8 @@ Repository deltas on top of the host rules in `~/.codex/AGENTS.md`. `CLAUDE.md` 
 - The app service listens on `127.0.0.1:18790` (`/mcp`, `/health`). On this host it runs as LaunchAgent
   `fun.brezza.openskydive`; after a change under `src/`, run
   `launchctl kickstart -k gui/$UID/fun.brezza.openskydive`, then `node test/e2e-http.js`.
-- Tests: `npm test` (unit). `node test/e2e-http.js` drives Calculator: `~/.local/bin/lcu-trust allow
-  com.apple.calculator` before and `revoke` after, and `open -g -a Calculator` (never activate it).
+- Tests: `npm test` (unit). `node test/e2e-http.js` drives Calculator: `openskydive trust allow
+  com.apple.calculator` before and `openskydive trust revoke` after, and `open -g -a Calculator` (never activate it).
 - Every request must end with the executor's `reset()` (js_reset). A leaked binding keeps ScreenCaptureKit
   streams alive and loads WindowServer.
 - Files: aim for 200 lines or fewer, hard limit 300. Commits carry `Changes:`, `Validation:`, `Impact:` and

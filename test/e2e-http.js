@@ -1,4 +1,4 @@
-// End-to-end check against a running app service (macOS, LCU, Calculator approved):
+// End-to-end check against a running app service (macOS, Calculator approved):
 //   node test/e2e-http.js [url]
 // Runs an AX plan, a vision plan and a vision wait; the front app must not change.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

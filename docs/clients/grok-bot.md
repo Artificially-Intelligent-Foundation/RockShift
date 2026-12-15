@@ -73,7 +73,7 @@ Then each step is a short command, for example `osd observe '{"app":"com.apple.c
   result.
 - Report what the app shows, quoted from `observe`.
 - An error saying Computer Use needs approval for an app means the app is not trusted yet. Do not run the
-  `lcu apps allow` command it names; ask the user to run `~/.local/bin/lcu-trust allow <bundle id>`, then retry.
+  approval command it names; ask the user to run `openskydive trust allow <bundle id>`, then retry.
 
 ## Verified
 

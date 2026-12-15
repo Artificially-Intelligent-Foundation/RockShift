@@ -33,7 +33,7 @@ Status: verified end to end on 2026-12-15 over native Streamable HTTP (`http://1
 Allow Calculator and open it in the background:
 
 ```sh
-~/.local/bin/lcu-trust allow com.apple.calculator
+openskydive trust allow com.apple.calculator
 open -g -a Calculator
 ```
 
@@ -60,5 +60,5 @@ Service log (`~/.local/state/openskydive/openskydive.log`):
 - **Config path**: WorkBuddy AI 5.11.4 on macOS reads `~/.workbuddy-ai/mcp.json` (not `~/.workbuddy/mcp.json`).
 - **Trust gate**: Servers added directly to `~/.workbuddy-ai/mcp.json` are loaded by the user provider (`items=1`) but remain inactive until **Trust** is clicked in **Connectors → Custom connectors**.
 - **Deferred tool loading**: WorkBuddy exposes custom MCP tools lazily through `ToolSearch` and `DeferExecuteTool`, so naming `openskydive` (or `observe`/`act`) in the prompt helps avoid falling back to Bash/AppleScript.
-- **Per-app LCU trust**: Target macOS apps still require `~/.local/bin/lcu-trust allow <bundle-id>` before `observe`/`act` can control them.
+- **Per-app trust**: Target macOS apps still require `openskydive trust allow <bundle-id>` before `observe`/`act` can control them.
 - **Stateless logging**: Because OpenSkydive's HTTP transport is stateless, `tools/call` execution lines log `unknown` as the client while the preceding `mcp … ua=WorkBuddy/5.11.4` line identifies the caller.

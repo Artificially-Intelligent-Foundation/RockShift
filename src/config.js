@@ -41,7 +41,7 @@ export function loadConfig(env = process.env) {
     provider,
     providers: providers.map((p) => (p.name === provider.name ? provider : p)),
     agent: agentCfg,
-    executor: { lcuHome: env.LCU_HOME || fromFile.lcuHome || join(homedir(), ".local/share/lcu/current") },
+    executor: { home: env.OPENSKYDIVE_EXECUTOR_HOME || fromFile.executorHome || join(homedir(), ".local/share/lcu/current") },
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
     logDir: env.OPENSKYDIVE_LOG_DIR || join(homedir(), ".local/state/openskydive"),
   };

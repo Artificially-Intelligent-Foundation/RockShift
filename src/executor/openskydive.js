@@ -1,5 +1,5 @@
-// Executor backed by LCU (https://github.com/amontlabs/lcu), which exposes the computer-use
-// runtime shipped inside the ChatGPT desktop app as a stdio MCP server (`lcu mcp`). It captures
+// OpenSkydive's macOS executor. It drives the computer-use runtime shipped inside the ChatGPT desktop
+// app through a stdio MCP bridge (`<home>/bin/lcu mcp`, see NOTICE.md). It captures
 // one app window and clicks or types in the background: the pointer and front app never move.
 // Every operation runs as a small script in the runtime's `js` kernel; `reset()` drops all app
 // bindings so no ScreenCaptureKit stream outlives a request.
@@ -17,8 +17,8 @@ const B64 = `((b) => { if (typeof Buffer !== "undefined") return Buffer.from(b).
   let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); })`;
 const FNV = `((b) => { let h = 0x811c9dc5; for (let i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); })`;
 
-async function loadSdk(lcuHome) {
-  const sdk = join(lcuHome, "adapters/node_modules/@modelcontextprotocol/sdk/dist/esm");
+async function loadSdk(home) {
+  const sdk = join(home, "adapters/node_modules/@modelcontextprotocol/sdk/dist/esm");
   try {
     return {
       Client: (await import("@modelcontextprotocol/sdk/client/index.js")).Client,
@@ -32,9 +32,9 @@ async function loadSdk(lcuHome) {
   }
 }
 
-export class LcuExecutor {
-  constructor({ lcuHome }, log = () => {}) {
-    this.lcuHome = lcuHome;
+export class OpenSkydiveExecutor {
+  constructor({ home }, log = () => {}) {
+    this.home = home;
     this.log = log;
     this.client = null;
     this.sizes = new Map();
@@ -42,12 +42,12 @@ export class LcuExecutor {
 
   async connect() {
     if (this.client) return this.client;
-    const { Client, Transport } = await loadSdk(this.lcuHome);
+    const { Client, Transport } = await loadSdk(this.home);
     const client = new Client({ name: "openskydive", version: "0.1.0" }, { capabilities: {} });
-    await client.connect(new Transport({ command: join(this.lcuHome, "bin/lcu"), args: ["mcp"], stderr: "ignore" }));
+    await client.connect(new Transport({ command: join(this.home, "bin/lcu"), args: ["mcp"], stderr: "ignore" }));
     client.onclose = () => { if (this.client === client) this.client = null; };
     this.client = client;
-    this.log("executor: lcu connected");
+    this.log("executor: connected");
     return client;
   }
 

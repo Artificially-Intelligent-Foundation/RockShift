@@ -6,7 +6,7 @@ import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprot
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "./config.js";
-import { LcuExecutor } from "./executor/lcu.js";
+import { OpenSkydiveExecutor } from "./executor/openskydive.js";
 import { Vision } from "./vision/index.js";
 import { Engine } from "./engine.js";
 import { imageSize } from "./vision/grounding.js";
@@ -50,7 +50,7 @@ export class Runtime {
     this.cfg = cfg;
     mkdirSync(cfg.logDir, { recursive: true });
     this.log = (m) => appendFileSync(join(cfg.logDir, "openskydive.log"), `${new Date().toISOString()} ${process.pid} ${m}\n`);
-    this.executor = new LcuExecutor(cfg.executor, this.log);
+    this.executor = new OpenSkydiveExecutor(cfg.executor, this.log);
     this.engine = new Engine(this.executor, new Vision(cfg.provider), { pollMs: cfg.pollMs });
     this.queue = Promise.resolve();
   }

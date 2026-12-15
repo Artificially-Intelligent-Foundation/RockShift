@@ -36,14 +36,16 @@ HUD (macOS app) ── POST /agent, /agent/steer, /agent/stop · GET /events (SS
 OpenSkydive app service ── request queue (one UI at a time) ── js_reset after every request
    ├─ Agent: planner loop on any tool-calling chat model; streams, interrupts, steers
    ├─ Engine: plans, local waits (ax_contains / ax_absent / screen_changed / vision)
-   ├─ Executor: background capture and input (LCU backend today)
+   ├─ Executor: background capture and input (macOS today)
    └─ Vision: any OpenAI-compatible model; streaming with early stop
 ```
 
-- **Executor.** The first backend is [LCU](https://github.com/amontlabs/lcu). It drives the
-  computer-use runtime shipped with the ChatGPT desktop app, captures single windows, and clicks or
-  types without moving the pointer or the front app. It needs the ChatGPT app and per-app approval
-  (`lcu apps allow <App>`). More backends (native macOS, Linux) are planned behind the same interface
+- **Executor.** The macOS executor drives the computer-use runtime shipped with the ChatGPT desktop
+  app, captures single windows, and clicks or types without moving the pointer or the front app. It
+  needs the ChatGPT app and the runtime bridge (see NOTICE.md; `executorHome` in the config file or
+  `OPENSKYDIVE_EXECUTOR_HOME` points at it). An app a task names is approved automatically;
+  browsers, password managers and terminals never are. `openskydive trust allow|revoke|list` manages
+  approvals by hand. More backends (native macOS, Linux) are planned behind the same interface
   (`src/executor/`).
 - **Vision.** Any endpoint that speaks Chat Completions with image input works. With
   `stream: true`, a grounding answer is used as soon as its coordinate pair closes, and generation
@@ -53,6 +55,7 @@ OpenSkydive app service ── request queue (one UI at a time) ── js_reset 
 
 ```sh
 git clone <this repo> && cd OpenSkydive && npm install
+npm link                                # puts the `openskydive` command on PATH
 node bin/openskydive.js doctor          # executor and vision provider reachable?
 node bin/openskydive.js serve           # app service on http://127.0.0.1:18790/mcp
 node test/e2e-http.js                   # end-to-end check on Calculator (macOS)
