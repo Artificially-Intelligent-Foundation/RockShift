@@ -54,9 +54,10 @@ export class Runtime {
     this.queue = Promise.resolve();
   }
 
-  // Serialize requests from all agents; always drop bindings afterwards.
-  run(fn) {
-    const next = this.queue.then(fn).finally(() => this.executor.reset());
+  // Serialize requests from all agents and drop bindings afterwards. The built-in agent passes
+  // reset: false for the tool calls inside one model turn and resets once when the turn ends.
+  run(fn, { reset = true } = {}) {
+    const next = this.queue.then(fn).finally(() => (reset ? this.executor.reset() : undefined));
     this.queue = next.catch(() => {});
     return next;
   }

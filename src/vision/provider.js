@@ -4,12 +4,14 @@
 // early: a grounding answer is usable the moment its coordinate pair closes, so the rest of a
 // verbose reply never has to be decoded.
 
+import { resolveApiKey } from "../config.js";
+
 export class Provider {
   constructor(cfg) {
     this.name = cfg.name;
     this.baseUrl = cfg.baseUrl.replace(/\/+$/, "");
     this.model = cfg.model;
-    this.apiKey = cfg.apiKeyEnv ? process.env[cfg.apiKeyEnv] : cfg.apiKey;
+    this.apiKey = resolveApiKey(cfg);
     this.convention = cfg.convention ?? "norm1000";
     this.stream = cfg.stream ?? true;
     this.extraBody = cfg.extraBody ?? {};
@@ -17,16 +19,16 @@ export class Provider {
     this.timeoutMs = cfg.timeoutMs ?? 60000;
   }
 
-  body(image, prompt, system) {
+  body(image, prompt, system, maxTokens = this.maxTokens) {
     const messages = [];
     if (system) messages.push({ role: "system", content: system });
     const url = `data:${image.mime};base64,${image.bytes.toString("base64")}`;
     messages.push({ role: "user", content: [{ type: "image_url", image_url: { url } }, { type: "text", text: prompt }] });
-    return { model: this.model, messages, max_tokens: this.maxTokens, stream: this.stream, ...this.extraBody };
+    return { model: this.model, messages, max_tokens: maxTokens, stream: this.stream, ...this.extraBody };
   }
 
   // Ask one question about one image. Returns { text, ms, firstTokenMs, aborted }.
-  async ask(image, prompt, { system, done } = {}) {
+  async ask(image, prompt, { system, done, maxTokens } = {}) {
     const t0 = Date.now();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(new Error(`timeout after ${this.timeoutMs} ms`)), this.timeoutMs);
@@ -34,7 +36,7 @@ export class Provider {
     if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
     try {
       const res = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: "POST", headers, signal: ctl.signal, body: JSON.stringify(this.body(image, prompt, system)),
+        method: "POST", headers, signal: ctl.signal, body: JSON.stringify(this.body(image, prompt, system, maxTokens)),
       });
       if (!res.ok) throw new Error(`${this.name}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
       if (!this.stream) {

@@ -65,3 +65,22 @@ export function toPixels(pair, convention, size) {
 export function parseYes(text) {
   return /^\s*["'`]?\s*(?:(?:yes|true)\b|是)/i.test(text);
 }
+
+// Several targets on one frame in one model call: the answer lists one labelled pair per
+// target, in the order asked.
+export function locateManyPrompt(descriptions, convention, size) {
+  const list = descriptions.map((d, i) => `${i + 1}. ${d}`).join("\n");
+  const key = convention === "norm1000" ? "point_2d" : "point";
+  const unit = convention === "norm1000" ? "" : convention === "norm1"
+    ? " with x and y as fractions from 0 to 1 of the image width and height"
+    : ` in pixels of the ${size.width}x${size.height} image, origin top-left`;
+  return `Locate each of these ${descriptions.length} elements in the image:\n${list}\n` +
+    `Output a JSON array with one object per element, in the same order: [{"${key}": [x, y]}, ...]${unit}.`;
+}
+
+const LABELLED_ALL = new RegExp(LABELLED.source, "g");
+
+// Every labelled pair in text, in order (complete pairs only, so safe on a partial stream).
+export function parsePairs(text) {
+  return [...text.matchAll(LABELLED_ALL)].map((m) => [Number(m[1]), Number(m[2])]);
+}

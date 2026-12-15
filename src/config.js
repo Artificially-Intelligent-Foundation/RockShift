@@ -2,6 +2,7 @@
 // plus environment overrides for the active vision provider. Any OpenAI-compatible endpoint
 // works: a local server, an open-model gateway, or a hosted API.
 import { readFileSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { CONVENTIONS } from "./vision/grounding.js";
@@ -34,10 +35,28 @@ export function loadConfig(env = process.env) {
   if (!CONVENTIONS.includes(provider.convention ?? "norm1000")) {
     throw new Error(`convention must be one of ${CONVENTIONS.join(", ")}`);
   }
+  const agentCfg = { ...(fromFile.agent ?? {}), ...(env.OPENSKYDIVE_AGENT_PROVIDER && { provider: env.OPENSKYDIVE_AGENT_PROVIDER }) };
   return {
+    file,
     provider,
+    providers: providers.map((p) => (p.name === provider.name ? provider : p)),
+    agent: agentCfg,
     executor: { lcuHome: env.LCU_HOME || fromFile.lcuHome || join(homedir(), ".local/share/lcu/current") },
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
     logDir: env.OPENSKYDIVE_LOG_DIR || join(homedir(), ".local/state/openskydive"),
   };
+}
+
+// API key of a provider: apiKey, the variable named by apiKeyEnv, or the output of apiKeyCommand
+// (an argv array, e.g. a Keychain lookup), read once and kept in memory only.
+const keyCache = new Map();
+export function resolveApiKey(p) {
+  if (p.apiKey) return p.apiKey;
+  if (p.apiKeyEnv && process.env[p.apiKeyEnv]) return process.env[p.apiKeyEnv];
+  if (Array.isArray(p.apiKeyCommand)) {
+    const k = p.apiKeyCommand.join("\0");
+    if (!keyCache.has(k)) keyCache.set(k, execFileSync(p.apiKeyCommand[0], p.apiKeyCommand.slice(1), { timeout: 10000 }).toString().trim());
+    return keyCache.get(k);
+  }
+  return undefined;
 }

@@ -1,23 +1,31 @@
 // The OpenSkydive app service: one local daemon that every agent connects to over MCP
 // Streamable HTTP (http://127.0.0.1:<port>/mcp). Stateless per request; the Runtime (executor,
 // vision provider, request queue) is shared, so agents never fight over the same window.
+// The HUD drives the built-in agent through /agent, /agent/steer, /agent/stop and /events (SSE).
 import { createServer } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Runtime, VERSION } from "./tools.js";
+import { RunManager } from "./agent/runs.js";
+import { agentRoute } from "./agent/http.js";
+import { axTrusted } from "./executor/axframe.js";
 
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
   const rt = new Runtime();
+  const runs = new RunManager(rt);
   const started = new Date().toISOString();
 
   const http = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
     if (url.pathname === "/health") {
+      const ax = await axTrusted();
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ name: "openskydive", version: VERSION, started, provider: rt.cfg.provider.name, model: rt.cfg.provider.model }));
+      res.end(JSON.stringify({ name: "openskydive", version: VERSION, started, provider: rt.cfg.provider.name, model: rt.cfg.provider.model,
+        agent: { provider: rt.cfg.agent?.provider ?? rt.cfg.provider.name, active_run: runs.active && !runs.active.result ? runs.active.id : null }, ax_trusted: ax }));
       return;
     }
-    if (url.pathname !== "/mcp") { res.writeHead(404).end(); return; }
     if (token && req.headers.authorization !== `Bearer ${token}`) { res.writeHead(401).end(); return; }
+    if (url.pathname === "/events" || url.pathname.startsWith("/agent")) return agentRoute(req, res, url, runs);
+    if (url.pathname !== "/mcp") { res.writeHead(404).end(); return; }
     try {
       const chunks = [];
       for await (const c of req) chunks.push(c);
@@ -35,7 +43,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   });
 
   http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
-  const stop = async () => { http.close(); await rt.executor.close(); process.exit(0); };
+  const stop = async () => { runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
   return http;
 }

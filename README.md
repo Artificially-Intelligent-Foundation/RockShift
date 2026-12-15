@@ -27,7 +27,10 @@ returns once, with timings and the final state.
 agents (Claude Code, Codex, Grok, Antigravity, any MCP client)
    │  MCP over HTTP: http://127.0.0.1:18790/mcp   (or stdio: openskydive mcp)
    ▼
+HUD (macOS app) ── POST /agent, /agent/steer, /agent/stop · GET /events (SSE)
+   ▼
 OpenSkydive app service ── request queue (one UI at a time) ── js_reset after every request
+   ├─ Agent: planner loop on any tool-calling chat model; streams, interrupts, steers
    ├─ Engine: plans, local waits (ax_contains / ax_absent / screen_changed / vision)
    ├─ Executor: background capture and input (LCU backend today)
    └─ Vision: any OpenAI-compatible model; streaming with early stop
@@ -94,12 +97,84 @@ first. Only `local-qwen4` has been measured; the other entries are untested exam
   `{screen_changed: true}` or `{vision: question}`. Always follow a `locate_click` with a wait: vision
   answers are leads, not proof.
 
+## Built-in agent
+
+The HUD sends a plain-language instruction and OpenSkydive carries it out itself (`src/agent/`). A
+planner loop runs on any OpenAI-compatible chat model with tool calling: local Qwen4 on oMLX by
+default, or Ollama, LM Studio, vLLM, llama.cpp or a hosted open-model gateway.
+
+- **Streaming throughout.** Model text streams to the HUD. Each tool call runs the moment its
+  arguments are complete, while the model is still writing the next one.
+- **Interrupt and steer.** A new message cancels the running model stream and the running step, then
+  the agent replans with it. Stop ends the run within milliseconds.
+- **Small tools, strict schemas.** `observe`, `click` (element index, description or pixels),
+  `type_text`, `press_key`, `scroll`, `wait_for` and `open_app` each map to one engine plan. The
+  arguments are validated before anything runs. Every result lists what changed on screen since the
+  model last looked.
+- **Success comes only from tool results.** A turn without tool calls is the answer. Text the model
+  writes is never treated as an action.
+
+### HTTP API (same port as `/mcp`)
+
+| Request | Body | Reply |
+|---|---|---|
+| `POST /agent` | `{instruction, provider?, max_turns?}` | `{run_id}`. A run in progress is stopped first. |
+| `POST /agent/steer` | `{run_id?, text}` | `{run_id}`. A finished run starts a new one. |
+| `POST /agent/stop` | `{run_id?}` | `{run_id, stopped}` |
+| `POST /agent/memory/reset` | `{}` | `{reset: true}` |
+| `GET /events` | `?run_id=`, `Last-Event-ID` | SSE stream, one JSON object per `data:` line |
+
+Events carry `type` and `run_id`:
+
+- `{type: "status", state: "planning" | "acting" | "done" | "stopped" | "error", message?}`
+- `{type: "text", delta}`: streamed model text.
+- `{type: "step", app, action, label?, point?, x?, y?, window_frame?}`: sent just before each action.
+  `point` is in global screen points (top-left origin of the main display). For a pixel or vision
+  target, it is converted through the window frame. For an AX element, it is the element's own centre
+  when the service may use the Accessibility API (`/health` reports `ax_trusted`).
+- `{type: "tool", name, state: "started" | "done" | "failed", ms?, note?}`
+- `{type: "turn", n, ms, first_token_ms, tool_calls}`
+- `{type: "final", ok, text, turns, tool_calls, ms}`
+
+A subscriber without `Last-Event-ID` first receives the events of the run in progress, so connecting
+just after `POST /agent` misses nothing. A ping comment is sent every 15 s. Requests that carry an
+`Origin` header, and POSTs that are not `application/json`, are refused, so a web page cannot drive
+the desktop. `OPENSKYDIVE_TOKEN` applies here as well.
+
+### Agent settings (`config.json`, re-read at the start of every run)
+
+```json
+{
+  "agent": { "provider": "local-qwen4", "speed": "fast", "instructions": "Answer in one sentence." }
+}
+```
+
+- `speed`: `fast` sets reasoning off and allows 8 turns. `balanced` sets reasoning low and allows 12
+  turns. `thorough` sets reasoning high and allows 20 turns. Reasoning is set only on providers whose
+  `extraBody` already carries `chat_template_kwargs.reasoning_effort`.
+- `instructions`: appended to the planner's system prompt.
+- Memory: the last 8 runs' instructions and answers, in
+  `~/.local/state/openskydive/agent-memory.json`, are shown to the planner as context.
+- A provider may take its key from `apiKey`, from `apiKeyEnv`, or from `apiKeyCommand` (an argv array,
+  for example a Keychain lookup).
+- **Realtime brain (optional, off by default).** A provider with `"realtime": "gemini-live"` runs the
+  same loop over a Gemini Live session (`src/agent/realtime.js`). It is enabled only with
+  `agent.realtime: true`.
+
+### Multi-target grounding
+
+With `static_layout`, consecutive `locate_click` steps are grounded on one frame. By default this is
+one model call that returns every `point_2d` (`multiTarget: "batch"`). It falls back to one call per
+target when the answer is short. The other modes are `"parallel"` and `"sequential"`.
+`node bench/grounding-multi.js` compares the three modes.
+
 ## Roadmap
 
 - [ ] macOS app: menu bar, permission onboarding, settings, the service under the app's own signature
 - [ ] Control HUD: hotkey-summoned "talk or type" bar, listening state, stop, interrupt and steer, cursor companion
-- [ ] Built-in agent loop for the HUD on configurable local, open or streaming models
-- [ ] Multi-target grounding in one request; native executors without the ChatGPT app
+- [x] Built-in agent loop for the HUD on configurable local, open or streaming models
+- [x] Multi-target grounding in one request
+- [ ] Native executors without the ChatGPT app
 
 ## License
 

@@ -5,6 +5,9 @@
 // bindings so no ScreenCaptureKit stream outlives a request.
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
+import { imageSize } from "../vision/grounding.js";
+import { windowFrame } from "./window.js";
+import { elementCentre } from "./axframe.js";
 
 const MARK = "<<OSD>>";
 const q = (v) => JSON.stringify(v);
@@ -33,6 +36,7 @@ export class LcuExecutor {
     this.lcuHome = lcuHome;
     this.log = log;
     this.client = null;
+    this.sizes = new Map();
   }
 
   async connect() {
@@ -60,7 +64,16 @@ export class LcuExecutor {
   }
 
   ax(app, full = true) { return this.kernel(app, `const s = await A.getAXState({ emit: false, disableDiffing: ${full} }); ${out("s")}`); }
-  async frame(app) { return Buffer.from(await this.kernel(app, `const b = await A.getScreenshot({ emit: false }); ${out(`${B64}(b)`)}`), "base64"); }
+  async frame(app) {
+    const buf = Buffer.from(await this.kernel(app, `const b = await A.getScreenshot({ emit: false }); ${out(`${B64}(b)`)}`), "base64");
+    const size = imageSize(buf);
+    if (size) this.sizes.set(app, { width: size.width, height: size.height });
+    return buf;
+  }
+  // Size of the last frame captured for app (the space of coordinates a model saw), or null.
+  lastSize(app) { return this.sizes.get(app) ?? null; }
+  windowFrame(app) { return windowFrame(app); }
+  elementCentre(app, want) { return elementCentre(app, want); }
   hash(app) { return this.kernel(app, `const b = await A.getScreenshot({ emit: false }); ${out(`${FNV}(b)`)}`); }
   click(app, target) { return this.kernel(app, `await A.click(${q(target)}); ${out(q("ok"))}`); }
   type(app, text) { return this.kernel(app, `await A.typeText(${q(text)}); ${out(q("ok"))}`); }
