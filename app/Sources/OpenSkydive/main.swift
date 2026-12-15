@@ -1,0 +1,29 @@
+// Entry point. OpenSkydive is a menu bar app (LSUIElement): it never activates itself on launch.
+//
+// Launch options (for scripted checks and screenshots; none of them activates the app):
+//   --show onboarding|hud|listening|running|settings|companion|draghelper   open one surface
+//   --settings-tab general|model|agents|service                   first settings tab
+//   --run "<instruction>"                                        send an instruction from the command bar
+//   --render-iconset <dir>                                       write a placeholder AppIcon.iconset
+//   --window-list <file>                                         write "<surface> <windowNumber>" lines
+import AppKit
+
+let arguments = CommandLine.arguments
+
+if let i = arguments.firstIndex(of: "--render-iconset"), i + 1 < arguments.count {
+    do {
+        try BrandMark.writeIconset(to: URL(fileURLWithPath: arguments[i + 1]))
+        exit(0)
+    } catch {
+        FileHandle.standardError.write("iconset: \(error)\n".data(using: .utf8)!)
+        exit(1)
+    }
+}
+
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    app.setActivationPolicy(.accessory)
+    app.run()
+}

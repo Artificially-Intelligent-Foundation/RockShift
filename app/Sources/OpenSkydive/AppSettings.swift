@@ -1,0 +1,89 @@
+// App-only preferences (UserDefaults). Model, speed and custom instructions live in the service's
+// config.json instead (ConfigFile), because the service and the agent loop read them too.
+import Foundation
+import Carbon.HIToolbox
+
+@MainActor
+final class AppSettings: ObservableObject {
+    static let shared = AppSettings()
+    static let hotkeysChanged = Notification.Name("OpenSkydiveHotkeysChanged")
+    private let d = UserDefaults.standard
+
+    /// Ctrl+Option+Space. Ctrl+Space is avoided: macOS uses it to switch input sources.
+    static let defaultLauncher = KeyCombo(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey))
+    /// Ctrl+Option+Escape.
+    static let defaultStop = KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: UInt32(controlKey | optionKey))
+
+    @Published var launcherHotkey: KeyCombo { didSet { save(launcherHotkey, "launcherHotkey"); hotkeysDidChange() } }
+    @Published var stopHotkey: KeyCombo { didSet { save(stopHotkey, "stopHotkey"); hotkeysDidChange() } }
+    @Published var keepFocusInHUD: Bool { didSet { d.set(keepFocusInHUD, forKey: "keepFocusInHUD") } }
+    @Published var listenOnOpen: Bool { didSet { d.set(listenOnOpen, forKey: "listenOnOpen") } }
+    /// Reserved: the executor moves no visible pointer today; kept for a future native backend.
+    @Published var mouseSpeed: Double { didSet { d.set(mouseSpeed, forKey: "mouseSpeed") } }
+    @Published var onboardingDone: Bool { didSet { d.set(onboardingDone, forKey: "onboardingDone") } }
+
+    /// Port of the service. OPENSKYDIVE_PORT wins, then the stored value, then 18790.
+    var servicePort: Int {
+        if let env = ProcessInfo.processInfo.environment["OPENSKYDIVE_PORT"], let p = Int(env) { return p }
+        let stored = d.integer(forKey: "servicePort")
+        return stored > 0 ? stored : 18790
+    }
+
+    private init() {
+        launcherHotkey = Self.load("launcherHotkey") ?? Self.defaultLauncher
+        stopHotkey = Self.load("stopHotkey") ?? Self.defaultStop
+        keepFocusInHUD = d.object(forKey: "keepFocusInHUD") as? Bool ?? true
+        listenOnOpen = d.bool(forKey: "listenOnOpen")
+        mouseSpeed = d.object(forKey: "mouseSpeed") as? Double ?? 1.0
+        onboardingDone = d.bool(forKey: "onboardingDone")
+    }
+
+    private func hotkeysDidChange() { NotificationCenter.default.post(name: Self.hotkeysChanged, object: nil) }
+
+    private func save(_ combo: KeyCombo, _ key: String) {
+        d.set(try? JSONEncoder().encode(combo), forKey: key)
+    }
+
+    private static func load(_ key: String) -> KeyCombo? {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(KeyCombo.self, from: data)
+    }
+}
+
+/// A global hotkey: a virtual key code plus Carbon modifier flags.
+struct KeyCombo: Codable, Equatable {
+    var keyCode: UInt32
+    var modifiers: UInt32
+
+    var display: String {
+        var s = ""
+        if modifiers & UInt32(controlKey) != 0 { s += "⌃" }
+        if modifiers & UInt32(optionKey) != 0 { s += "⌥" }
+        if modifiers & UInt32(shiftKey) != 0 { s += "⇧" }
+        if modifiers & UInt32(cmdKey) != 0 { s += "⌘" }
+        return s + Self.keyName(keyCode)
+    }
+
+    static func keyName(_ code: UInt32) -> String {
+        switch Int(code) {
+        case kVK_Space: return "Space"
+        case kVK_Escape: return "Esc"
+        case kVK_Return: return "↩"
+        case kVK_Tab: return "⇥"
+        case kVK_Delete: return "⌫"
+        default: break
+        }
+        let names: [Int: String] = [
+            kVK_ANSI_A: "A", kVK_ANSI_B: "B", kVK_ANSI_C: "C", kVK_ANSI_D: "D", kVK_ANSI_E: "E", kVK_ANSI_F: "F",
+            kVK_ANSI_G: "G", kVK_ANSI_H: "H", kVK_ANSI_I: "I", kVK_ANSI_J: "J", kVK_ANSI_K: "K", kVK_ANSI_L: "L",
+            kVK_ANSI_M: "M", kVK_ANSI_N: "N", kVK_ANSI_O: "O", kVK_ANSI_P: "P", kVK_ANSI_Q: "Q", kVK_ANSI_R: "R",
+            kVK_ANSI_S: "S", kVK_ANSI_T: "T", kVK_ANSI_U: "U", kVK_ANSI_V: "V", kVK_ANSI_W: "W", kVK_ANSI_X: "X",
+            kVK_ANSI_Y: "Y", kVK_ANSI_Z: "Z", kVK_ANSI_0: "0", kVK_ANSI_1: "1", kVK_ANSI_2: "2", kVK_ANSI_3: "3",
+            kVK_ANSI_4: "4", kVK_ANSI_5: "5", kVK_ANSI_6: "6", kVK_ANSI_7: "7", kVK_ANSI_8: "8", kVK_ANSI_9: "9",
+            kVK_ANSI_Period: ".", kVK_ANSI_Comma: ",", kVK_ANSI_Slash: "/", kVK_ANSI_Semicolon: ";",
+            kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6",
+            kVK_F7: "F7", kVK_F8: "F8", kVK_F9: "F9", kVK_F10: "F10", kVK_F11: "F11", kVK_F12: "F12",
+        ]
+        return names[Int(code)] ?? "#\(code)"
+    }
+}

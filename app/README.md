@@ -1,0 +1,52 @@
+# OpenSkydive for macOS
+
+A menu bar app that owns the macOS permissions OpenSkydive needs (Screen Recording, Accessibility,
+Microphone), hosts the local service and gives you a command bar to hand tasks to the built-in agent.
+
+## What it does
+
+| Part | Behaviour |
+|---|---|
+| Service | Probes `http://127.0.0.1:18790/health` for about 8 s. A service that answers (for example a LaunchAgent) is used as is. Otherwise the app starts its own copy (`Contents/Resources/runtime/node`, `Contents/Resources/service`), restarts it with back-off if it exits, and stops it with SIGTERM when you quit. Because the app starts it, macOS attributes its screen and accessibility use to OpenSkydive.app. |
+| Setup | One card per approval with live status. Screen Recording and Accessibility open their System Settings list; a helper panel docks on that window with a tile you drag into the list. |
+| Command bar | ⌃⌥Space opens or closes it (⌃Space is left alone: macOS uses it for input sources). Type a task and press Return, or click the waveform and speak (Speech framework, on this Mac when supported). While a task runs, typing again steers it; Esc, the stop button or ⌃⌥Esc stops it. Without a reachable agent loop the task is queued and sent once the service answers. |
+| Cursor companion | A click-through glass mark that glides to the screen point of each agent step (`GET /events`, `type: "step"`), with a caption. The real pointer never moves. |
+| Settings | Shortcuts, focus and voice options, model provider, speed and custom instructions (written to `~/.config/openskydive/config.json`, unknown keys kept), reset memory, connected agents (from the service log) and service status. |
+
+## Build
+
+```sh
+app/build.sh                 # compile (through cpu-build-gate when present), bundle, sign
+app/build.sh --notarize      # also notarize, staple and write app/build/OpenSkydive-<version>.zip
+open -g app/build/OpenSkydive.app
+```
+
+`build.sh` signs with the first `Developer ID Application` identity in the keychain, else ad-hoc
+(`--identity` or `--adhoc` to choose). Keep one identity: macOS ties permission grants to the
+signature, so an ad-hoc build loses them on every rebuild. Notarization reads `NOTARY_PROFILE`, or
+`NOTARY_KEY_PATH`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID`. The bundled service is the committed `HEAD` of `bin`, `src` and `package.json`
+(`--worktree-service` takes the working tree). `--no-node` skips the bundled Node runtime;
+the app then looks for Node in `OPENSKYDIVE_NODE`, Homebrew, `/usr/local/bin` and `~/.local/bin`.
+
+Requirements: macOS 14 or later (Liquid Glass on macOS 26 and later), Xcode command line tools,
+Node 20 or later for the build.
+
+## Environment and launch options
+
+| Name | Effect |
+|---|---|
+| `OPENSKYDIVE_PORT` | Service port (default 18790) |
+| `OPENSKYDIVE_CONFIG` | Config file the settings read and write |
+| `OPENSKYDIVE_HOME` | Use a service checkout instead of the bundled copy |
+| `--show onboarding\|hud\|listening\|running\|settings\|companion\|draghelper` | Open one surface without activating the app |
+| `--settings-tab general\|model\|agents\|service` | First settings tab |
+| `--run "<task>"` | Send a task from the command bar (end-to-end checks; the bar does not take the keyboard) |
+| `--window-list <file>` | Write the app's window numbers, for `screencapture -l` |
+
+## Agent contract
+
+The app uses the service's agent routes: `POST /agent {instruction}` returns `{run_id}`,
+`POST /agent/steer {run_id, text}`, `POST /agent/stop {run_id}`, and `GET /events` (SSE, one JSON object
+per `data:` line with `type` `status`, `step`, `text` or `final`). A step's target is `point: [x, y]` in
+global screen points with a top-left origin; without one the companion goes to the centre of
+`window_frame`.

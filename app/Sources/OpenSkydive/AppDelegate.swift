@@ -1,0 +1,172 @@
+// Menu bar item and the wiring between the service supervisor, the HUD, onboarding and settings.
+import AppKit
+import SwiftUI
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    let settings = AppSettings.shared
+    let supervisor = ServiceSupervisor()
+    private(set) var hud: HUDController!
+    private var statusItem: NSStatusItem!
+    private var onboarding: NSWindow?
+    private var settingsWindow: NSWindow?
+    private let hotkeys = HotkeyCenter()
+    private let sigterm = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        hud = HUDController(settings: settings, supervisor: supervisor)
+        // SIGTERM (kill, launchd, logout) goes through terminate so an owned service is stopped too.
+        signal(SIGTERM, SIG_IGN)
+        sigterm.setEventHandler { NSApp.terminate(nil) }
+        sigterm.resume()
+        installStatusItem()
+        supervisor.start()
+        registerHotkeys()
+        NotificationCenter.default.addObserver(forName: AppSettings.hotkeysChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.registerHotkeys() }
+        }
+        if let instruction = launchOption("--run") {
+            // Scripted end-to-end check: type an instruction into the command bar and send it.
+            hud.show(takeKey: false)
+            hud.model.text = instruction
+            hud.model.submit()
+            writeWindowList(surface: "run")
+        } else if let surface = launchOption("--show") {
+            show(surface: surface)
+        } else if !settings.onboardingDone || !Permissions.allGranted {
+            showOnboarding(activate: false)
+        }
+    }
+
+    func applicationWillTerminate(_ note: Notification) {
+        supervisor.stopOwnedService()
+    }
+
+    // MARK: Surfaces
+
+    func show(surface: String) {
+        switch surface {
+        case "onboarding": showOnboarding(activate: false)
+        case "settings": showSettings(activate: false)
+        case "hud": hud.show(takeKey: false)
+        case "listening": hud.show(takeKey: false); hud.model.previewListening()
+        case "running": hud.show(takeKey: false); hud.model.previewRunning()
+        case "companion": hud.companion.preview()
+        case "draghelper":
+            NSWorkspace.shared.open(Permission.accessibility.settingsURL, configuration: Self.background)
+            DragHelper.shared.present(for: .accessibility)
+        default: NSLog("OpenSkydive: unknown surface \(surface)")
+        }
+        writeWindowList(surface: surface)
+    }
+
+    func showOnboarding(activate: Bool = true) {
+        if onboarding == nil {
+            let view = OnboardingView(onFinish: { [weak self] in
+                self?.settings.onboardingDone = true
+                self?.onboarding?.close()
+            })
+            onboarding = makeWindow(title: "Welcome to OpenSkydive", view: view, size: NSSize(width: 560, height: 640))
+        }
+        present(onboarding!, activate: activate)
+    }
+
+    @objc func showSettings(activate: Bool = true) {
+        if settingsWindow == nil {
+            let view = SettingsView(supervisor: supervisor, onboarding: { [weak self] in self?.showOnboarding() })
+            settingsWindow = makeWindow(title: "OpenSkydive Settings", view: view, size: NSSize(width: 640, height: 600))
+        }
+        present(settingsWindow!, activate: activate)
+    }
+
+    private static var background: NSWorkspace.OpenConfiguration {
+        let c = NSWorkspace.OpenConfiguration()
+        c.activates = false
+        return c
+    }
+
+    private func makeWindow<V: View>(title: String, view: V, size: NSSize) -> NSWindow {
+        let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+                         styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+                         backing: .buffered, defer: false)
+        w.title = title
+        w.titlebarAppearsTransparent = true
+        w.isReleasedWhenClosed = false
+        w.contentView = NSHostingView(rootView: view)
+        w.center()
+        return w
+    }
+
+    /// User-initiated opens activate the app; scripted opens (launch options) only order front.
+    private func present(_ w: NSWindow, activate: Bool) {
+        if activate {
+            NSApp.activate(ignoringOtherApps: true)
+            w.makeKeyAndOrderFront(nil)
+        } else {
+            w.orderFrontRegardless()
+        }
+    }
+
+    // MARK: Hotkeys
+
+    private func registerHotkeys() {
+        hotkeys.unregisterAll()
+        hotkeys.register(settings.launcherHotkey) { [weak self] in self?.hud.toggle() }
+        hotkeys.register(settings.stopHotkey) { [weak self] in self?.hud.model.stop() }
+    }
+
+    // MARK: Status item
+
+    private func installStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = BrandMark.menuBarImage()
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let status = NSMenuItem(title: supervisor.summary, action: nil, keyEquivalent: "")
+        status.isEnabled = false
+        menu.addItem(status)
+        menu.addItem(.separator())
+        menu.addItem(item("Open Command Bar  (\(settings.launcherHotkey.display))", #selector(toggleHUD)))
+        menu.addItem(item("Stop  (\(settings.stopHotkey.display))", #selector(stopRun)))
+        menu.addItem(.separator())
+        menu.addItem(item("Permissions…", #selector(openOnboarding)))
+        menu.addItem(item("Settings…", #selector(openSettings), key: ","))
+        menu.addItem(.separator())
+        menu.addItem(item("Quit OpenSkydive", #selector(quit), key: "q"))
+    }
+
+    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
+        let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        i.target = self
+        return i
+    }
+
+    @objc private func toggleHUD() { hud.toggle() }
+    @objc private func stopRun() { hud.model.stop() }
+    @objc private func openOnboarding() { showOnboarding() }
+    @objc private func openSettings() { showSettings() }
+    @objc private func quit() { NSApp.terminate(nil) }
+
+    // MARK: Launch options
+
+    private func launchOption(_ name: String) -> String? {
+        guard let i = arguments.firstIndex(of: name), i + 1 < arguments.count else { return nil }
+        return arguments[i + 1]
+    }
+
+    /// Writes the window numbers of the app windows (status items excluded) so a script can capture them by id.
+    private func writeWindowList(surface: String) {
+        guard let path = launchOption("--window-list") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            let lines = NSApp.windows.filter { !(String(describing: type(of: $0)).contains("StatusBar")) }.map { w in
+                "\(surface) \(w.windowNumber) \(type(of: w)) \(Int(w.frame.width))x\(Int(w.frame.height)) key=\(w.isKeyWindow)"
+            }
+            try? (lines.joined(separator: "\n") + "\n").write(toFile: path, atomically: true, encoding: .utf8)
+        }
+    }
+}

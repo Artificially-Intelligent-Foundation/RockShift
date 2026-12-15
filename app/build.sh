@@ -1,0 +1,113 @@
+#!/bin/zsh
+# Build OpenSkydive.app: compile the Swift app, embed the JS service and a Node runtime, sign.
+#
+#   app/build.sh [--no-node] [--identity "<codesign identity>" | --adhoc] [--notarize] [--worktree-service] [--open]
+#
+# Output: app/build/OpenSkydive.app. The service is the committed HEAD of bin, src and package.json
+# plus the installed node_modules (--worktree-service: the working tree). Node comes from $NODE or
+# `command -v node`. With no identity flag the first "Developer ID Application" identity is used,
+# else ad-hoc. On a host with cpu-build-gate the compile runs through it.
+# --notarize also writes app/build/OpenSkydive-<version>.zip, notarized and stapled. It reads
+# NOTARY_PROFILE (a notarytool keychain profile) or NOTARY_KEY_PATH, NOTARY_KEY_ID and
+# NOTARY_ISSUER_ID (an App Store Connect API key).
+set -euo pipefail
+
+APP_DIR=${0:A:h}
+ROOT=${APP_DIR:h}
+OUT="$APP_DIR/build/OpenSkydive.app"
+EMBED_NODE=1
+IDENTITY=""
+OPEN=0
+NOTARIZE=0
+WORKTREE_SERVICE=0
+while (( $# )); do
+  case "$1" in
+    --no-node) EMBED_NODE=0 ;;
+    --identity) IDENTITY="$2"; shift ;;
+    --adhoc) IDENTITY="-" ;;
+    --open) OPEN=1 ;;
+    --notarize) NOTARIZE=1 ;;
+    --worktree-service) WORKTREE_SERVICE=1 ;;
+    *) print -u2 "unknown option $1"; exit 2 ;;
+  esac
+  shift
+done
+
+# 1. Compile.
+BUILD=(swift build -c release --package-path "$APP_DIR")
+if command -v cpu-build-gate >/dev/null; then cpu-build-gate run -- "${BUILD[@]}"; else "${BUILD[@]}"; fi
+BIN="$(swift build -c release --package-path "$APP_DIR" --show-bin-path)/OpenSkydive"
+
+# 2. Bundle layout.
+VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$ROOT/package.json" | head -1)
+BUILD_NO=$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)
+rm -rf "$OUT"
+mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources/service"
+cp "$BIN" "$OUT/Contents/MacOS/OpenSkydive"
+sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NO/" "$APP_DIR/Support/Info.plist" > "$OUT/Contents/Info.plist"
+
+# 3. Brand assets from design/ (tab-less companion glyph, menu bar template, app icon); without
+#    them the app draws a placeholder itself.
+DESIGN="$ROOT/design"
+for f in glyph/companion-256.png menubar/MenuBarTemplate.png menubar/MenuBarTemplate@2x.png; do
+  [[ -f "$DESIGN/$f" ]] && cp "$DESIGN/$f" "$OUT/Contents/Resources/"
+done
+if [[ -f "$DESIGN/icon/OpenSkydive.icns" ]]; then
+  cp "$DESIGN/icon/OpenSkydive.icns" "$OUT/Contents/Resources/AppIcon.icns"
+else
+  ICONSET="$APP_DIR/build/AppIcon.iconset"
+  rm -rf "$ICONSET"
+  "$OUT/Contents/MacOS/OpenSkydive" --render-iconset "$ICONSET"
+  iconutil -c icns "$ICONSET" -o "$OUT/Contents/Resources/AppIcon.icns"
+fi
+
+# 4. Service and runtime.
+#    The service is the committed HEAD (bin, src, package.json), so uncommitted work in a shared
+#    checkout never ships; --worktree-service takes the working tree instead.
+SERVICE_SRC="$ROOT"
+if (( ! WORKTREE_SERVICE )); then
+  SERVICE_SRC="$APP_DIR/build/service-head"
+  rm -rf "$SERVICE_SRC"; mkdir -p "$SERVICE_SRC"
+  git -C "$ROOT" archive HEAD bin src package.json | tar -x -C "$SERVICE_SRC"
+fi
+rsync -a --delete --exclude test --exclude bench "$SERVICE_SRC/bin" "$SERVICE_SRC/src" "$SERVICE_SRC/package.json" \
+  "$ROOT/node_modules" "$OUT/Contents/Resources/service/"
+if (( EMBED_NODE )); then
+  NODE_BIN=${NODE:-$(command -v node)}
+  mkdir -p "$OUT/Contents/Resources/runtime"
+  cp "${NODE_BIN:A}" "$OUT/Contents/Resources/runtime/node"
+fi
+
+# 5. Sign inside-out. Hardened runtime needs JIT entitlements for Node.
+if [[ -z "$IDENTITY" ]]; then
+  IDENTITY=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application[^"]*\)".*/\1/p' | head -1)
+  [[ -z "$IDENTITY" ]] && IDENTITY="-"
+fi
+# Developer ID signatures carry a secure timestamp (notarization requires it); ad-hoc ones cannot.
+STAMP=--timestamp
+[[ "$IDENTITY" == "-" ]] && STAMP=--timestamp=none
+SIGN=(codesign --force "$STAMP" --options runtime --sign "$IDENTITY")
+if (( EMBED_NODE )); then
+  "${SIGN[@]}" --entitlements "$APP_DIR/Support/node.entitlements" "$OUT/Contents/Resources/runtime/node"
+fi
+"${SIGN[@]}" --entitlements "$APP_DIR/Support/app.entitlements" "$OUT"
+codesign --verify --deep --strict "$OUT"
+print "built $OUT ($VERSION build $BUILD_NO, signed by ${IDENTITY})"
+
+# 6. Notarize and staple, then zip for distribution.
+if (( NOTARIZE )); then
+  ZIP="$APP_DIR/build/OpenSkydive-$VERSION.zip"
+  rm -f "$ZIP"
+  ditto -c -k --keepParent "$OUT" "$ZIP"
+  if [[ -n "${NOTARY_PROFILE:-}" ]]; then AUTH=(--keychain-profile "$NOTARY_PROFILE")
+  else AUTH=(--key "$NOTARY_KEY_PATH" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"); fi
+  xcrun notarytool submit "$ZIP" "${AUTH[@]}" --wait | tee "$APP_DIR/build/notarize.log"
+  grep -q "status: Accepted" "$APP_DIR/build/notarize.log" || { print -u2 "notarization was not accepted"; exit 1; }
+  xcrun stapler staple "$OUT"
+  rm -f "$ZIP"
+  ditto -c -k --keepParent "$OUT" "$ZIP"
+  print "notarized $ZIP"
+fi
+
+(( OPEN )) && open -g "$OUT"
+exit 0
