@@ -1,3 +1,4 @@
+import AppKit
 import ApplicationServices
 import Carbon
 import CoreGraphics
@@ -26,6 +27,12 @@ enum TextInput {
             if isElectron {
                 let before = AXHelpers.str(el, kAXValueAttribute)
                 if insertAndVerify(el, text: text, before: before) { return }
+                // Inactive Monaco/virtual code editors reject background CGEvent keyboard input;
+                // fail fast so ElectronFocus can handle brief focus without wasting seconds.
+                if isVirtualCodeEditor(el),
+                   NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
+                    throw NativeError.needsFocus("inactive Electron editor requires brief focus")
+                }
             } else if setSelectedText(el, text: text) {
                 return
             }
@@ -66,7 +73,7 @@ enum TextInput {
         return lines.allSatisfy { after.contains($0) }
     }
 
-    private static func waitValueContains(_ el: AXUIElement, text: String, before: String, timeoutMs: Int) -> Bool {
+    static func waitValueContains(_ el: AXUIElement, text: String, before: String, timeoutMs: Int) -> Bool {
         let deadline = Date().addingTimeInterval(Double(timeoutMs) / 1000.0)
         while true {
             let after = AXHelpers.str(el, kAXValueAttribute)
@@ -128,7 +135,7 @@ enum TextInput {
         return false
     }
 
-    private static func findEditableElement(pid: pid_t, isElectron: Bool = false) -> AXUIElement? {
+    static func findEditableElement(pid: pid_t, isElectron: Bool = false) -> AXUIElement? {
         let appEl = AXUIElementCreateApplication(pid)
         if let focused = AXHelpers.attr(appEl, kAXFocusedUIElementAttribute) {
             let el = focused as! AXUIElement
@@ -176,6 +183,25 @@ enum TextInput {
             return true
         }
         return allowUnsettable && (role == "AXTextArea" || roleDesc == "editor")
+    }
+
+    /// Send text via window-tagged KeyInput events (`\n` -> Return, `\t` -> Tab, Unicode intact).
+    static func sendWindowTaggedText(pid: pid_t, text: String, paceUs: useconds_t = 4_000) throws {
+        for ch in text {
+            if ch == "\n" || ch == "\r" {
+                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), paceUs: paceUs)
+            } else if ch == "\t" {
+                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab), paceUs: paceUs)
+            } else {
+                let utf16 = Array(String(ch).utf16)
+                if ch.isASCII, let (code, shift) = KeyInput.keyCode(for: String(ch)) {
+                    let flags: CGEventFlags = shift ? .maskShift : []
+                    try KeyInput.postKey(pid: pid, keyCode: code, flags: flags, unicode: utf16, paceUs: paceUs)
+                } else {
+                    try KeyInput.postKey(pid: pid, keyCode: 0, flags: [], unicode: utf16, paceUs: paceUs)
+                }
+            }
+        }
     }
 
     /// Post CGEvent keyboard events directly to `pid` carrying UTF-16 payloads.

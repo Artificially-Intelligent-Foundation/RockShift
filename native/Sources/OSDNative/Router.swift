@@ -133,7 +133,11 @@ final class Router {
             }
             let prevFront = NSWorkspace.shared.frontmostApplication
             let beforeSnap = windowSnapshot(pid: app.pid)
-            try TextInput.type(pid: app.pid, text: text)
+            do {
+                try TextInput.type(pid: app.pid, text: text)
+            } catch NativeError.needsFocus where AppResolver.isElectron(pid: app.pid) {
+                return try ElectronFocus.typeWithBriefFocus(app: app, text: text)
+            }
             return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: 60, allowNewPanel: false)
         case "key":
             let app = try await requireApp(req)
@@ -141,6 +145,9 @@ final class Router {
                 throw NativeError.invalidArgs("key requires key string")
             }
             let prevFront = NSWorkspace.shared.frontmostApplication
+            if AppResolver.isElectron(pid: app.pid), prevFront?.processIdentifier != app.pid {
+                return try ElectronFocus.keyWithBriefFocus(app: app, spec: key)
+            }
             let beforeSnap = windowSnapshot(pid: app.pid)
             try KeyInput.press(pid: app.pid, spec: key)
             let hasCmd = key.lowercased().contains("super+") || key.lowercased().contains("cmd+") || key.lowercased().contains("command+")
@@ -164,18 +171,9 @@ final class Router {
         return win
     }
 
-    private func clearFrameState() {
-        stateLock.withLock {
-            lastFrameSize.removeAll()
-            lastWindow.removeAll()
-        }
-    }
-
+    private func clearFrameState() { stateLock.withLock { lastFrameSize.removeAll(); lastWindow.removeAll() } }
     private func recordFrame(pid: pid_t, size: CGSize, window: WindowInfo) {
-        stateLock.withLock {
-            lastFrameSize[pid] = size
-            lastWindow[pid] = window
-        }
+        stateLock.withLock { lastFrameSize[pid] = size; lastWindow[pid] = window }
     }
 
     private func windowAndSize(_ app: ResolvedApp) throws -> (WindowInfo, CGSize) {

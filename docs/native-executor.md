@@ -48,7 +48,11 @@ app in the background (`NSWorkspace.openApplication`, `activates = false`) when 
 | `reset` | | | Drop every cached element and window binding; release anything held |
 
 Every op must leave the front app, the key window and the pointer position exactly as they were. Anything that
-would need focus fails with `error: "needs-focus: <why>"` instead of taking it.
+would need focus fails with `error: "needs-focus: <why>"` instead of taking it, with one exception (founder
+2026-12-16): when `type` or `key` targets an inactive Electron web-area editor (such as Monaco in Cursor or
+VS Code) that rejects background input, the helper briefly activates the target app and raises its window,
+sends window-tagged key events, verifies readback, and immediately restores the previous front app and key
+window, replying with `focusTaken: true` and `focusMs` (target under 1 s). No other app class takes focus.
 
 ## AX text format
 

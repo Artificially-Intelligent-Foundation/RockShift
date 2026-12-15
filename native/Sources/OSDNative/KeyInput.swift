@@ -36,7 +36,9 @@ enum KeyInput {
         try postKey(pid: pid, keyCode: code, flags: flags)
     }
 
-    static func postKey(pid: pid_t, keyCode: CGKeyCode, flags: CGEventFlags = [], unicode: [UniChar]? = nil) throws {
+    static func postKey(
+        pid: pid_t, keyCode: CGKeyCode, flags: CGEventFlags = [], unicode: [UniChar]? = nil, paceUs: useconds_t = 8_000
+    ) throws {
         let winID = AppResolver.mainWindow(pid: pid)?.id ?? 0
         let chars = unicode.map { String(utf16CodeUnits: $0, count: $0.count) } ?? ""
         let nsFlags = toNSFlags(flags)
@@ -75,9 +77,9 @@ enum KeyInput {
             }
         }
         down.postToPid(pid)
-        usleep(8_000)
+        usleep(paceUs)
         up.postToPid(pid)
-        usleep(8_000)
+        usleep(paceUs)
     }
 
     private static func toNSFlags(_ flags: CGEventFlags) -> NSEvent.ModifierFlags {
