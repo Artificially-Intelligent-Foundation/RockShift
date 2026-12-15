@@ -117,3 +117,29 @@ test("a failed draw step reports its error first and does not echo every point",
   assert.deepEqual(res.failed.step, { draw: "2 stroke(s)" });
   assert.match(res.failed.error, /nothing drawn: test/);
 });
+
+test("a stroke over a text area that holds text (a text note) is refused", async () => {
+  const { checkTargets } = await import("../src/executor/pen.js");
+  const note = { win: 7, roles: ["AXTextArea", "AXScrollArea"], text: 812 };
+  await assert.rejects(checkTargets([[[1, 1], [2, 2]]], 7, async (pts) => pts.map(() => note), { gapMs: 0 }), /text area with 812 character/);
+});
+
+test("after the user stops a delegated run, its agent's calls are refused instead of run", async () => {
+  const { Channel } = await import("../src/agent/channel.js");
+  const calls = [];
+  const rt = { call: async (name) => { calls.push(name); return { content: [{ type: "text", text: "ran" }] }; }, log() {} };
+  const runs = { runs: new Map(), active: null };
+  const ch = new Channel(rt, runs);
+  const run = new DelegateRun({ id: "s", instruction: "画一只鹈鹕", hub: {}, rt, emit() {} });
+  run.stopped = true;
+  run.result = { ok: false, state: "stopped" };
+  runs.active = run;
+  const r = await ch.call("act", { app: "Notes", steps: [{ draw: LINES }] });
+  assert.match(r.content[0].text, /The user stopped this task/);
+  run.stopped = false;
+  assert.match((await ch.call("observe", { app: "Notes" })).content[0].text, /has ended/);
+  runs.active = null;
+  assert.match((await ch.call("act", { app: "Notes", steps: [{ draw: LINES }] })).content[0].text, /needs a command-bar task/);
+  assert.equal((await ch.call("observe", { app: "Notes" })).content[0].text, "ran", "with no command-bar task, plain calls still run");
+  assert.deepEqual(calls, ["observe"]);
+});

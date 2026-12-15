@@ -71,12 +71,13 @@ function run(argv) {
     const owner = (p) => { const w = wins.find((w) => { const b = w.kCGWindowBounds; return p[0] >= b.X && p[0] < b.X + b.Width && p[1] >= b.Y && p[1] < b.Y + b.Height; }); return w ? w.kCGWindowOwnerPID : 0; };
     const attr = (el, n) => { const r = Ref(); return $.AXUIElementCopyAttributeValue(el, $(n), r) === 0 ? r[0] : null; };
     const role = (el) => { const v = attr(el, 'AXRole'); return v ? ObjC.unwrap(ObjC.castRefToObject(v)) : ''; };
+    const words = (el) => { const v = attr(el, 'AXValue'); const u = v ? ObjC.unwrap(ObjC.castRefToObject(v)) : ''; return typeof u === 'string' ? u.replace(/[\\s\\uFFFC]/g, '').length : 0; };
     for (const p of JSON.parse(argv[1])) {
       const r = Ref();
       if ($.AXUIElementCopyElementAtPosition(sys, p[0], p[1], r) !== 0) { out.push({ win: owner(p), roles: [] }); continue; }
-      const roles = []; let el = r[0];
+      const roles = []; let el = r[0]; const text = role(r[0]) === 'AXTextArea' ? words(r[0]) : 0;
       for (let d = 0; el && d < 10; d++) { roles.push(role(el)); const up = attr(el, 'AXParent'); el = up ? ObjC.castRefToObject(up) : null; }
-      out.push({ win: owner(p), roles });
+      out.push({ win: owner(p), roles, text });
     }
     return JSON.stringify(out);
   }
@@ -143,6 +144,8 @@ function verdict(pts, res, pid) {
     if (r.win !== pid) throw new Error(`point ${p} is not on the app's window`);
     const bad = r.roles.find((x) => NOT_CANVAS.test(x));
     if (bad) throw new Error(`point ${p} is on ${bad} (${r.roles.slice(0, 4).join(" < ")}), not on the canvas`);
+    // A text area holding text is a document, not a drawing canvas: a drag there selects or moves text.
+    if (r.text > 0) throw new Error(`point ${p} is on a text area with ${r.text} character(s) of text, not on a drawing canvas`);
   });
   return pts.length;
 }

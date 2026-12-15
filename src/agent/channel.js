@@ -6,7 +6,10 @@
 //        reattach of the same session keeps what it was told about each thread (sendTask).
 //   GET  /channel/tools   the tools the bridge offers its agent (observe, act, open_app, reply)
 //   POST /channel/call    {name, arguments} -> MCP CallToolResult. Calls are attributed to the
-//        delegated run in progress (reply names its run_id); with none they run as plain MCP calls.
+//        newest delegated run (reply names its run_id). Once that run has ended (stopped by the
+//        user, or answered) its agent's calls are refused: a busy agent only learns about a stop
+//        on its next tool result, and must not keep acting. With no delegated run at all, calls
+//        run as plain MCP calls, except draw, which needs a command-bar task that asked for it.
 // Like /agent, these drive the desktop: requests with an Origin header are refused.
 // <logDir>/channel-alive is touched while a bridge is attached, so a restarted service knows one was
 // live a moment ago and waits for it to reattach instead of handing the next task to its own planner.
@@ -152,8 +155,15 @@ export class Channel {
   async call(name, args) {
     if (!CHANNEL_TOOLS.some((t) => t.name === name)) return { content: [{ type: "text", text: `unknown tool ${name}` }], isError: true };
     const active = this.runs.active instanceof DelegateRun ? this.runs.active : null;
-    const run = name === "reply" ? this.runs.runs.get(String(args.run_id ?? "")) ?? active : active && !active.result ? active : null;
+    const run = name === "reply" ? this.runs.runs.get(String(args.run_id ?? "")) ?? active : active;
+    if (run instanceof DelegateRun && run.result && name !== "reply") {
+      return { content: [{ type: "text", text: run.stopped ? "The user stopped this task. Do not continue it and do not call more tools for it."
+        : "This command-bar task has ended. Do not act further; wait for the next task." }], isError: true };
+    }
     if (run instanceof DelegateRun) return run.call(name, args);
+    if (name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s)) {
+      return { content: [{ type: "text", text: "not run: draw needs a command-bar task that asked for a drawing." }], isError: true };
+    }
     if (name === "reply") return { content: [{ type: "text", text: "No such command-bar task; nothing was shown." }], isError: true };
     if (name === "open_app") return this.run({ id: "direct", instruction: "", emit: () => {} }).open(args);
     return this.rt.call(name, args, CLIENT);
