@@ -21,10 +21,13 @@ Repository deltas on top of the host rules in `~/.codex/AGENTS.md`. `CLAUDE.md` 
   translucent, Photos-like coloured glass petals, with a mouse cursor in the centre.
 - The app service listens on `127.0.0.1:18790` (`/mcp`, `/health`). On this host it runs as LaunchAgent
   `fun.brezza.openskydive`; after a change under `src/`, run
-  `launchctl kickstart -k gui/$UID/fun.brezza.openskydive`, then `node test/e2e-http.js`.
+  `launchctl kickstart -k gui/$UID/fun.brezza.openskydive`, then `node test/e2e-http.js`. Check with
+  `lsof -nP -iTCP:18790 -sTCP:LISTEN` that the repo serves the port: when the LaunchAgent was down, OpenSkydive.app
+  hosts its bundled copy of `src/` and the LaunchAgent exits with EADDRINUSE; stop that child, then kickstart.
 - Tests: `npm test` (unit). `node test/e2e-http.js` drives Calculator: `openskydive trust allow
   com.apple.calculator` before and `openskydive trust revoke` after, and `open -g -a Calculator` (never activate it).
-- Every request must end with the executor's `reset()` (js_reset). A leaked binding keeps ScreenCaptureKit
+- Every request must end with the executor's `reset()` (`turn_ended`, then `js_reset`). A turn that never ends keeps the
+  Computer Use service's event taps on the app; a leaked binding keeps ScreenCaptureKit
   streams alive and loads WindowServer.
 - Files: aim for 200 lines or fewer, hard limit 300. Commits carry `Changes:`, `Validation:`, `Impact:` and
   `Traceability:` sections. Stage explicit paths only; other tabs work in this checkout at the same time.

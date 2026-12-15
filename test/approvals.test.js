@@ -3,14 +3,28 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { approve, listApproved, refusedApp } from "../src/executor/approvals.js";
+import { approve, listApproved, answerApproval } from "../src/executor/approvals.js";
 
-const REFUSAL = "Computer Use needs the person's approval to control com.apple.calculator, and this MCP client could not show the approval prompt.";
+// Shape of the runtime's approval request (observed 2026-12-15).
+const ask = (app, extra = {}) => ({ mode: "form", message: `Allow Computer Use to use "${app}"?`, requestedSchema: { type: "object", properties: {} },
+  _meta: { codex_approval_kind: "mcp_tool_call", connector_id: "computer-use", persist: ["session", "always"], riskLevel: "low",
+    tool_name: "get_app_state", tool_params: { app }, ...extra } });
 
-test("refusedApp reads the bundle id from the runtime's refusal", () => {
-  assert.equal(refusedApp(REFUSAL), "com.apple.calculator");
-  assert.equal(refusedApp("needs the person's approval to control dev.zed.Zed. Run it"), "dev.zed.Zed");
-  assert.equal(refusedApp("window not found"), null);
+test("answerApproval accepts the app in flight and remembers it", () => {
+  const r = answerApproval(ask("com.apple.calculator"), "com.apple.calculator");
+  assert.deepEqual(r.answer, { action: "accept", content: {}, _meta: { persist: "always" } });
+  assert.equal(r.approved, true);
+  assert.equal(answerApproval(ask("com.apple.calculator", { persist: ["session"] }), "Calculator").answer._meta.persist, "session");
+  assert.deepEqual(answerApproval(ask("com.apple.calculator", { persist: [] }), "Calculator").answer, { action: "accept", content: {} });
+});
+
+test("answerApproval declines high-risk, other and unidentified apps", () => {
+  assert.equal(answerApproval(ask("com.google.Chrome"), "com.google.Chrome").answer.action, "decline");
+  assert.equal(answerApproval(ask("com.apple.TextEdit", { riskLevel: "high" }), "com.apple.TextEdit").answer.action, "decline");
+  assert.equal(answerApproval(ask("com.apple.TextEdit"), "com.apple.calculator").answer.action, "decline");
+  assert.equal(answerApproval(ask("com.apple.TextEdit"), null).answer.action, "decline");
+  assert.equal(answerApproval({ ...ask("com.apple.TextEdit"), _meta: { connector_id: "other", tool_params: { app: "x.y" } } }, "x.y").answer.action, "decline");
+  assert.equal(answerApproval({}, "com.apple.TextEdit").answer.action, "decline");
 });
 
 test("approve adds the app once and keeps other keys", () => {

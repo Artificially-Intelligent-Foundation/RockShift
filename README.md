@@ -42,8 +42,10 @@ OpenSkydive app service ── request queue (one UI at a time) ── js_reset 
 
 - **Executor.** The macOS executor drives the computer-use runtime shipped with the ChatGPT desktop
   app, captures single windows, and clicks or types without moving the pointer or the front app. It
-  needs the ChatGPT app and the runtime bridge (see NOTICE.md; `executorHome` in the config file or
-  `OPENSKYDIVE_EXECUTOR_HOME` points at it). An app a task names is approved automatically;
+  starts that runtime directly from the installed app (signed by OpenAI; `chatgptApp` in the config
+  file or `OPENSKYDIVE_CHATGPT_APP` names another copy; see NOTICE.md). Each request is one turn that
+  ends natively, so no event tap or capture stream outlives it, and text with Chinese or
+  other non-keyboard characters is pasted in plain text runs. An app a task names is approved automatically;
   browsers, password managers and terminals never are. `openskydive trust allow|revoke|list` manages
   approvals by hand. More backends (native macOS, Linux) are planned behind the same interface
   (`src/executor/`).

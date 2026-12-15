@@ -1,6 +1,6 @@
-// The Computer Use app approvals file the runtime reads before it controls an app. When the
-// runtime refuses an app the user named in a task, the executor adds that app here and retries, so
-// the user is never sent to a terminal. High-risk apps (browsers, password managers, terminals,
+// The Computer Use app approvals file the runtime reads before it controls an app, and the answer
+// to the runtime's approval request when a task names an app that is not approved yet, so the
+// user is never sent to a terminal. High-risk apps (browsers, password managers, terminals,
 // iPhone Mirroring) are never added: they stay behind the runtime's own owner approval.
 // A write keeps other keys, replaces the file with an atomic rename, and re-reads it before the
 // rename because the runtime writes the same file without a shared lock.
@@ -20,10 +20,23 @@ export const HIGH_RISK = new Set([
   "com.openai.codex", "com.apple.UserNotificationCenter",
 ].map((id) => id.toLowerCase()));
 
-// Bundle id from the runtime's refusal, or null when the error is something else.
-export function refusedApp(message) {
-  const m = /needs the person's approval to control ([A-Za-z0-9.-]+?)[,.]?\s/.exec(message ?? "");
-  return m ? m[1] : null;
+// The runtime's approval request for an app it may not control yet (an MCP form elicitation).
+// Answer it for the app the request is acting on: accept, remembered "always" when offered, unless
+// the app is high-risk or the request names another app; decline everything else.
+// Returns { answer, app, approved }.
+export function answerApproval(params, inFlightApp) {
+  const meta = params?._meta ?? {};
+  const app = meta.tool_params?.app;
+  const decline = { answer: { action: "decline" }, app: typeof app === "string" ? app : null, approved: false };
+  if (params?.mode !== undefined && params.mode !== "form") return decline;
+  if (meta.connector_id !== "computer-use" || typeof app !== "string" || !app) return decline;
+  if (HIGH_RISK.has(app.toLowerCase()) || meta.riskLevel === "high") return decline;
+  const wanted = typeof inFlightApp === "string" ? inFlightApp : "";
+  // A bundle id in the request must match; a name or path was resolved by the runtime itself.
+  if (!wanted || (/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(wanted) && wanted.toLowerCase() !== app.toLowerCase())) return decline;
+  const offered = Array.isArray(meta.persist) ? meta.persist : [];
+  const persist = ["always", "session"].find((p) => offered.includes(p));
+  return { answer: { action: "accept", content: {}, ...(persist && { _meta: { persist } }) }, app, approved: true, persist: persist ?? "once" };
 }
 
 function read(path) {

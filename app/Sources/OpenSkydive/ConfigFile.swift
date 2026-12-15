@@ -1,6 +1,6 @@
 // The service's config file (OPENSKYDIVE_CONFIG, default ~/.config/openskydive/config.json), shared
 // with the service and the agent loop. Edited as a JSON object so keys the app does not know
-// (extraBody, executorHome, pollMs, …) survive a save. The service reads it at start-up.
+// (extraBody, chatgptApp, pollMs, …) survive a save. The service reads it at start-up.
 import Foundation
 
 struct ProviderEntry: Identifiable, Equatable {

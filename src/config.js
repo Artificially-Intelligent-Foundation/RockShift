@@ -41,7 +41,8 @@ export function loadConfig(env = process.env) {
     provider,
     providers: providers.map((p) => (p.name === provider.name ? provider : p)),
     agent: agentCfg,
-    executor: { home: env.OPENSKYDIVE_EXECUTOR_HOME || fromFile.executorHome || join(homedir(), ".local/share/lcu/current") },
+    // The ChatGPT desktop app whose computer-use runtime the executor drives.
+    executor: { app: env.OPENSKYDIVE_CHATGPT_APP || fromFile.chatgptApp || "/Applications/ChatGPT.app" },
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
     logDir: env.OPENSKYDIVE_LOG_DIR || join(homedir(), ".local/state/openskydive"),
   };
