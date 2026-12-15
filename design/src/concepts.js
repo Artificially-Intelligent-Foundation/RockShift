@@ -1,12 +1,14 @@
 // Concept definitions and SVG composition for the OpenSkydive mark, tile and glyphs.
 import { loopStations, petals, pointer, squircle, f } from './mark.js';
 import { petalRingMark, petalRingMenubar } from './bloom.js';
+import { swirlOrbMark, swirlOrbMenubar } from './orb.js';
 
 const TILES = {
   dark: { stops: ['#2a2a30', '#141418'], rim: '#ffffff', rimOpacity: 0.10 },
   light: { stops: ['#ffffff', '#ececf1'], rim: '#000000', rimOpacity: 0.06 },
   midnight: { stops: ['#1d2540', '#0b0e1c'], rim: '#9fb4ff', rimOpacity: 0.14 },
   charcoal: { stops: ['#2f2f33', '#1b1b1e'], rim: '#ffffff', rimOpacity: 0.16 },
+  crimson: { stops: ['#6a1222', '#3a0710'], rim: '#ffb0b8', rimOpacity: 0.14 },
 };
 
 /** Two Photos-like rosettes, one per lobe, whose inner petals meet at the crossing. */
@@ -40,6 +42,9 @@ export const CONCEPTS = [
   { id: 'e-petal-ring', name: '花瓣环光标 Petal Ring', tile: 'charcoal',
     note: '四枚透镜形花瓣围成环，暖黄与淡紫渐变到白；中心为 iPadOS 式深色磨砂柔光指针。',
     mark: petalRingMark, menubar: petalRingMenubar, markScale: 0.98 },
+  { id: 'f-swirl-orb', name: '红底光球 Swirl Orb', tile: 'crimson',
+    note: '创始人参考图的矢量重绘：青蓝螺旋光球，深红底板与深红圆角指针。',
+    mark: swirlOrbMark, menubar: swirlOrbMenubar, markScale: 1 },
 ];
 
 /** The mark alone, centred on (0,0); `scale` resizes it. Returns { defs, body }. */

@@ -11,7 +11,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PW = process.env.PLAYWRIGHT_CORE
   || '/Volumes/MarsWork/Workspaces/Mars_agent/Mars_CRM/web/node_modules/playwright-core/index.js';
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const pick = process.argv[2] || 'e-petal-ring';
+const pick = process.argv[2] || 'f-swirl-orb';
 
 const pw = await import(PW);
 const chromium = pw.chromium ?? pw.default.chromium;
