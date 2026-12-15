@@ -38,6 +38,21 @@ test("OCR lines read top to bottom, left to right, with centre pixels", () => {
   assert.match(formatScreenText({ width: 1, height: 1, text: [] }, "x"), /no text recognized/);
 });
 
+test("a chat list beside a conversation reads as two panes; bubbles stay in order", () => {
+  const t = (text, x, y, width = 60) => ({ text, x, y, width, height: 10 });
+  const out = formatScreenText({
+    width: 1000, height: 400,
+    text: [
+      t("chat A", 20, 10), t("chat B", 20, 50), t("chat C", 20, 90),
+      t("hi", 320, 20), t("12:00", 600, 40), t("hello back", 880, 60, 100), t("bye", 320, 80),
+    ],
+  }, "test").split("\n").slice(1);
+  assert.deepEqual(out, [
+    "-- pane x 20-80 --", "[50, 15] chat A", "[50, 55] chat B", "[50, 95] chat C",
+    "-- pane x 320-980 --", "[350, 25] hi", "[630, 45] 12:00", "[930, 65] hello back", "[350, 85] bye",
+  ]);
+});
+
 test("open -g picks path, bundle id or name", () => {
   assert.deepEqual(openArgs("com.tencent.xinWeChat"), ["-g", "-b", "com.tencent.xinWeChat"]);
   assert.deepEqual(openArgs("/Applications/WeChat.app"), ["-g", "/Applications/WeChat.app"]);

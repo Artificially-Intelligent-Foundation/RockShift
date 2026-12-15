@@ -20,19 +20,40 @@ export function axIsThin(ax) {
   return content === 0;
 }
 
-// The OCR lines as text a model without vision can read, top to bottom, left to right. Each line
-// starts with its centre in frame pixels, which act takes as {click: [x, y]}.
+// The OCR lines as text a model without vision can read. Panes (a chat list beside a conversation)
+// are split at vertical gaps no line crosses and read one after another, each top to bottom, left
+// to right. Each line starts with its centre in frame pixels, which act takes as {click: [x, y]}.
 export function formatScreenText(shot, reason) {
-  const rows = (shot.text ?? []).map((t) => ({
-    text: t.text,
-    x: Math.round(t.x + t.width / 2),
-    y: Math.round(t.y + t.height / 2),
+  const items = (shot.text ?? []).map((t) => ({
+    text: t.text, left: t.x, right: t.x + t.width,
+    x: Math.round(t.x + t.width / 2), y: Math.round(t.y + t.height / 2),
   }));
-  rows.sort((a, b) => Math.round(a.y / 12) - Math.round(b.y / 12) || a.x - b.x);
   const head = `Screen text (on-device OCR of a ${shot.width}x${shot.height} frame; ${reason}). ` +
     "One line per text: [x, y] is its centre in frame pixels, which act takes as {click: [x, y]}.";
-  if (!rows.length) return `${head}\n(no text recognized)`;
-  return [head, ...rows.map((r) => `[${r.x}, ${r.y}] ${r.text}`)].join("\n");
+  if (!items.length) return `${head}\n(no text recognized)`;
+  const panes = splitPanes(items, shot.width);
+  const out = [head];
+  for (const p of panes) {
+    p.items.sort((a, b) => Math.round(a.y / 12) - Math.round(b.y / 12) || a.x - b.x);
+    if (panes.length > 1) out.push(`-- pane x ${Math.round(p.left)}-${Math.round(p.right)} --`);
+    out.push(...p.items.map((r) => `[${r.x}, ${r.y}] ${r.text}`));
+  }
+  return out.join("\n");
+}
+
+// A list beside a main area (chat list | conversation, mailboxes | message): one split at the first
+// vertical gap of at least `gap` pixels that no line spans and that leaves at most 45% of the width
+// and 3 or more lines on the left. Gaps inside the main area (incoming and outgoing bubbles) stay,
+// so a conversation keeps its order. Without such a gap the window is one pane.
+export function splitPanes(items, width, gap = 24) {
+  const spans = [...items].sort((a, b) => a.left - b.left);
+  let right = -Infinity, cut = -1;
+  spans.forEach((it, i) => {
+    if (cut < 0 && i >= 3 && it.left >= right + gap && right <= 0.45 * width) cut = i;
+    right = Math.max(right, it.right);
+  });
+  const pane = (list) => ({ left: Math.min(...list.map((t) => t.left)), right: Math.max(...list.map((t) => t.right)), items: list });
+  return cut < 0 ? [pane(spans)] : [pane(spans.slice(0, cut)), pane(spans.slice(cut))];
 }
 
 export const NO_WINDOW = /no (accessible )?window/;
