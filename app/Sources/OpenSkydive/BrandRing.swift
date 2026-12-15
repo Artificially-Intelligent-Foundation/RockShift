@@ -1,6 +1,7 @@
 // The split-ring mark drawn in Core Graphics, a port of design/src/ring.js: a thick ring cut into two
-// half rings, coloured white, peach, orange and red around the circle, with a white disc and a dark check in the
-// centre. The contours are design/src/ring-data.js sampled more coarsely (inner edge every 2°).
+// half rings, coloured white, peach, orange and red around the circle. The centre is a white rounded pointer
+// at rest, or a white disc with a dark check for the open state. The contours are design/src/ring-data.js
+// sampled more coarsely (inner edge every 2°, pointer every 6°).
 import AppKit
 
 extension BrandMark {
@@ -26,7 +27,14 @@ extension BrandMark {
         297, 299, 300, 302, 304, 306, 307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 306, 297, 279, 265, 259, 257,
         257, 257, 258, 259, 259, 261, 261, 263, 264, 265, 267, 268, 270, 271, 272, 274, 275, 277, 279, 280, 282]
 
-    /// Centre mark: a white disc and a round-capped check (end, apex, end) in near-black.
+    /// Pointer contour radius every 6° around its centre `pointerAt`.
+    static let pointerAt = CGPoint(x: -11.3, y: -15.3)
+    static let pointerR: [CGFloat] = [
+        139, 133, 124, 112, 97, 87, 82, 80, 80, 83, 89, 100, 115, 127, 135, 139, 141, 140, 137, 130, 121, 112, 105, 99,
+        96, 93, 92, 92, 93, 95, 97, 102, 108, 116, 125, 133, 137, 140, 139, 137, 132, 124, 115, 108, 102, 98, 95, 94,
+        93, 93, 94, 97, 101, 107, 114, 124, 132, 138, 141, 142]
+
+    /// Open-state centre: a white disc and a round-capped check (end, apex, end) in near-black.
     static let disc = CGRect(x: 2.5 - 142.5, y: -1.5 - 142.5, width: 285, height: 285)
     static let checkPoints = [CGPoint(x: -67.3, y: -23.8), CGPoint(x: 3.6, y: 39.6), CGPoint(x: 74.5, y: -23.8)]
     static let checkWidth: CGFloat = 36.6
@@ -71,9 +79,15 @@ extension BrandMark {
         return p.copy(strokingWithWidth: width, lineCap: .round, lineJoin: .round, miterLimit: 10)
     }
 
-    /// The white disc with the dark check on it.
-    static func drawCentre(_ ctx: CGContext) {
+    static let pointer: CGPath = spline(pointerR.enumerated().map { i, r in
+        let q = polar(r, CGFloat(i * 6))
+        return CGPoint(x: pointerAt.x + q.x, y: pointerAt.y + q.y)
+    })
+
+    /// The white pointer, or for `check` the white disc with the dark check on it.
+    static func drawCentre(_ ctx: CGContext, check isCheck: Bool) {
         ctx.setFillColor(.white)
+        guard isCheck else { ctx.addPath(pointer); ctx.fillPath(); return }
         ctx.fillEllipse(in: disc)
         ctx.addPath(check())
         ctx.setFillColor(rgb(checkColour))
@@ -104,8 +118,9 @@ extension BrandMark {
         ctx.clip(using: .evenOdd)
     }
 
-    /// The split-ring mark centred on (0,0), ring radius `R`, in the current (y-down) coordinates.
-    static func drawRing(_ ctx: CGContext) {
+    /// The split-ring mark centred on (0,0), ring radius `R`, in the current (y-down) coordinates; `check`
+    /// draws the open state.
+    static func drawRing(_ ctx: CGContext, check isCheck: Bool = false) {
         ctx.saveGState()
         clipRing(ctx)
         // Conic colour as 1° wedges, the colour list twice round, clockwise on screen from +x.
@@ -120,6 +135,6 @@ extension BrandMark {
             ctx.fillPath()
         }
         ctx.restoreGState()
-        drawCentre(ctx)
+        drawCentre(ctx, check: isCheck)
     }
 }

@@ -59,6 +59,19 @@ writeFileSync(join(set, 'Contents.json'), `${JSON.stringify({ images, info: { ve
 execFileSync('iconutil', ['-c', 'icns', iconset, '-o', join(iconDir, 'OpenSkydive.icns')]);
 rmSync(iconset, { recursive: true, force: true });
 
+// 2b. Open state: the same icon with the check, which the app shows on its Dock tile while the bar is open.
+if (rec.openMark) {
+  const open = iconSvg({ ...rec, id: `${rec.id}-open`, mark: rec.openMark });
+  await render(open, 1024, join(iconDir, 'OpenSkydive-open-1024.png'), join(iconDir, 'OpenSkydive-open.svg'));
+  const openSet = join(iconDir, 'OpenSkydive-open.iconset');
+  rmSync(openSet, { recursive: true, force: true });
+  for (const pt of [16, 32, 128, 256, 512]) {
+    for (const scale of [1, 2]) await render(open, pt * scale, join(openSet, `icon_${pt}x${pt}${scale === 2 ? '@2x' : ''}.png`));
+  }
+  execFileSync('iconutil', ['-c', 'icns', openSet, '-o', join(iconDir, 'OpenSkydive-open.icns')]);
+  rmSync(openSet, { recursive: true, force: true });
+}
+
 // 3. Cursor-companion glyph for the HUD: the mark without the tile, transparent.
 const glyphDir = join(ROOT, 'glyph');
 mkdirSync(glyphDir, { recursive: true });

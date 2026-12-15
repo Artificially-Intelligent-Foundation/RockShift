@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sigterm.setEventHandler { NSApp.terminate(nil) }
         sigterm.resume()
         installStatusItem()
+        DockTile.show(open: false)
         MainMenu.install(target: self)
         supervisor.start()
         LoginItem.apply()

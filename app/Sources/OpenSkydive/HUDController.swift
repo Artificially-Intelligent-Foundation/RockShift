@@ -80,6 +80,7 @@ final class HUDController {
         model.onRunStarted = { [weak self] in
             guard let self, !self.settings.keepFocusInHUD else { return }
             self.panel.orderOut(nil)
+            DockTile.show(open: false)
         }
         model.onRunEnded = { [weak self] id in
             if let id { self?.companion.dismiss(id: id, after: 1.8) }
@@ -105,13 +106,17 @@ final class HUDController {
         panel.orderFrontRegardless()
         if takeKey { panel.makeKey(); model.focusRequest += 1 }
         if let target { flight.launch(panel, to: target) }
+        DockTile.show(open: true)
         // Listening also opens during a run, so the user can steer it by voice; scripted opens never listen.
         if takeKey, settings.listenOnOpen, !model.isListening { model.toggleListening() }
     }
 
     /// Closes the bar; one opened from the Dock flies back into the Dock tile.
     func hide() {
-        flight.land(panel) { [panel] in panel.orderOut(nil) }
+        flight.land(panel) { [panel] in
+            panel.orderOut(nil)
+            DockTile.show(open: false)
+        }
     }
 
     /// A Dock click toggles the bar with the anchor animation. The click can close an idle bar on its own

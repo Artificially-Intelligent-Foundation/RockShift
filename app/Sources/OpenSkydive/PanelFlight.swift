@@ -1,4 +1,4 @@
-// Anchor animation for the command bar. A Dock click sends our cursor (the companion glyph: ring and check)
+// Anchor animation for the command bar. A Dock click sends our cursor (the companion glyph: ring and pointer)
 // flying up out of the Dock tile; on its way to the top of the screen it opens into the bar. Closing folds
 // the bar back into the cursor, which flies down into the tile. Opened any other way (hotkey, menu) the bar
 // simply appears and disappears. The window is moved frame by frame from a display-synced timer and the

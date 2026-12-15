@@ -1,10 +1,11 @@
 # OpenSkydive mark and icons
 
-The chosen mark (founder 2026-12-15, second pick) is `g-split-ring`: a vector redraw of the founder's raster reference
-(`reference/g-split-ring.png`), a thick ring cut into two half rings on a black tile. Each half runs white, peach and
-orange with a red glow on its inner edge. Since 2026-12-16 the centre is a white disc with a dark check (the cursor the
-founder chose for the companion and the Dock); before it was a white rounded pointer. Concepts A to F are kept for
-reference. Everything here is generated from code; edit `src/` and re-render, never hand-edit a PNG.
+The chosen mark (founder 2026-12-15, second pick) is `g-split-ring`: a vector redraw of the founder's raster
+references (`reference/g-split-ring-pointer.png`, `reference/g-split-ring-check.png`), a thick ring cut into two half
+rings on a black tile. Each half runs white, peach and orange with a red glow on its inner edge. The centre has two
+states (founder 2026-12-16): at rest a white rounded pointer, the cursor (app icon, companion, menu bar); while the
+command bar is open the Dock tile shows a white disc with a dark check instead. Concepts A to F are kept for reference.
+Everything here is generated from code; edit `src/` and re-render, never hand-edit a PNG.
 
 ## Files
 
@@ -13,10 +14,11 @@ reference. Everything here is generated from code; edit `src/` and re-render, ne
 | `concepts/<id>.svg/.png` | Seven concepts on their own tile, 1024 px | founder choice |
 | `concepts/<id>-<light/dark>.svg/.png` | The same mark on the opposite tile | founder choice |
 | `icon/OpenSkydive.svg`, `icon/OpenSkydive-1024.png` | Chosen concept as a macOS app icon: 824 px continuous-corner tile on the 1024 grid (100 px margin), 10 px drop shadow | app bundle, README |
+| `icon/OpenSkydive-open.svg`, `-open-1024.png`, `-open.icns` | The same icon with the check (open state) | Dock tile while the command bar is open (`AppIconOpen.icns`) |
 | `icon/AppIcon.appiconset/` | 16 to 512 pt at @1x and @2x with `Contents.json` | `app/` asset catalog |
 | `icon/OpenSkydive.icns` | `iconutil` build of the same set | `app/` bundle without an asset catalog |
 | `glyph/companion.svg`, `glyph/companion-{64,128,256}.png` | Mark on a dark coin, transparent around it | HUD cursor companion |
-| `menubar/MenuBarTemplate.svg`, `MenuBarTemplate.png`, `MenuBarTemplate@2x.png` | Monochrome ring with the disc, the check cut out, 18 pt | `NSStatusItem` image (`isTemplate = true`) |
+| `menubar/MenuBarTemplate.svg`, `MenuBarTemplate.png`, `MenuBarTemplate@2x.png` | Monochrome ring with pointer, 18 pt | `NSStatusItem` image (`isTemplate = true`) |
 
 ## Concepts
 
@@ -28,7 +30,7 @@ reference. Everything here is generated from code; edit `src/` and re-render, ne
 | `d-wide-glass` | 12 wide, along the loop | wide and flat | frosted glass | midnight |
 | `e-petal-ring` | four lenses in a pinwheel ring (`src/bloom.js`) | open centre | dark navy, blurred, glowing | charcoal |
 | `f-swirl-orb` | eight translucent spiral ribbons in a glowing fiery orb (`src/orb.js`) | orb | dark burgundy, rounded | deep burgundy |
-| `g-split-ring` (chosen) | two half rings, white to red, cut at about 37° and 217° (`src/ring.js`, data in `src/ring-data.js`) | ring with a stepped inner edge | white disc with a dark check | black, grey bevel |
+| `g-split-ring` (chosen) | two half rings, white to red, cut at about 37° and 217° (`src/ring.js`, data in `src/ring-data.js`) | ring with a stepped inner edge | white pointer; open state: white disc with a dark check | black, grey bevel |
 
 The icon, glyph and menu-bar image are rendered from `g-split-ring`. `site/assets/` carries copies of the 512 px icon,
 the 64 px favicon and `companion-128.png`; copy them again after a re-render. In Orca, "Change Project Icon" accepts
@@ -38,7 +40,7 @@ the 64 px favicon and `companion-128.png`; copy them again after a re-render. In
 
 ```sh
 node design/src/render.js [concept-id]   # default g-split-ring
-node design/src/fit-ring.js               # re-measure reference/g-split-ring.png into src/ring-data.js
+node design/src/fit-ring.js               # re-measure reference/g-split-ring-{check,pointer}.png into src/ring-data.js
 ```
 
 Needs `playwright-core` (set `PLAYWRIGHT_CORE` to its `index.js`) and Google Chrome (`CHROME_PATH`); Chrome runs

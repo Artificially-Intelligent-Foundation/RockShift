@@ -1,5 +1,5 @@
 // Brand drawing. The bundle carries the rendered assets from design/; this code draws a fallback
-// (the split ring with a white disc and check on a black tile, after design/src/ring.js)
+// (the split ring with a white pointer on a black tile, after design/src/ring.js)
 // when they are absent, and renders the placeholder iconset. Pure Core Graphics, so it works offscreen.
 import AppKit
 
@@ -49,7 +49,7 @@ enum BrandMark {
         }
     }
 
-    /// Menu-bar template after ring.js splitRingMenubar: the split ring with wider cuts and the disc, the check cut out.
+    /// Menu-bar template after ring.js splitRingMenubar: the split ring with wider cuts and the pointer.
     static func menuBarImage() -> NSImage {
         if let img = Bundle.main.image(forResource: "MenuBarTemplate") {
             img.isTemplate = true
@@ -63,10 +63,8 @@ enum BrandMark {
             ctx.setFillColor(.black)
             ctx.fill(CGRect(x: -R, y: -R, width: 2 * R, height: 2 * R))
             ctx.restoreGState()
+            ctx.addPath(pointer)
             ctx.setFillColor(.black)
-            ctx.fillEllipse(in: disc)
-            ctx.setBlendMode(.clear)
-            ctx.addPath(check(width: max(checkWidth, 1.2 / s)))
             ctx.fillPath()
         }
         img.isTemplate = true

@@ -63,6 +63,8 @@ for f in glyph/companion-256.png menubar/MenuBarTemplate.png menubar/MenuBarTemp
 done
 if [[ -f "$DESIGN/icon/OpenSkydive.icns" ]]; then
   cp "$DESIGN/icon/OpenSkydive.icns" "$OUT/Contents/Resources/AppIcon.icns"
+  # The open-state tile (check in place of the pointer) the app switches its Dock tile to while the bar is open.
+  [[ -f "$DESIGN/icon/OpenSkydive-open.icns" ]] && cp "$DESIGN/icon/OpenSkydive-open.icns" "$OUT/Contents/Resources/AppIconOpen.icns"
 else
   ICONSET="$APP_DIR/build/AppIcon.iconset"
   rm -rf "$ICONSET"
