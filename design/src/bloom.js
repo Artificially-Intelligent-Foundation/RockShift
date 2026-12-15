@@ -4,25 +4,24 @@ import { f } from './mark.js';
 
 // Each petal: centre angle (deg, 0 = right, clockwise in SVG space) and gradient [from, to].
 const PETALS = [
-  { at: 225, from: '#f2b23e', to: '#e9defc' }, // upper left: warm yellow into lavender-white
-  { at: 315, from: '#ffffff', to: '#ddd3f7' }, // upper right: white into pale lavender
-  { at: 45, from: '#b7a2f2', to: '#ffffff' }, // lower right: lavender into white
-  { at: 135, from: '#f5c053', to: '#fff7ea' }, // lower left: yellow into warm white
+  { at: 243, from: '#f2b23e', to: '#e9defc' }, // upper left: warm yellow into lavender-white
+  { at: 333, from: '#ffffff', to: '#ddd3f7' }, // upper right: white into pale lavender
+  { at: 63, from: '#b7a2f2', to: '#ffffff' }, // lower right: lavender into white
+  { at: 153, from: '#f5c053', to: '#fff7ea' }, // lower left: yellow into warm white
 ];
 
 const pol = (r, deg) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
 
 /**
- * Lens petal around centre angle `at`: two pointed ends on a ring, an outer edge bulging to `outer`
- * and an inner edge to `inner`. The leading end sits a little further out, which turns the ring
- * into a slow pinwheel instead of a static cross.
+ * Lens petal around centre angle `at`: both pointed ends sit on one circle of radius `ring`, the outer
+ * edge follows that circle and the inner edge bows toward the centre (control at radius `inner`). A
+ * small `swirl` offset of the inner control turns the ring into a slow pinwheel.
  */
-function lens(at, { span = 43, endIn = 262, endOut = 318, outer = 500, inner = 120 } = {}) {
-  const [x1, y1] = pol(endIn, at - span);
-  const [x2, y2] = pol(endOut, at + span);
-  const [ox, oy] = pol(outer, at + 4);
-  const [ix, iy] = pol(inner, at - 2);
-  return `M${f(x1)} ${f(y1)} Q${f(ox)} ${f(oy)} ${f(x2)} ${f(y2)} Q${f(ix)} ${f(iy)} ${f(x1)} ${f(y1)} Z`;
+function lens(at, { span = 42, ring = 345, inner = 118, swirl = -14 } = {}) {
+  const [x1, y1] = pol(ring, at - span);
+  const [x2, y2] = pol(ring, at + span);
+  const [ix, iy] = pol(inner, at + swirl);
+  return `M${f(x1)} ${f(y1)} A${ring} ${ring} 0 0 1 ${f(x2)} ${f(y2)} Q${f(ix)} ${f(iy)} ${f(x1)} ${f(y1)} Z`;
 }
 
 /** Rounded triangular pointer, tip up-left, about 200 units tall, centred on (0,0). */
@@ -47,10 +46,10 @@ function softPointer(id) {
 export function petalRingMark(idp) {
   const defs = [];
   const shapes = PETALS.map((p, i) => {
-    const [ax, ay] = pol(1, p.at - 43);
-    const [bx, by] = pol(1, p.at + 43);
-    defs.push(`<linearGradient id="${idp}-l${i}" gradientUnits="userSpaceOnUse" x1="${f(ax * 260)}" y1="${f(ay * 260)}"`
-      + ` x2="${f(bx * 300)}" y2="${f(by * 300)}"><stop offset="0" stop-color="${p.from}"/><stop offset="1" stop-color="${p.to}"/></linearGradient>`);
+    const [ax, ay] = pol(1, p.at - 42);
+    const [bx, by] = pol(1, p.at + 42);
+    defs.push(`<linearGradient id="${idp}-l${i}" gradientUnits="userSpaceOnUse" x1="${f(ax * 345)}" y1="${f(ay * 345)}"`
+      + ` x2="${f(bx * 345)}" y2="${f(by * 345)}"><stop offset="0" stop-color="${p.from}"/><stop offset="1" stop-color="${p.to}"/></linearGradient>`);
     return `<path d="${lens(p.at)}" fill="url(#${idp}-l${i})"/>`;
   });
   const ptr = softPointer(`${idp}-c`);
