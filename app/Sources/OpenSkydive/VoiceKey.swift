@@ -1,8 +1,12 @@
 // The voice key: one modifier key pressed on its own, anywhere on the Mac. A tap opens the command
 // bar and starts voice input, a second tap ends the take and sends it; held down, it talks until
-// released. Watching keys outside the app uses the Accessibility grant OpenSkydive already has.
+// released. Keys are read from a listen-only HID event tap, which sees Fn/🌐 before macOS acts on
+// it; without the tap (no grant) an NSEvent global monitor stands in. Both use the Accessibility
+// grant OpenSkydive already has. Decisions go to the unified log (`log stream --predicate
+// 'subsystem == "fun.brezza.openskydive.app"'`).
 import AppKit
 import Carbon.HIToolbox
+import os
 
 enum VoiceKey: String, CaseIterable, Identifiable {
     case fn, rightOption, rightCommand, off
@@ -28,20 +32,20 @@ enum VoiceKey: String, CaseIterable, Identifiable {
         }
     }
 
-    fileprivate var keyCode: UInt16? {
+    fileprivate var keyCode: Int64? {
         switch self {
-        case .fn: return UInt16(kVK_Function)
-        case .rightOption: return UInt16(kVK_RightOption)
-        case .rightCommand: return UInt16(kVK_RightCommand)
+        case .fn: return Int64(kVK_Function)
+        case .rightOption: return Int64(kVK_RightOption)
+        case .rightCommand: return Int64(kVK_RightCommand)
         case .off: return nil
         }
     }
 
-    fileprivate var flag: NSEvent.ModifierFlags {
+    fileprivate var flag: CGEventFlags {
         switch self {
-        case .fn: return .function
-        case .rightOption: return .option
-        case .rightCommand: return .command
+        case .fn: return .maskSecondaryFn
+        case .rightOption: return .maskAlternate
+        case .rightCommand: return .maskCommand
         case .off: return []
         }
     }
@@ -57,7 +61,14 @@ final class VoiceKeyMonitor {
 
     /// A press longer than this is a hold.
     static let holdAfter: TimeInterval = 0.4
+    /// The 🌐 key's own key-down/up (kVK 0xB3) that some keyboards send beside the Fn flag change.
+    static let globeKeyCode: Int64 = 179
+    static let log = Logger(subsystem: "fun.brezza.openskydive.app", category: "voicekey")
+    private static let others: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl, .maskShift, .maskSecondaryFn]
+
     private var key = VoiceKey.off
+    private var tap: CFMachPort?
+    private var source: CFRunLoopSource?
     private var monitors: [Any] = []
     private var down = false
     private var holding = false
@@ -67,46 +78,87 @@ final class VoiceKeyMonitor {
         stop()
         self.key = key
         guard key != .off else { return }
-        let mask: NSEvent.EventTypeMask = [.flagsChanged, .keyDown]
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in
-            MainActor.assumeIsolated { self?.handle(event) }
-        }) { monitors.append(global) }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
-            self?.handle(event)
-            return event
-        }) { monitors.append(local) }
+        if !installTap() { installMonitors() }
     }
 
     func stop() {
+        if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
+        tap = nil
+        source = nil
         monitors.forEach { NSEvent.removeMonitor($0) }
         monitors.removeAll()
         cancel()
     }
 
-    private func handle(_ event: NSEvent) {
-        if event.type == .keyDown {
-            if !holding { cancel() }
+    private func installTap() -> Bool {
+        let mask = (1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue)
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        guard let port = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .listenOnly,
+                                           eventsOfInterest: CGEventMask(mask), callback: { _, type, event, ctx in
+            let monitor = Unmanaged<VoiceKeyMonitor>.fromOpaque(ctx!).takeUnretainedValue()
+            let code = event.getIntegerValueField(.keyboardEventKeycode)
+            let flags = event.flags
+            MainActor.assumeIsolated { monitor.handle(type: type, code: code, flags: flags) }
+            return Unmanaged.passUnretained(event)
+        }, userInfo: me) else {
+            Self.log.notice("HID event tap unavailable; using the NSEvent monitor")
+            return false
+        }
+        tap = port
+        source = CFMachPortCreateRunLoopSource(nil, port, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: port, enable: true)
+        Self.log.notice("watching \(self.key.rawValue, privacy: .public) through the HID event tap")
+        return true
+    }
+
+    private func installMonitors() {
+        let mask: NSEvent.EventTypeMask = [.flagsChanged, .keyDown]
+        let forward: (NSEvent) -> Void = { [weak self] e in
+            guard let cg = e.cgEvent else { return }
+            self?.handle(type: cg.type, code: Int64(e.keyCode), flags: cg.flags)
+        }
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { e in
+            MainActor.assumeIsolated { forward(e) }
+        }) { monitors.append(global) }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { e in forward(e); return e }) {
+            monitors.append(local)
+        }
+    }
+
+    private func handle(type: CGEventType, code: Int64, flags: CGEventFlags) {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return
         }
-        guard event.keyCode == key.keyCode else {
-            if !holding { cancel() }
+        if type == .keyDown {
+            if code == Self.globeKeyCode { return }
+            if down, !holding { Self.log.debug("cancelled by key \(code)"); cancel() }
             return
         }
-        let others = event.modifierFlags.intersection([.command, .option, .control, .shift, .function])
-            .subtracting(key.flag)
-        if event.modifierFlags.contains(key.flag) {
-            guard others.isEmpty else { cancel(); return }
+        guard type == .flagsChanged else { return }
+        guard code == key.keyCode else {
+            if down, !holding { Self.log.debug("cancelled by modifier \(code)"); cancel() }
+            return
+        }
+        if flags.contains(key.flag) {
+            guard flags.intersection(Self.others).subtracting(key.flag).isEmpty else { cancel(); return }
+            guard !down else { return }
             down = true
+            Self.log.notice("\(self.key.rawValue, privacy: .public) down")
             holdTimer = Timer.scheduledTimer(withTimeInterval: Self.holdAfter, repeats: false) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self, self.down else { return }
                     self.holding = true
+                    Self.log.notice("hold start")
                     self.onHoldStart()
                 }
             }
         } else if down {
             let wasHolding = holding
             cancel()
+            Self.log.notice("\(wasHolding ? "hold end" : "tap", privacy: .public)")
             wasHolding ? onHoldEnd() : onTap()
         }
     }
