@@ -10,7 +10,7 @@ import { Engine } from "../src/engine.js";
 import { fakeHelper, socketPath } from "./native-fake.js";
 
 test("executor config: chatgpt by default, native from the file or OPENSKYDIVE_EXECUTOR", () => {
-  assert.deepEqual(executorConfig({}), { backend: "chatgpt", app: "/Applications/ChatGPT.app" });
+  assert.deepEqual(executorConfig({}), { backend: "native", app: "/Applications/ChatGPT.app" });
   assert.equal(executorConfig({}, { executor: { backend: "native" } }).backend, "native");
   assert.equal(executorConfig({ OPENSKYDIVE_EXECUTOR: "chatgpt" }, { executor: { backend: "native" } }).backend, "chatgpt");
   assert.equal(executorConfig({}, { chatgptApp: "/X/ChatGPT.app" }).app, "/X/ChatGPT.app");

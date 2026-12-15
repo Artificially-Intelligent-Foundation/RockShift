@@ -41,8 +41,8 @@ export function loadConfig(env = process.env) {
     provider,
     providers: providers.map((p) => (p.name === provider.name ? provider : p)),
     agent: agentCfg,
-    // backend: chatgpt (the ChatGPT desktop app's computer-use runtime, at `app`) or native
-    // (OpenSkydive's own helper app); see src/executor/native/backend.js.
+    // backend: native (default, OpenSkydive's own helper app; founder 2026-12-16) or chatgpt (the
+    // ChatGPT desktop app's computer-use runtime, at `app`); see src/executor/native/backend.js.
     executor: executorConfig(env, fromFile),
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
     logDir: env.OPENSKYDIVE_LOG_DIR || join(homedir(), ".local/state/openskydive"),
@@ -55,7 +55,7 @@ export function loadConfig(env = process.env) {
 export function executorConfig(env, fromFile = {}) {
   const f = fromFile.executor ?? {};
   const cfg = {
-    backend: env.OPENSKYDIVE_EXECUTOR || f.backend || "chatgpt",
+    backend: env.OPENSKYDIVE_EXECUTOR || f.backend || "native",
     app: env.OPENSKYDIVE_CHATGPT_APP || f.app || fromFile.chatgptApp || "/Applications/ChatGPT.app",
   };
   const nativeApp = env.OPENSKYDIVE_NATIVE_APP || f.nativeApp;

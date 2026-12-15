@@ -40,9 +40,11 @@ OpenSkydive app service ── request queue (one UI at a time) ── js_reset 
    └─ Vision: any OpenAI-compatible model; streaming with early stop
 ```
 
-- **Executor.** The macOS executor drives the computer-use runtime shipped with the ChatGPT desktop
-  app, captures single windows, and clicks or types without moving the pointer or the front app. It
-  starts that runtime directly from the installed app (signed by OpenAI; `chatgptApp` in the config
+- **Executor.** The default macOS executor is OpenSkydive's own helper, `OpenSkydiveNative.app` (inside
+  OpenSkydive.app; `native/`): Accessibility tree, single-window ScreenCaptureKit capture, AX actions, keys and
+  Unicode text posted to the target app, and background pointer events, without moving the pointer or the
+  front app. It needs no ChatGPT or Codex. The optional `chatgpt` backend (`OPENSKYDIVE_EXECUTOR=chatgpt`)
+  drives the computer-use runtime shipped with the ChatGPT desktop app instead; it starts that runtime directly from the installed app (signed by OpenAI; `chatgptApp` in the config
   file or `OPENSKYDIVE_CHATGPT_APP` names another copy; see NOTICE.md). Install the ChatGPT desktop app with
   its defaults; no ChatGPT or Codex sign-in, Codex activation or Codex CLI is needed. Each request is one turn that
   ends natively, so no event tap or capture stream outlives it, and text with Chinese or
@@ -206,7 +208,7 @@ target when the answer is short. The other modes are `"parallel"` and `"sequenti
 - [ ] Control HUD: hotkey-summoned "talk or type" bar, listening state, stop, interrupt and steer, cursor companion
 - [x] Built-in agent loop for the HUD on configurable local, open or streaming models
 - [x] Multi-target grounding in one request
-- [ ] Native executors without the ChatGPT app
+- [x] Native macOS executor without the ChatGPT app (default; Electron apps still to do)
 
 ## License
 

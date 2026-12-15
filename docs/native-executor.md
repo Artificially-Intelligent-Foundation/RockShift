@@ -73,8 +73,8 @@ Role nouns are the AX role description in lower case; attributes are `Descriptio
 
 `src/executor/native.js` exports `NativeExecutor` with the same methods as `OpenSkydiveExecutor`: `ax`, `frame`,
 `lastSize`, `hash`, `click`, `type`, `key`, `drag`, `strokes`, `scroll`, `windowFrame`, `elementCentre`, `reset`,
-`close`. `executor.backend` in the config (`OPENSKYDIVE_EXECUTOR`): `native` or `chatgpt`; the default stays
-`chatgpt` until the comparison says native is at least as good.
+`close`. `executor.backend` in the config (`OPENSKYDIVE_EXECUTOR`): `native` (the default since
+2026-12-16, founder decision after the comparison in docs/native-executor-results.md) or `chatgpt`.
 
 ## Comparison (acceptance for switching the default)
 

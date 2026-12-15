@@ -13,9 +13,11 @@ Repository deltas on top of the host rules in `~/.codex/AGENTS.md`. `CLAUDE.md` 
 
 ## Requirement for users
 
-The macOS executor needs the ChatGPT desktop app (`/Applications/ChatGPT.app`, from chatgpt.com/download)
-installed with its defaults. Signing in to ChatGPT or Codex, activating Codex, or installing the Codex CLI is not
-needed: OpenSkydive starts the app's bundled computer-use runtime itself, with its own state directory
+The default macOS executor is OpenSkydive's own helper (`OpenSkydiveNative.app`, inside OpenSkydive.app): it needs
+only Accessibility and Screen Recording for OpenSkydive, and no ChatGPT or Codex at all (founder 2026-12-16). The
+optional `chatgpt` backend (`executor.backend` / `OPENSKYDIVE_EXECUTOR=chatgpt`) needs the ChatGPT desktop app
+(`/Applications/ChatGPT.app`) installed with its defaults; signing in to ChatGPT or Codex, activating Codex, or
+installing the Codex CLI is not needed there either: OpenSkydive starts the app's bundled computer-use runtime itself, with its own state directory
 (`~/.local/state/openskydive/runtime`), never Codex's `~/.codex`. On first use macOS asks to grant the app's
 Computer Use helper Accessibility and Screen Recording. Tell users without Codex exactly this; `openskydive doctor`
 reports whether the app is usable. Keep this true: do not make the executor depend on a Codex login or config.
