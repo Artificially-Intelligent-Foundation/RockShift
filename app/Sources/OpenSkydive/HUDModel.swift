@@ -15,6 +15,8 @@ final class HUDModel: ObservableObject {
     /// "Listening in <language>" for the current voice take.
     @Published var listeningLanguage = ""
     @Published private(set) var queued: [String] = []
+    /// Bumped whenever the bar takes key, so the view puts the caret in the input field.
+    @Published var focusRequest = 0
 
     let supervisor: ServiceSupervisor
     let settings: AppSettings

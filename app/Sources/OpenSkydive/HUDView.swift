@@ -10,10 +10,11 @@ struct HUDView: View {
     var body: some View {
         VStack(spacing: 8) {
             bar
-            statusCapsule
+            status
         }
         .padding(14)
         .onAppear { focused = true }
+        .onChange(of: model.focusRequest) { focused = true }
     }
 
     private var bar: some View {
@@ -74,10 +75,25 @@ struct HUDView: View {
         }
     }
 
-    private var statusCapsule: some View {
+    /// While a run is going (or just ended) one capsule says what it does; otherwise two say which
+    /// model serves the MCP tools (with its token quota) and which one plans for the command bar.
+    @ViewBuilder private var status: some View {
+        if let models = supervisor.health?.models, model.phase == .idle || model.phase == .listening {
+            HStack(spacing: 8) {
+                capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp)
+                capsule(models.agentSymbol, "Agent · " + models.agentLabel)
+                    .help("The command bar's agent plans with \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
+            }
+            .frame(maxWidth: 560)
+        } else {
+            capsule(statusSymbol, statusText)
+        }
+    }
+
+    private func capsule(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 7) {
-            Image(systemName: statusSymbol).font(.system(size: 12, weight: .semibold))
-            Text(statusText).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.tail)
+            Image(systemName: symbol).font(.system(size: 12, weight: .semibold))
+            Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
         }
         .padding(.horizontal, 12)
         .frame(height: 30)

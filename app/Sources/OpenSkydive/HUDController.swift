@@ -11,6 +11,18 @@ final class HUDPanel: NSPanel {
     override var canBecomeKey: Bool { allowsKey }
     override var canBecomeMain: Bool { false }
     override func cancelOperation(_ sender: Any?) { onCancel?() }
+    var onUserClick: (() -> Void)?
+
+    /// A click in the bar is the user asking to type, also when a scripted open left it unable to
+    /// take key: without this the click lands but typing still goes to the frontmost app.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, !isKeyWindow {
+            allowsKey = true
+            makeKey()
+            onUserClick?()
+        }
+        super.sendEvent(event)
+    }
 }
 
 @MainActor
@@ -38,6 +50,7 @@ final class HUDController {
         let host = NSHostingView(rootView: HUDView(model: model, supervisor: supervisor))
         panel.contentView = host
         panel.onCancel = { [weak self] in self?.escape() }
+        panel.onUserClick = { [weak self] in self?.model.focusRequest += 1 }
         // Clicking elsewhere closes an idle bar, so it never keeps taking keys in the background.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -65,7 +78,7 @@ final class HUDController {
         panel.allowsKey = takeKey
         if !takeKey, panel.isKeyWindow { panel.resignKey() }
         panel.orderFrontRegardless()
-        if takeKey { panel.makeKey() }
+        if takeKey { panel.makeKey(); model.focusRequest += 1 }
         if settings.listenOnOpen, !model.isBusy { model.toggleListening() }
     }
 

@@ -5,6 +5,7 @@
 // verbose reply never has to be decoded.
 
 import { resolveApiKey } from "../config.js";
+import { TokenMeter } from "./meter.js";
 
 export class Provider {
   constructor(cfg) {
@@ -17,6 +18,7 @@ export class Provider {
     this.extraBody = cfg.extraBody ?? {};
     this.maxTokens = cfg.maxTokens ?? 256;
     this.timeoutMs = cfg.timeoutMs ?? 60000;
+    this.meter = new TokenMeter();
   }
 
   body(image, prompt, system, maxTokens = this.maxTokens) {
@@ -38,9 +40,11 @@ export class Provider {
       const res = await fetch(`${this.baseUrl}/chat/completions`, {
         method: "POST", headers, signal: ctl.signal, body: JSON.stringify(this.body(image, prompt, system, maxTokens)),
       });
+      this.meter.headers(res.headers);
       if (!res.ok) throw new Error(`${this.name}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
       if (!this.stream) {
         const v = await res.json();
+        this.meter.usage(v.usage);
         return { text: String(v.choices?.[0]?.message?.content ?? ""), ms: Date.now() - t0, firstTokenMs: null, aborted: false };
       }
       return await this.readStream(res, ctl, t0, done);
@@ -64,7 +68,9 @@ export class Provider {
           if (!line.startsWith("data:")) continue;
           const data = line.slice(5).trim();
           if (data === "[DONE]") return { text, ms: Date.now() - t0, firstTokenMs, aborted: false };
-          const delta = JSON.parse(data).choices?.[0]?.delta?.content;
+          const msg = JSON.parse(data);
+          this.meter.usage(msg.usage);
+          const delta = msg.choices?.[0]?.delta?.content;
           if (!delta) continue;
           firstTokenMs ??= Date.now() - t0;
           text += delta;

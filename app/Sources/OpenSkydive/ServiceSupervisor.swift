@@ -11,6 +11,7 @@ struct ServiceHealth: Decodable, Equatable {
     var started: String?
     var provider: String?
     var model: String?
+    var models: ModelStatus?
 }
 
 @MainActor

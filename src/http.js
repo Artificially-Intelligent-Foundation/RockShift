@@ -9,11 +9,13 @@ import { RunManager } from "./agent/runs.js";
 import { agentRoute } from "./agent/http.js";
 import { axTrusted } from "./executor/axframe.js";
 import { mcpLine } from "./mcplog.js";
+import { modelStatus, noteClient } from "./status.js";
 
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
   const rt = new Runtime();
   const runs = new RunManager(rt);
   const started = new Date().toISOString();
+  const seen = {};
 
   const http = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
@@ -21,7 +23,8 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       const ax = await axTrusted();
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ name: "openskydive", version: VERSION, started, provider: rt.cfg.provider.name, model: rt.cfg.provider.model,
-        agent: { provider: rt.cfg.agent?.provider ?? rt.cfg.provider.name, active_run: runs.active && !runs.active.result ? runs.active.id : null }, ax_trusted: ax }));
+        agent: { provider: rt.cfg.agent?.provider ?? rt.cfg.provider.name, active_run: runs.active && !runs.active.result ? runs.active.id : null },
+        models: modelStatus(rt, seen), ax_trusted: ax }));
       return;
     }
     if (token && req.headers.authorization !== `Bearer ${token}`) { res.writeHead(401).end(); return; }
@@ -32,6 +35,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       for await (const c of req) chunks.push(c);
       const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
       rt.log(mcpLine(req, body));
+      noteClient(seen, body);
       const server = rt.server();
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => { transport.close(); server.close(); });
