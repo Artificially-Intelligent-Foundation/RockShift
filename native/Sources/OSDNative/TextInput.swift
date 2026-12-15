@@ -48,37 +48,53 @@ enum TextInput {
             try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron)
         }
 
-        // Verify readback on Electron apps so we never report ok when text did not land.
+        // Verify strict readback on Electron apps so we never report ok when text did not land.
         if isElectron {
             guard let el = editable ?? findEditableElement(pid: pid, isElectron: true) else {
                 throw NativeError.needsFocus("no accessible editable element in background Electron app")
             }
-            if !waitValueChanged(el, from: beforeVal ?? "", timeoutMs: 250) {
-                throw NativeError.needsFocus("text did not land in background Electron element")
+            if !waitValueContains(el, text: text, before: beforeVal ?? "", timeoutMs: 250) {
+                throw NativeError.needsFocus("background Electron web area/editor did not accept text")
             }
         }
     }
 
-    private static func waitValueChanged(_ el: AXUIElement, from before: String, timeoutMs: Int) -> Bool {
+    private static func valueMatchesTyped(_ after: String, text: String, before: String) -> Bool {
+        guard after != before else { return false }
+        let lines = text.split(whereSeparator: \.isNewline).map { String($0) }.filter { !$0.isEmpty }
+        if lines.isEmpty { return true }
+        return lines.allSatisfy { after.contains($0) }
+    }
+
+    private static func waitValueContains(_ el: AXUIElement, text: String, before: String, timeoutMs: Int) -> Bool {
         let deadline = Date().addingTimeInterval(Double(timeoutMs) / 1000.0)
         while true {
-            if AXHelpers.str(el, kAXValueAttribute) != before { return true }
+            let after = AXHelpers.str(el, kAXValueAttribute)
+            if valueMatchesTyped(after, text: text, before: before) { return true }
             if Date() >= deadline { return false }
             usleep(25_000)
         }
     }
 
+    private static func isVirtualCodeEditor(_ el: AXUIElement) -> Bool {
+        let roleDesc = AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased()
+        let desc = AXHelpers.str(el, kAXDescriptionAttribute).lowercased()
+        return roleDesc == "editor" || desc.contains("not accessible")
+    }
+
     private static func insertAndVerify(_ el: AXUIElement, text: String, before: String) -> Bool {
         if setSelectedText(el, text: text) {
-            if waitValueChanged(el, from: before, timeoutMs: 250) { return true }
+            if waitValueContains(el, text: text, before: before, timeoutMs: 250) { return true }
         }
-        // Fallback for Chromium/Monaco AXTextArea that rejects AXSelectedText but accepts AXValue.
+        // Raw AXValue writes on Monaco's hidden <textarea> mutate DOM value without firing JS input
+        // events or dirtying the editor model; skip AXValue fallback for virtual code editors.
+        if isVirtualCodeEditor(el) { return false }
         var valSettable = DarwinBoolean(false)
         if AXUIElementIsAttributeSettable(el, kAXValueAttribute as CFString, &valSettable) == .success,
            valSettable.boolValue {
             let next = before + text
             if AXUIElementSetAttributeValue(el, kAXValueAttribute as CFString, next as CFTypeRef) == .success {
-                if waitValueChanged(el, from: before, timeoutMs: 250) { return true }
+                if waitValueContains(el, text: text, before: before, timeoutMs: 250) { return true }
             }
         }
         return false
