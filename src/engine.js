@@ -27,6 +27,8 @@ function checkAbort(signal) {
   if (signal?.aborted) throw abortError(signal);
 }
 
+// Only for model calls (vision). Never race an executor call: it runs inside the Runtime queue,
+// and returning early would let the next request or reset() start while the kernel still acts.
 function raceAbort(promise, signal) {
   if (!signal) return promise;
   if (signal.aborted) {
@@ -139,7 +141,7 @@ export class Engine {
     if ("locate_click" in step) {
       let r = located;
       if (!r) {
-        const frame = await raceAbort(this.x.frame(app), sig);
+        const frame = await this.x.frame(app);
         checkAbort(sig);
         r = await raceAbort(this.vision.locate(frame, step.locate_click, { signal: sig }), sig);
       }
@@ -166,7 +168,7 @@ export class Engine {
       } else if (cond.screen_changed) {
         if ((await this.x.hash(app)) !== baseline) return `screen changed after ${polls} poll(s)`;
       } else if ("vision" in cond) {
-        const frame = await raceAbort(this.x.frame(app), signal);
+        const frame = await this.x.frame(app);
         checkAbort(signal);
         const r = await raceAbort(this.vision.check(frame, cond.vision, { signal }), signal);
         last = r.raw;
@@ -185,7 +187,7 @@ export class Engine {
     let j = i;
     while (j < steps.length && "locate_click" in steps[j]) j++;
     if (j - i < 2) return [];
-    const frame = await raceAbort(this.x.frame(app), signal);
+    const frame = await this.x.frame(app);
     checkAbort(signal);
     return raceAbort(this.vision.locateMany(frame, steps.slice(i, j).map((s) => s.locate_click)), signal);
   }
