@@ -1,5 +1,6 @@
 // Client for the service's built-in agent loop (src/agent/):
-//   POST /agent {instruction} -> {run_id}      POST /agent/steer {run_id, text}
+//   POST /agent {instruction, context?, thread?} -> {run_id, thread_id}
+//   POST /agent/steer {run_id?, text, context?} -> {run_id}   (a finished run continues as a new run)
 //   POST /agent/stop {run_id?}                 GET /events (SSE, one JSON object per `data:` line)
 // Decoding is tolerant: unknown fields are ignored and a step's target may arrive as `point: [x, y]`
 // or as `x`/`y`. Screen points use a top-left origin on the main display.
@@ -17,9 +18,13 @@ enum AgentStart { case started(String), unavailable(String) }
 struct AgentClient {
     let base: URL
 
-    func run(_ instruction: String) async -> AgentStart {
+    /// `thread` is "new" for a fresh start; nil keeps the server default ("continue").
+    func run(_ instruction: String, context: [String: Any]? = nil, thread: String? = nil) async -> AgentStart {
+        var body: [String: Any] = ["instruction": instruction]
+        if let context { body["context"] = context }
+        if let thread { body["thread"] = thread }
         do {
-            let (status, json) = try await post("agent", ["instruction": instruction])
+            let (status, json) = try await post("agent", body)
             if status == 404 { return .unavailable("the agent loop is not in this service yet") }
             guard (200..<300).contains(status) else { return .unavailable("HTTP \(status)") }
             return .started((json["run_id"] ?? json["id"]) as? String ?? "run")
@@ -28,8 +33,15 @@ struct AgentClient {
         }
     }
 
-    func steer(_ runID: String, _ text: String) async {
-        _ = try? await post("agent/steer", ["run_id": runID, "text": text])
+    /// Joins a running run's inbox, or continues a finished one as a new run on the same thread.
+    /// Returns the run that now carries the text, or nil when the service does not know the run.
+    @discardableResult
+    func steer(_ runID: String?, _ text: String, context: [String: Any]? = nil) async -> String? {
+        var body: [String: Any] = ["text": text]
+        if let runID { body["run_id"] = runID }
+        if let context { body["context"] = context }
+        guard let (status, json) = try? await post("agent/steer", body), (200..<300).contains(status) else { return nil }
+        return json["run_id"] as? String
     }
 
     func stop(_ runID: String?) async {

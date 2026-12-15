@@ -1,14 +1,18 @@
-// State of the command bar: idle, listening, running (with steer), queued, finished or failed.
-// Typing or voice sends an instruction to the agent loop; while a run is going, a new message
-// steers it; Esc, the stop button or the stop hotkey stops it.
+// State of the command bar. The run phase (idle, running, queued, finished, failed) and listening
+// are independent, so a run keeps receiving events while the user speaks. Text sent while a run is
+// going steers it; after a run ends it continues the same thread until the user starts a new task
+// (⌘N). Esc, the stop button or the stop hotkey stops listening first, then the run.
 import Foundation
 import CoreGraphics
 
 @MainActor
 final class HUDModel: ObservableObject {
-    enum Phase: Equatable { case idle, listening, running, queued, finished(Bool), failed(String) }
+    enum Phase: Equatable { case idle, running, queued, finished(Bool), failed(String) }
+    /// What the next message does: steer the run, continue the last one, or start afresh.
+    enum Mode: Equatable { case fresh, steer, continueLast }
 
     @Published var phase: Phase = .idle
+    @Published var isListening = false
     @Published var text = ""
     @Published var levels: [CGFloat] = Array(repeating: 0.12, count: 5)
     @Published var activity = ""
@@ -17,14 +21,24 @@ final class HUDModel: ObservableObject {
     @Published private(set) var queued: [String] = []
     /// Bumped whenever the bar takes key, so the view puts the caret in the input field.
     @Published var focusRequest = 0
+    /// The last run of the current thread; the next message continues it unless `startFresh`.
+    @Published private(set) var lastRunID: String?
+    /// Set by "New task": the next message starts a new thread (replacing a running task).
+    @Published private(set) var startFresh = false
 
     let supervisor: ServiceSupervisor
     let settings: AppSettings
     var onStep: ((CGPoint?, String) -> Void)?
     var onRunEnded: (() -> Void)?
     var onRunStarted: (() -> Void)?
-    private let speech = SpeechInput()
+    let speech = SpeechInput()
     private var runID: String?
+    /// Corrections typed after a run was requested but before its run_id arrived.
+    private var pending: [(text: String, context: [String: Any]?)] = []
+    /// Runs that ended here; their late events must not touch the run that follows.
+    private var ended: Set<String> = []
+    /// What was under the pointer when the user started speaking or opened the bar.
+    var pointer: PointerContext?
     private var eventsTask: Task<Void, Never>?
 
     init(supervisor: ServiceSupervisor, settings: AppSettings) {
@@ -37,7 +51,18 @@ final class HUDModel: ObservableObject {
     }
 
     var client: AgentClient { AgentClient(base: supervisor.baseURL) }
-    var isBusy: Bool { phase == .running || phase == .listening }
+    var isBusy: Bool { phase == .running || isListening }
+
+    var mode: Mode {
+        if startFresh { return .fresh }
+        if phase == .running { return .steer }
+        return lastRunID != nil ? .continueLast : .fresh
+    }
+
+    /// Notes what is under the pointer now, unless the pointer is over the bar itself.
+    func capturePointer() {
+        if let ctx = PointerContext.capture() { pointer = ctx }
+    }
 
     // MARK: Sending
 
@@ -45,47 +70,104 @@ final class HUDModel: ObservableObject {
         let instruction = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !instruction.isEmpty else { return }
         text = ""
-        if phase == .running, let runID {
+        let context = pointer?.json
+        pointer = nil
+        switch mode {
+        case .steer:
             activity = "Steering: \(instruction)"
-            Task { await client.steer(runID, instruction) }
-            return
+            if let runID {
+                Task { await client.steer(runID, instruction, context: context) }
+            } else {
+                pending.append((instruction, context))
+            }
+        case .continueLast:
+            begin("Continuing: \(instruction)")
+            let last = lastRunID
+            Task {
+                if let id = await client.steer(last, instruction, context: context) { started(id); return }
+                // The service no longer knows that run (it restarted): continue its thread instead.
+                await request(instruction, context: context, thread: nil)
+            }
+        case .fresh:
+            let thread = startFresh ? "new" : nil
+            startFresh = false
+            begin("Planning…")
+            Task { await request(instruction, context: context, thread: thread) }
         }
-        start(instruction)
     }
 
-    private func start(_ instruction: String) {
+    /// Starts a new task on the next message; the current thread's history is left behind.
+    func newTask() {
+        startFresh = true
+        lastRunID = nil
+        if phase != .running && phase != .queued { phase = .idle; activity = "" }
+        focusRequest += 1
+    }
+
+    private func begin(_ line: String) {
+        // A run this one replaces (a new task while running) must not finish it with its late events.
+        if let runID { ended.insert(runID) }
+        pending.removeAll()
         phase = .running
-        activity = "Planning…"
-        NSLog("OpenSkydive: start run (\(instruction.count) chars)")
+        runID = nil
+        activity = line
+        NSLog("OpenSkydive: \(line.prefix(12)) run")
         followEvents()
         onRunStarted?()
-        Task {
-            switch await client.run(instruction) {
-            case .started(let id):
-                runID = id
-            case .unavailable(let why):
-                queued.append(instruction)
-                phase = .queued
-                activity = "Queued: \(instruction) (\(why))"
-                onRunEnded?()
-            }
+    }
+
+    private func request(_ instruction: String, context: [String: Any]?, thread: String?) async {
+        switch await client.run(instruction, context: context, thread: thread) {
+        case .started(let id):
+            started(id)
+        case .unavailable(let why):
+            guard phase == .running, runID == nil else { return }
+            queued.append(instruction)
+            pending.removeAll()
+            phase = .queued
+            activity = "Queued: \(instruction) (\(why))"
+            onRunEnded?()
         }
+    }
+
+    /// The service answered with the run's id: corrections typed meanwhile go to it as steers.
+    private func started(_ id: String) {
+        guard phase == .running, runID == nil else {
+            // The run already ended (its events beat the HTTP answer): it is the one to continue.
+            if phase != .running { lastRunID = startFresh ? nil : id }
+            return
+        }
+        ended.remove(id)
+        runID = id
+        let queuedSteers = pending
+        pending.removeAll()
+        for p in queuedSteers { Task { await client.steer(id, p.text, context: p.context) } }
     }
 
     private func flushQueue() {
         guard phase == .queued, !queued.isEmpty, supervisor.health != nil else { return }
-        start(queued.removeFirst())
+        text = queued.removeFirst()
+        phase = .idle
+        submit()
     }
 
     func stop() {
-        if phase == .listening { speech.stop(); phase = .idle; return }
+        if isListening { speech.stop(); isListening = false; return }
         guard phase == .running else { return }
         let id = runID
         Task { await client.stop(id) }
-        runID = nil
+        markEnded(id)
+        pending.removeAll()
         phase = .idle
         activity = "Stopped"
         onRunEnded?()
+    }
+
+    private func markEnded(_ id: String?) {
+        guard let id else { return }
+        ended.insert(id)
+        if !startFresh { lastRunID = id }
+        runID = nil
     }
 
     // MARK: Events
@@ -102,10 +184,11 @@ final class HUDModel: ObservableObject {
         switch event {
         case .status(let run, let state, let message):
             guard mine(run), phase == .running else { return }
+            if ["stopped", "error", "done"].contains(state) { finish(run, ok: state == "done", text: message ?? state); return }
+            guard !activity.hasPrefix("Steering: ") || message != "steered" else { return }
             activity = message.map { "\(state.capitalized) · \($0)" } ?? state.capitalized
-            if ["stopped", "error", "done"].contains(state) { finish(ok: state == "done", text: message ?? state) }
         case .step(let run, let app, let action, let label, let point):
-            guard mine(run) else { return }
+            guard mine(run), phase == .running else { return }
             let line = Self.describe(action: action, app: app, label: label)
             activity = line
             onStep?(point, line)
@@ -114,7 +197,7 @@ final class HUDModel: ObservableObject {
             activity = String((activity + delta).suffix(120))
         case .final(let run, let ok, let text):
             guard mine(run) else { return }
-            finish(ok: ok, text: text)
+            finish(run, ok: ok, text: text)
         }
     }
 
@@ -126,51 +209,32 @@ final class HUDModel: ObservableObject {
         return action == "type" ? "Typing \u{201C}\(label)\u{201D}\(place)" : "\(verb) \u{201C}\(label)\u{201D}\(place)"
     }
 
-    private func mine(_ run: String?) -> Bool { run == nil || runID == nil || run == runID }
+    /// An event belongs to the current run; before its id is known, any run that has not ended here.
+    private func mine(_ run: String?) -> Bool {
+        guard let run else { return true }
+        if let runID { return run == runID }
+        return !ended.contains(run) && run != lastRunID
+    }
 
-    private func finish(ok: Bool, text: String) {
+    private func finish(_ run: String?, ok: Bool, text: String) {
         guard phase == .running else { return }
-        runID = nil
+        markEnded(runID ?? run)
         phase = ok ? .finished(true) : .failed(text)
         activity = text.isEmpty ? (ok ? "Done" : "Failed") : text
         onRunEnded?()
-    }
-
-    // MARK: Voice
-
-    func toggleListening() {
-        if phase == .listening { speech.finishNow(); return }
-        phase = .listening
-        let locale = SpeechLanguage.locale(for: settings.speechLanguage)
-        let doubao = settings.speechEngine == "doubao" ? DoubaoASR.credentials(appID: settings.doubaoAppID) : nil
-        if settings.speechEngine == "doubao", doubao == nil {
-            phase = .failed("Doubao voice needs an App ID and Access Token in Settings")
-            activity = "Doubao voice needs an App ID and Access Token in Settings"
-            return
-        }
-        listeningLanguage = doubao != nil ? "Listening · Doubao (Volcengine)"
-            : locale.map { "Listening in \(SpeechLanguage.displayName($0))" } ?? ""
-        speech.start(
-            locale: locale,
-            doubao: doubao,
-            onPartial: { [weak self] in self?.text = $0 },
-            onLevel: { [weak self] in self?.push(level: $0) },
-            onEnd: { [weak self] final, error in
-                guard let self else { return }
-                if let error { self.phase = .failed(error); self.activity = error; return }
-                self.phase = .idle
-                if let final, !final.isEmpty { self.text = final; self.submit() }
-            })
-    }
-
-    private func push(level: CGFloat) {
-        levels = Array(levels.dropFirst()) + [max(0.12, min(1, level))]
+        // Corrections typed before the run's id arrived, for a run that ended that fast.
+        guard !pending.isEmpty else { return }
+        let rest = pending
+        pending.removeAll()
+        self.text = rest.map(\.text).joined(separator: "\n")
+        pointer = nil
+        submit()
     }
 
     // MARK: Previews for scripted screenshots (no audio, no service call)
 
     func previewListening() {
-        phase = .listening
+        isListening = true
         text = "Open Calculator and add 12 and 44"
         levels = [0.35, 0.8, 0.55, 0.95, 0.45]
     }

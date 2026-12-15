@@ -12,6 +12,17 @@ final class HUDPanel: NSPanel {
     override var canBecomeMain: Bool { false }
     override func cancelOperation(_ sender: Any?) { onCancel?() }
     var onUserClick: (() -> Void)?
+    var onNewTask: (() -> Void)?
+
+    /// ⌘N starts a new task instead of continuing the last one.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if mods == .command, event.charactersIgnoringModifiers?.lowercased() == "n", let onNewTask {
+            onNewTask()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
 
     /// A click in the bar is the user asking to type, also when a scripted open left it unable to
     /// take key: without this the click lands but typing still goes to the frontmost app.
@@ -51,6 +62,7 @@ final class HUDController {
         panel.contentView = host
         panel.onCancel = { [weak self] in self?.escape() }
         panel.onUserClick = { [weak self] in self?.model.focusRequest += 1 }
+        panel.onNewTask = { [weak self] in self?.model.newTask() }
         // Clicking elsewhere closes an idle bar, so it never keeps taking keys in the background.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -73,20 +85,24 @@ final class HUDController {
 
     /// `takeKey` is true when the user summoned the bar: it then receives typing while another app
     /// stays frontmost. Scripted opens pass false so they never capture the user's keystrokes.
+    /// The pointer's context is noted before the bar appears, so "this" means what the user was
+    /// pointing at, not the bar.
     func show(takeKey: Bool = true) {
+        model.capturePointer()
         position()
         panel.allowsKey = takeKey
         if !takeKey, panel.isKeyWindow { panel.resignKey() }
         panel.orderFrontRegardless()
         if takeKey { panel.makeKey(); model.focusRequest += 1 }
-        if settings.listenOnOpen, !model.isBusy { model.toggleListening() }
+        // Listening also opens during a run, so the user can steer it by voice; scripted opens never listen.
+        if takeKey, settings.listenOnOpen, !model.isListening { model.toggleListening() }
     }
 
     func hide() {
         panel.orderOut(nil)
     }
 
-    /// Esc stops what is going on; with nothing going on it closes the bar.
+    /// Esc stops listening first, then the run; with nothing going on it closes the bar.
     private func escape() {
         if model.isBusy { model.stop() } else { hide() }
     }
