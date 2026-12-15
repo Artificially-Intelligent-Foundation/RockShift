@@ -209,7 +209,7 @@ OpenSkydive app service ── request queue (one UI at a time) ── js_reset 
 ## Quick start
 
 ```sh
-git clone <this repo> && cd OpenSkydive && npm install
+git clone https://github.com/Mars-CRM-Agent/OpenSkydive.git && cd OpenSkydive && npm install
 npm link                                # puts the `openskydive` command on PATH
 node bin/openskydive.js doctor          # executor and vision provider reachable?
 node bin/openskydive.js serve           # app service on http://127.0.0.1:18790/mcp
