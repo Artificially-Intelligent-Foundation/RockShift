@@ -13,11 +13,14 @@ extension View {
     }
 }
 
-/// The small brand mark as a SwiftUI image.
+/// The app icon as a SwiftUI image: the bundled design/ icon, or the drawn fallback outside a bundle.
 struct BrandBadge: View {
     var size: CGFloat = 22
+    private var icon: NSImage {
+        Bundle.main.url(forResource: "AppIcon", withExtension: "icns") != nil ? NSApp.applicationIconImage : BrandMark.appIcon(size: size * 2)
+    }
     var body: some View {
-        Image(nsImage: BrandMark.appIcon(size: size * 2))
+        Image(nsImage: icon)
             .resizable()
             .frame(width: size, height: size)
     }
