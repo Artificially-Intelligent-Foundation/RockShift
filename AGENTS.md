@@ -28,5 +28,7 @@ Repository deltas on top of the host rules in `~/.codex/AGENTS.md`. `CLAUDE.md` 
   streams alive and loads WindowServer.
 - Files: aim for 200 lines or fewer, hard limit 300. Commits carry `Changes:`, `Validation:`, `Impact:` and
   `Traceability:` sections. Stage explicit paths only; other tabs work in this checkout at the same time.
-- Swift builds go through `cpu-build-gate`. The GitHub repository stays private until the founder approves
-  making it public.
+- Swift builds go through `cpu-build-gate`. The GitHub repository stays private until the macOS app is done, then
+  goes public under the name OpenSkydive (founder 2026-12-15; NOTICE.md carries the no-affiliation statement).
+- Host rollout (founder 2026-12-15): mcp-sync registers the service for Claude only. Grok follows once the Claude
+  pilot on Device Hub physical-iPhone flows is stable, Antigravity last; do not register other agents before that.
