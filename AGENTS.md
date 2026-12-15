@@ -32,3 +32,5 @@ Repository deltas on top of the host rules in `~/.codex/AGENTS.md`. `CLAUDE.md` 
   goes public under the name OpenSkydive (founder 2026-12-15; NOTICE.md carries the no-affiliation statement).
 - Host rollout (founder 2026-12-15): mcp-sync registers the service for Claude only. Grok follows once the Claude
   pilot on Device Hub physical-iPhone flows is stable, Antigravity last; do not register other agents before that.
+  Desktop agent apps are connected by hand over MCP (founder 2026-12-15): WorkBuddy, 豆包工作 (Doubao) and Grok Bot.
+  Their setup and verified status live in `docs/clients/<client>.md`; Grok Bot is not the Grok CLI above.
