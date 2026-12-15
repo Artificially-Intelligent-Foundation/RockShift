@@ -1,22 +1,32 @@
 // Agent runs for the HUD: one active run at a time (one UI), an event log that late SSE
-// subscribers can replay (Last-Event-ID), and brain selection per run.
+// subscribers can replay (Last-Event-ID), brain selection per run, and the thread the runs
+// continue (thread.js), with its observational memory (observer.js).
 import { randomUUID } from "node:crypto";
 import { AgentRun } from "./loop.js";
 import { ChatBrain } from "./chat.js";
 import { RealtimeBrain } from "./realtime.js";
 import { agentSettings, plannerConfig, systemPrompt, AgentMemory } from "./settings.js";
+import { Threads } from "./thread.js";
+import { limitsFor } from "./projection.js";
+import { scheduleObservation } from "./observer.js";
+import { contextTokens } from "../config.js";
 
 const KEEP_EVENTS = 2000;
+const KEEP_RUNS = 50;
+const MODES = ["continue", "new", "same"];
 
 export class RunManager {
-  constructor(rt) {
+  // `brains` (tests): { planner(provider) -> brain, memory() -> brain } in place of real ones.
+  constructor(rt, brains = {}) {
     this.rt = rt;
+    this.brains = brains;
     this.events = [];
     this.seq = 0;
     this.subs = new Set();
     this.runs = new Map();
     this.active = null;
     this.memory = new AgentMemory(rt.cfg.logDir);
+    this.threads = new Threads(this.memory);
   }
 
   publish(e) {
@@ -34,44 +44,81 @@ export class RunManager {
     return () => this.subs.delete(fn);
   }
 
-  brain(name, settings = {}) {
+  provider(name, settings = {}) {
     const cfg = this.rt.cfg;
     const wanted = name ?? settings.provider ?? cfg.agent?.provider ?? cfg.provider.name;
     const p = cfg.providers.find((x) => x.name === wanted);
     if (!p) throw new Error(`unknown provider "${wanted}"`);
+    return p;
+  }
+
+  brain(p, settings = {}) {
+    if (this.brains.planner) return this.brains.planner(p);
     if (p.realtime) {
-      if (!cfg.agent?.realtime) throw new Error(`provider "${wanted}" is a realtime brain; enable agent.realtime in the config first`);
+      if (!this.rt.cfg.agent?.realtime) throw new Error(`provider "${p.name}" is a realtime brain; enable agent.realtime in the config first`);
       return new RealtimeBrain(p);
     }
     return new ChatBrain(plannerConfig(p, settings));
   }
 
-  // Start a run. A run already in progress is stopped first: a new instruction replaces it.
-  start(instruction, { provider, maxTurns } = {}) {
+  // Observer and reflector: agent.memoryProvider, else the planner's provider (not a realtime one).
+  memoryBrain(settings, planner) {
+    if (this.brains.memory) return this.brains.memory();
+    const p = this.rt.cfg.providers.find((x) => x.name === (settings.memoryProvider ?? planner.name));
+    if (!p || p.realtime) return null;
+    return new ChatBrain({ ...plannerConfig(p, { reasoning: "off" }), agentMaxTokens: 2048 });
+  }
+
+  // Start a run on a thread ("continue": the current one unless idle; "new"; "same": the current
+  // one even if idle). A run in progress is stopped first, and the new run waits for it to settle
+  // before it touches the thread log.
+  start(instruction, { provider, maxTurns, context, thread = "continue" } = {}) {
     if (typeof instruction !== "string" || !instruction.trim()) throw new Error("instruction is required");
+    if (!MODES.includes(thread)) throw new Error(`thread must be "continue" or "new"`);
     const settings = agentSettings(this.rt);
-    const brain = this.brain(provider, settings);
-    if (this.active && !this.active.result) this.active.stop();
+    const p = this.provider(provider, settings);
+    const brain = this.brain(p, settings);
+    const prev = this.active;
+    if (prev && !prev.result) prev.stop();
+    const t = this.threads.pick(thread);
+    const limits = limitsFor(contextTokens(p));
     const run = new AgentRun({
-      id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e),
-      maxTurns: maxTurns ?? settings.maxTurns, system: systemPrompt(settings, this.memory),
+      id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context,
+      maxTurns: maxTurns ?? settings.maxTurns, system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past),
     });
-    run.start().then(() => { try { this.memory.remember(run); } catch (e) { this.rt.log?.(`agent: memory not saved: ${e.message}`); } });
+    run.provider = p.name;
+    run.closed = run.start(prev?.closed).then(() => this.afterRun(run, settings, p, limits));
     this.runs.set(run.id, run);
-    if (this.runs.size > 50) this.runs.delete(this.runs.keys().next().value);
+    if (this.runs.size > KEEP_RUNS) this.runs.delete(this.runs.keys().next().value);
     this.active = run;
     return run;
   }
 
+  // Remember the run, free its images and state, and observe the thread in the background.
+  afterRun(run, settings, p, limits) {
+    const t = run.thread;
+    const log = (s) => this.rt.log?.(s);
+    try { this.memory.remember(run); } catch (e) { log(`agent: memory not saved: ${e.message}`); }
+    try {
+      t.save(t);
+      t.compact();
+      scheduleObservation(t, this.memoryBrain(settings, p), limits, log);
+    } catch (e) { log(`agent: observation not started: ${e.message}`); }
+    run.release();
+  }
+
   find(id) { return id ? this.runs.get(id) : this.active; }
 
-  // Steer the run; a finished run cannot change course, so the text starts a new run.
-  steer(id, text) {
+  // Steer the run in progress. A finished run continues: the text starts a new run on its thread.
+  steer(id, text, context) {
     if (typeof text !== "string" || !text.trim()) throw new Error("text is required");
     const run = this.find(id);
     if (!run) return null;
-    if (run.result) return this.start(text, { provider: run.brain.name });
-    run.steer(text);
+    if (run.result) {
+      const same = run.threadId === this.threads.current?.id;
+      return this.start(text, { provider: run.provider, context, thread: same ? "same" : "continue" });
+    }
+    run.steer(text, context);
     return run;
   }
 
@@ -79,5 +126,16 @@ export class RunManager {
     const run = this.find(id);
     if (run && !run.result) run.stop();
     return run;
+  }
+
+  resetMemory() { this.threads.reset(); }
+
+  threadInfo() {
+    const t = this.threads.current;
+    if (!t) return { thread_id: null, observations: "", current_task: "", raw_messages: 0, observed_until: 0 };
+    return {
+      thread_id: t.id, observations: t.observations, current_task: t.currentTask, raw_messages: t.log.length,
+      observed_until: t.observedUntil, pruned: t.pruned.size, observing: !!t.observing, idle: t.idle(),
+    };
   }
 }

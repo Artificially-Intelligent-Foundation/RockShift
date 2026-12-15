@@ -60,3 +60,9 @@ export function resolveApiKey(p) {
   }
   return undefined;
 }
+
+// Context window of a planner provider, in tokens: the optional `contextTokens` field of its
+// provider entry. The agent derives its memory thresholds from it (see src/agent/projection.js);
+// the default is conservative, for small local models.
+export const DEFAULT_CONTEXT_TOKENS = 32768;
+export const contextTokens = (p) => (Number.isFinite(p?.contextTokens) && p.contextTokens > 0 ? p.contextTokens : DEFAULT_CONTEXT_TOKENS);

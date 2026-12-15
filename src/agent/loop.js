@@ -2,20 +2,32 @@
 // feed results back, repeat until the model answers without a tool call. Interrupts:
 //   steer(text)  aborts the model stream and the running step, then replans with the new message
 //   stop()       aborts and ends the run
-// Every action goes through Runtime.run, so runs and MCP clients share one queue and every
-// request ends with the executor's reset().
+// A run works on a thread (thread.js): its messages join the thread's append-only log, and each
+// request is a projection of that log (projection.js). Every action goes through Runtime.run,
+// so runs and MCP clients share one queue and every request ends with the executor's reset().
 import { SYSTEM_PROMPT, toPlan, openApp, toolsFor, wantsFront } from "./tools.js";
 import { toScreen } from "../executor/window.js";
 import { parseAxLine } from "../executor/axframe.js";
-import { imageSize } from "../vision/grounding.js";
+import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
+import { RealtimeBrain } from "./realtime.js";
+import { Thread, withContext } from "./thread.js";
+import { limitsFor } from "./projection.js";
+import { record } from "./record.js";
 
-const STATE_CHARS = 4000;
 const KEEP = { reset: false };
+const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
-  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT }) {
-    Object.assign(this, { id, instruction, brain, rt, maxTurns, system });
+  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context }) {
+    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context });
+    this.thread = thread ?? new Thread();
+    this.threadId = this.thread.id;
+    this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
+    // A realtime session is stateful and indexes what it was sent: it gets the raw messages of
+    // this run (append-only), with the thread's observations in its system prompt.
+    this.stateful = brain instanceof RealtimeBrain;
     this.emit = (e) => emit({ ...e, run_id: id, t: Date.now() });
+    this.said = [instruction]; // the user's own words in this run (no context lines)
     this.inbox = [];
     this.stopped = false;
     this.ctl = null;
@@ -24,13 +36,17 @@ export class AgentRun {
     this.stats = { turns: 0, tool_calls: 0, model_ms: 0, started: Date.now() };
   }
 
-  start() {
-    this.done = this.loop().catch((e) => this.finish(false, `Error: ${e.message}`, "error", e.message));
+  // Start once `after` (the previous run on this thread) has settled: the log is touched by one
+  // run at a time.
+  start(after) {
+    this.done = (async () => { if (after) await after.catch(() => {}); return this.loop(); })()
+      .catch((e) => this.finish(false, `Error: ${e.message}`, "error", e.message));
     return this.done;
   }
 
-  steer(text) {
-    this.inbox.push(text);
+  steer(text, context) {
+    this.said.push(text);
+    this.inbox.push(withContext(text, context));
     this.emit({ type: "status", state: "planning", message: "steered" });
     this.ctl?.abort(new Error("steered"));
   }
@@ -45,19 +61,44 @@ export class AgentRun {
   finish(ok, text, state = ok ? "done" : "error", message) {
     if (this.result) return this.result;
     this.brain.close?.(); // a realtime brain holds a session per run
+    const t = this.thread;
+    if (this.runStart !== undefined) t.push({ role: "assistant", content: state === "stopped" ? STOPPED : text }, { kind: "answer", run: this.id });
+    t.busy = false;
+    t.lastActive = Date.now();
     const ms = Date.now() - this.stats.started;
     this.result = { ok, text, state, ...this.stats, ms };
-    this.emit({ type: "final", ok, text, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms });
+    this.emit({ type: "final", ok, text, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id });
     this.status(state, message);
     return this.result;
   }
 
+  // Drop what a finished run no longer needs; its messages live on in the thread.
+  release() {
+    this.seen.clear();
+    this.latest.clear();
+    this.inbox = [];
+    this.thread = null;
+  }
+
+  // The request for this turn.
+  view() {
+    const t = this.thread;
+    if (this.stateful) return [{ role: "system", content: this.system + t.memoryBlock() }, ...t.log.slice(this.runStart)];
+    t.prune(this.system, this.limits);
+    return t.project(this.system);
+  }
+
   async loop() {
-    const messages = (this.messages = [{ role: "system", content: this.system }, { role: "user", content: this.instruction }]);
+    const t = this.thread;
+    t.busy = true;
+    t.lastActive = Date.now();
+    t.activate();
+    this.runStart = t.log.length;
+    t.push({ role: "user", content: withContext(this.instruction, this.context) }, { kind: "instruction", run: this.id });
     this.status("planning");
     for (let turn = 1; turn <= this.maxTurns; turn++) {
       if (this.stopped) return this.finish(false, "Stopped.", "stopped");
-      while (this.inbox.length) messages.push({ role: "user", content: this.inbox.shift() });
+      while (this.inbox.length) t.push({ role: "user", content: this.inbox.shift() }, { kind: "steer", run: this.id });
       this.ctl = new AbortController();
       const signal = this.ctl.signal;
       if (turn > 1) this.status("planning", `turn ${turn}`);
@@ -67,7 +108,7 @@ export class AgentRun {
       let err = null;
       try {
         r = await this.brain.turn({
-          messages, tools: toolsFor(messages), signal,
+          messages: this.view(), tools: toolsFor(this.saidMessages()), signal,
           onText: (delta) => this.emit({ type: "text", delta }),
           onRetry: (r) => this.status("planning", `model busy (HTTP ${r.status}), retrying in ${Math.round(r.wait_ms / 1000)} s`),
           onToolCall: (call) => { const p = (chain = chain.then(() => this.exec(call, signal))); execs.push(p); },
@@ -79,19 +120,22 @@ export class AgentRun {
       this.stats.tool_calls += results.length;
       if (r) this.stats.model_ms += r.ms;
       this.emit({ type: "turn", n: turn, ms: r?.ms ?? null, first_token_ms: r?.firstTokenMs ?? null, tool_calls: results.map((x) => x.call.function.name), interrupted: signal.aborted });
+      if (results.length) record(t, r?.text ?? "", results, this.seen, this.id);
       if (err && !signal.aborted) throw err;
-      if (results.length) record(messages, r?.text ?? "", results, this.seen);
       if (signal.aborted) continue;
       if (!results.length && !r.text && !this.nudged) {
         // An empty reply is neither an action nor an answer: ask once more.
         this.nudged = true;
-        messages.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." });
+        t.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." }, { kind: "nudge", run: this.id });
         continue;
       }
       if (!results.length) return this.finish(!!r.text, r.text || "The model gave no answer.");
     }
+    if (this.stopped) return this.finish(false, "Stopped.", "stopped");
     return this.finish(false, `No answer after ${this.maxTurns} model turns.`);
   }
+
+  saidMessages() { return this.said.map((content) => ({ role: "user", content })); }
 
   // Run one tool call; never throws (errors go back to the model as the tool result).
   async exec(call, signal) {
@@ -99,7 +143,7 @@ export class AgentRun {
     if (signal.aborted) return { call, text: "cancelled: the user interrupted before this ran" };
     let args;
     try { args = JSON.parse(call.function.arguments || "{}"); } catch { return { call, text: "error: arguments are not valid JSON" }; }
-    const p = name === "activate_app" && !wantsFront(this.messages)
+    const p = name === "activate_app" && !wantsFront(this.saidMessages())
       ? { error: "the user did not ask to bring an app to the front; operate it in the background" }
       : toPlan(name, args);
     this.emit({ type: "tool", name, args, state: "started" });
@@ -155,32 +199,4 @@ export class AgentRun {
     this.emit({ type: "step", app, action, ...(screen && { point: screen, x: screen[0], y: screen[1] }), ...(label && { label }),
       ...(frame && { window_frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height } }) });
   }
-}
-
-// Lines of the AX state without element indices, so a renumbered tree does not count as change.
-const lines = (s) => s.split("\n").map((l) => l.replace(/^\s*\d+ /, "").trim()).filter(Boolean);
-
-// What changed since the model last saw this app: small models act on a short list of changed
-// lines far more reliably than on two full trees.
-function changes(before, after) {
-  if (!before) return "";
-  const old = new Set(lines(before));
-  const fresh = lines(after).filter((l) => !old.has(l));
-  return fresh.length ? `\nChanged on screen since you last looked:\n${fresh.slice(0, 15).map((l) => `  ${l}`).join("\n")}` : "\nNo visible change since you last looked.";
-}
-
-// Append the assistant turn and its tool results; the app state rides on the last result only.
-function record(messages, text, results, seen) {
-  messages.push({ role: "assistant", content: text, tool_calls: results.map((x) => x.call) });
-  const last = results.length - 1;
-  results.forEach((x, k) => {
-    let extra = "";
-    if (k === last && x.state) {
-      extra = `${changes(seen.get(x.app), x.state)}\n\nApp state now:\n${x.state.slice(0, STATE_CHARS)}`;
-      seen.set(x.app, x.state);
-    }
-    messages.push({ role: "tool", tool_call_id: x.call.id, content: x.text + extra });
-  });
-  const images = results.filter((x) => x.image).map((x) => ({ type: "image_url", image_url: { url: `data:${imageSize(x.image)?.mime ?? "image/jpeg"};base64,${x.image.toString("base64")}` } }));
-  if (images.length) messages.push({ role: "user", content: [...images, { type: "text", text: "Screenshot of the window from the tool results above." }] });
 }

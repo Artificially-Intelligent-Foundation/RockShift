@@ -21,10 +21,10 @@ test("speed sets the planner's reasoning only where the provider supports it", (
 test("instructions and memory reach the system prompt; reset clears memory", () => {
   const mem = new AgentMemory(mkdtempSync(join(tmpdir(), "osd-")));
   mem.remember({ instruction: "compute 2+2", result: { text: "4", ok: true, state: "done" } });
-  mem.remember({ instruction: "ignored", result: { text: "Stopped.", ok: false, state: "stopped" } });
+  mem.remember({ instruction: "open Notes", said: ["open Notes", "no, Safari"], result: { text: "Stopped.", ok: false, state: "stopped" } });
   const p = systemPrompt({ instructions: "Answer in French." }, mem);
   assert.match(p, /"compute 2\+2" -> 4/);
-  assert.doesNotMatch(p, /ignored/);
+  assert.match(p, /"open Notes \/ no, Safari" -> \(stopped by the user\)/, "stopped and steered runs are kept");
   assert.match(p, /Answer in French\./);
   mem.reset();
   assert.ok(!existsSync(mem.file));

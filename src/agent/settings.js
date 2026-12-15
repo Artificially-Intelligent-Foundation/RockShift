@@ -2,8 +2,9 @@
 // Settings take effect without a restart:
 //   agent.speed         fast | balanced | thorough: planner reasoning effort and turn budget
 //   agent.instructions  custom instructions appended to the system prompt
-// and the agent memory (~/.local/state/openskydive/agent-memory.json): the last runs'
-// instructions and answers, shown to the planner as context. POST /agent/memory/reset clears it.
+//   agent.memoryProvider  provider for the observer and reflector (default: the planner's)
+// and the agent memory (~/.local/state/openskydive/agent-memory.json): the last runs and the
+// current thread, shown to the planner as context. POST /agent/memory/reset clears it.
 import { readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "../config.js";
@@ -34,28 +35,42 @@ export function plannerConfig(p, settings) {
   return { ...p, agentExtraBody: { ...body, chat_template_kwargs: { ...body.chat_template_kwargs, reasoning_effort: settings.reasoning } } };
 }
 
+// The agent memory file: the last runs of every thread (instruction, steers, answer, state) and
+// the current thread's observations (thread.js). Stopped and steered runs count too: switching
+// tasks is the common case.
 export class AgentMemory {
   constructor(dir) { this.file = join(dir, "agent-memory.json"); }
 
-  load() {
-    try { return existsSync(this.file) ? JSON.parse(readFileSync(this.file, "utf8")).runs ?? [] : []; } catch { return []; }
+  read() {
+    try { return existsSync(this.file) ? JSON.parse(readFileSync(this.file, "utf8")) : {}; } catch { return {}; }
   }
 
+  write(v) { writeFileSync(this.file, JSON.stringify(v, null, 1)); }
+
+  load() { return this.read().runs ?? []; }
+
+  loadThread() { return this.read().thread ?? null; }
+
+  saveThread(thread) { this.write({ ...this.read(), thread }); }
+
   remember(run) {
-    if (!run.result || run.result.state === "stopped") return;
-    const runs = [...this.load(), { at: new Date().toISOString(), instruction: run.instruction, answer: run.result.text, ok: run.result.ok }].slice(-MEMORY_RUNS);
-    writeFileSync(this.file, JSON.stringify({ runs }, null, 1));
+    if (!run.result) return;
+    const said = run.said ?? [run.instruction];
+    const entry = { at: new Date().toISOString(), instruction: said.join(" / "), answer: run.result.text, ok: run.result.ok, state: run.result.state, ...(run.threadId && { thread: run.threadId }) };
+    const v = this.read();
+    this.write({ ...v, runs: [...(v.runs ?? []), entry].slice(-MEMORY_RUNS) });
   }
 
   reset() { rmSync(this.file, { force: true }); }
 }
 
-export function systemPrompt(settings, memory) {
+// `past`: runs to show as recent tasks (an array, or an AgentMemory to read them from).
+export function systemPrompt(settings, past = []) {
   let s = SYSTEM_PROMPT;
-  const past = memory.load();
-  if (past.length) {
+  const runs = Array.isArray(past) ? past : past.load();
+  if (runs.length) {
     s += `\n\nRecent tasks, newest last (context only; do not redo them unless asked):\n` +
-      past.map((r) => `- "${r.instruction}" -> ${r.ok ? "" : "(not finished) "}${String(r.answer).slice(0, 200)}`).join("\n");
+      runs.map((r) => `- "${r.instruction}" -> ${r.state === "stopped" ? "(stopped by the user)" : `${r.ok ? "" : "(not finished) "}${String(r.answer).slice(0, 200)}`}`).join("\n");
   }
   if (typeof settings.instructions === "string" && settings.instructions.trim()) {
     s += `\n\nThe user's standing instructions:\n${settings.instructions.trim().slice(0, 4000)}`;

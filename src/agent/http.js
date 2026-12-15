@@ -1,8 +1,16 @@
 // HTTP routes of the built-in agent, for the HUD:
-//   POST /agent        {instruction, provider?, max_turns?} -> {run_id}
-//   POST /agent/steer  {run_id?, text}                      -> {run_id}  (a finished run starts a new one)
+//   POST /agent        {instruction, provider?, max_turns?, context?, thread?} -> {run_id, thread_id}
+//                      thread "continue" (default) joins the current thread unless it has been idle
+//                      for 15 min; "new" starts one. A run in progress is stopped first.
+//   POST /agent/steer  {run_id?, text, context?}            -> {run_id, thread_id}  (a finished run
+//                      continues: the text starts a new run on the same thread)
 //   POST /agent/stop   {run_id?}                            -> {run_id, stopped}
-//   POST /agent/memory/reset {}                             -> {reset: true}  (clears agent-memory.json)
+//   POST /agent/memory/reset {}                             -> {reset: true}  (clears agent-memory.json,
+//                      the thread and its observations)
+//   GET  /agent/thread  -> {thread_id, observations, current_task, raw_messages (count), observed_until, ...}
+//   context: what the HUD saw when the user started speaking or typing, every field optional:
+//     {pointer: {x, y}, app, app_name, window_title, element: {role, label, value}} (screen points,
+//     top-left origin on the main display); rendered as one line before the user's words.
 //   GET  /events       SSE; each `data:` line is one JSON event with `type` and `run_id`.
 //                      Replays kept events after Last-Event-ID (or ?after=); without one, replays the
 //                      events of ?run_id= or of the run in progress, so a HUD that subscribes just
@@ -22,25 +30,27 @@ async function readJson(req) {
 export async function agentRoute(req, res, url, runs) {
   if (req.headers.origin) return json(res, 403, { error: "browser requests are not accepted" });
   if (req.method === "GET" && url.pathname === "/events") return events(req, res, url, runs);
+  if (req.method === "GET" && url.pathname === "/agent/thread") return json(res, 200, runs.threadInfo());
   if (req.method !== "POST") return json(res, 405, { error: "method not allowed" });
   if (!/^application\/json\b/i.test(req.headers["content-type"] ?? "")) return json(res, 415, { error: "content-type must be application/json" });
   let body;
   try { body = await readJson(req); } catch { return json(res, 400, { error: "body is not JSON" }); }
   try {
     if (url.pathname === "/agent") {
-      const run = runs.start(body.instruction, { provider: body.provider, maxTurns: body.max_turns });
-      return json(res, 200, { run_id: run.id });
+      if (body.thread !== undefined && body.thread !== "continue" && body.thread !== "new") throw new Error('thread must be "continue" or "new"');
+      const run = runs.start(body.instruction, { provider: body.provider, maxTurns: body.max_turns, context: body.context, thread: body.thread });
+      return json(res, 200, { run_id: run.id, thread_id: run.threadId });
     }
     if (url.pathname === "/agent/steer") {
-      const run = runs.steer(body.run_id, body.text);
-      return run ? json(res, 200, { run_id: run.id }) : json(res, 404, { error: "no such run" });
+      const run = runs.steer(body.run_id, body.text, body.context);
+      return run ? json(res, 200, { run_id: run.id, thread_id: run.threadId }) : json(res, 404, { error: "no such run" });
     }
     if (url.pathname === "/agent/stop") {
       const run = runs.stop(body.run_id);
       return run ? json(res, 200, { run_id: run.id, stopped: true }) : json(res, 404, { error: "no such run" });
     }
     if (url.pathname === "/agent/memory/reset") {
-      runs.memory.reset();
+      runs.resetMemory();
       return json(res, 200, { reset: true });
     }
     if (url.pathname === "/agent/runs") {
