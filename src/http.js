@@ -8,6 +8,7 @@ import { Runtime, VERSION } from "./tools.js";
 import { RunManager } from "./agent/runs.js";
 import { agentRoute } from "./agent/http.js";
 import { axTrusted } from "./executor/axframe.js";
+import { mcpLine } from "./mcplog.js";
 
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
   const rt = new Runtime();
@@ -30,6 +31,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       const chunks = [];
       for await (const c of req) chunks.push(c);
       const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
+      rt.log(mcpLine(req, body));
       const server = rt.server();
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => { transport.close(); server.close(); });
