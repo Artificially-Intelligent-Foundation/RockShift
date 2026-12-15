@@ -69,16 +69,6 @@ struct HUDView: View {
     }
 
     @ViewBuilder private var controls: some View {
-        if model.mode != .fresh {
-            Button(action: model.newTask) {
-                Image(systemName: "plus")
-                    .font(.system(size: 13, weight: .semibold))
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(Color.white.opacity(0.10)))
-            }
-            .buttonStyle(.plain)
-            .help("New task (⌘N)")
-        }
         Button(action: model.toggleListening) {
             Image(systemName: "waveform")
                 .font(.system(size: 15, weight: .semibold))
