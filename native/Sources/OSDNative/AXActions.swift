@@ -27,10 +27,75 @@ enum AXActions {
         }
         guard count == 1 else { return false }
 
+        if isRowOrSelectableCell(el) {
+            if trySelectRow(el, available: available) {
+                return true
+            }
+            // Fall back to coordinate pointer click (nsevent-win) at the element centre.
+            return false
+        }
+
         let candidates = ["AXPress", "AXConfirm", "AXPick", "AXOpen"]
         for action in candidates where available.contains(action) {
             if AXUIElementPerformAction(el, action as CFString) == .success {
                 return true
+            }
+        }
+        return false
+    }
+
+    private static func isRowOrSelectableCell(_ el: AXUIElement) -> Bool {
+        let role = AXHelpers.str(el, kAXRoleAttribute)
+        if role == "AXRow" || role == "AXCell" || role == "AXGenericElement" {
+            return true
+        }
+        let roleDesc = AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased()
+        if roleDesc == "row" || roleDesc == "cell" || roleDesc == "generic element" {
+            return true
+        }
+        if let parent = AXHelpers.attr(el, kAXParentAttribute) {
+            let pRole = AXHelpers.str(parent as! AXUIElement, kAXRoleAttribute)
+            if pRole == "AXTable" || pRole == "AXOutline" || pRole == "AXList" || pRole == "AXCollection" {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func isRowSelected(_ el: AXUIElement) -> Bool {
+        if AXHelpers.bool(el, kAXSelectedAttribute) == true { return true }
+        let val = AXHelpers.str(el, kAXValueAttribute).lowercased()
+        return val.hasPrefix("selected")
+    }
+
+    private static func trySelectRow(_ el: AXUIElement, available: Set<String>) -> Bool {
+        var settable = DarwinBoolean(false)
+        if AXUIElementIsAttributeSettable(el, kAXSelectedAttribute as CFString, &settable) == .success,
+           settable.boolValue {
+            if AXUIElementSetAttributeValue(el, kAXSelectedAttribute as CFString, kCFBooleanTrue) == .success {
+                usleep(40_000)
+                if isRowSelected(el) { return true }
+            }
+        }
+        if let parentObj = AXHelpers.attr(el, kAXParentAttribute) {
+            let parent = parentObj as! AXUIElement
+            var rowsSettable = DarwinBoolean(false)
+            if AXUIElementIsAttributeSettable(parent, kAXSelectedRowsAttribute as CFString, &rowsSettable) == .success,
+               rowsSettable.boolValue {
+                if AXUIElementSetAttributeValue(parent, kAXSelectedRowsAttribute as CFString, [el] as CFArray) == .success {
+                    usleep(40_000)
+                    if isRowSelected(el) { return true }
+                }
+            }
+        }
+        if available.contains("AXScrollToVisible") {
+            _ = AXUIElementPerformAction(el, "AXScrollToVisible" as CFString)
+            usleep(40_000)
+        }
+        for action in ["AXPress", "AXConfirm", "AXPick"] where available.contains(action) {
+            if AXUIElementPerformAction(el, action as CFString) == .success {
+                usleep(80_000)
+                if isRowSelected(el) { return true }
             }
         }
         return false
