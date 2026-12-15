@@ -1,9 +1,9 @@
 # OpenSkydive mark and icons
 
 The chosen mark (founder 2026-12-15) is `f-swirl-orb`: a vector redraw of the founder's raster reference, a
-glowing cyan-blue orb of translucent spiral sheets on a deep red tile, with a deep red rounded pointer in the bright
-centre (the reference's deep navy changed to deep red). Concepts A to E are kept for reference. Everything here is generated from code; edit
-`src/` and re-render, never hand-edit a PNG.
+glowing white-gold-orange-crimson orb of translucent spiral ribbons on a deep burgundy tile, with a dark burgundy
+rounded pointer in the luminous orange centre. Concepts A to E are kept for reference. Everything here is generated
+from code; edit `src/` and re-render, never hand-edit a PNG.
 
 ## Files
 
@@ -26,7 +26,7 @@ centre (the reference's deep navy changed to deep red). Concepts A to E are kept
 | `c-twin-bloom` | two 7-petal rosettes, one per lobe | two blooms | white, ink edge | dark |
 | `d-wide-glass` | 12 wide, along the loop | wide and flat | frosted glass | midnight |
 | `e-petal-ring` | four lenses in a pinwheel ring (`src/bloom.js`) | open centre | dark navy, blurred, glowing | charcoal |
-| `f-swirl-orb` (chosen) | five translucent spiral sheets in a glowing orb (`src/orb.js`) | orb | deep red, rounded | deep red |
+| `f-swirl-orb` (chosen) | eight translucent spiral ribbons in a glowing fiery orb (`src/orb.js`) | orb | dark burgundy, rounded | deep burgundy |
 
 The icon, glyph and menu-bar image are rendered from `f-swirl-orb`. In Orca, "Change Project Icon" accepts
 `icon/AppIcon.appiconset/icon_256x256.png` (PNG, under 256 KB).
