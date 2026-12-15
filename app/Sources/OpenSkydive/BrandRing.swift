@@ -1,13 +1,13 @@
 // The split-ring mark drawn in Core Graphics, a port of design/src/ring.js: a thick ring cut into two
-// half rings, coloured white, peach, orange and red around the circle, with a white rounded pointer.
-// The contours are design/src/ring-data.js sampled more coarsely (inner edge every 2°, pointer every 6°).
+// half rings, coloured white, peach, orange and red around the circle, with a white disc and a dark check in the
+// centre. The contours are design/src/ring-data.js sampled more coarsely (inner edge every 2°).
 import AppKit
 
 extension BrandMark {
     /// Ring radius in mark units (reference pixels); the mark is drawn in SVG coordinates (y down).
-    static let R: CGFloat = 378
+    static let R: CGFloat = 400
     /// Mark scale that puts the reference tile on the 824/1024 icon tile, before the 0.86 icon factor.
-    static let ringScale: CGFloat = 824 / 1015 / 0.86
+    static let ringScale: CGFloat = 824 / 1070 / 0.86
     static let space = CGColorSpace(name: CGColorSpace.sRGB)!
 
     static func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
@@ -21,25 +21,24 @@ extension BrandMark {
 
     /// Inner edge radius every 2° over 0…178°; the second half ring repeats it at +180°.
     static let inner: [CGFloat] = [
-        270, 272, 274, 275, 277, 278, 280, 282, 283, 285, 286, 287, 289, 290, 291, 293, 294, 296, 298, 297, 259, 247, 243,
-        241, 242, 243, 243, 245, 246, 247, 248, 249, 250, 252, 253, 255, 256, 257, 259, 261, 262, 263, 265, 267, 269, 270,
-        272, 274, 275, 277, 279, 281, 283, 284, 286, 288, 289, 291, 292, 293, 294, 294, 294, 292, 285, 269, 251, 244, 242,
-        242, 243, 244, 244, 245, 246, 247, 249, 250, 251, 253, 254, 256, 257, 259, 260, 262, 264, 265, 267, 269]
+        284, 285, 286, 288, 289, 291, 293, 294, 296, 297, 299, 300, 301, 302, 303, 303, 304, 305, 306, 307, 289, 269, 264,
+        263, 264, 265, 266, 267, 268, 270, 271, 273, 274, 276, 277, 279, 280, 282, 283, 285, 286, 288, 290, 291, 293, 295,
+        297, 299, 300, 302, 304, 306, 307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 306, 297, 279, 265, 259, 257,
+        257, 257, 258, 259, 259, 261, 261, 263, 264, 265, 267, 268, 270, 271, 272, 274, 275, 277, 279, 280, 282]
 
-    /// Pointer contour radius every 6° around its centre `pointerAt`.
-    static let pointerAt = CGPoint(x: -10.2, y: -14.5)
-    static let pointerR: [CGFloat] = [
-        131, 125, 117, 106, 91, 82, 77, 75, 76, 78, 84, 94, 109, 119, 127, 132, 133, 133, 130, 123, 115, 106, 99, 94, 91,
-        89, 87, 87, 88, 90, 93, 97, 102, 110, 119, 126, 130, 133, 132, 130, 124, 117, 109, 101, 96, 92, 89, 88, 88, 88,
-        89, 91, 95, 100, 107, 117, 125, 130, 133, 133]
+    /// Centre mark: a white disc and a round-capped check (end, apex, end) in near-black.
+    static let disc = CGRect(x: 2.5 - 142.5, y: -1.5 - 142.5, width: 285, height: 285)
+    static let checkPoints = [CGPoint(x: -67.3, y: -23.8), CGPoint(x: 3.6, y: 39.6), CGPoint(x: 74.5, y: -23.8)]
+    static let checkWidth: CGFloat = 36.6
+    static let checkColour: UInt32 = 0x131312
 
     /// Ring colour every 10° over 0…170° (middle of the band); repeats at +180°.
     static let ringColours: [UInt32] = [
-        0xfe7a35, 0xfea461, 0xfecea1, 0xfeeedc, 0xfefefe, 0xfefefe, 0xfefefe, 0xfefefe, 0xfefefe,
-        0xfefcfb, 0xfeefdf, 0xfecfa0, 0xfda254, 0xfc7828, 0xfc5626, 0xfc4a26, 0xfb4c27, 0xfd5b29]
+        0xfd6c26, 0xfe9b53, 0xfdc799, 0xfce8d4, 0xfcfcfc, 0xfdfdfd, 0xfcfcfc, 0xfdfdfd, 0xfdfcfc,
+        0xfcf7f4, 0xfbe2cd, 0xfdc189, 0xfe9539, 0xfd6214, 0xfd4215, 0xfd3717, 0xfd3a17, 0xfd4a19]
 
     /// The cut through the ring at about 36° (and its turn by 180°): two points on its centre line and its width.
-    static let cut = (a: CGPoint(x: 251.5, y: 185.4), b: CGPoint(x: 290.2, y: 208.8), width: CGFloat(18.3))
+    static let cut = (a: CGPoint(x: 263.4, y: 199.4), b: CGPoint(x: 305.3, y: 226.8), width: CGFloat(21.7))
 
     static func polar(_ r: CGFloat, _ deg: CGFloat) -> CGPoint {
         CGPoint(x: r * cos(deg * .pi / 180), y: r * sin(deg * .pi / 180))
@@ -65,10 +64,21 @@ extension BrandMark {
         return p
     }()
 
-    static let pointer: CGPath = spline(pointerR.enumerated().map { i, r in
-        let q = polar(r, CGFloat(i * 6))
-        return CGPoint(x: pointerAt.x + q.x, y: pointerAt.y + q.y)
-    })
+    /// The check as a stroked path; `width` thickens it for the menu-bar template.
+    static func check(width: CGFloat = checkWidth) -> CGPath {
+        let p = CGMutablePath()
+        p.addLines(between: checkPoints)
+        return p.copy(strokingWithWidth: width, lineCap: .round, lineJoin: .round, miterLimit: 10)
+    }
+
+    /// The white disc with the dark check on it.
+    static func drawCentre(_ ctx: CGContext) {
+        ctx.setFillColor(.white)
+        ctx.fillEllipse(in: disc)
+        ctx.addPath(check())
+        ctx.setFillColor(rgb(checkColour))
+        ctx.fillPath()
+    }
 
     /// A large square with the two cuts in it, for an even-odd clip that keeps everything but the cuts.
     static func cutsMask(width: CGFloat) -> CGPath {
@@ -110,8 +120,6 @@ extension BrandMark {
             ctx.fillPath()
         }
         ctx.restoreGState()
-        ctx.addPath(pointer)
-        ctx.setFillColor(.white)
-        ctx.fillPath()
+        drawCentre(ctx)
     }
 }

@@ -1,9 +1,10 @@
 // Concept G "Split Ring": a thick ring cut into two half rings on a black tile, each half running
-// white, peach, orange and a red glow on its inner edge, with a white rounded pointer in the centre.
+// white, peach, orange and a red glow on its inner edge. The centre is a white disc with a dark check
+// (founder 2026-12-16); older references had a white rounded pointer there.
 // Vector redraw of the founder's raster reference (2026-12-15); the geometry and colours come from
 // ring-data.js, which fit-ring.js measures from design/reference/g-split-ring.png.
 import { f } from './mark.js';
-import { TILE_W, R, GAP, INNER, COLOURS, POINTER } from './ring-data.js';
+import { TILE_W, R, GAP, INNER, COLOURS, POINTER, CHECK } from './ring-data.js';
 
 /** Mark scale that puts the reference tile on the 824 px icon tile (iconSvg multiplies by 0.86). */
 export const SPLIT_RING_SCALE = 824 / TILE_W / 0.86;
@@ -64,13 +65,27 @@ function colourHalf() {
   return out.join('');
 }
 
-/** The pointer contour, centred where the reference puts it. */
+/** The pointer contour of older references, centred where the reference puts it. */
 export function splitRingPointer() {
   const [px, py] = POINTER.at;
   return spline(POINTER.r.map((r, i) => { const [x, y] = xy(r, i * 3); return [px + x, py + y]; }));
 }
 
-/** The G mark at unit scale (ring 2R = 756 units across), centred on (0,0). */
+/** The check chevron as a round-capped polyline. */
+function checkLine(stroke, width = CHECK.width) {
+  const pts = CHECK.points.map(([x, y]) => `${f(x)},${f(y)}`).join(' ');
+  return `<polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="${f(width)}"`
+    + ' stroke-linecap="round" stroke-linejoin="round"/>';
+}
+
+/** The centre mark in `fill`: a disc with the check in `ink`, or the pointer of older references. */
+function centre(fill, ink) {
+  if (!CHECK) return `<path d="${splitRingPointer()}" fill="${fill}"/>`;
+  const [x, y, r] = CHECK.disc;
+  return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}"/>${checkLine(ink)}`;
+}
+
+/** The G mark at unit scale (ring 2R units across), centred on (0,0). */
 export function splitRingMark(idp) {
   const id = (s) => `${idp}-${s}`;
   const defs = ringMask(id('m'), GAP.width)
@@ -78,15 +93,25 @@ export function splitRingMark(idp) {
     + '<feGaussianBlur stdDeviation="7"/></filter>';
   const body = `<g mask="url(#${id('m')})"><g filter="url(#${id('blur')})">`
     + `<g id="${id('half')}">${colourHalf()}</g><use href="#${id('half')}" transform="rotate(180)"/></g></g>`
-    + `<path d="${splitRingPointer()}" fill="#fff"/>`;
+    + centre('#fff', CHECK?.colour);
   return { defs, body };
 }
 
-/** Menu-bar template for G: the split ring with wider cuts and the pointer, black on transparent. */
+/** Disc with the check cut out, for the monochrome template. */
+function centreMask(id, minWidth) {
+  if (!CHECK) return '';
+  const [x, y, r] = CHECK.disc;
+  return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-500" y="-500" width="1000" height="1000">`
+    + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#fff"/>${checkLine('#000', Math.max(CHECK.width, minWidth))}</mask>`;
+}
+
+/** Menu-bar template for G: the split ring with wider cuts and the centre mark, black on transparent; the
+ * check is knocked out of the disc with a thicker stroke so it still reads at 18 pt. */
 export function splitRingMenubar(px) {
   const s = 16.4 / R;
+  const full = (mask) => `<rect x="-500" y="-500" width="1000" height="1000" fill="#000" mask="url(#${mask})"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 36 36">`
-    + `<defs>${ringMask('mb', 2.6 / s)}</defs><g transform="translate(18 18) scale(${f(s * 1000) / 1000})">`
-    + `<rect x="-500" y="-500" width="1000" height="1000" fill="#000" mask="url(#mb)"/>`
-    + `<path d="${splitRingPointer()}" fill="#000"/></g></svg>`;
+    + `<defs>${ringMask('mb', 2.6 / s)}${centreMask('mbc', 2.4 / s)}</defs>`
+    + `<g transform="translate(18 18) scale(${f(s * 1000) / 1000})">${full('mb')}`
+    + `${CHECK ? full('mbc') : centre('#000')}</g></svg>`;
 }

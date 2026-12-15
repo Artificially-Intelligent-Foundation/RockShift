@@ -2,7 +2,8 @@
 
 The chosen mark (founder 2026-12-15, second pick) is `g-split-ring`: a vector redraw of the founder's raster reference
 (`reference/g-split-ring.png`), a thick ring cut into two half rings on a black tile. Each half runs white, peach and
-orange with a red glow on its inner edge, and a white rounded pointer sits in the centre. Concepts A to F are kept for
+orange with a red glow on its inner edge. Since 2026-12-16 the centre is a white disc with a dark check (the cursor the
+founder chose for the companion and the Dock); before it was a white rounded pointer. Concepts A to F are kept for
 reference. Everything here is generated from code; edit `src/` and re-render, never hand-edit a PNG.
 
 ## Files
@@ -15,11 +16,11 @@ reference. Everything here is generated from code; edit `src/` and re-render, ne
 | `icon/AppIcon.appiconset/` | 16 to 512 pt at @1x and @2x with `Contents.json` | `app/` asset catalog |
 | `icon/OpenSkydive.icns` | `iconutil` build of the same set | `app/` bundle without an asset catalog |
 | `glyph/companion.svg`, `glyph/companion-{64,128,256}.png` | Mark on a dark coin, transparent around it | HUD cursor companion |
-| `menubar/MenuBarTemplate.svg`, `MenuBarTemplate.png`, `MenuBarTemplate@2x.png` | Monochrome ring with pointer, 18 pt | `NSStatusItem` image (`isTemplate = true`) |
+| `menubar/MenuBarTemplate.svg`, `MenuBarTemplate.png`, `MenuBarTemplate@2x.png` | Monochrome ring with the disc, the check cut out, 18 pt | `NSStatusItem` image (`isTemplate = true`) |
 
 ## Concepts
 
-| Id | Petals | Loop | Pointer | Tile |
+| Id | Petals | Loop | Centre | Tile |
 |---|---|---|---|---|
 | `a-petal-loop` | 24 narrow, across the loop | round | white, ink edge | dark |
 | `b-ribbon` | 18, along the loop, multiply | tall | ink, white edge | light |
@@ -27,7 +28,7 @@ reference. Everything here is generated from code; edit `src/` and re-render, ne
 | `d-wide-glass` | 12 wide, along the loop | wide and flat | frosted glass | midnight |
 | `e-petal-ring` | four lenses in a pinwheel ring (`src/bloom.js`) | open centre | dark navy, blurred, glowing | charcoal |
 | `f-swirl-orb` | eight translucent spiral ribbons in a glowing fiery orb (`src/orb.js`) | orb | dark burgundy, rounded | deep burgundy |
-| `g-split-ring` (chosen) | two half rings, white to red, cut at 36° and 216° (`src/ring.js`, data in `src/ring-data.js`) | ring with a stepped inner edge | white, rounded | black, grey bevel |
+| `g-split-ring` (chosen) | two half rings, white to red, cut at about 37° and 217° (`src/ring.js`, data in `src/ring-data.js`) | ring with a stepped inner edge | white disc with a dark check | black, grey bevel |
 
 The icon, glyph and menu-bar image are rendered from `g-split-ring`. `site/assets/` carries copies of the 512 px icon,
 the 64 px favicon and `companion-128.png`; copy them again after a re-render. In Orca, "Change Project Icon" accepts

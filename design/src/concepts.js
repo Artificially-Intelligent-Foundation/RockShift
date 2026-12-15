@@ -48,10 +48,10 @@ export const CONCEPTS = [
   { id: 'f-swirl-orb', name: '绯红光球 Swirl Orb', tile: 'crimson',
     note: '创始人参考图的矢量重绘：白金橙红螺旋光球，深红底板与深红圆角指针。',
     mark: swirlOrbMark, menubar: swirlOrbMenubar, markScale: 1.02 },
-  { id: 'g-split-ring', name: '分环光标 Split Ring', tile: 'black',
-    note: '创始人参考图的矢量重绘：两段粗环，白、桃、橙渐变，内缘红色光晕；黑色底板与白色圆角指针。',
+  { id: 'g-split-ring', name: '分环对勾 Split Ring', tile: 'black',
+    note: '创始人参考图的矢量重绘：两段粗环，白、桃、橙渐变，内缘红色光晕；黑色底板，中心为白色圆盘与黑色对勾。',
     mark: splitRingMark, menubar: splitRingMenubar, markScale: SPLIT_RING_SCALE,
-    // The white ring and pointer need a dark coin behind them on a light desktop.
+    // The white ring and disc need a dark coin behind them on a light desktop.
     backing: { r: 452, fill: '#141516', rim: '#7a7a7a' } },
 ];
 
