@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeLLM, text, call, finish, FakeExecutor } from "./fake-llm.js";
-import { ChatBrain, stripThought } from "../src/agent/chat.js";
+import { ChatBrain, stripThought, retryDelay } from "../src/agent/chat.js";
 import { AgentRun } from "../src/agent/loop.js";
 import { Engine } from "../src/engine.js";
 
@@ -123,4 +123,15 @@ test("stop ends the run promptly", async () => {
 test("thought tags never reach the answer", () => {
   assert.equal(stripThought("</thought>144 divided by 12 is 12."), "144 divided by 12 is 12.");
   assert.equal(stripThought("<thought>plan</thought>Done."), "Done.");
+});
+
+test("a rate-limited turn waits and retries", async () => {
+  const llm = await fakeLLM([{ status: 429 }, [text("ok")]]);
+  const retries = [];
+  const r = await new ChatBrain({ name: "fake", baseUrl: llm.url, model: "m" }).turn({ messages: [], tools: [], onRetry: (x) => retries.push(x) });
+  llm.close();
+  assert.equal(r.text, "ok");
+  assert.deepEqual(retries.map((x) => x.status), [429]);
+  assert.equal(retryDelay(null, '"retryDelay": "17s"', 0), 17000);
+  assert.equal(retryDelay(null, "", 2), 8000);
 });

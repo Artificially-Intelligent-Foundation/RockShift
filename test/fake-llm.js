@@ -13,6 +13,7 @@ export function fakeLLM(replies, delayMs = 10) {
     for await (const c of req) chunks.push(c);
     requests.push(JSON.parse(Buffer.concat(chunks).toString("utf8")));
     const reply = replies[Math.min(requests.length - 1, replies.length - 1)];
+    if (reply.status) { res.writeHead(reply.status, { "retry-after": String(reply.retryAfter ?? 0.05) }); res.end(reply.body ?? "busy"); return; }
     res.writeHead(200, { "content-type": "text/event-stream" });
     for (const r of reply) {
       if (res.destroyed) return;

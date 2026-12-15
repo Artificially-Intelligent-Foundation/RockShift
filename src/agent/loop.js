@@ -69,6 +69,7 @@ export class AgentRun {
         r = await this.brain.turn({
           messages, tools: AGENT_TOOLS, signal,
           onText: (delta) => this.emit({ type: "text", delta }),
+          onRetry: (r) => this.status("planning", `model busy (HTTP ${r.status}), retrying in ${Math.round(r.wait_ms / 1000)} s`),
           onToolCall: (call) => { const p = (chain = chain.then(() => this.exec(call, signal))); execs.push(p); },
         });
       } catch (e) { err = e; }

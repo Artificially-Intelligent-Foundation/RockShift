@@ -19,7 +19,7 @@ export class ChatBrain {
 
   // One model turn. Resolves { text, toolCalls, finishReason, ms, firstTokenMs }; rejects with
   // the signal's reason when aborted (steer or stop).
-  async turn({ messages, tools, signal, onText, onThought, onToolCall }) {
+  async turn({ messages, tools, signal, onText, onThought, onToolCall, onRetry }) {
     const t0 = Date.now();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(new Error(`model timeout after ${this.timeoutMs} ms`)), this.timeoutMs);
@@ -30,8 +30,7 @@ export class ChatBrain {
     try {
       if (signal?.aborted) throw signal.reason;
       const body = { model: this.model, messages, tools, stream: true, max_tokens: this.maxTokens, ...this.extraBody };
-      const res = await fetch(`${this.baseUrl}/chat/completions`, { method: "POST", headers, signal: ctl.signal, body: JSON.stringify(body) });
-      if (!res.ok) throw new Error(`${this.name}: HTTP ${res.status} ${(await res.text()).slice(0, 400)}`);
+      const res = await this.post(JSON.stringify(body), headers, ctl.signal, onRetry);
       const acc = new ToolCallAccumulator(onToolCall);
       let text = "";
       let finishReason = null;
@@ -58,6 +57,31 @@ export class ChatBrain {
       signal?.removeEventListener("abort", relay);
     }
   }
+}
+
+// Rate limits and overloads are retried with the server's delay (Retry-After, or Google's
+// retryDelay), else exponential backoff; the wait is interruptible by stop and steer.
+const RETRY = new Set([429, 502, 503]);
+const MAX_RETRIES = 4;
+
+ChatBrain.prototype.post = async function post(body, headers, signal, onRetry) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${this.baseUrl}/chat/completions`, { method: "POST", headers, signal, body });
+    if (res.ok) return res;
+    const text = await res.text();
+    if (!RETRY.has(res.status) || attempt >= MAX_RETRIES) throw new Error(`${this.name}: HTTP ${res.status} ${text.slice(0, 400)}`);
+    const wait = retryDelay(res.headers.get("retry-after"), text, attempt);
+    onRetry?.({ status: res.status, wait_ms: wait, attempt: attempt + 1 });
+    await new Promise((ok, fail) => {
+      const t = setTimeout(ok, wait);
+      signal.addEventListener("abort", () => { clearTimeout(t); fail(signal.reason); }, { once: true });
+    });
+  }
+};
+
+export function retryDelay(header, body, attempt) {
+  const s = Number(header) || Number(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body)?.[1]);
+  return Math.min(30000, s ? Math.ceil(s * 1000) : 2000 * 2 ** attempt);
 }
 
 // Gemma on Google's gateway wraps its thinking in <thought> tags inside content; the flagged
