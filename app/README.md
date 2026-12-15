@@ -1,3 +1,5 @@
+<p align="center"><img src="../design/icon/OpenSkydive-1024.png" width="128" height="128" alt="OpenSkydive icon"></p>
+
 # OpenSkydive for macOS
 
 A menu bar app that owns the macOS permissions OpenSkydive needs (Screen Recording, Accessibility,

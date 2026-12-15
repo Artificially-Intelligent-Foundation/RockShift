@@ -1,3 +1,5 @@
+<p align="center"><img src="design/icon/OpenSkydive-1024.png" width="128" height="128" alt="OpenSkydive icon"></p>
+
 # OpenSkydive
 
 **Fast computer use for any AI agent.** Agents get one MCP call for each intent, waits run on the
