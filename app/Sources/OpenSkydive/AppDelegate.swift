@@ -123,8 +123,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func registerHotkeys() {
         hotkeys.unregisterAll()
-        hotkeys.register(settings.launcherHotkey) { [weak self] in self?.hud.toggle() }
-        hotkeys.register(settings.stopHotkey) { [weak self] in self?.hud.model.stop() }
+        var unavailable: Set<String> = []
+        if !hotkeys.register(settings.launcherHotkey, action: { [weak self] in self?.hud.toggle() }) {
+            unavailable.insert(settings.launcherHotkey.display)
+        }
+        if !hotkeys.register(settings.stopHotkey, action: { [weak self] in self?.hud.model.stop() }) {
+            unavailable.insert(settings.stopHotkey.display)
+        }
+        if settings.unavailableHotkeys != unavailable { settings.unavailableHotkeys = unavailable }
+        hud.watchVoiceKey(VoiceKey(rawValue: settings.voiceKey) ?? .fn)
     }
 
     // MARK: Status item

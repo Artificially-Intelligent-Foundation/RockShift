@@ -35,12 +35,7 @@ struct GeneralSettings: View {
 
     var body: some View {
         Form {
-            Section("Shortcuts") {
-                LabeledContent("Open or close the command bar") { HotkeyRecorder(combo: $settings.launcherHotkey) }
-                LabeledContent("Stop the current task") { HotkeyRecorder(combo: $settings.stopHotkey) }
-                Text("Esc in the command bar also stops. With the bar open, tap Fn to start or end voice input. ⌃Space works only after macOS's own ⌃Space (System Settings › Keyboard › Keyboard Shortcuts › Input Sources › Select the previous input source) is turned off.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+            ShortcutSettingsSection(settings: settings)
             Section("App") {
                 Toggle("Show OpenSkydive in the Dock", isOn: $settings.showInDock)
                 Text("Off: OpenSkydive runs from the menu bar only and leaves the app switcher.")

@@ -24,17 +24,20 @@ final class HotkeyCenter {
         }, 1, &spec, me, &handler)
     }
 
-    func register(_ combo: KeyCombo, action: @escaping () -> Void) {
+    /// False when macOS refuses the combo (another app registered it first).
+    @discardableResult
+    func register(_ combo: KeyCombo, action: @escaping () -> Void) -> Bool {
         var ref: EventHotKeyRef?
         let id = EventHotKeyID(signature: OSType(0x4F534B44), id: nextID) // 'OSKD'
         let status = RegisterEventHotKey(combo.keyCode, combo.modifiers, id, GetApplicationEventTarget(), 0, &ref)
         guard status == noErr, let ref else {
             NSLog("OpenSkydive: hotkey \(combo.display) unavailable (\(status))")
-            return
+            return false
         }
         refs.append(ref)
         actions[nextID] = action
         nextID += 1
+        return true
     }
 
     func unregisterAll() {

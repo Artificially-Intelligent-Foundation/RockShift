@@ -44,6 +44,7 @@ final class HUDController {
     private let settings: AppSettings
     private let panel: HUDPanel
     private let flight = PanelFlight()
+    private let voiceKey = VoiceKeyMonitor()
     static let size = NSSize(width: 600, height: 130)
 
     init(settings: AppSettings, supervisor: ServiceSupervisor) {
@@ -85,7 +86,6 @@ final class HUDController {
         model.onRunEnded = { [weak self] id in
             if let id { self?.companion.dismiss(id: id, after: 1.8) }
         }
-        installFnTap()
     }
 
     var isVisible: Bool { panel.isVisible }
@@ -129,23 +129,34 @@ final class HUDController {
         }
     }
 
-    /// A tap of Fn (pressed and released alone, within 0.6 s) while the bar has the keyboard starts
-    /// voice input, and a second tap ends it. Fn held with another key (Fn+arrows, Fn+F-keys) is ignored.
-    private func installFnTap() {
-        var downAt: Date?
-        NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
-            guard let self, self.panel.isVisible, self.panel.isKeyWindow else { downAt = nil; return event }
-            if event.type == .keyDown { downAt = nil; return event }
-            guard event.keyCode == UInt16(kVK_Function) else { downAt = nil; return event }
-            let others = event.modifierFlags.intersection([.command, .option, .control, .shift])
-            if event.modifierFlags.contains(.function) {
-                downAt = others.isEmpty ? Date() : nil
-            } else if let start = downAt, Date().timeIntervalSince(start) < 0.6 {
-                downAt = nil
-                self.model.toggleListening()
-            }
-            return event
+    /// The voice key works anywhere: a tap opens the bar and starts listening, or ends the take and
+    /// sends it; a hold talks until the key is released.
+    func watchVoiceKey(_ key: VoiceKey) {
+        voiceKey.onTap = { [weak self] in
+            guard let self else { return }
+            self.model.isListening ? self.model.toggleListening() : self.startVoice()
         }
+        voiceKey.onHoldStart = { [weak self] in
+            guard let self, !self.model.isListening else { return }
+            self.startVoice()
+        }
+        voiceKey.onHoldEnd = { [weak self] in
+            guard let self, self.model.isListening else { return }
+            self.model.toggleListening()
+        }
+        voiceKey.watch(key)
+    }
+
+    /// Brings the bar up (it keeps its place when already open) and starts listening.
+    private func startVoice() {
+        if !isVisible {
+            show()
+        } else if !panel.isKeyWindow {
+            panel.allowsKey = true
+            panel.makeKey()
+            model.focusRequest += 1
+        }
+        if !model.isListening { model.toggleListening() }
     }
 
     /// Esc stops listening first, then the run; with nothing going on it closes the bar.
