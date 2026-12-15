@@ -77,7 +77,7 @@ struct PermissionCard: View {
             Image(systemName: permission.symbol)
                 .font(.system(size: 18, weight: .semibold))
                 .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Color.accentColor.opacity(0.16)))
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.10)))
             VStack(alignment: .leading, spacing: 3) {
                 Text(permission.title).font(.system(size: 14, weight: .semibold))
                 Text(permission.detail).font(.system(size: 12)).foregroundStyle(.secondary)
