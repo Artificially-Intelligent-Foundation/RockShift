@@ -2,7 +2,7 @@
 // local machine, so an agent spends one model turn per intent instead of one per action.
 // Waits poll locally (AX text, frame hash, or the vision model), never through the agent.
 // Optional hooks: `signal` (AbortSignal) stops a plan between steps, between chunks of long
-// actions (typing, multi-page scrolls, strokes), inside waits and in-flight vision calls;
+// actions (typing, multi-page scrolls, strokes, draw), inside waits and in-flight vision calls;
 // `onStep({app, action, point, size, label})` fires just before each action runs, with the
 // target in frame pixels when the step has one (the HUD's cursor companion moves there).
 const q = (v) => JSON.stringify(v);
@@ -48,6 +48,15 @@ function raceAbort(promise, signal) {
 function preview(text) {
   const chars = Array.from(text);
   return q(chars.length <= 40 ? text : `${chars.slice(0, 18).join("")}…${chars.slice(-18).join("")}`);
+}
+
+// A draw step's polylines: at least one line of two or more [x, y] points, at most 8000 points.
+export function penLines(v) {
+  const pt = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n));
+  const lines = Array.isArray(v) ? v.filter((l) => Array.isArray(l) && l.length > 1 && l.every(pt)) : [];
+  if (!lines.length) throw new Error("draw needs polylines: [[[x, y], [x, y], ...], ...] in window screenshot pixels");
+  if (lines.reduce((n, l) => n + l.length, 0) > 8000) throw new Error("draw takes at most 8000 points per step");
+  return lines;
 }
 
 export class Engine {
@@ -137,6 +146,15 @@ export class Engine {
       await on("drag", lines[0]?.[0] ?? null, this.x.lastSize?.(app), `${lines.length} stroke(s)`);
       checkAbort(sig);
       return this.drawStrokes(app, lines, sig);
+    }
+    if ("draw" in step) {
+      const lines = penLines(step.draw);
+      await on("draw", lines[0][0], this.x.lastSize?.(app), `${lines.length} stroke(s)`);
+      checkAbort(sig);
+      if (!this.x.drawFront) throw new Error("this executor cannot draw with the real mouse");
+      const r = await this.x.drawFront(app, lines, sig);
+      const n = typeof r === "number" ? r : r.segments;
+      return `drew ${n} segment(s) with the real mouse${r.where ? ` (${r.where})` : ""}; ${app} was in front while drawing`;
     }
     if ("locate_click" in step) {
       let r = located;

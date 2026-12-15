@@ -6,6 +6,7 @@
 // so no ScreenCaptureKit stream outlives a request.
 import { imageSize } from "../vision/grounding.js";
 import { windowFrame } from "./window.js";
+import { drawFront } from "./pen.js";
 import { elementCentre } from "./axframe.js";
 import { answerApproval } from "./approvals.js";
 import { Connection } from "./connection.js";
@@ -116,6 +117,15 @@ export class OpenSkydiveExecutor {
   // Polylines in one kernel call: each segment is one background drag (pen down, move, up).
   strokes(app, lines) {
     return this.kernel(app, `let n = 0; for (const l of ${q(lines)}) for (let i = 1; i < l.length; i++) { await A.drag(l[i - 1], l[i]); n++; } ${out("n")}`, 120000);
+  }
+  // Foreground drawing (pen.js) in window frame pixels of the last frame captured. The runtime's
+  // turn ends first, so its event taps never sit between the real mouse and the app.
+  async drawFront(app, lines, signal) {
+    if (!this.lastSize(app)) await this.frame(app);
+    const size = this.lastSize(app);
+    if (!size) throw new Error(`no window of ${app} to draw in`);
+    await this.reset();
+    return drawFront(app, lines, { size, signal });
   }
   scroll(app, target, direction = "down", pages = 1) {
     return this.kernel(app, `await A.scroll(${q(target)}, ${q(direction)}, ${q(pages)}); ${out(q("ok"))}`);

@@ -3,6 +3,7 @@
 // background execution, local waits and step events. Invalid arguments come back to the model
 // as a tool error, never reach the executor.
 import { execFile } from "node:child_process";
+import { penLines } from "../engine.js";
 
 const APP = { type: "string", description: "App bundle id (com.apple.calculator) or name (Calculator)" };
 const fn = (name, description, properties, required) =>
@@ -22,13 +23,29 @@ export const AGENT_TOOLS = [
   fn("open_app", "Launch an app in the background (it is never brought to the front).", { app: APP }, ["app"]),
   fn("activate_app", "Bring an app to the front, launching it if needed. This moves the user's focus: use it only when the user asks to switch to, show or bring up an app.",
     { app: APP }, ["app"]),
+  fn("draw", "Draw on an open drawing canvas with the real mouse (select the pen first). lines: the whole picture as polylines in window screenshot pixels, the coordinates of observe's screenshot, e.g. [[[100, 200], [140, 180], [180, 200]], ...]. The app is in front while drawing; the previous app comes back after.",
+    { app: APP, lines: { type: "array", items: { type: "array", items: { type: "array", items: { type: "number" } } } } }, ["app", "lines"]),
 ];
 
 // activate_app moves the user's focus, so it exists only once the user asked for the front in
 // words: given the tool, small models also activate apps they could operate in the background.
 const FRONT = /前台|切到|切换到|切回|调出|置顶|\b(front|foreground|switch to|bring up|activate|focus)\b/i;
 export const wantsFront = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && FRONT.test(m.content));
-export const toolsFor = (messages) => (wantsFront(messages) ? AGENT_TOOLS : AGENT_TOOLS.filter((t) => t.function.name !== "activate_app"));
+// draw also moves the pointer and the front app, and needs a planner that can design a figure as
+// coordinates: it exists once the user asked for a picture and only for such a planner (canDraw).
+const DRAW = /画|绘|涂鸦|素描|\b(draw|drawing|sketch|paint|doodle)\b/i;
+export const wantsDraw = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && DRAW.test(m.content));
+export function toolsFor(messages, { canDraw = false, drawing = false } = {}) {
+  const hide = new Set([...(wantsFront(messages) ? [] : ["activate_app"]), ...(canDraw && (drawing || wantsDraw(messages)) ? [] : ["draw"])]);
+  return AGENT_TOOLS.filter((t) => !hide.has(t.function.name));
+}
+
+// Added to the system prompt when the user asks for a picture.
+export function drawNote(canDraw) {
+  return canDraw
+    ? `\n\nThe user asked for a picture. Open a canvas first (in Notes: a new note, then the drawing or Markup button, then the pen), observe with screenshot to see the empty canvas, then design the whole figure as polylines in that screenshot's pixels, inside the canvas, and draw it with one draw call. Curves need many points. Check the result on the screenshot the draw call returns.`
+    : `\n\nThe user asked for a picture, but this planner runs on a small local model that cannot design one. Do not try to draw with clicks or drags. Answer in one sentence, in the user's language, that drawing needs a stronger model deciding the command bar: run \`openskydive claude\` (Claude Code), or choose a hosted model in Settings.`;
+}
 
 const str = (v) => typeof v === "string" && v.length > 0;
 const num = (v) => typeof v === "number" && Number.isFinite(v);
@@ -47,6 +64,9 @@ export function toPlan(name, a = {}) {
       if (Number.isInteger(a.element)) return { plan: { app, steps: [{ click: a.element }] } };
       if (str(a.description)) return { plan: { app, steps: [{ locate_click: a.description }] } };
       return { plan: { app, steps: [{ click: [a.x, a.y] }] } };
+    }
+    case "draw": {
+      try { return { plan: { app, steps: [{ draw: penLines(a.lines) }], screenshot: true } }; } catch (e) { return { error: e.message }; }
     }
     case "type_text": return typeof a.text === "string" ? { plan: { app, steps: [{ type: a.text }] } } : { error: "text is required" };
     case "press_key": return str(a.key) ? { plan: { app, steps: [{ key: a.key }] } } : { error: "key is required" };
@@ -72,7 +92,7 @@ export function openApp(app, { front = false } = {}) {
 
 export const SYSTEM_PROMPT = `You operate macOS apps for the user, in the background, through tools.
 Every action runs without moving the user's pointer or changing the front app, except activate_app,
-which brings an app to the front. Call activate_app only when the user asks to switch to, show or bring up an app;
+which brings an app to the front, and draw, which draws with the real mouse. Call activate_app only when the user asks to switch to, show or bring up an app;
 the other tools work on background apps, so never activate an app just to operate it.
 
 How to work:

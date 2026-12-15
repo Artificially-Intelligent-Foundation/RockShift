@@ -52,6 +52,15 @@ on its next turn:
   within 4 s are pushed over the channel.
 - Stop aborts the `act` in flight, ends the run, and refuses that run's later calls.
 
+## Drawing
+
+For "画一个鹈鹕骑自行车" the bridge's instructions tell Claude to open a canvas (in Notes: a new
+note, the drawing button, the pen), look at a screenshot of it, design the whole figure as
+polylines in that screenshot's pixels and draw it in one `act` with a `{draw: ...}` step. That
+step uses the real mouse: Notes comes to the front while it draws, then the pointer and the previous
+front app come back. Background drags (`strokes`) do not draw on PencilKit canvases. A delegated
+run refuses `draw` when the user's words do not ask for a picture.
+
 ## Choosing the decider
 
 `agent.decider` in `config.json` sets who decides:

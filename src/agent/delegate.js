@@ -8,7 +8,7 @@
 //          up in STEER_PUSH_MS are pushed over the channel
 //   stop   aborts the act in flight and ends the run; later calls for it are refused
 import { withContext } from "./thread.js";
-import { openApp } from "./tools.js";
+import { openApp, wantsDraw } from "./tools.js";
 import { toScreen } from "../executor/window.js";
 import { parseAxLine } from "../executor/axframe.js";
 
@@ -105,6 +105,10 @@ export class DelegateRun {
     this.arm();
     if (name === "reply") return this.reply(String(args.text ?? ""));
     if (this.inbox.length) return this.withInbox(text(`not run: the user spoke before this ${name} started.`, true));
+    // draw takes the real mouse and the front app: only for a task where the user asked for a picture.
+    if (name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s) && !wantsDraw(this.said.map((content) => ({ role: "user", content })))) {
+      return text("not run: draw moves the user's mouse and front app; use it only when the user asks for a drawing.", true);
+    }
     this.stats.tool_calls++;
     this.emit({ type: "tool", name, args, state: "started" });
     this.status("acting", name);

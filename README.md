@@ -107,9 +107,14 @@ first. Only `local-qwen4` has been measured; the other entries are untested exam
 - `observe {app, screenshot?}`: full accessibility tree, with element indices for `act`.
 - `act {app, steps, until?, timeout_ms?, screenshot?, static_layout?}`: steps run in order. Each step is
   `{click: index | [x, y]}`, `{type}`, `{key}`, `{scroll: {target, direction, pages}}`,
-  `{locate_click: description}` or `{wait: condition}`. A condition is `{ax_contains}`, `{ax_absent}`,
+  `{drag}`, `{strokes}`, `{draw}`, `{locate_click: description}` or `{wait: condition}`. A condition is `{ax_contains}`, `{ax_absent}`,
   `{screen_changed: true}` or `{vision: question}`. Always follow a `locate_click` with a wait: vision
   answers are leads, not proof.
+- Drawing. `{strokes: [[[x, y], ...], ...]}` drags in the background, which PencilKit canvases (Notes
+  drawings, Markup, Freeform) take as taps. `{draw: [[[x, y], ...], ...]}` draws the same polylines,
+  in window screenshot pixels, with the real mouse: the app comes to the front, each line is posted
+  as HID events (`src/executor/pen.js`), then the pointer and the previous front app come back. Use
+  it only when the user asks for a picture; a delegated run refuses it otherwise.
 
 ## Built-in agent
 
@@ -128,6 +133,10 @@ default, or Ollama, LM Studio, vLLM, llama.cpp or a hosted open-model gateway.
 - **Front only on request.** `activate_app` brings an app to the front. The model is offered it only
   after the user asks for that in words ("bring Calculator to the front", "把计算器切到前台"); otherwise
   every app stays in the background and an unrequested call is refused.
+- **Drawing needs a planner that can design a figure.** Once the user asks for a picture ("画", "draw",
+  "sketch"), a hosted planner gets the `draw` tool and a note on how to draw. A local planner does
+  not: it answers that drawing needs Claude deciding the command bar (`openskydive claude`) or a
+  hosted model. A provider's `canDraw` overrides this.
 - **Success comes only from tool results.** A turn without tool calls is the answer. Text the model
   writes is never treated as an action.
 

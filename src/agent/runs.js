@@ -12,6 +12,8 @@ import { limitsFor } from "./projection.js";
 import { scheduleObservation } from "./observer.js";
 import { contextTokens } from "../config.js";
 import { Channel } from "./channel.js";
+import { wantsDraw, drawNote } from "./tools.js";
+import { isLocal } from "../status.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -86,9 +88,14 @@ export class RunManager {
     if (prev && !prev.result) prev.stop();
     const t = this.threads.pick(thread);
     const limits = limitsFor(contextTokens(p));
+    // A picture needs a planner that can design one: a local model only says so (provider canDraw
+    // overrides). "continue" on a drawing task keeps it a drawing task.
+    const canDraw = p.canDraw ?? !isLocal(p);
+    const drawing = wantsDraw([{ role: "user", content: instruction }, ...t.log.filter((m) => m.role === "user").slice(-4)]);
     const run = new AgentRun({
-      id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context,
-      maxTurns: maxTurns ?? settings.maxTurns, system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past),
+      id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
+      maxTurns: maxTurns ?? settings.maxTurns,
+      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (drawing ? drawNote(canDraw) : ""),
     });
     run.provider = p.name;
     run.closed = run.start(prev?.closed).then(() => this.afterRun(run, settings, p, limits));

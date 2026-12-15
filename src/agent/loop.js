@@ -19,8 +19,9 @@ const KEEP = { reset: false };
 const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
-  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context }) {
-    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context });
+  // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
+  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false }) {
+    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing });
     this.thread = thread ?? new Thread();
     this.threadId = this.thread.id;
     this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
@@ -116,7 +117,7 @@ export class AgentRun {
       let err = null;
       try {
         r = await this.brain.turn({
-          messages: this.view(), tools: toolsFor(this.saidMessages()), signal,
+          messages: this.view(), tools: this.tools(), signal,
           onText: (delta) => this.emit({ type: "text", delta }),
           onRetry: (r) => this.status("planning", `model busy (HTTP ${r.status}), retrying in ${Math.round(r.wait_ms / 1000)} s`),
           onToolCall: (call) => { const p = (chain = chain.then(() => this.exec(call, signal))); execs.push(p); },
@@ -152,7 +153,7 @@ export class AgentRun {
     let text = "";
     try {
       const r = await this.brain.turn({
-        messages: [...this.view(), wrapUp(why)], tools: toolsFor(this.saidMessages()), signal,
+        messages: [...this.view(), wrapUp(why)], tools: this.tools(), signal,
         onText: (delta) => this.emit({ type: "text", delta }), onToolCall: () => {},
       });
       this.stats.turns++;
@@ -167,6 +168,8 @@ export class AgentRun {
   }
 
   saidMessages() { return this.said.map((content) => ({ role: "user", content })); }
+
+  tools() { return toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing }); }
 
   // Run one tool call; never throws (errors go back to the model as the tool result).
   async exec(call, signal) {
