@@ -134,7 +134,7 @@ final class Router {
             let prevFront = NSWorkspace.shared.frontmostApplication
             let beforeSnap = windowSnapshot(pid: app.pid)
             try TextInput.type(pid: app.pid, text: text)
-            return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: 30)
+            return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: 60, allowNewPanel: false)
         case "key":
             let app = try await requireApp(req)
             guard let key = req["key"] as? String else {
@@ -144,7 +144,7 @@ final class Router {
             let beforeSnap = windowSnapshot(pid: app.pid)
             try KeyInput.press(pid: app.pid, spec: key)
             let hasCmd = key.lowercased().contains("super+") || key.lowercased().contains("cmd+") || key.lowercased().contains("command+")
-            return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: hasCmd ? 300 : 30)
+            return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: hasCmd ? 300 : 30, allowNewPanel: hasCmd)
         default:
             throw NativeError.invalidArgs("unknown op: \(op)")
         }
@@ -240,7 +240,7 @@ final class Router {
                 let isOn = (entry[kCGWindowIsOnscreen as String] as? Bool) ?? false
                 if layer == 0 {
                     normalIDs.insert(CGWindowID(num))
-                } else if isOn {
+                } else if isOn && rect.width > 180 && rect.height > 60 {
                     panelIDs.insert(CGWindowID(num))
                 }
             }
@@ -253,34 +253,36 @@ final class Router {
         return WindowSnap(normalIDs: normalIDs, panelIDs: panelIDs, sheets: sheets)
     }
 
-    private func handleFocusAfterInput(prev: NSRunningApplication?, targetPID: pid_t, before: WindowSnap, waitMs: Int) -> [String: Any] {
+    private func handleFocusAfterInput(
+        prev: NSRunningApplication?, targetPID: pid_t, before: WindowSnap, waitMs: Int, allowNewPanel: Bool
+    ) -> [String: Any] {
         guard let prev, prev.processIdentifier != targetPID else { return [:] }
         let deadline = Date().addingTimeInterval(Double(waitMs) / 1000.0)
         var stolen = false
         while true {
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID {
-                stolen = true
-                break
-            }
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID { stolen = true; break }
             if Date() >= deadline { break }
             usleep(15_000)
         }
         guard stolen else { return [:] }
-        let remaining = deadline.timeIntervalSinceNow
-        if remaining > 0 {
-            usleep(useconds_t(min(remaining, 0.3) * 1_000_000))
+        if allowNewPanel {
+            let remaining = deadline.timeIntervalSinceNow
+            if remaining > 0 { usleep(useconds_t(min(remaining, 0.3) * 1_000_000)) }
+            let after = windowSnapshot(pid: targetPID)
+            let openedNew = !after.normalIDs.subtracting(before.normalIDs).isEmpty
+                || !after.panelIDs.subtracting(before.panelIDs).isEmpty
+                || after.sheets > before.sheets
+            if openedNew {
+                return ["frontChanged": true, "frontChangedReason": "target opened a new window, sheet, or panel"]
+            }
         }
-        let after = windowSnapshot(pid: targetPID)
-        let openedNew = !after.normalIDs.subtracting(before.normalIDs).isEmpty
-            || !after.panelIDs.subtracting(before.panelIDs).isEmpty
-            || after.sheets > before.sheets
-        if openedNew {
-            return ["frontChanged": true, "frontChangedReason": "target opened a new window, sheet, or panel"]
+        let prevAX = AXUIElementCreateApplication(prev.processIdentifier)
+        for _ in 0..<2 {
+            _ = AXUIElementSetAttributeValue(prevAX, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+            DispatchQueue.main.sync { _ = prev.activate(options: []) }
+            usleep(50_000)
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == prev.processIdentifier { break }
         }
-        DispatchQueue.main.sync {
-            _ = prev.activate(options: .activateIgnoringOtherApps)
-        }
-        usleep(40_000)
         return ["frontChanged": true, "frontChangedReason": "restored previous front app"]
     }
 
