@@ -1,76 +1,13 @@
 // Brand drawing. The bundle carries the rendered assets from design/; this code draws a fallback
-// (an infinity loop of translucent glass petals with a pointer in the centre) when they are absent,
-// and renders the placeholder iconset. Pure Core Graphics, so it works offscreen.
+// (the fiery crimson-gold swirl orb with a dark burgundy rounded pointer, after design/src/orb.js)
+// when they are absent, and renders the placeholder iconset. Pure Core Graphics, so it works offscreen.
 import AppKit
 
 enum BrandMark {
-    static let petalColors: [NSColor] = [
-        NSColor(srgbRed: 1.00, green: 0.42, blue: 0.36, alpha: 1), NSColor(srgbRed: 1.00, green: 0.62, blue: 0.24, alpha: 1),
-        NSColor(srgbRed: 1.00, green: 0.82, blue: 0.27, alpha: 1), NSColor(srgbRed: 0.50, green: 0.85, blue: 0.38, alpha: 1),
-        NSColor(srgbRed: 0.24, green: 0.80, blue: 0.74, alpha: 1), NSColor(srgbRed: 0.27, green: 0.60, blue: 1.00, alpha: 1),
-        NSColor(srgbRed: 0.55, green: 0.45, blue: 1.00, alpha: 1), NSColor(srgbRed: 0.95, green: 0.42, blue: 0.80, alpha: 1),
-    ]
-
-    /// Lemniscate of Bernoulli, scaled to half-width `a`.
-    static func loopPoint(_ t: CGFloat, a: CGFloat) -> CGPoint {
-        let d = 1 + sin(t) * sin(t)
-        return CGPoint(x: a * cos(t) / d, y: a * sin(t) * cos(t) / d)
-    }
-
-    /// Glass petals placed along the loop, each turned along its tangent.
-    static func drawLoop(_ ctx: CGContext, center c: CGPoint, width: CGFloat) {
-        let a = width / 2
-        let n = 12
-        for k in 0..<n {
-            let t = CGFloat(k) / CGFloat(n) * 2 * .pi + .pi / 12
-            let p = loopPoint(t, a: a), q = loopPoint(t + 0.01, a: a)
-            let angle = atan2(q.y - p.y, q.x - p.x)
-            petal(ctx, at: CGPoint(x: c.x + p.x, y: c.y + p.y), angle: angle,
-                  size: CGSize(width: width * 0.30, height: width * 0.17), color: petalColors[k % petalColors.count])
-        }
-    }
-
-    /// Petals in a ring (the cursor companion's body).
-    static func drawRing(_ ctx: CGContext, center c: CGPoint, radius r: CGFloat) {
-        for k in 0..<6 {
-            let t = CGFloat(k) / 6 * 2 * .pi
-            let p = CGPoint(x: c.x + cos(t) * r * 0.42, y: c.y + sin(t) * r * 0.42)
-            petal(ctx, at: p, angle: t, size: CGSize(width: r * 1.05, height: r * 0.78), color: petalColors[(k * 3) % 8])
-        }
-    }
-
-    static func petal(_ ctx: CGContext, at p: CGPoint, angle: CGFloat, size: CGSize, color: NSColor) {
-        ctx.saveGState()
-        ctx.translateBy(x: p.x, y: p.y)
-        ctx.rotate(by: angle)
-        let rect = CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height)
-        let path = CGPath(ellipseIn: rect, transform: nil)
-        ctx.addPath(path)
-        ctx.clip()
-        let colors = [color.withAlphaComponent(0.78).cgColor, color.withAlphaComponent(0.42).cgColor] as CFArray
-        let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: [0, 1])!
-        ctx.drawLinearGradient(gradient, start: CGPoint(x: 0, y: rect.maxY), end: CGPoint(x: 0, y: rect.minY), options: [])
-        ctx.resetClip()
-        ctx.addPath(path)
-        ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.55).cgColor)
-        ctx.setLineWidth(max(1, size.height * 0.04))
-        ctx.strokePath()
-        ctx.restoreGState()
-    }
-
-    /// A pointer arrow with its tip at `tip` (y grows upward), `h` tall.
-    static func drawPointer(_ ctx: CGContext, tip: CGPoint, height h: CGFloat, fill: NSColor = .white, stroke: NSColor = .black) {
-        let s = h / 22
-        let pts: [(CGFloat, CGFloat)] = [(0, 0), (0, -17), (4, -13), (7, -20), (10, -19), (7, -12), (12, -12)]
-        let path = CGMutablePath()
-        path.addLines(between: pts.map { CGPoint(x: tip.x + $0.0 * s, y: tip.y + $0.1 * s) })
-        path.closeSubpath()
-        ctx.addPath(path)
-        ctx.setFillColor(fill.cgColor)
-        ctx.setStrokeColor(stroke.withAlphaComponent(0.85).cgColor)
-        ctx.setLineWidth(1.4 * s)
-        ctx.setLineJoin(.round)
-        ctx.drawPath(using: .fillStroke)
+    /// Moves the origin to `c` and scales mark units by `scale`, y pointing down as in the SVG.
+    static func enterMark(_ ctx: CGContext, center c: CGPoint, scale: CGFloat) {
+        ctx.translateBy(x: c.x, y: c.y)
+        ctx.scaleBy(x: scale, y: -scale)
     }
 
     static func image(size: CGSize, draw: @escaping (CGContext, CGRect) -> Void) -> NSImage {
@@ -81,51 +18,57 @@ enum BrandMark {
         }
     }
 
+    /// Full icon, after design/src/concepts.js iconSvg: deep burgundy tile on the 824/1024 grid, orb at 0.86 × 1.02.
     static func appIcon(size: CGFloat) -> NSImage {
         image(size: CGSize(width: size, height: size)) { ctx, r in
-            let inset = r.insetBy(dx: r.width * 0.09, dy: r.height * 0.09)
-            let tile = CGPath(roundedRect: inset, cornerWidth: inset.width * 0.225, cornerHeight: inset.width * 0.225, transform: nil)
+            let u = r.width / 1024, tileRect = r.insetBy(dx: 100 * u, dy: 100 * u)
+            let tile = CGPath(roundedRect: tileRect, cornerWidth: 185 * u, cornerHeight: 185 * u, transform: nil)
+            ctx.saveGState()
+            ctx.setShadow(offset: CGSize(width: 0, height: -10 * u), blur: 20 * u, color: rgb(0, 0.3))
+            ctx.addPath(tile)
+            ctx.setFillColor(rgb(0x39010d))
+            ctx.fillPath()
+            ctx.restoreGState()
+            ctx.saveGState()
             ctx.addPath(tile)
             ctx.clip()
-            let bg = [NSColor(srgbRed: 0.10, green: 0.12, blue: 0.20, alpha: 1).cgColor,
-                      NSColor(srgbRed: 0.20, green: 0.24, blue: 0.38, alpha: 1).cgColor] as CFArray
-            ctx.drawLinearGradient(CGGradient(colorsSpace: nil, colors: bg, locations: [0, 1])!,
-                                   start: CGPoint(x: 0, y: inset.minY), end: CGPoint(x: 0, y: inset.maxY), options: [])
-            let c = CGPoint(x: r.midX, y: r.midY)
-            drawLoop(ctx, center: c, width: inset.width * 0.80)
-            drawPointer(ctx, tip: CGPoint(x: c.x - inset.width * 0.02, y: c.y + inset.width * 0.08), height: inset.width * 0.20)
+            ctx.drawLinearGradient(gradient([(0, 0x5e030d, 1), (1, 0x39010d, 1)]),
+                                   start: CGPoint(x: 0, y: tileRect.maxY), end: CGPoint(x: 0, y: tileRect.minY), options: [])
+            enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: u * 0.86 * 1.02)
+            drawOrb(ctx)
+            ctx.restoreGState()
+            ctx.addPath(tile)
+            ctx.setStrokeColor(rgb(0xc52947, 0.55))
+            ctx.setLineWidth(max(0.5, 2 * u))
+            ctx.strokePath()
         }
     }
 
+    /// Menu-bar template after orb.js swirlOrbMenubar: an orb ring with a solid rounded pointer.
     static func menuBarImage() -> NSImage {
         if let img = Bundle.main.image(forResource: "MenuBarTemplate") {
             img.isTemplate = true
             return img
         }
-        let img = image(size: CGSize(width: 22, height: 16)) { ctx, r in
-            let path = CGMutablePath()
-            for i in 0...120 {
-                let p = loopPoint(CGFloat(i) / 120 * 2 * .pi, a: 9.5)
-                let q = CGPoint(x: r.midX + p.x, y: r.midY + p.y * 1.25)
-                i == 0 ? path.move(to: q) : path.addLine(to: q)
-            }
-            ctx.addPath(path)
-            ctx.setStrokeColor(NSColor.black.cgColor)
-            ctx.setLineWidth(1.8)
-            ctx.strokePath()
-            drawPointer(ctx, tip: CGPoint(x: r.midX - 0.5, y: r.midY + 4.5), height: 9, fill: .black, stroke: .black)
+        let img = image(size: CGSize(width: 18, height: 18)) { ctx, r in
+            enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: 0.5)
+            ctx.setStrokeColor(.black)
+            ctx.setFillColor(.black)
+            ctx.setLineWidth(2.6)
+            ctx.strokeEllipse(in: CGRect(x: -14.6, y: -14.6, width: 29.2, height: 29.2))
+            ctx.scaleBy(x: 0.064, y: 0.064)
+            roundedPointer(ctx, width: 44)
         }
         img.isTemplate = true
         return img
     }
 
+    /// Cursor-companion glyph after concepts.js glyphSvg: the mark without the tile, at 1.06 × 1.02.
     static func companionImage(diameter d: CGFloat) -> NSImage {
         if let img = Bundle.main.image(forResource: "companion-256") { return img }
         return image(size: CGSize(width: d, height: d)) { ctx, r in
-            let c = CGPoint(x: r.midX, y: r.midY)
-            drawRing(ctx, center: c, radius: d * 0.36)
-            drawPointer(ctx, tip: CGPoint(x: c.x - d * 0.06, y: c.y + d * 0.14), height: d * 0.32,
-                        fill: NSColor(white: 0.08, alpha: 0.92), stroke: .white)
+            enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: d / 1024 * 1.06 * 1.02)
+            drawOrb(ctx)
         }
     }
 

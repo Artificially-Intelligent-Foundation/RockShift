@@ -103,7 +103,7 @@ struct PermissionCard: View {
 struct AppTile: View {
     var body: some View {
         HStack(spacing: 8) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28)
+            BrandBadge(size: 28)
             Text("OpenSkydive").font(.system(size: 13, weight: .semibold))
         }
         .padding(.horizontal, 12)

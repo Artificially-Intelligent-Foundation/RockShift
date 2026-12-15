@@ -1,4 +1,4 @@
-// The cursor companion: a click-through glass petal ring with a pointer inside that glides to the
+// The cursor companion: a click-through swirl orb with a rounded pointer inside that glides to the
 // target of each agent step, with a caption saying what the step does. The real pointer never moves.
 import AppKit
 import SwiftUI
