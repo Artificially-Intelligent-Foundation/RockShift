@@ -81,7 +81,8 @@ final class HUDController {
             self?.companion.follow(id: id, agent: agent, point: point, label: label)
         }
         model.onRunStarted = { [weak self] in
-            guard let self, !self.settings.keepFocusInHUD else { return }
+            // Voice mode keeps the bar up, so its stop button stays in reach.
+            guard let self, !self.settings.keepFocusInHUD, !self.model.isListening else { return }
             self.panel.orderOut(nil)
             DockTile.show(open: false)
         }
@@ -131,8 +132,8 @@ final class HUDController {
         }
     }
 
-    /// The voice key works anywhere: a tap opens the bar and starts listening, or ends the take and
-    /// sends it; a hold talks until the key is released.
+    /// The voice key works anywhere: a tap opens the bar and starts voice mode (it stays on until
+    /// stopped), or ends it and sends the take in progress; a hold talks until the key is released.
     func watchVoiceKey(_ key: VoiceKey) {
         voiceKey.onTap = { [weak self] in
             guard let self else { return }
@@ -141,7 +142,7 @@ final class HUDController {
         voiceKey.onHoldStart = { [weak self] in
             guard let self, !self.model.isListening else { return }
             self.beforeHold = (self.isVisible, self.model.text)
-            self.startVoice()
+            self.startVoice(continuous: false)
         }
         voiceKey.onHoldEnd = { [weak self] in
             guard let self, self.model.isListening else { return }
@@ -160,7 +161,7 @@ final class HUDController {
     }
 
     /// Brings the bar up (it keeps its place when already open) and starts listening.
-    private func startVoice() {
+    private func startVoice(continuous: Bool = true) {
         if !isVisible {
             show()
         } else if !panel.isKeyWindow {
@@ -168,7 +169,7 @@ final class HUDController {
             panel.makeKey()
             model.focusRequest += 1
         }
-        if !model.isListening { model.toggleListening() }
+        model.startVoice(continuous: continuous)
     }
 
     /// Esc stops listening first, then the run; with nothing going on it closes the bar.

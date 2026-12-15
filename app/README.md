@@ -45,6 +45,7 @@ Node 20 or later for the build.
 | `--show onboarding\|hud\|listening\|running\|settings\|companion\|draghelper` | Open one surface without activating the app |
 | `--settings-tab general\|model\|agents\|service` | First settings tab |
 | `--run "<task>"` | Send a task from the command bar (end-to-end checks; the bar does not take the keyboard) |
+| `--voice` | Start voice mode in the command bar; with `OPENSKYDIVE_VOICE_FILE` (audio paths joined by `:`) each take plays the next file instead of the microphone |
 | `--window-list <file>` | Write the app's window numbers, for `screencapture -l` |
 
 ## Agent contract

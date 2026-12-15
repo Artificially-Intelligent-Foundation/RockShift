@@ -34,6 +34,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             hud.model.text = instruction
             hud.model.submit()
             writeWindowList(surface: "run")
+        } else if arguments.contains("--voice") {
+            // Scripted end-to-end check: voice mode, fed from OPENSKYDIVE_VOICE_FILE instead of the microphone.
+            hud.show(takeKey: false)
+            hud.model.startVoice(continuous: true)
+            writeWindowList(surface: "voice")
         } else if let surface = launchOption("--show") {
             show(surface: surface)
         } else if !settings.onboardingDone || !Permissions.allGranted {

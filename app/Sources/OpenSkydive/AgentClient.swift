@@ -2,6 +2,7 @@
 //   POST /agent {instruction, context?, thread?} -> {run_id, thread_id}
 //   POST /agent/steer {run_id?, text, context?} -> {run_id}   (a finished run continues as a new run)
 //   POST /agent/stop {run_id?}                 GET /events (SSE, one JSON object per `data:` line)
+//   POST /agent/intent {text} -> {instruction, reason}   (is a voice take meant for the agent?)
 // Decoding is tolerant: unknown fields are ignored and a step's target may arrive as `point: [x, y]`
 // or as `x`/`y`. Screen points use a top-left origin on the main display.
 import Foundation
@@ -42,6 +43,14 @@ struct AgentClient {
         if let context { body["context"] = context }
         guard let (status, json) = try? await post("agent/steer", body), (200..<300).contains(status) else { return nil }
         return json["run_id"] as? String
+    }
+
+    /// Is a voice take meant for the agent? nil while the service is unreachable (the caller waits and
+    /// asks again); a service without the check (an older one) or a refusal counts it as an instruction.
+    func intent(_ text: String) async -> (instruction: Bool, reason: String)? {
+        guard let (status, json) = try? await post("agent/intent", ["text": text]) else { return nil }
+        guard (200..<300).contains(status), let instruction = json["instruction"] as? Bool else { return (true, "HTTP \(status)") }
+        return (instruction, json["reason"] as? String ?? "")
     }
 
     func stop(_ runID: String?) async {

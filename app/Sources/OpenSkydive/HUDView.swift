@@ -68,12 +68,12 @@ struct HUDView: View {
         }
     }
 
-    /// One control at a time. While listening, a stop button ends the take and sends what was heard
-    /// (Esc discards it); while a run is going, a stop button ends the run (Fn still speaks a
+    /// One control at a time. While listening, a stop button ends voice mode and sends the take in
+    /// progress (Esc discards it); while a run is going, a stop button ends the run (Fn still speaks a
     /// correction); otherwise the mic.
     @ViewBuilder private var controls: some View {
         if model.isListening {
-            stopButton(action: model.toggleListening).help("Stop listening and send (Esc discards)")
+            stopButton(action: model.toggleListening).help("Stop voice mode (Esc discards what you are saying)")
         } else if model.isBusy {
             stopButton(action: model.stop).help("Stop (Esc)")
         } else {
@@ -85,7 +85,7 @@ struct HUDView: View {
                     .background(Circle().fill(Color.white.opacity(0.14)))
             }
             .buttonStyle(.plain)
-            .help("Speak a task")
+            .help("Voice mode: keeps listening and runs what is meant for OpenSkydive until you stop it")
         }
     }
 

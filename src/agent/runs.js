@@ -15,6 +15,7 @@ import { Channel } from "./channel.js";
 import { wantsDraw, drawNote } from "./tools.js";
 import { isLocal } from "../status.js";
 import { agentName } from "../step.js";
+import { classifyIntent } from "./intent.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -137,6 +138,30 @@ export class RunManager {
       scheduleObservation(t, this.memoryBrain(settings, p), limits, log);
     } catch (e) { log(`agent: observation not started: ${e.message}`); }
     run.release();
+  }
+
+  // Is a voice take meant for the agent (intent.js)? Uses the memory provider, else the planner's,
+  // with reasoning off; the task in progress and the agent's last reply give the take its context.
+  async intent(text) {
+    let brain = null;
+    if (this.brains.intent) brain = this.brains.intent();
+    else {
+      try {
+        const settings = agentSettings(this.rt);
+        const planner = this.provider(undefined, settings);
+        const p = this.rt.cfg.providers.find((x) => x.name === (settings.memoryProvider ?? planner.name));
+        const cfg = p && !p.realtime ? plannerConfig(p, { reasoning: "off" }) : null;
+        // temperature 0: the same take gets the same verdict (a sampled "false" once dropped a clear command).
+        const extra = { ...(cfg?.agentExtraBody ?? cfg?.extraBody ?? {}), temperature: 0 };
+        if (cfg) brain = new ChatBrain({ ...cfg, agentExtraBody: extra, agentMaxTokens: 256, timeoutMs: 10000 });
+      } catch (e) { this.rt.log?.(`agent: intent check has no model: ${e.message}`); }
+    }
+    const a = this.active;
+    const running = a && !a.result ? (a.said ?? [a.instruction]).join(" / ") : null;
+    const lastAnswer = a?.result?.text ?? this.memory.load().at(-1)?.answer ?? null;
+    const verdict = await classifyIntent(brain, text, { running, lastAnswer });
+    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by}`);
+    return verdict;
   }
 
   find(id) { return id ? this.runs.get(id) : this.active; }

@@ -16,7 +16,7 @@ final class HUDModel: ObservableObject {
     @Published var text = ""
     @Published var levels: [CGFloat] = Array(repeating: 0.12, count: 5)
     @Published var activity = ""
-    /// "Listening in <language>" for the current voice take.
+    /// Under "I'm all ears…": the language, or what became of the last take (sent or left out).
     @Published var listeningLanguage = ""
     @Published private(set) var queued: [String] = []
     /// Bumped whenever the bar takes key, so the view puts the caret in the input field.
@@ -33,7 +33,7 @@ final class HUDModel: ObservableObject {
     /// Passes the active agent id for this command bar's run when it finishes.
     var onRunEnded: ((String?) -> Void)?
     var onRunStarted: (() -> Void)?
-    let speech = SpeechInput()
+    let voice = VoiceSession()
     private var runID: String?
     private var activeAgentID: String?
     /// Corrections typed after a run was requested but before its run_id arrived.
@@ -73,10 +73,11 @@ final class HUDModel: ObservableObject {
 
     // MARK: Sending
 
-    func submit() {
-        let instruction = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Sends the field, or `said` (a voice take) while the field keeps showing the next take.
+    func submit(_ said: String? = nil) {
+        let instruction = (said ?? text).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !instruction.isEmpty else { return }
-        text = ""
+        if said == nil { text = "" }
         let context = pointer?.json
         pointer = nil
         switch mode {
@@ -162,7 +163,7 @@ final class HUDModel: ObservableObject {
     }
 
     func stop() {
-        if isListening { speech.stop(); isListening = false; return }
+        if isListening { endVoice(send: false); return }
         guard phase == .running else { return }
         let id = runID
         Task { await client.stop(id) }
