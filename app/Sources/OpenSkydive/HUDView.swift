@@ -68,27 +68,34 @@ struct HUDView: View {
         }
     }
 
+    /// While listening the mic turns into one stop button that ends the take and sends what was
+    /// heard (Esc discards it). Otherwise the mic, plus a stop button while a run is going.
     @ViewBuilder private var controls: some View {
-        Button(action: model.toggleListening) {
-            Image(systemName: "waveform")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(model.isListening ? Color.black.opacity(0.85) : Color.primary)
-                .frame(width: 38, height: 38)
-                .background(Circle().fill(model.isListening ? Color.white : Color.white.opacity(0.14)))
-        }
-        .buttonStyle(.plain)
-        .help(model.isListening ? "Done speaking" : model.phase == .running ? "Speak a correction" : "Speak a task")
-        if model.isBusy {
-            Button(action: model.stop) {
-                ZStack {
-                    Circle().fill(.white)
-                    RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.85)).frame(width: 12, height: 12)
-                }
-                .frame(width: 38, height: 38)
+        if model.isListening {
+            stopButton(action: model.toggleListening).help("Stop listening and send (Esc discards)")
+        } else {
+            Button(action: model.toggleListening) {
+                Image(systemName: "waveform")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.primary)
+                    .frame(width: 38, height: 38)
+                    .background(Circle().fill(Color.white.opacity(0.14)))
             }
             .buttonStyle(.plain)
-            .help(model.isListening ? "Stop listening (Esc)" : "Stop (Esc)")
+            .help(model.phase == .running ? "Speak a correction" : "Speak a task")
+            if model.isBusy { stopButton(action: model.stop).help("Stop (Esc)") }
         }
+    }
+
+    private func stopButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ZStack {
+                Circle().fill(.white)
+                RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.85)).frame(width: 12, height: 12)
+            }
+            .frame(width: 38, height: 38)
+        }
+        .buttonStyle(.plain)
     }
 
     /// While a run is going (or just ended) one capsule says what it does; otherwise two say which
