@@ -173,3 +173,10 @@ test("a delegated run fails soon when its agent disconnects for good", async () 
   assert.match(run.result.text, /disconnected/);
   assert.ok(Date.now() - t0 < 6000);
 });
+
+test("openskydive claude --args quotes each flag for a shell", async () => {
+  const { shellQuote } = await import("../src/channel/launch.js");
+  assert.equal(shellQuote("server:openskydive"), "server:openskydive");
+  assert.equal(shellQuote("/a b/mcp.json"), "'/a b/mcp.json'");
+  assert.equal(shellQuote("it's"), "'it'\\''s'");
+});

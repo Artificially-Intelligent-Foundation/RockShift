@@ -19,6 +19,18 @@ to confirm the development channel (`--dangerously-load-development-channels ser
 choose "I am using this for local development". Keep the session open; the bridge attaches to
 `GET /channel/attach` and `/health` then reports `models.agent.kind: "mcp"`.
 
+On this host, an agent starts the session through `limit-resume`, which picks the Claude account
+with quota left; `script-guard` refuses a Claude tab on a hand-picked account. Answer the
+development-channel prompt in that tab:
+
+```sh
+limit-resume launch --cwd /Volumes/MarsWork/Workspaces/OpenSkydive --title "OSD·决策" --no-advisor \
+  --claude-args "$(openskydive claude --args)" --prompt "You are the OpenSkydive command-bar decider. ..."
+```
+
+`openskydive claude --args` writes the bridge config and prints the flags only. Orca opens tabs only
+in a workspace it manages, so `--cwd` is the repository.
+
 Requirements: Claude Code with channels (checked on 2.1.347), signed in with claude.ai or a Console
 API key. On Team and Enterprise plans an admin may have to enable channels. Channels do not work
 with `claude -p`.

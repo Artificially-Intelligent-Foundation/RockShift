@@ -5,6 +5,7 @@
 //   openskydive doctor                check the executor and the vision provider
 //   openskydive claude [-- <args>]    start the Claude Code session that decides the command bar's
 //                                     tasks (a channel session; extra args go to claude)
+//   openskydive claude --args         write its config and print only its claude flags
 //   openskydive channel               the stdio channel bridge that session runs (src/channel/bridge.js)
 //   openskydive trust allow|revoke <bundle id | App.app> | list
 //                                     manage the apps the executor may control (approved
@@ -30,8 +31,8 @@ if (cmd === "serve") {
   const port = process.env.OPENSKYDIVE_PORT || 18790;
   await runBridge({ base: `http://127.0.0.1:${port}`, log: (m) => process.stderr.write(`openskydive channel: ${m}\n`) });
 } else if (cmd === "claude") {
-  const { launchClaude } = await import("../src/channel/launch.js");
-  process.exitCode = await launchClaude(rest[0] === "--" ? rest.slice(1) : rest);
+  const { launchClaude, printArgs } = await import("../src/channel/launch.js");
+  process.exitCode = rest[0] === "--args" ? printArgs() : await launchClaude(rest[0] === "--" ? rest.slice(1) : rest);
 } else if (cmd === "doctor") {
   const cfg = loadConfig();
   const { validate } = await import("../src/executor/runtime.js");
