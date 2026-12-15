@@ -61,6 +61,14 @@ export class Channel {
     });
   }
 
+  // The last bridge dropped: a delegated run in progress fails unless one reattaches within WAIT_MS
+  // (a dropped stream comes back in about 0.5 s; a closed session never does).
+  async orphaned() {
+    const run = this.runs.active;
+    if (!(run instanceof DelegateRun) || run.result) return;
+    if (!(await this.waitAttach())) run.finish(false, "The MCP agent disconnected before finishing the task.", "error");
+  }
+
   label() { return this.attached()?.client ?? "MCP agent"; }
 
   send(msg) {
@@ -109,7 +117,10 @@ export class Channel {
     req.on("close", () => {
       clearInterval(beat);
       this.bridges = this.bridges.filter((x) => x !== b);
-      if (!this.bridges.length) this.lastDetach = Date.now();
+      if (!this.bridges.length) {
+        this.lastDetach = Date.now();
+        this.orphaned();
+      }
       this.rt.log?.(`channel detach ${b.id} ${b.client}`);
     });
   }

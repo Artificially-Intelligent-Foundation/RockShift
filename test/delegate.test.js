@@ -160,3 +160,16 @@ test("a restarted service waits for a bridge that was live a moment ago", async 
   assert.equal(restarted.channel.delegates({}), true);
   assert.equal(new RunManager(fakeRuntime()).channel.delegates({}), false);
 });
+
+test("a delegated run fails soon when its agent disconnects for good", async () => {
+  const runs = new RunManager(fakeRuntime());
+  let close;
+  runs.channel.attach({ on: (_, fn) => (close = fn) }, { writeHead() {}, write() {} }, new URL("http://h/channel/attach"));
+  const run = runs.start("long task");
+  await tick();
+  const t0 = Date.now();
+  close();
+  await run.closed;
+  assert.match(run.result.text, /disconnected/);
+  assert.ok(Date.now() - t0 < 6000);
+});
