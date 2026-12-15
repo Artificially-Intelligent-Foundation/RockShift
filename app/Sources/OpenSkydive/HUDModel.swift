@@ -103,10 +103,12 @@ final class HUDModel: ObservableObject {
         }
     }
 
-    /// Starts a new task on the next message; the current thread's history is left behind.
+    /// Starts a new task on the next message; the current thread's history is left behind, and so
+    /// is any text left in the field (an earlier, unsent instruction): a new task starts empty.
     func newTask() {
         startFresh = true
         lastRunID = nil
+        text = ""
         if phase != .running && phase != .queued { phase = .idle; activity = "" }
         focusRequest += 1
     }
