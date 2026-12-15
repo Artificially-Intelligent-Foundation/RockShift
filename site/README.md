@@ -20,7 +20,7 @@ Every claim on the page comes from the repository. When one of these changes, up
 
 | Page section | Source |
 |---|---|
-| Background mode | `src/executor/lcu.js`, `src/tools.js` (`observe`, `act` are background only) |
+| Background mode | `src/executor/openskydive.js`, `src/tools.js` (`observe`, `act` are background only) |
 | Foreground mode | `src/agent/tools.js` (`activate_app`, `wantsFront`), `src/agent/loop.js` (an unrequested switch is refused) |
 | Cursor companion | `app/Sources/OpenSkydive/CursorCompanion.swift` |
 | Platforms and "Verified" badges | `README.md` "Connect an agent", `docs/clients/<client>.md` status lines |
