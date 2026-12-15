@@ -60,27 +60,10 @@ enum ElectronFocus {
     }
 
     private static func pasteWithSavedClipboard(pid: pid_t, text: String) throws {
-        let pb = NSPasteboard.general
-        let saved: [[NSPasteboard.PasteboardType: Data]] = (pb.pasteboardItems ?? []).map { item in
-            var dict: [NSPasteboard.PasteboardType: Data] = [:]
-            for t in item.types { if let d = item.data(forType: t) { dict[t] = d } }
-            return dict
+        try ScopedClipboard.withTemporaryText(text, on: .general) {
+            try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_ANSI_V), flags: .maskCommand, paceUs: 6_000)
+            usleep(80_000)
         }
-        pb.clearContents()
-        pb.setString(text, forType: .string)
-        defer {
-            pb.clearContents()
-            if !saved.isEmpty {
-                let items: [NSPasteboardItem] = saved.map { dict in
-                    let item = NSPasteboardItem()
-                    for (t, d) in dict { item.setData(d, forType: t) }
-                    return item
-                }
-                pb.writeObjects(items)
-            }
-        }
-        try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_ANSI_V), flags: .maskCommand, paceUs: 6_000)
-        usleep(80_000)
     }
 
     private static func waitForChange(_ el: AXUIElement, before: String, wanted: String, timeoutMs: Int) -> String {
