@@ -3,6 +3,9 @@
 //   openskydive serve [--port 18790]   run the app service (MCP over HTTP for every agent)
 //   openskydive mcp                   stdio MCP server (for agents without HTTP MCP support)
 //   openskydive doctor                check the executor and the vision provider
+//   openskydive claude [-- <args>]    start the Claude Code session that decides the command bar's
+//                                     tasks (a channel session; extra args go to claude)
+//   openskydive channel               the stdio channel bridge that session runs (src/channel/bridge.js)
 //   openskydive trust allow|revoke <bundle id | App.app> | list
 //                                     manage the apps the executor may control (approved
 //                                     automatically when a task names one; high-risk apps never)
@@ -22,6 +25,13 @@ if (cmd === "serve") {
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
   process.stdin.on("close", stop);
   await rt.server().connect(new StdioServerTransport());
+} else if (cmd === "channel") {
+  const { runBridge } = await import("../src/channel/bridge.js");
+  const port = process.env.OPENSKYDIVE_PORT || 18790;
+  await runBridge({ base: `http://127.0.0.1:${port}`, log: (m) => process.stderr.write(`openskydive channel: ${m}\n`) });
+} else if (cmd === "claude") {
+  const { launchClaude } = await import("../src/channel/launch.js");
+  process.exitCode = await launchClaude(rest[0] === "--" ? rest.slice(1) : rest);
 } else if (cmd === "doctor") {
   const cfg = loadConfig();
   const { validate } = await import("../src/executor/runtime.js");
@@ -41,5 +51,5 @@ if (cmd === "serve") {
   const { trust } = await import("../src/trust.js");
   process.exitCode = trust(rest);
 } else {
-  console.log("usage: openskydive serve [--port 18790] | mcp | doctor | trust allow|revoke <app> | trust list");
+  console.log("usage: openskydive serve [--port 18790] | mcp | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
 }

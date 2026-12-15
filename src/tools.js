@@ -63,7 +63,9 @@ export class Runtime {
     return next;
   }
 
-  async call(name, args = {}, client = "unknown") {
+  // hooks ({signal, onStep}) reach the plan engine: delegated runs (agent/delegate.js) use them
+  // to interrupt an act and to show its steps on the HUD.
+  async call(name, args = {}, client = "unknown", hooks = {}) {
     const t0 = Date.now();
     try {
       const result = await this.run(async () => {
@@ -73,7 +75,7 @@ export class Runtime {
           return { content };
         }
         if (name === "act") {
-          const { image: img, ...rest } = await this.engine.plan(args);
+          const { image: img, ...rest } = await this.engine.plan(args, hooks);
           const content = [{ type: "text", text: JSON.stringify(rest, null, 1) }];
           if (img) content.push(image(img));
           return { content, isError: !rest.ok };

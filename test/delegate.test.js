@@ -1,0 +1,162 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { RunManager } from "../src/agent/runs.js";
+import { DelegateRun } from "../src/agent/delegate.js";
+import { modelStatus } from "../src/status.js";
+import { claudeArgs } from "../src/channel/launch.js";
+
+// A runtime whose act waits until aborted (or `release` is called), recording each call.
+function fakeRuntime(agent = {}) {
+  const provider = { name: "local", baseUrl: "http://127.0.0.1:1/v1", model: "m" };
+  const calls = [];
+  let release;
+  const rt = {
+    cfg: { provider, providers: [provider], agent, logDir: mkdtempSync(join(tmpdir(), "osd-")) },
+    engine: { x: {} }, log() {}, calls,
+    release: () => release?.(),
+    async call(name, args, client, hooks = {}) {
+      calls.push({ name, args, client });
+      if (name !== "act") return { content: [{ type: "text", text: "1 AXButton \"7\"" }] };
+      await new Promise((ok, fail) => {
+        release = ok;
+        hooks.signal?.addEventListener("abort", () => fail(hooks.signal.reason), { once: true });
+      }).catch((e) => { throw e; });
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, state: "" }) }] };
+    },
+  };
+  return rt;
+}
+
+function attach(runs) {
+  const sent = [];
+  runs.channel.bridges.push({ id: 1, client: "claude-code/test", write: (m) => sent.push(m) });
+  return sent;
+}
+
+const events = (runs) => { const out = []; runs.subscribe((e) => out.push(e)); return out; };
+const tick = () => new Promise((ok) => setTimeout(ok, 5));
+
+test("with an attached agent, the command bar's words go to it and its reply ends the run", async () => {
+  const rt = fakeRuntime();
+  const runs = new RunManager(rt);
+  const sent = attach(runs);
+  const ev = events(runs);
+  const run = runs.start("open Calculator", { context: { app_name: "Notes" } });
+  assert.ok(run instanceof DelegateRun);
+  await tick();
+  assert.equal(sent[0].type, "task");
+  assert.equal(sent[0].run_id, run.id);
+  assert.match(sent[0].text, /\[Pointer: over Notes\]\nopen Calculator/);
+  const obs = await runs.channel.call("observe", { app: "Calculator" });
+  assert.equal(obs.content[0].text, "1 AXButton \"7\"");
+  assert.equal(rt.calls[0].client, "claude-code-channel");
+  const r = await runs.channel.call("reply", { run_id: run.id, text: "Calculator is open." });
+  assert.equal(r.isError, undefined);
+  await run.closed;
+  const final = ev.find((e) => e.type === "final");
+  assert.deepEqual([final.ok, final.text, final.run_id], [true, "Calculator is open.", run.id]);
+  assert.ok(ev.some((e) => e.type === "tool" && e.name === "observe" && e.state === "done"));
+  assert.equal(modelStatus(rt, {}, runs.channel).agent.kind, "mcp");
+});
+
+test("a steer aborts the act in flight and reaches the agent as that act's result", async () => {
+  const rt = fakeRuntime();
+  const runs = new RunManager(rt);
+  attach(runs);
+  const run = runs.start("compute 100+1");
+  await tick();
+  const act = runs.channel.call("act", { app: "Calculator", steps: [{ type: "100+1=" }] });
+  await tick();
+  runs.steer(run.id, "no, 7*7 instead");
+  const res = await act;
+  assert.equal(res.isError, true);
+  assert.match(res.content[0].text, /interrupted: steered by the user/);
+  assert.match(res.content[0].text, /no, 7\*7 instead/);
+  assert.equal(run.result, undefined);
+});
+
+test("a reply with unread corrections keeps the run open until the agent replies again", async () => {
+  const runs = new RunManager(fakeRuntime());
+  attach(runs);
+  const run = runs.start("type hello");
+  await tick();
+  runs.steer(run.id, "make it bye");
+  const first = await runs.channel.call("reply", { run_id: run.id, text: "Typed hello." });
+  assert.match(first.content[0].text, /make it bye/);
+  assert.equal(run.result, undefined);
+  await runs.channel.call("reply", { run_id: run.id, text: "Typed bye." });
+  assert.equal(run.result.text, "Typed bye.");
+});
+
+test("stop ends the run and refuses the agent's later calls for it", async () => {
+  const rt = fakeRuntime();
+  const runs = new RunManager(rt);
+  attach(runs);
+  const run = runs.start("long task");
+  await tick();
+  const act = runs.channel.call("act", { app: "Calculator", steps: [] });
+  await tick();
+  runs.stop(run.id);
+  assert.equal(run.result.state, "stopped");
+  assert.match((await act).content[0].text, /stopped this task/);
+  const again = await runs.channel.call("reply", { run_id: run.id, text: "done" });
+  assert.equal(again.isError, true);
+});
+
+test("decider: auto without an agent and local use the built-in planner; mcp without an agent fails clearly", async () => {
+  const auto = new RunManager(fakeRuntime());
+  assert.equal(auto.channel.delegates({}), false);
+  assert.equal(new RunManager(fakeRuntime()).channel.delegates({ decider: "local" }), false);
+  const strict = new RunManager(fakeRuntime({ decider: "mcp" }));
+  const run = strict.start("anything");
+  assert.ok(run instanceof DelegateRun);
+  await run.closed;
+  assert.match(run.result.text, /No MCP agent is attached/);
+});
+
+test("openskydive claude loads only the channel bridge and pre-allows its tools", () => {
+  const a = claudeArgs("/x/mcp.json", ["--model", "opus"]);
+  assert.deepEqual(a.slice(0, 5), ["--mcp-config", "/x/mcp.json", "--strict-mcp-config", "--dangerously-load-development-channels", "server:openskydive"]);
+  assert.match(a[6], /mcp__openskydive__act/);
+  assert.deepEqual(a.slice(-2), ["--model", "opus"]);
+});
+
+test("a call that starts while a correction is unread is not run and returns the correction", async () => {
+  const rt = fakeRuntime();
+  const runs = new RunManager(rt);
+  attach(runs);
+  const run = runs.start("compute 100+1");
+  await tick();
+  runs.steer(run.id, "7*7 instead");
+  const res = await runs.channel.call("act", { app: "Calculator", steps: [] });
+  assert.equal(rt.calls.length, 0);
+  assert.match(res.content[0].text, /not run: the user spoke before this act started[\s\S]*7\*7 instead/);
+});
+
+test("a run that starts while the bridge reattaches waits for it instead of falling back", async () => {
+  const runs = new RunManager(fakeRuntime());
+  runs.channel.lastDetach = Date.now();
+  assert.equal(runs.channel.delegates({}), true);
+  const run = runs.start("open Notes");
+  assert.ok(run instanceof DelegateRun);
+  await tick();
+  const sent = [];
+  const req = { on() {} };
+  const res = { writeHead() {}, write: (s) => { if (s.startsWith("data:")) sent.push(JSON.parse(s.slice(5))); } };
+  runs.channel.attach(req, res, new URL("http://h/channel/attach?client=claude-code/x"));
+  await tick();
+  assert.deepEqual([sent[0]?.type, sent[0]?.run_id], ["task", run.id]);
+});
+
+test("a restarted service waits for a bridge that was live a moment ago", async () => {
+  const rt = fakeRuntime();
+  const first = new RunManager(rt);
+  first.channel.attach({ on() {} }, { writeHead() {}, write() {} }, new URL("http://h/channel/attach"));
+  const restarted = new RunManager(rt); // same logDir: channel-alive was just touched
+  assert.equal(restarted.channel.attached(), null);
+  assert.equal(restarted.channel.delegates({}), true);
+  assert.equal(new RunManager(fakeRuntime()).channel.delegates({}), false);
+});

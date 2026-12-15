@@ -1,6 +1,7 @@
 // Agent runs for the HUD: one active run at a time (one UI), an event log that late SSE
 // subscribers can replay (Last-Event-ID), brain selection per run, and the thread the runs
-// continue (thread.js), with its observational memory (observer.js).
+// continue (thread.js), with its observational memory (observer.js). When an MCP agent is attached
+// over the channel (channel.js), runs are delegated to it: its model decides, this service executes.
 import { randomUUID } from "node:crypto";
 import { AgentRun } from "./loop.js";
 import { ChatBrain } from "./chat.js";
@@ -10,6 +11,7 @@ import { Threads } from "./thread.js";
 import { limitsFor } from "./projection.js";
 import { scheduleObservation } from "./observer.js";
 import { contextTokens } from "../config.js";
+import { Channel } from "./channel.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -27,6 +29,7 @@ export class RunManager {
     this.active = null;
     this.memory = new AgentMemory(rt.cfg.logDir);
     this.threads = new Threads(this.memory);
+    this.channel = new Channel(rt, this);
   }
 
   publish(e) {
@@ -76,6 +79,7 @@ export class RunManager {
     if (typeof instruction !== "string" || !instruction.trim()) throw new Error("instruction is required");
     if (!MODES.includes(thread)) throw new Error(`thread must be "continue" or "new"`);
     const settings = agentSettings(this.rt);
+    if (this.channel.delegates(settings, provider)) return this.delegate(instruction, context);
     const p = this.provider(provider, settings);
     const brain = this.brain(p, settings);
     const prev = this.active;
@@ -88,6 +92,21 @@ export class RunManager {
     });
     run.provider = p.name;
     run.closed = run.start(prev?.closed).then(() => this.afterRun(run, settings, p, limits));
+    this.runs.set(run.id, run);
+    if (this.runs.size > KEEP_RUNS) this.runs.delete(this.runs.keys().next().value);
+    this.active = run;
+    return run;
+  }
+
+  // A run decided by the attached MCP agent. It keeps its own context, so no thread is used.
+  delegate(instruction, context) {
+    const prev = this.active;
+    if (prev && !prev.result) prev.stop();
+    const run = this.channel.run({ id: randomUUID(), instruction, context, emit: (e) => this.publish(e) });
+    run.closed = run.start(prev?.closed).then(() => {
+      try { this.memory.remember(run); } catch (e) { this.rt.log?.(`agent: memory not saved: ${e.message}`); }
+      run.release();
+    });
     this.runs.set(run.id, run);
     if (this.runs.size > KEEP_RUNS) this.runs.delete(this.runs.keys().next().value);
     this.active = run;
@@ -115,7 +134,7 @@ export class RunManager {
     const run = this.find(id);
     if (!run) return null;
     if (run.result) {
-      const same = run.threadId === this.threads.current?.id;
+      const same = run.threadId != null && run.threadId === this.threads.current?.id;
       return this.start(text, { provider: run.provider, context, thread: same ? "same" : "continue" });
     }
     run.steer(text, context);

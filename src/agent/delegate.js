@@ -1,0 +1,170 @@
+// Delegated runs: the command bar's words go to the big model of an MCP agent (Claude Code over a
+// channel, src/channel/bridge.js) instead of the built-in planner. That agent makes every
+// decision; this service only executes its observe/act/open_app calls (local vision grounding,
+// local waits) and reports them to the HUD as the same status/tool/step/text/final events.
+// A channel message reaches a busy agent only on its next turn, so steer and stop act here:
+//   steer  aborts the act in flight and returns the user's words as its tool result; a call that
+//          starts while words are unread is not run and returns them instead; words nobody picked
+//          up in STEER_PUSH_MS are pushed over the channel
+//   stop   aborts the act in flight and ends the run; later calls for it are refused
+import { withContext } from "./thread.js";
+import { openApp } from "./tools.js";
+import { toScreen } from "../executor/window.js";
+import { parseAxLine } from "../executor/axframe.js";
+
+export const CLIENT = "claude-code-channel"; // log name of calls that come through the bridge
+const STEER_PUSH_MS = 4000;
+const IDLE_MS = 180000; // no tool call and no reply for this long: the agent has dropped the task
+const text = (t, isError = false) => ({ content: [{ type: "text", text: t }], ...(isError && { isError: true }) });
+
+export class DelegateRun {
+  constructor({ id, instruction, context, hub, rt, emit }) {
+    Object.assign(this, { id, instruction, context, hub, rt, threadId: null, provider: undefined });
+    this.emit = (e) => emit({ ...e, run_id: id, t: Date.now() });
+    this.said = [instruction];
+    this.inbox = [];
+    this.latest = new Map(); // app -> newest AX text, for naming element targets in step events
+    this.stats = { turns: 0, tool_calls: 0, model_ms: 0, started: Date.now() };
+    this.settled = new Promise((ok) => (this.settle = ok));
+  }
+
+  status(state, message) { this.emit({ type: "status", state, ...(message && { message }) }); }
+
+  start(after) {
+    const go = async () => {
+      if (after) await after.catch(() => {});
+      if (this.result) return;
+      if (!this.hub.attached()) await this.hub.waitAttach();
+      if (this.result) return;
+      this.status("planning", this.hub.label());
+      if (!this.hub.send({ type: "task", run_id: this.id, text: withContext(this.instruction, this.context) })) {
+        return this.finish(false, "No MCP agent is attached to the command bar. Start one with `openskydive claude`.", "error");
+      }
+      this.arm();
+    };
+    return go().then(() => this.settled, (e) => this.finish(false, `Error: ${e.message}`, "error"));
+  }
+
+  // Watchdog: an agent that neither calls a tool nor replies has dropped the task.
+  arm() {
+    clearTimeout(this.idle);
+    if (!this.result) this.idle = setTimeout(() => this.finish(false, "The MCP agent stopped answering.", "error"), IDLE_MS).unref();
+  }
+
+  steer(t, context) {
+    if (this.result) return;
+    this.said.push(t);
+    this.inbox.push(withContext(t, context));
+    this.status("planning", "steered");
+    if (this.ctl) return this.ctl.abort(new Error("steered by the user"));
+    clearTimeout(this.push);
+    this.push = setTimeout(() => {
+      if (this.result || !this.inbox.length) return;
+      if (this.ctl) return this.ctl.abort(new Error("steered by the user"));
+      this.hub.send({ type: "steer", run_id: this.id, text: this.takeInbox() });
+    }, STEER_PUSH_MS).unref();
+  }
+
+  stop() {
+    if (this.result) return;
+    this.stopped = true;
+    this.ctl?.abort(new Error("stopped by the user"));
+    this.finish(false, "Stopped.", "stopped");
+  }
+
+  takeInbox() { return this.inbox.splice(0).join("\n"); }
+
+  // The user's newer words, appended to a tool result so the agent sees them this turn.
+  withInbox(result) {
+    if (!this.inbox.length) return result;
+    const note = `\n\nThe user said while you were working (follow this; it may change the task):\n${this.takeInbox()}`;
+    const content = [...(result.content ?? [])];
+    const i = content.findIndex((c) => c.type === "text");
+    if (i >= 0) content[i] = { ...content[i], text: content[i].text + note };
+    else content.unshift({ type: "text", text: note.trim() });
+    return { ...result, content };
+  }
+
+  finish(ok, answer, state = ok ? "done" : "error", message) {
+    if (this.result) return this.result;
+    clearTimeout(this.idle);
+    clearTimeout(this.push);
+    const ms = Date.now() - this.stats.started;
+    this.result = { ok, text: answer, state, ...this.stats, ms };
+    this.emit({ type: "final", ok, text: answer, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: null });
+    this.status(state, message);
+    this.settle(this.result);
+    return this.result;
+  }
+
+  release() { this.latest.clear(); this.inbox = []; }
+
+  // One tool call from the agent for this run.
+  async call(name, args = {}) {
+    if (this.stopped) return text("The user stopped this task. Do not continue it and do not call more tools for it.", true);
+    this.arm();
+    if (name === "reply") return this.reply(String(args.text ?? ""));
+    if (this.inbox.length) return this.withInbox(text(`not run: the user spoke before this ${name} started.`, true));
+    this.stats.tool_calls++;
+    this.emit({ type: "tool", name, args, state: "started" });
+    this.status("acting", name);
+    const t0 = Date.now();
+    this.ctl = new AbortController();
+    const signal = this.ctl.signal;
+    let result;
+    try {
+      result = name === "open_app" ? await this.open(args) : await this.rt.call(name, args, CLIENT, { signal, onStep: (s) => this.onStep(s) });
+    } catch (e) {
+      result = text(`error: ${e.message}`, true);
+    } finally { this.ctl = null; }
+    if (signal.aborted) result = text(`interrupted: ${signal.reason?.message ?? "aborted"} before the step finished.`, true);
+    const note = result.content?.find((c) => c.type === "text")?.text ?? "";
+    this.remember(name, args, note);
+    this.emit({ type: "tool", name, state: result.isError ? "failed" : "done", ms: Date.now() - t0, note: note.slice(0, 300) });
+    if (!this.result) this.status("planning");
+    return this.stopped ? text("The user stopped this task. Do not continue it.", true) : this.withInbox(result);
+  }
+
+  // The answer for the command bar. Words the user added since the agent last looked keep the run
+  // open: they go back as the result and the agent replies again when it has handled them.
+  reply(answer) {
+    if (this.result) return text("This task already ended; the reply was not shown.", true);
+    if (this.inbox.length) {
+      if (answer) this.emit({ type: "text", delta: answer });
+      return this.withInbox(text("Not shown as final yet."));
+    }
+    this.finish(true, answer || "Done.");
+    return text("Shown to the user.");
+  }
+
+  async open({ app, front = false }) {
+    if (!app) return text("error: app is required", true);
+    await openApp(String(app), { front: !!front });
+    return text(front ? `ok: ${app} is now the front app` : `ok: ${app} is running in the background`);
+  }
+
+  remember(name, args, note) {
+    if (!args.app) return;
+    if (name === "observe" && !note.startsWith("openskydive")) this.latest.set(args.app, note);
+    if (name === "act") {
+      try { const s = JSON.parse(note).state; if (s) this.latest.set(args.app, s); } catch { /* error text */ }
+    }
+  }
+
+  // Step event in global screen points, as the built-in loop emits it (loop.js onStep).
+  async onStep({ app, action, point, size, label }) {
+    const x = this.rt.engine.x;
+    const idx = /^element (\d+)$/.exec(label ?? "")?.[1];
+    const line = idx && new RegExp(`^\\s*${idx} (.*)$`, "m").exec(this.latest.get(app) ?? "")?.[1];
+    const el = line ? parseAxLine(line) : null;
+    const [frame, centre] = await Promise.all([
+      x.windowFrame?.(app).catch(() => null),
+      el ? x.elementCentre?.(app, el).catch(() => null) : null,
+    ]);
+    if (el) label = el.label;
+    const sz = size ?? (point ? x.lastSize?.(app) : null);
+    const screen = centre?.point ?? toScreen(point, sz, frame);
+    this.emit({ type: "step", app, action, ...(screen && { point: screen, x: screen[0], y: screen[1] }), ...(label && { label }),
+      ...(frame && { window_frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height } }) });
+  }
+}
