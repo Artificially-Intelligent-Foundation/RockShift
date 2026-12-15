@@ -115,3 +115,11 @@ struct AgentClient {
         return nil
     }
 }
+
+extension AgentEvent {
+    var runID: String? {
+        switch self {
+        case .status(let r, _, _), .step(let r, _, _, _, _), .text(let r, _), .final(let r, _, _): return r
+        }
+    }
+}

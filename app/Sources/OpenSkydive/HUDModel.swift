@@ -37,6 +37,8 @@ final class HUDModel: ObservableObject {
     private var pending: [(text: String, context: [String: Any]?)] = []
     /// Runs that ended here; their late events must not touch the run that follows.
     private var ended: Set<String> = []
+    /// Runs other clients started while the bar had none of its own (the service is shared).
+    private var foreign: Set<String> = []
     /// What was under the pointer when the user started speaking or opened the bar.
     var pointer: PointerContext?
     private var eventsTask: Task<Void, Never>?
@@ -181,6 +183,11 @@ final class HUDModel: ObservableObject {
     }
 
     private func handle(_ event: AgentEvent) {
+        if phase != .running, let run = event.runID, run != runID, run != lastRunID, !ended.contains(run) {
+            foreign.insert(run)
+            if foreign.count > 200 { foreign.removeAll() }
+            return
+        }
         switch event {
         case .status(let run, let state, let message):
             guard mine(run), phase == .running else { return }
@@ -213,7 +220,7 @@ final class HUDModel: ObservableObject {
     private func mine(_ run: String?) -> Bool {
         guard let run else { return true }
         if let runID { return run == runID }
-        return !ended.contains(run) && run != lastRunID
+        return !ended.contains(run) && !foreign.contains(run) && run != lastRunID
     }
 
     private func finish(_ run: String?, ok: Bool, text: String) {
