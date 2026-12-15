@@ -78,6 +78,11 @@ export class LcuExecutor {
   click(app, target) { return this.kernel(app, `await A.click(${q(target)}); ${out(q("ok"))}`); }
   type(app, text) { return this.kernel(app, `await A.typeText(${q(text)}); ${out(q("ok"))}`); }
   key(app, key) { return this.kernel(app, `await A.pressKey(${q(key)}); ${out(q("ok"))}`); }
+  drag(app, from, to) { return this.kernel(app, `await A.drag(${q(from)}, ${q(to)}); ${out(q("ok"))}`); }
+  // Polylines in one kernel call: each segment is one background drag (pen down, move, up).
+  strokes(app, lines) {
+    return this.kernel(app, `let n = 0; for (const l of ${q(lines)}) for (let i = 1; i < l.length; i++) { await A.drag(l[i - 1], l[i]); n++; } ${out("n")}`, 120000);
+  }
   scroll(app, target, direction = "down", pages = 1) {
     return this.kernel(app, `await A.scroll(${q(target)}, ${q(direction)}, ${q(pages)}); ${out(q("ok"))}`);
   }

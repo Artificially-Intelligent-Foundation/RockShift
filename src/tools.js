@@ -30,6 +30,7 @@ export const TOOLS = [
     name: "act",
     description: "Run a whole UI plan in one call, in the background. steps run in order; each is one of " +
       "{click: elementIndex | [x, y]}, {type: text}, {key: xdotool key}, {scroll: {target, direction, pages}}, " +
+      "{drag: {from: [x, y], to: [x, y]}}, {strokes: [[[x, y], ...], ...]} (polylines; background drags do not draw on PencilKit canvases such as Notes Markup), " +
       "{locate_click: description} (the configured vision model finds and clicks it; verify with a wait), " +
       "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +

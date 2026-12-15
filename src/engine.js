@@ -42,6 +42,17 @@ export class Engine {
       await this.x.scroll(app, target, direction, pages);
       return "scrolled";
     }
+    if ("drag" in step) {
+      const { from, to } = step.drag;
+      await on("drag", from, this.x.lastSize?.(app), "drag");
+      await this.x.drag(app, from, to);
+      return "dragged";
+    }
+    if ("strokes" in step) {
+      const lines = step.strokes.filter((l) => Array.isArray(l) && l.length > 1);
+      await on("drag", lines[0]?.[0] ?? null, this.x.lastSize?.(app), `${lines.length} stroke(s)`);
+      return `drew ${await this.x.strokes(app, lines)} segment(s)`;
+    }
     if ("locate_click" in step) {
       const r = located ?? (await this.vision.locate(await this.x.frame(app), step.locate_click));
       if (!r.point) throw new Error(`vision could not place "${step.locate_click}" (${r.raw})`);
