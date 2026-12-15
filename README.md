@@ -77,6 +77,8 @@ node test/e2e-http.js                   # end-to-end check on Calculator (macOS)
 | DeepSeek Harness (`dsh`) | `~/.dsh/cordis.patch.yml`: insert a `@deepseek-ai/dsh-mcp-client` entry with `transport: streamable-http` and `url: http://127.0.0.1:18790/mcp` ([guide](docs/clients/deepseek-harness.md)) |
 | OpenCode | `~/.config/opencode/opencode.json`: `mcp.servers.openskydive` with `"type": "remote"` and `"url": "http://127.0.0.1:18790/mcp"` ([guide](docs/clients/opencode.md)) |
 | Oh My Pi (`omp`) | `~/.omp/agent/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}` ([guide](docs/clients/oh-my-pi.md)) |
+| OpenClaw | `openclaw mcp add openskydive --url http://127.0.0.1:18790/mcp --transport streamable-http` (saves `mcp.servers.openskydive` in `~/.openclaw/openclaw.json`) ([guide](docs/clients/openclaw.md)) |
+| Hermes Agent | `~/.hermes/config.yaml`: `mcp_servers.openskydive` with `url: "http://127.0.0.1:18790/mcp"` and header `X-OpenSkydive-Client: hermes-agent` ([guide](docs/clients/hermes-agent.md)) |
 | WorkBuddy (desktop) | `~/.workbuddy-ai/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`, then Trust it under Custom connectors ([guide](docs/clients/workbuddy.md)) |
 | 豆包工作 / Doubao (desktop) | 插件 · 技能 → 添加 → 新建自定义连接器: HTTP, `http://127.0.0.1:18790/mcp` ([guide](docs/clients/doubao.md)) |
 | Grok Bot (desktop) | No local connector (its connectors run on Grok's servers); it calls the endpoint with curl through "Execution on this computer" ([guide](docs/clients/grok-bot.md)) |

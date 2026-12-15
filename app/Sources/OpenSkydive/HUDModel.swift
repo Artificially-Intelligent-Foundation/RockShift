@@ -242,6 +242,8 @@ final class HUDModel: ObservableObject {
         case "dsh", "dsh-mcp-client", "deepseek-harness": return "DeepSeek"
         case "opencode", "opencode-cli": return "OpenCode"
         case "omp", "omp-coding-agent", "oh-my-pi": return "Oh My Pi"
+        case "openclaw", "openclaw-bundle-mcp", "openclaw-mcp": return "OpenClaw"
+        case "hermes", "hermes-agent": return "Hermes"
         case "antigravity", "agy": return "Antigravity"
         default: return s
         }
