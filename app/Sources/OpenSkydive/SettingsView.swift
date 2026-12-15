@@ -1,4 +1,4 @@
-// Settings window: General (hotkeys, focus, voice, mouse speed), Model, Agents and Service.
+// Settings window: General (hotkeys, focus, voice language, mouse speed), Model, Agents and Service.
 import SwiftUI
 
 struct SettingsView: View {
@@ -43,11 +43,20 @@ struct GeneralSettings: View {
             }
             Section("While it works") {
                 Toggle("Keep the command bar open and focused while it controls apps", isOn: $settings.keepFocusInHUD)
-                Toggle("Start listening when the command bar opens", isOn: $settings.listenOnOpen)
                 LabeledContent("Mouse speed") {
                     Slider(value: $settings.mouseSpeed, in: 0.5...2).frame(width: 200).disabled(true)
                 }
                 Text("Reserved: today every click happens in the background and the pointer never moves.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Voice") {
+                Toggle("Start listening when the command bar opens", isOn: $settings.listenOnOpen)
+                Picker("Language", selection: $settings.speechLanguage) {
+                    Text("Automatic (follow the input source)").tag(SpeechLanguage.automatic)
+                    Divider()
+                    ForEach(SpeechLanguage.choices, id: \.id) { Text($0.name).tag($0.id) }
+                }
+                Text("Speech is recognised in one language per take. Automatic uses the keyboard input source that is active when listening starts: Pinyin listens in Chinese, ABC in English. English words inside Chinese speech are usually kept.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Permissions") {

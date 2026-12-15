@@ -1,5 +1,6 @@
 // Voice input with the Speech framework. Recognition runs on this Mac whenever the recognizer
 // supports it; audio is captured only while listening. A pause of 1.6 s after speech ends the take.
+// The caller picks the locale (SpeechLanguage); one take recognises one language.
 import AVFoundation
 import Speech
 
@@ -13,7 +14,7 @@ final class SpeechInput {
     private var silenceTimer: Timer?
     private var onEnd: ((String?, String?) -> Void)?
 
-    func start(onPartial: @escaping (String) -> Void, onLevel: @escaping (CGFloat) -> Void,
+    func start(locale: Locale?, onPartial: @escaping (String) -> Void, onLevel: @escaping (CGFloat) -> Void,
                onEnd: @escaping (String?, String?) -> Void) {
         self.onEnd = onEnd
         Task {
@@ -21,7 +22,7 @@ final class SpeechInput {
                 end(error: "Allow Microphone and Speech Recognition in Settings to talk to OpenSkydive")
                 return
             }
-            let recognizer = SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+            let recognizer = locale.flatMap { SFSpeechRecognizer(locale: $0) }
             guard let recognizer, recognizer.isAvailable else { end(error: "Speech recognition is unavailable"); return }
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true

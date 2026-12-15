@@ -34,3 +34,6 @@ Repository deltas on top of the host rules in `~/.codex/AGENTS.md`. `CLAUDE.md` 
   pilot on Device Hub physical-iPhone flows is stable, Antigravity last; do not register other agents before that.
   Desktop agent apps are connected by hand over MCP (founder 2026-12-15): WorkBuddy, 豆包工作 (Doubao) and Grok Bot.
   Their setup and verified status live in `docs/clients/<client>.md`; Grok Bot is not the Grok CLI above.
+  Grok Bot runs in the cloud and cannot add `127.0.0.1` as a connector: point it at `docs/clients/grok-bot.md`,
+  which it reads on the Mac and uses to choose its own route (direct curl, a helper it builds, or a connector,
+  which needs a public URL and the founder's approval).

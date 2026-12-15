@@ -1,70 +1,104 @@
-# Grok Bot over MCP
+# Grok Bot support
 
-Status: verified end to end on 2026-12-15, through local command execution. The native connector route is not
-possible without a public URL; see Known limits.
+Grok Bot (desktop app `com.anysphere.sand`, verified with 1.11.3 on 2026-12-15) is an agent that runs on a cloud
+computer. It is not the Grok CLI, whose rollout is gated separately in `AGENTS.md`. This file has two parts: one
+for the person setting it up, and one for Grok Bot to read and act on.
 
-| Item | Value |
+## For the person
+
+1. In Grok Bot: Settings → Computer → Execution on this computer stays at "Ask every time".
+2. Start a chat with: `Read /Volumes/MarsWork/Workspaces/OpenSkydive/docs/clients/grok-bot.md on my local
+   computer and follow its "For Grok Bot" part. Then: <task>`.
+3. Approve each command card ("Allow once") after reading the command.
+
+## For Grok Bot
+
+OpenSkydive is a computer-use service on the user's Mac. It drives native Mac apps in the background (the user's
+focus and pointer never move) through two MCP tools:
+
+- `observe {app, screenshot?}` returns the app's accessibility tree, with element indices, and optionally a
+  screenshot.
+- `act {app, steps, until?, timeout_ms?, screenshot?}` runs a whole plan in one call. Each step is one of
+  `{click: index | [x, y]}`, `{type: text}`, `{key: xdotool key}`, `{scroll: {...}}`,
+  `{locate_click: description}` or `{wait: condition}`. `until` is one of `{ax_contains}`, `{ax_absent}`,
+  `{screen_changed: true}` or `{vision: question}`.
+
+`app` is a bundle id, an app name or a `.app` path. The service listens on `http://127.0.0.1:18790/mcp` on the
+Mac only. It speaks MCP Streamable HTTP, statelessly: no session id, no initialize needed before `tools/call`.
+
+### Which route to take
+
+You cannot add `127.0.0.1:18790` as a connector, because connectors run from Grok's servers or on your cloud
+computer. Choose like this:
+
+| Situation | Route |
 |---|---|
-| Client | Grok Bot for macOS 1.11.3 (`com.anysphere.sand`), updated from 1.2.0 through its own "Restart to Update" |
-| Agent location | Grok Bot's cloud computer; connectors are called from Grok's servers |
-| Route used | Grok Bot's "Execution on this computer" runs `curl` on the Mac against `http://127.0.0.1:18790/mcp` |
-| Tools seen | 2 (`observe`, `act`) |
+| A one-off or short task | **A. Direct call**: one `curl` per JSON-RPC call through execution on the local computer |
+| Many calls, or the same task again | **B. Build a helper**: write a small shell helper on the Mac once (below), then call it |
+| You need OpenSkydive as a real connector (for example for every Bot, or without local execution) | **C. Connector**: stop and ask the user. It needs a public HTTPS URL with a bearer token, which exposes control of their computer. Never open a tunnel yourself. |
 
-Grok Bot is a desktop app. It is not the Grok CLI, whose rollout is gated separately (see `AGENTS.md`).
+### A. Direct call
 
-## Why there is no connector entry
+```sh
+curl -s -X POST http://127.0.0.1:18790/mcp -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' --max-time 60 \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"act","arguments":{"app":"com.apple.calculator","steps":[{"key":"Escape"},{"type":"7*8="}],"until":{"ax_contains":"56"},"timeout_ms":8000}}}'
+```
 
-Grok Bot adds MCP servers by chat ("Add a custom MCP server called … at …") or in Connect apps → Add a
-custom connector. The server is then called from Grok's servers (URL type) or started on the Bot's cloud
-computer (command type), never on your Mac. Asked to add `http://127.0.0.1:18790/mcp`, the bot declined:
-"a URL connector runs on Grok's servers, so 127.0.0.1 would point at those servers, not your Mac."
-Nothing is written to `~/.grokbot/settings.json` (`mcpBoxServers` stays `[]`).
+Use `"method":"tools/list"` (no params) to read the current tool schemas.
 
-## Use it (verified route)
+### B. Build a helper
 
-1. Settings → Computer → Execution on this computer stays at "Ask every time" (the default). Each command
-   then shows an approval card with the full command; choose "Allow once" after reading it.
-2. Ask in a Grok Bot chat:
+Ask the user before writing a file. Then create `~/.local/bin/osd` with this content and `chmod +x` it:
 
-   ```text
-   Use the OpenSkydive MCP server on my Mac through commands on this local computer (curl to
-   http://127.0.0.1:18790/mcp, JSON-RPC over Streamable HTTP, stateless, send Accept: application/json,
-   text/event-stream). Use only curl, no python. First call tools/list, then use its tools: …
-   ```
+```sh
+#!/bin/sh
+# osd <tool> '<json arguments>': call one OpenSkydive tool on this Mac.
+exec curl -s -X POST http://127.0.0.1:18790/mcp -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' --max-time "${OSD_TIMEOUT:-120}" \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$2}}"
+```
 
-3. The bot sends one `curl` per JSON-RPC call, for example:
+Then each step is a short command, for example `osd observe '{"app":"com.apple.calculator"}'`.
 
-   ```sh
-   curl -s -X POST http://127.0.0.1:18790/mcp -H 'Content-Type: application/json' \
-     -H 'Accept: application/json, text/event-stream' --max-time 60 \
-     -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"act","arguments":{"app":"com.apple.calculator","steps":[{"key":"Escape"},{"type":"7*8="}],"until":{"ax_contains":"56"},"timeout_ms":8000}}}'
-   ```
+### Rules
 
-## Verify
+- Use `curl` and `sh` only. Never use Python on this Mac; the host blocks it.
+- Never bring an app to the front (`open -a`, `osascript ... activate`). If an app must be launched, use
+  `open -g -a <App>`.
+- Prefer one `act` call with a final `until` to many small calls. Verify every `locate_click` with a `wait` or
+  `until`.
+- A response with `"isError":true` or `"ok":false` failed: read its `failed` field and the AX tree it returns,
+  then retry or report. Do not claim success without an `until` that held or an `observe` that shows the
+  result.
+- Report what the app shows, quoted from `observe`.
+- An error saying Computer Use needs approval for an app means the app is not trusted yet. Do not run the
+  `lcu apps allow` command it names; ask the user to run `~/.local/bin/lcu-trust allow <bundle id>`, then retry.
 
-Task "in Calculator compute 7 × 8 and report the display": the bot called `tools/list`, `act` and `observe`
-and answered "The display shows 56, with 7 × 8 on the line above it". The service log
-(`~/.local/state/openskydive/openskydive.log`) logs each MCP request with its peer and user agent:
+## Verified
+
+Doc-driven run, 2026-12-15: told only to read this file and choose a route, the bot read it with `cat`,
+chose route A ("a one-off task, so the osd helper wasn't worth writing a file for, and a public connector
+would expose control of your Mac"), and answered "The display shows 54, with 9 × 6 on the line above it"
+(act `until ax_contains 54` held). When Calculator was not trusted it stopped and asked instead of running
+the approval command.
+
+First run, 2026-12-15, task "in Calculator compute 7 × 8 and report the display". Route A: the bot called `tools/list`,
+`act` and `observe` and answered "The display shows 56, with 7 × 8 on the line above it". The service log
+(`~/.local/state/openskydive/openskydive.log`) records each request with its peer and user agent:
 
 ```text
 2026-12-15T13:10:01.905Z 91463 mcp tools/list from 127.0.0.1 ua=curl/8.7.1
 2026-12-15T13:10:35.193Z 91463 mcp tools/call:act from 127.0.0.1 ua=curl/8.7.1
-2026-12-15T13:10:36.521Z 91463 unknown act com.apple.calculator ok=true 1327ms
 2026-12-15T13:11:14.635Z 91463 mcp tools/call:observe from 127.0.0.1 ua=curl/8.7.1
 ```
 
-A separate `observe` read Calculator's edit field as `56` and its last expression as `7 × 8`.
-
 ## Known limits
 
-- No native connector: Grok Bot's MCP tools only reach servers on the public internet (or a tailnet host,
-  Enterprise only). Using OpenSkydive as a real connector would need a public HTTPS URL in front of
-  `127.0.0.1:18790` with `OPENSKYDIVE_TOKEN` set and sent as `Authorization: Bearer …` in the connector's
-  HTTP headers. That exposes computer control to the internet and needs the founder's approval; it is not
-  set up.
-- Every command needs an approval click while the policy is "Ask every time". "Always allow" removes the
-  clicks but lets every Bot run any command on the Mac.
-- The model writes the JSON-RPC by hand, so it may reach for other tools (it tried `python3 -c` once);
-  ask for curl only.
-- The service is stateless, so a `tools/call` carries no client name: the tool line logs `unknown`, and
-  the `mcp … ua=` line is what identifies the caller.
+- No native connector without a public URL. Route C would put an HTTPS endpoint in front of `127.0.0.1:18790`
+  with `OPENSKYDIVE_TOKEN` set, and the connector would send `Authorization: Bearer …`. That needs the
+  founder's approval and is not set up. Tailscale is Enterprise-only.
+- Every command needs an approval click under "Ask every time". "Always allow" removes the clicks but lets
+  every Bot run any command on the Mac.
+- A stateless `tools/call` carries no client name, so the tool line logs `unknown`. The `mcp … ua=` line
+  identifies the caller.

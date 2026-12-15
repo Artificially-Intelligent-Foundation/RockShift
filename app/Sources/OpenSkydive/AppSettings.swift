@@ -18,6 +18,8 @@ final class AppSettings: ObservableObject {
     @Published var stopHotkey: KeyCombo { didSet { save(stopHotkey, "stopHotkey"); hotkeysDidChange() } }
     @Published var keepFocusInHUD: Bool { didSet { d.set(keepFocusInHUD, forKey: "keepFocusInHUD") } }
     @Published var listenOnOpen: Bool { didSet { d.set(listenOnOpen, forKey: "listenOnOpen") } }
+    /// Voice input language: a locale identifier such as "zh-CN", or "" (SpeechLanguage.automatic).
+    @Published var speechLanguage: String { didSet { d.set(speechLanguage, forKey: "speechLanguage") } }
     /// Reserved: the executor moves no visible pointer today; kept for a future native backend.
     @Published var mouseSpeed: Double { didSet { d.set(mouseSpeed, forKey: "mouseSpeed") } }
     @Published var onboardingDone: Bool { didSet { d.set(onboardingDone, forKey: "onboardingDone") } }
@@ -34,6 +36,7 @@ final class AppSettings: ObservableObject {
         stopHotkey = Self.load("stopHotkey") ?? Self.defaultStop
         keepFocusInHUD = d.object(forKey: "keepFocusInHUD") as? Bool ?? true
         listenOnOpen = d.bool(forKey: "listenOnOpen")
+        speechLanguage = d.string(forKey: "speechLanguage") ?? SpeechLanguage.automatic
         mouseSpeed = d.object(forKey: "mouseSpeed") as? Double ?? 1.0
         onboardingDone = d.bool(forKey: "onboardingDone")
     }

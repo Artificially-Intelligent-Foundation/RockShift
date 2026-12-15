@@ -34,7 +34,8 @@ struct HUDView: View {
         case .listening:
             VStack(alignment: .leading, spacing: 1) {
                 Text("I'm all ears…").font(.system(size: 17, weight: .semibold))
-                if !model.text.isEmpty { Text(model.text).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1) }
+                let heard = model.text.isEmpty ? model.listeningLanguage : model.text
+                if !heard.isEmpty { Text(heard).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:

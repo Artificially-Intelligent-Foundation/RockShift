@@ -12,6 +12,8 @@ final class HUDModel: ObservableObject {
     @Published var text = ""
     @Published var levels: [CGFloat] = Array(repeating: 0.12, count: 5)
     @Published var activity = ""
+    /// "Listening in <language>" for the current voice take.
+    @Published var listeningLanguage = ""
     @Published private(set) var queued: [String] = []
 
     let supervisor: ServiceSupervisor
@@ -137,7 +139,10 @@ final class HUDModel: ObservableObject {
     func toggleListening() {
         if phase == .listening { speech.finishNow(); return }
         phase = .listening
+        let locale = SpeechLanguage.locale(for: settings.speechLanguage)
+        listeningLanguage = locale.map { "Listening in \(SpeechLanguage.displayName($0))" } ?? ""
         speech.start(
+            locale: locale,
             onPartial: { [weak self] in self?.text = $0 },
             onLevel: { [weak self] in self?.push(level: $0) },
             onEnd: { [weak self] final, error in
