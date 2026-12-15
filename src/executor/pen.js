@@ -173,11 +173,9 @@ export async function drawFront(app, pixelLines, { size, signal } = {}) {
   const pointer = JSON.parse(await jxa("point"));
   const total = pixelLines.reduce((n, l) => n + l.length - 1, 0);
   let done = 0;
+  let regained = 0;
   try {
-    await jxa("lift", app);
-    await open(app);
-    if ((await jxa("wait", app)) !== "true") throw new Error(`${app} did not come to the front`);
-    const frame = await settledFrame(app);
+    const frame = await bringUp(app);
     if (!frame) throw new Error(`${app}'s window did not come to the top of the screen; nothing was drawn`);
     const lines = pixelLines.map((l) => l.map((p) => toScreen(p, size, frame)));
     const where = `window ${frame.width}x${frame.height} pt at (${frame.x}, ${frame.y}), screenshot ${size.width}x${size.height} px`;
@@ -185,24 +183,57 @@ export async function drawFront(app, pixelLines, { size, signal } = {}) {
     // The first press after a Space slide can land before the window takes mouse input (only a
     // dot is drawn): hover over the canvas first. The hover also proves the events arrive: macOS
     // drops posted events silently from a process without Accessibility (a LaunchAgent's node).
-    await jxa("move", JSON.stringify(lines[0][0]));
-    await pause(WARM_MS);
-    const at = JSON.parse(await jxa("point"));
+    // The first events after the service starts can be dropped while macOS settles its decision,
+    // so the hover is tried three times.
+    let at = null;
+    for (let t = 0; t < 3; t++) {
+      if (t) await pause(500);
+      await jxa("move", JSON.stringify(lines[0][0]));
+      await pause(WARM_MS);
+      at = JSON.parse(await jxa("point"));
+      if (Math.hypot(at[0] - lines[0][0][0], at[1] - lines[0][0][1]) <= 2) break;
+    }
     if (Math.hypot(at[0] - lines[0][0][0], at[1] - lines[0][0][1]) > 2) {
-      throw new Error(`nothing drawn: macOS dropped the mouse events. Give Accessibility to ${process.execPath} (System Settings > Privacy & Security > Accessibility), or let OpenSkydive.app host the service`);
+      throw new Error(`nothing drawn: macOS dropped the mouse events because this service process (${process.execPath}) has no Accessibility. Let OpenSkydive.app host the service (it holds Accessibility and its child processes inherit it), or grant Accessibility to that binary`);
     }
     for (let i = 0; i < lines.length; i += CHUNK) {
       if (signal?.aborted) {
         if (done === 0) throw signal.reason instanceof Error ? signal.reason : new Error("aborted");
         throw new Error(`interrupted after drawing ${done} of ${total} segment(s)`);
       }
+      // Another app can take the front mid-drawing (a launch, a dialog): strokes would land on it.
+      if (!(await stillUp(app, frame))) {
+        if (++regained > MAX_REGAINS) throw new Error(`${app} kept losing the front; stopped after drawing ${done} of ${total} segment(s)`);
+        const again = await bringUp(app);
+        if (!again || !sameFrame(again, frame)) throw new Error(`${app}'s window moved or was covered after ${done} of ${total} segment(s); stopped`);
+      }
       done += Number(await jxa("draw", JSON.stringify(lines.slice(i, i + CHUNK))));
     }
-    return { segments: done, where };
+    return { segments: done, where: regained ? `${where}; front regained ${regained} time(s)` : where };
   } finally {
     await jxa("move", JSON.stringify(pointer)).catch(() => {});
     await restore(was);
   }
+}
+
+const MAX_REGAINS = 3;
+const sameFrame = (a, b) => ["x", "y", "width", "height"].every((k) => Math.abs(a[k] - b[k]) < 1);
+
+// Raise and activate the app, then wait for its window to settle on top; the frame or null.
+async function bringUp(app) {
+  await jxa("lift", app);
+  await open(app);
+  if ((await jxa("wait", app)) !== "true") throw new Error(`${app} did not come to the front`);
+  return settledFrame(app);
+}
+
+// The app is still the front app and its window is still on top where it was.
+async function stillUp(app, frame) {
+  const f = JSON.parse(await jxa("front"));
+  const want = app.toLowerCase();
+  if ((f.bundle || "").toLowerCase() !== want && (f.name || "").toLowerCase() !== want) return false;
+  const now = await onScreenFrame(app);
+  return !!now && now.top !== false && sameFrame(now, frame);
 }
 
 // The app in front before drawing comes back. `activateWithOptions` keeps its windows as they

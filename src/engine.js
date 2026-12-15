@@ -50,6 +50,9 @@ function preview(text) {
   return q(chars.length <= 40 ? text : `${chars.slice(0, 18).join("")}…${chars.slice(-18).join("")}`);
 }
 
+// A step for a result: draw and strokes steps carry hundreds of points, so they are counted instead.
+const brief = (step) => ("draw" in step || "strokes" in step ? { ["draw" in step ? "draw" : "strokes"]: `${(step.draw ?? step.strokes)?.length ?? 0} stroke(s)` } : step);
+
 // A draw step's polylines: at least one line of two or more [x, y] points, at most 8000 points.
 export function penLines(v) {
   const pt = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n));
@@ -232,7 +235,8 @@ export class Engine {
         }
         events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note });
       } catch (e) {
-        failed = { i, step, error: e.message, aborted: !!hooks.signal?.aborted };
+        // The error comes first and a drawing step is summarised: its points would bury the reason.
+        failed = { i, error: e.message, step: brief(step), aborted: !!hooks.signal?.aborted };
         events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note: `FAILED: ${e.message}` });
         break;
       }

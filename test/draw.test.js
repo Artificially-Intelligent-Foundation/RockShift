@@ -108,3 +108,12 @@ test("a stroke over a list row, a button or another app is refused before anythi
   const menuFirst = async (pts) => (++calls === 1 ? pts.map(() => ({ win: 7, roles: ["AXMenuBar", "AXApplication"] })) : pts.map(() => canvas));
   assert.equal(await checkTargets(lines, 7, menuFirst, fast), 3, "a transient menu-bar answer right after activation is retried");
 });
+
+test("a failed draw step reports its error first and does not echo every point", async () => {
+  const x = new FakeExecutor();
+  x.drawFront = async () => { throw new Error("nothing drawn: test"); };
+  const res = await new Engine(x, null).plan({ app: "Notes", steps: [{ draw: LINES }] });
+  assert.deepEqual(Object.keys(res.failed).slice(0, 2), ["i", "error"]);
+  assert.deepEqual(res.failed.step, { draw: "2 stroke(s)" });
+  assert.match(res.failed.error, /nothing drawn: test/);
+});
