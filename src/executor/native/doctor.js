@@ -78,6 +78,7 @@ async function probe(fn) {
     return "ok";
   } catch (e) {
     const err = e.native ?? e.message;
+    if (/^permission: no-desktop/.test(err)) return `NOT READY (${err})`;
     return /^permission:/.test(err) ? `NOT GRANTED (${err})` : `unknown (${err})`;
   }
 }
