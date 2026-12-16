@@ -6,7 +6,7 @@ test("only app, service, helper and package changes count as shipped", () => {
   assert.equal(shipped(["site/index.html", "docs/a.md"]), false);
   assert.equal(shipped(["docs/a.md", "src/http.js"]), true);
   assert.equal(shipped(["package.json"]), true);
-  assert.equal(shipped(["app-win/x.cs", "srcx/y.js"]), false);
+  assert.equal(shipped(["app-winx/x.cs", "srcx/y.js"]), false);
 });
 
 test("the next version bumps the patch of the last tag, or uses the package version first", () => {

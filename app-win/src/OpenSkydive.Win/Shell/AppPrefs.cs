@@ -93,6 +93,8 @@ public sealed class AppPrefs
             }
         }
         catch { }
-        return new AppPrefs();
+        // First launch: the installer's "Start OpenSkydive when I sign in" choice (the Run value) is the default, so
+        // StartupRegistrar.Apply at launch keeps it instead of removing it.
+        return new AppPrefs { StartAtLogin = StartupRegistrar.IsEnabled() };
     }
 }

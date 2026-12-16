@@ -178,4 +178,10 @@
   <data name="Common_Saved" xml:space="preserve"><value>已保存</value></data>
   <data name="Common_Error" xml:space="preserve"><value>错误</value></data>
   <data name="Common_Reload" xml:space="preserve"><value>刷新</value></data>
+  <data name="Menu_CheckForUpdates" xml:space="preserve"><value>检查更新…</value></data>
+  <data name="Menu_UpdateAvailable" xml:space="preserve"><value>有新版本（v{0}）…</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>OpenSkydive 已是最新版本</value></data>
+  <data name="Update_UpToDateDetail" xml:space="preserve"><value>版本 {0} 是目前最新的发布版本。</value></data>
+  <data name="Update_Failed" xml:space="preserve"><value>无法检查更新</value></data>
+  <data name="Update_FailedDetail" xml:space="preserve"><value>请检查网络连接后再试。</value></data>
 </root>

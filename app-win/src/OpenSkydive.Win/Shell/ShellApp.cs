@@ -20,6 +20,7 @@ public sealed class ShellApp : IDisposable
     private WhatsNewWindow? _whatsNewWindow;
     private SupportWindow? _supportWindow;
     private bool _quitting;
+    private readonly UpdateCheck _updates = new();
 
     private ICommandBarHost? _commandBar;
 
@@ -69,6 +70,7 @@ public sealed class ShellApp : IDisposable
 
         Supervisor.StateChanged += () => _dispatcher.TryEnqueue(() => _tray?.UpdateTooltip(Supervisor.Summary));
         Supervisor.Start();
+        _updates.Start(ReadOption(args, "--update-result"));
 
         HandleActivation(args, isStartup: true);
     }
@@ -78,7 +80,8 @@ public sealed class ShellApp : IDisposable
         _tray = new TrayIcon
         {
             StatusTextProvider = () => Supervisor.Summary,
-            HasWhatsNewProvider = () => _whatsNew != null
+            HasWhatsNewProvider = () => _whatsNew != null,
+            UpdateTitleProvider = () => _updates.MenuTitle
         };
         _tray.ToggleCommandBarRequested += () => _dispatcher.TryEnqueue(() => CommandBar.Toggle());
         _tray.StopRunRequested += () => _dispatcher.TryEnqueue(() => CommandBar.StopRun());
@@ -86,6 +89,7 @@ public sealed class ShellApp : IDisposable
         _tray.WhatsNewRequested += () => _dispatcher.TryEnqueue(ShowWhatsNew);
         _tray.SettingsRequested += () => _dispatcher.TryEnqueue(() => ShowSettings());
         _tray.SupportRequested += () => _dispatcher.TryEnqueue(ShowSupport);
+        _tray.UpdatesRequested += () => _dispatcher.TryEnqueue(() => _ = _updates.MenuActionAsync());
         _tray.QuitRequested += () => _dispatcher.TryEnqueue(Quit);
     }
 
@@ -263,6 +267,7 @@ public sealed class ShellApp : IDisposable
         _instance?.Dispose();
         _instance = null;
         Supervisor.Dispose();
+        _updates.Dispose();
     }
 
     private static string? ReadOption(string[] args, string name)

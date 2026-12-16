@@ -59,7 +59,7 @@ overlay; the results are recorded in the table below.
 | Drag helper | permissions helper | WIN·外壳 | n/a on Windows (no TCC lists); see onboarding spec | — |
 | Settings | Account, General, Shortcuts, Voice, Model, Connected Agents, Service, Permissions | WIN·外壳 | round 9: matches by eye, no open gap (per-edge 1 DIP measurement not run) | [gaps](windows-parity/gaps.md) |
 | What's New | feed, card, full-size image | WIN·外壳 | round 9: matches by eye, no open gap (per-edge 1 DIP measurement not run)| [gaps](windows-parity/gaps.md) |
-| Tray menu | every item, order, separators | WIN·外壳 | built (`Shell/TrayIcon.cs`); no Check for Updates item yet | — |
+| Tray menu | every item, order, separators | WIN·外壳 | built (`Shell/TrayIcon.cs`), with Check for Updates… after Contact Support as on macOS (`Shell/UpdateCheck.cs`, docs/releasing.md) | — |
 
 Decided by the founder (2026-12-17):
 

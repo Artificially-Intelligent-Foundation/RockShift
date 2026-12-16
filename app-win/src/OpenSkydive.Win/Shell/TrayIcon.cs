@@ -36,6 +36,7 @@ public sealed class TrayIcon : IDisposable
     private const uint CmdSettings = 1005;
     private const uint CmdSupport = 1006;
     private const uint CmdQuit = 1007;
+    private const uint CmdUpdates = 1008;
 
     private readonly WndProcDelegate _wndProc;
     private readonly uint _taskbarCreatedMsg;
@@ -46,12 +47,14 @@ public sealed class TrayIcon : IDisposable
 
     public Func<string>? StatusTextProvider { get; set; }
     public Func<bool>? HasWhatsNewProvider { get; set; }
+    public Func<string>? UpdateTitleProvider { get; set; }
     public event Action? ToggleCommandBarRequested;
     public event Action? StopRunRequested;
     public event Action? RequirementsRequested;
     public event Action? WhatsNewRequested;
     public event Action? SettingsRequested;
     public event Action? SupportRequested;
+    public event Action? UpdatesRequested;
     public event Action? QuitRequested;
 
     public TrayIcon()
@@ -152,6 +155,7 @@ public sealed class TrayIcon : IDisposable
                 AppendMenu(menu, MfString, CmdWhatsNew, Loc.T("Menu_WhatsNew"));
             AppendMenu(menu, MfString, CmdSettings, Loc.T("Menu_Settings"));
             AppendMenu(menu, MfString, CmdSupport, Loc.T("Menu_ContactSupport"));
+            AppendMenu(menu, MfString, CmdUpdates, UpdateTitleProvider?.Invoke() ?? Loc.T("Menu_CheckForUpdates"));
             AppendMenu(menu, MfSeparator, 0, "");
             AppendMenu(menu, MfString, CmdQuit, Loc.T("Menu_Quit"));
 
@@ -177,6 +181,7 @@ public sealed class TrayIcon : IDisposable
             case CmdWhatsNew: WhatsNewRequested?.Invoke(); break;
             case CmdSettings: SettingsRequested?.Invoke(); break;
             case CmdSupport: SupportRequested?.Invoke(); break;
+            case CmdUpdates: UpdatesRequested?.Invoke(); break;
             case CmdQuit: QuitRequested?.Invoke(); break;
         }
     }

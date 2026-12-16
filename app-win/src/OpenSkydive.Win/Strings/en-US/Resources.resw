@@ -178,4 +178,10 @@
   <data name="Common_Saved" xml:space="preserve"><value>Saved</value></data>
   <data name="Common_Error" xml:space="preserve"><value>Error</value></data>
   <data name="Common_Reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="Menu_CheckForUpdates" xml:space="preserve"><value>Check for Updates…</value></data>
+  <data name="Menu_UpdateAvailable" xml:space="preserve"><value>Update Available (v{0})…</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>OpenSkydive is up to date</value></data>
+  <data name="Update_UpToDateDetail" xml:space="preserve"><value>Version {0} is the newest release.</value></data>
+  <data name="Update_Failed" xml:space="preserve"><value>Could not check for updates</value></data>
+  <data name="Update_FailedDetail" xml:space="preserve"><value>Check your connection and try again.</value></data>
 </root>

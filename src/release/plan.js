@@ -1,8 +1,8 @@
 // Release planning: which commits since the last release change what users run, the next version and the
 // draft notes. Pure functions over git data, so they test without a repository (docs/releasing.md).
 
-/** Paths whose changes reach users: the app, its service, the native helper and the package. */
-export const SHIPPED = ["app/", "src/", "bin/", "native/", "skills/", "package.json", "package-lock.json"];
+/** Paths whose changes reach users: the macOS and Windows apps, the service, the native helpers and the package. */
+export const SHIPPED = ["app/", "app-win/", "src/", "bin/", "native/", "native-win/", "skills/", "package.json", "package-lock.json"];
 
 export function shipped(files) {
   return files.some((f) => SHIPPED.some((p) => (p.endsWith("/") ? f.startsWith(p) : f === p)));
@@ -18,7 +18,7 @@ export function nextVersion(lastTag, packageVersion) {
 const FIX = /\b(fix|fixes|fixed|closes|resolves)\s+#(\d+)/gi;
 
 /** Draft notes from the shipped commits: issue-linked fixes first, then the other changes, newest first. */
-export function draftNotes(version, commits, repoUrl) {
+export function draftNotes(version, commits, repoUrl, { windows = false } = {}) {
   const fixes = [];
   const changes = [];
   for (const c of commits) {
@@ -32,6 +32,7 @@ export function draftNotes(version, commits, repoUrl) {
   parts.push("## Install", "",
     `Download \`OpenSkydive-${version}.dmg\` below (or from https://openskydive.bot on a Mac), open it and drag OpenSkydive to Applications.`,
     `\`OpenSkydive-${version}.zip\` holds the same app. Both are signed and notarized; macOS 14 or later.`,
+    ...(windows ? [`On Windows 10 or 11, run \`OpenSkydive-Setup-${version}.exe\` (also on https://openskydive.bot for PC visitors): it installs for your user without administrator rights and updates an existing install in place.`] : []),
     `Running OpenSkydive already? Quit it first; the app checks ${repoUrl}/releases for new versions.`, "");
   return parts.join("\n");
 }
