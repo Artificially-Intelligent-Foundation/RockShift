@@ -45,7 +45,7 @@
   <data name="Sidebar_Stopped" xml:space="preserve"><value>服务已停止</value></data>
   <data name="WhatsNew_Subtitle" xml:space="preserve"><value>OpenSkydive 的更新记录，按时间倒序排列。</value></data>
   <data name="Pane_General" xml:space="preserve"><value>通用</value></data>
-  <data name="Pane_General_Summary" xml:space="preserve"><value>OpenSkydive 的启动方式、界面语言及操作应用时的行为。</value></data>
+  <data name="Pane_General_Summary" xml:space="preserve"><value>OpenSkydive 在这台电脑上的外观及操控应用时的行为。</value></data>
   <data name="Pane_Shortcuts" xml:space="preserve"><value>快捷键</value></data>
   <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>打开命令栏、语音输入以及立即停止任务的按键。</value></data>
   <data name="Pane_Voice" xml:space="preserve"><value>语音</value></data>
@@ -56,8 +56,8 @@
   <data name="Pane_Agents_Summary" xml:space="preserve"><value>Windows 命令栏决策器（Antigravity）以及通过 MCP 调用本机服务的智能体。</value></data>
   <data name="Pane_Service" xml:space="preserve"><value>服务</value></data>
   <data name="Pane_Service_Summary" xml:space="preserve"><value>本地执行服务的状态、接口地址、版本与日志。</value></data>
-  <data name="Pane_Requirements" xml:space="preserve"><value>运行环境</value></data>
-  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>Windows 运行检查：原生助手、交互式桌面会话与标准完整性级别。</value></data>
+  <data name="Pane_Requirements" xml:space="preserve"><value>权限</value></data>
+  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>OpenSkydive 查看和操控应用所需的 Windows 运行检查。</value></data>
   <data name="General_AppSection" xml:space="preserve"><value>应用</value></data>
   <data name="General_StartAtLogin" xml:space="preserve"><value>登录 Windows 时自动启动</value></data>
   <data name="General_StartAtLoginDetail" xml:space="preserve"><value>可选的用户启动项，启动后静默驻留系统托盘。</value></data>
@@ -69,14 +69,16 @@
   <data name="General_KeepFocus" xml:space="preserve"><value>操作应用时保持命令栏打开并聚焦</value></data>
   <data name="General_BarSize" xml:space="preserve"><value>命令栏大小</value></data>
   <data name="General_BarSizeDetail" xml:space="preserve"><value>文字与布局按同一比例缩放（70% 至 160%）。</value></data>
+  <data name="General_MouseSpeed" xml:space="preserve"><value>鼠标速度</value></data>
+  <data name="General_MouseSpeedNote" xml:space="preserve"><value>预留选项：目前所有点按都在后台进行，指针不会移动。</value></data>
   <data name="General_HelpSection" xml:space="preserve"><value>帮助</value></data>
   <data name="General_HelpPrompt" xml:space="preserve"><value>有疑问或遇到问题？</value></data>
   <data name="General_HelpDetail" xml:space="preserve"><value>与 OpenSkydive 支持团队对话。已登录时支持端可见账号信息，否则以访客身份对话。</value></data>
-  <data name="Shortcuts_Section" xml:space="preserve"><value>全局快捷键</value></data>
+  <data name="Shortcuts_Section" xml:space="preserve"><value>快捷键</value></data>
   <data name="Shortcuts_Launcher" xml:space="preserve"><value>打开或关闭命令栏</value></data>
-  <data name="Shortcuts_Stop" xml:space="preserve"><value>停止正在运行的任务</value></data>
-  <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>语音键</value></data>
-  <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>按一下开始说话再按一下发送，或按住说话松开发送。</value></data>
+  <data name="Shortcuts_Stop" xml:space="preserve"><value>停止当前任务</value></data>
+  <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>语音输入键</value></data>
+  <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>轻点开始说话，再点一下发送；也可以按住说话。</value></data>
   <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>恢复默认快捷键</value></data>
   <data name="Voice_Section" xml:space="preserve"><value>语音输入</value></data>
   <data name="Voice_Engine" xml:space="preserve"><value>语音引擎</value></data>
@@ -87,7 +89,11 @@
   <data name="Voice_RewriteDetail" xml:space="preserve"><value>纠正听错的词、补全标点并去掉口头语。</value></data>
   <data name="Voice_Vocabulary" xml:space="preserve"><value>词库</value></data>
   <data name="Voice_VocabPlaceholder" xml:space="preserve"><value>逗号或换行分隔的专有词，支持“听错 =&gt; 正确”替换</value></data>
-  <data name="Model_ProviderSection" xml:space="preserve"><value>模型提供方</value></data>
+  <data name="Model_ProviderSection" xml:space="preserve"><value>提供方</value></data>
+  <data name="Model_ActiveProvider" xml:space="preserve"><value>当前提供方</value></data>
+  <data name="Model_Stream" xml:space="preserve"><value>流式响应</value></data>
+  <data name="Model_AddProvider" xml:space="preserve"><value>添加提供方</value></data>
+  <data name="Model_RemoveProvider" xml:space="preserve"><value>移除</value></data>
   <data name="Model_Name" xml:space="preserve"><value>名称</value></data>
   <data name="Model_BaseUrl" xml:space="preserve"><value>接口地址</value></data>
   <data name="Model_ModelName" xml:space="preserve"><value>模型名称</value></data>
@@ -143,6 +149,7 @@
   <data name="Onb_DemoTask" xml:space="preserve"><value>把燕麦奶、柠檬和罗勒加进购物清单</value></data>
   <data name="Onb_DemoStatus" xml:space="preserve"><value>后台自动化不会抢占你的光标与当前窗口。</value></data>
   <data name="Onb_Next" xml:space="preserve"><value>下一步</value></data>
+  <data name="Onb_GiveHand" xml:space="preserve"><value>给 OpenSkydive 搭把手</value></data>
   <data name="Onb_ReqTitle" xml:space="preserve"><value>Windows 运行环境就绪</value></data>
   <data name="Onb_ReqSubtitle" xml:space="preserve"><value>无需系统隐私授权弹窗。OpenSkydive 会自动验证原生助手、交互式桌面会话和普通完整性级别。</value></data>
   <data name="Onb_Continue" xml:space="preserve"><value>继续</value></data>

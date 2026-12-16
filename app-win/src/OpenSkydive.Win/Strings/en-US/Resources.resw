@@ -45,7 +45,7 @@
   <data name="Sidebar_Stopped" xml:space="preserve"><value>Service stopped</value></data>
   <data name="WhatsNew_Subtitle" xml:space="preserve"><value>What we changed in OpenSkydive, newest first.</value></data>
   <data name="Pane_General" xml:space="preserve"><value>General</value></data>
-  <data name="Pane_General_Summary" xml:space="preserve"><value>How OpenSkydive starts, its language and how it behaves while it controls apps.</value></data>
+  <data name="Pane_General_Summary" xml:space="preserve"><value>How OpenSkydive appears on your PC and how it behaves while it controls apps.</value></data>
   <data name="Pane_Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
   <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>The keys that open the command bar, start voice input and stop a running task.</value></data>
   <data name="Pane_Voice" xml:space="preserve"><value>Voice</value></data>
@@ -56,8 +56,8 @@
   <data name="Pane_Agents_Summary" xml:space="preserve"><value>The Windows command bar decider (Antigravity) and agents calling this PC's OpenSkydive service over MCP.</value></data>
   <data name="Pane_Service" xml:space="preserve"><value>Service</value></data>
   <data name="Pane_Service_Summary" xml:space="preserve"><value>The local service that does the work: its status, endpoint, version and log.</value></data>
-  <data name="Pane_Requirements" xml:space="preserve"><value>Requirements</value></data>
-  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>Windows runtime checks: helper binary, interactive desktop session and normal integrity.</value></data>
+  <data name="Pane_Requirements" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>The Windows runtime checks OpenSkydive needs to see and control apps for you.</value></data>
   <data name="General_AppSection" xml:space="preserve"><value>App</value></data>
   <data name="General_StartAtLogin" xml:space="preserve"><value>Start OpenSkydive at sign-in</value></data>
   <data name="General_StartAtLoginDetail" xml:space="preserve"><value>Opt-in user startup entry; runs quietly in the system tray.</value></data>
@@ -69,15 +69,17 @@
   <data name="General_KeepFocus" xml:space="preserve"><value>Keep the command bar open and focused while it controls apps</value></data>
   <data name="General_BarSize" xml:space="preserve"><value>Command bar size</value></data>
   <data name="General_BarSizeDetail" xml:space="preserve"><value>Text and layout scale together (70% to 160%).</value></data>
+  <data name="General_MouseSpeed" xml:space="preserve"><value>Mouse speed</value></data>
+  <data name="General_MouseSpeedNote" xml:space="preserve"><value>Reserved: today every click happens in the background and the pointer never moves.</value></data>
   <data name="General_HelpSection" xml:space="preserve"><value>Help</value></data>
   <data name="General_HelpPrompt" xml:space="preserve"><value>Questions or problems?</value></data>
   <data name="General_HelpDetail" xml:space="preserve"><value>Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a visitor.</value></data>
-  <data name="Shortcuts_Section" xml:space="preserve"><value>Global shortcuts</value></data>
-  <data name="Shortcuts_Launcher" xml:space="preserve"><value>Open or close command bar</value></data>
-  <data name="Shortcuts_Stop" xml:space="preserve"><value>Stop running task</value></data>
-  <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>Voice key</value></data>
+  <data name="Shortcuts_Section" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Shortcuts_Launcher" xml:space="preserve"><value>Open or close the command bar</value></data>
+  <data name="Shortcuts_Stop" xml:space="preserve"><value>Stop the current task</value></data>
+  <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>Voice input key</value></data>
   <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>Tap to talk and tap again to send, or hold while speaking.</value></data>
-  <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>Restore default shortcuts</value></data>
   <data name="Voice_Section" xml:space="preserve"><value>Speech input</value></data>
   <data name="Voice_Engine" xml:space="preserve"><value>Speech engine</value></data>
   <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows Speech</value></data>
@@ -88,6 +90,10 @@
   <data name="Voice_Vocabulary" xml:space="preserve"><value>Vocabulary</value></data>
   <data name="Voice_VocabPlaceholder" xml:space="preserve"><value>Comma- or newline-separated terms and "heard =&gt; meant" fixes</value></data>
   <data name="Model_ProviderSection" xml:space="preserve"><value>Provider</value></data>
+  <data name="Model_ActiveProvider" xml:space="preserve"><value>Active provider</value></data>
+  <data name="Model_Stream" xml:space="preserve"><value>Stream responses</value></data>
+  <data name="Model_AddProvider" xml:space="preserve"><value>Add provider</value></data>
+  <data name="Model_RemoveProvider" xml:space="preserve"><value>Remove</value></data>
   <data name="Model_Name" xml:space="preserve"><value>Name</value></data>
   <data name="Model_BaseUrl" xml:space="preserve"><value>Base URL</value></data>
   <data name="Model_ModelName" xml:space="preserve"><value>Model</value></data>
@@ -143,6 +149,7 @@
   <data name="Onb_DemoTask" xml:space="preserve"><value>Add oat milk, lemons and basil to my groceries</value></data>
   <data name="Onb_DemoStatus" xml:space="preserve"><value>Background automation keeps your cursor and active window undisturbed.</value></data>
   <data name="Onb_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Onb_GiveHand" xml:space="preserve"><value>Give OpenSkydive a hand</value></data>
   <data name="Onb_ReqTitle" xml:space="preserve"><value>Ready on Windows</value></data>
   <data name="Onb_ReqSubtitle" xml:space="preserve"><value>No privacy prompts needed. OpenSkydive verifies its native helper, interactive desktop session and normal integrity.</value></data>
   <data name="Onb_Continue" xml:space="preserve"><value>Continue</value></data>

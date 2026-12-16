@@ -1,14 +1,16 @@
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using OpenSkydive.Win.Shell;
+using Windows.UI;
 
 namespace OpenSkydive.Win.Settings;
 
 /// <summary>
-/// Sidebar settings window matching macOS SettingsView (780x620, 230px sidebar, drawn 22px tile icons,
-/// centered 60px header card per pane, live search auto-selecting first match).
+/// Sidebar settings window matching macOS SettingsView (780x648 incl. 28 DIP caption, 230px #333332 sidebar,
+/// #141414 page, #181818 grouped cards, filled magnifier search box unfocused on open, drawn 22px/60px icons).
 /// </summary>
 public sealed class SettingsWindow : Window
 {
@@ -19,7 +21,7 @@ public sealed class SettingsWindow : Window
     private readonly Action<double> _applyScale;
 
     private readonly StackPanel _navStack = new() { Spacing = 2 };
-    private readonly StackPanel _detailHost = new() { Spacing = 14, Padding = new Thickness(24, 34, 24, 24) };
+    private readonly StackPanel _detailHost = new() { Spacing = 10, Padding = new Thickness(20, 32, 20, 24) };
     private readonly TextBlock _sidebarStatus;
     private SettingsPaneId _selected;
     private string _query;
@@ -54,19 +56,35 @@ public sealed class SettingsWindow : Window
             Background = new SolidColorBrush(WindowChrome.BgSidebar),
             BorderBrush = new SolidColorBrush(WindowChrome.BorderSubtle),
             BorderThickness = new Thickness(0, 0, 1, 0),
-            Padding = new Thickness(10, 32, 10, 14)
+            Padding = new Thickness(10, 34, 10, 14)
         };
         sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         sidebar.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        // Search box (top of sidebar as in macOS)
+        // Filled rounded search field with magnifier icon, unfocused on open (B2)
+        var searchGrid = new Grid { ColumnSpacing = 6, Padding = new Thickness(8, 0, 6, 0) };
+        searchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        searchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        searchGrid.Children.Add(new FontIcon
+        {
+            Glyph = "\uE721",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(WindowChrome.TextSecondary),
+            VerticalAlignment = VerticalAlignment.Center
+        });
         var searchBox = new TextBox
         {
             PlaceholderText = Loc.T("Settings_SearchPlaceholder"),
             Text = _query,
-            Margin = new Thickness(2, 0, 2, 10)
+            FontSize = 13,
+            BorderThickness = new Thickness(0),
+            Background = new SolidColorBrush(Colors.Transparent),
+            Padding = new Thickness(2, 5, 2, 5),
+            MinHeight = 28,
+            IsTabStop = false
         };
+        searchBox.PointerPressed += (_, _) => searchBox.IsTabStop = true;
         searchBox.TextChanged += (_, _) =>
         {
             _query = searchBox.Text;
@@ -76,10 +94,22 @@ public sealed class SettingsWindow : Window
             RebuildNav();
             RenderPane();
         };
-        Grid.SetRow(searchBox, 0);
-        sidebar.Children.Add(searchBox);
+        Grid.SetColumn(searchBox, 1);
+        searchGrid.Children.Add(searchBox);
 
-        // App row (clicking opens Service, matching macOS SettingsSidebar)
+        var searchWrap = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Margin = new Thickness(2, 0, 2, 10),
+            Child = searchGrid
+        };
+        Grid.SetRow(searchWrap, 0);
+        sidebar.Children.Add(searchWrap);
+
+        // App row (clicking opens Service)
         var appRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OpenSkydive.png");
         if (File.Exists(iconPath))
@@ -112,7 +142,7 @@ public sealed class SettingsWindow : Window
             Margin = new Thickness(0, 0, 0, 8),
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(0),
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0))
+            Background = new SolidColorBrush(Colors.Transparent)
         };
         appBtn.Click += (_, _) => SelectPane(SettingsPaneId.Service);
         Grid.SetRow(appBtn, 1);
@@ -197,8 +227,8 @@ public sealed class SettingsWindow : Window
                     CornerRadius = new CornerRadius(8),
                     BorderThickness = new Thickness(0),
                     Background = new SolidColorBrush(isSelected
-                        ? Windows.UI.Color.FromArgb(46, 255, 255, 255)
-                        : Windows.UI.Color.FromArgb(0, 0, 0, 0))
+                        ? Color.FromArgb(32, 255, 255, 255)
+                        : Colors.Transparent)
                 };
                 var id = meta.Id;
                 btn.Click += (_, _) => SelectPane(id);
@@ -212,7 +242,6 @@ public sealed class SettingsWindow : Window
         _detailHost.Children.Clear();
         var meta = SettingsPanes.Get(_selected);
 
-        // Centered header card matching macOS SettingsPageHeader (60px icon, 22pt bold title, 13pt centered summary)
         var headerStack = new StackPanel
         {
             Spacing = 8,
@@ -258,11 +287,13 @@ public sealed class SettingsWindow : Window
 
     private UIElement BuildAccountPlaceholder()
     {
-        var stack = new StackPanel { Spacing = 10 };
-        stack.Children.Add(WindowChrome.MakeCaption(Loc.T("Account_OptionalNote")));
         var supportBtn = new Button { Content = Loc.T("Menu_ContactSupport") };
         supportBtn.Click += (_, _) => _openSupport();
-        stack.Children.Add(supportBtn);
-        return WindowChrome.MakeCard(stack);
+        var root = new StackPanel { Spacing = 4 };
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(Loc.T("General_HelpPrompt"), supportBtn)
+        ]));
+        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Account_OptionalNote")));
+        return root;
     }
 }

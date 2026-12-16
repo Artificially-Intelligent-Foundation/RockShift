@@ -1,34 +1,32 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using OpenSkydive.Design.Controls;
 using OpenSkydive.Win.Shell;
 
 namespace OpenSkydive.Win.Settings;
 
 /// <summary>
-/// Builds the General, Shortcuts, and Voice settings panes.
+/// Builds the General, Shortcuts, and Voice settings panes using macOS-style 37pt grouped rows,
+/// inset dividers, neutral TogglePillSwitch controls, and footers below each group (B3-B8).
 /// </summary>
 internal static class GeneralPanes
 {
     public static UIElement BuildGeneral(Action openSupport, Action<double> applyScale)
     {
         var prefs = AppPrefs.Shared;
-        var root = new StackPanel { Spacing = 8 };
+        var root = new StackPanel { Spacing = 4 };
 
+        // App section
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("General_AppSection")));
-        var appStack = new StackPanel { Spacing = 14 };
-
-        var startupToggle = new ToggleSwitch { IsOn = prefs.StartAtLogin || StartupRegistrar.IsEnabled(), OnContent = "", OffContent = "" };
-        startupToggle.Toggled += (_, _) =>
+        var startupToggle = new TogglePillSwitch(prefs.StartAtLogin || StartupRegistrar.IsEnabled(), on =>
         {
-            prefs.StartAtLogin = startupToggle.IsOn;
-            StartupRegistrar.Apply(startupToggle.IsOn);
+            prefs.StartAtLogin = on;
+            StartupRegistrar.Apply(on);
             prefs.Save();
-        };
-        appStack.Children.Add(WindowChrome.MakeLabeledRow(
-            Loc.T("General_StartAtLogin"), startupToggle, Loc.T("General_StartAtLoginDetail")));
+        });
 
-        var langCombo = new ComboBox { Width = 200 };
+        var langCombo = new ComboBox { Width = 170 };
         var langs = new (string Code, string Label)[]
         {
             ("", Loc.T("Lang_System")),
@@ -38,7 +36,7 @@ internal static class GeneralPanes
         };
         foreach (var l in langs) langCombo.Items.Add(l.Label);
         langCombo.SelectedIndex = Math.Max(0, Array.FindIndex(langs, l => l.Code == prefs.Language));
-        var relaunchNote = WindowChrome.MakeCaption(Loc.T("General_LanguageNote"));
+        var relaunchNote = WindowChrome.MakeGroupFooter(Loc.T("General_LanguageNote"));
         langCombo.SelectionChanged += (_, _) =>
         {
             if (langCombo.SelectedIndex < 0) return;
@@ -46,24 +44,29 @@ internal static class GeneralPanes
             prefs.Save();
             relaunchNote.Text = Loc.T("General_LanguageRelaunch");
         };
-        appStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("General_Language"), langCombo));
-        appStack.Children.Add(relaunchNote);
-        root.Children.Add(WindowChrome.MakeCard(appStack));
 
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(Loc.T("General_StartAtLogin"), startupToggle),
+            WindowChrome.MakeLabeledRow(Loc.T("General_Language"), langCombo)
+        ]));
+        root.Children.Add(relaunchNote);
+
+        // While it works section
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("General_BehaviorSection")));
-        var workStack = new StackPanel { Spacing = 14 };
-
-        var focusToggle = new ToggleSwitch { IsOn = prefs.KeepFocusInHud, OnContent = "", OffContent = "" };
-        focusToggle.Toggled += (_, _) => { prefs.KeepFocusInHud = focusToggle.IsOn; prefs.Save(); };
-        workStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("General_KeepFocus"), focusToggle));
+        var focusToggle = new TogglePillSwitch(prefs.KeepFocusInHud, on =>
+        {
+            prefs.KeepFocusInHud = on;
+            prefs.Save();
+        });
 
         var pctText = new TextBlock
         {
             Text = $"{Math.Round(prefs.HudScale * 100)}%",
-            Width = 48,
+            Width = 42,
+            FontSize = 13,
             TextAlignment = TextAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = new SolidColorBrush(WindowChrome.TextPrimary)
+            Foreground = new SolidColorBrush(WindowChrome.TextSecondary)
         };
         var slider = new Slider { Minimum = 0.7, Maximum = 1.6, StepFrequency = 0.1, Value = prefs.HudScale, Width = 180 };
         slider.ValueChanged += (_, e) =>
@@ -77,15 +80,24 @@ internal static class GeneralPanes
         var scaleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         scaleRow.Children.Add(slider);
         scaleRow.Children.Add(pctText);
-        workStack.Children.Add(WindowChrome.MakeLabeledRow(
-            Loc.T("General_BarSize"), scaleRow, Loc.T("General_BarSizeDetail")));
-        root.Children.Add(WindowChrome.MakeCard(workStack));
 
+        var mouseSlider = new Slider { Minimum = 0.5, Maximum = 2.0, Value = 1.0, Width = 180, IsEnabled = false };
+
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(Loc.T("General_KeepFocus"), focusToggle),
+            WindowChrome.MakeLabeledRow(Loc.T("General_BarSize"), scaleRow),
+            WindowChrome.MakeLabeledRow(Loc.T("General_MouseSpeed"), mouseSlider)
+        ]));
+        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("General_MouseSpeedNote")));
+
+        // Help section
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("General_HelpSection")));
         var supportBtn = new Button { Content = Loc.T("Menu_ContactSupport") };
         supportBtn.Click += (_, _) => openSupport();
-        root.Children.Add(WindowChrome.MakeCard(WindowChrome.MakeLabeledRow(
-            Loc.T("General_HelpPrompt"), supportBtn, Loc.T("General_HelpDetail"))));
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(Loc.T("General_HelpPrompt"), supportBtn)
+        ]));
+        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("General_HelpDetail")));
 
         return root;
     }
@@ -93,20 +105,14 @@ internal static class GeneralPanes
     public static UIElement BuildShortcuts()
     {
         var prefs = AppPrefs.Shared;
-        var root = new StackPanel { Spacing = 8 };
+        var root = new StackPanel { Spacing = 4 };
 
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Shortcuts_Section")));
-        var cardStack = new StackPanel { Spacing = 14 };
 
-        var launcherBox = new TextBox { Text = prefs.LauncherHotkey, Width = 180 };
-        launcherBox.TextChanged += (_, _) => { prefs.LauncherHotkey = launcherBox.Text.Trim(); prefs.Save(); };
-        cardStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Launcher"), launcherBox));
+        var launcherCap = WindowChrome.MakeKeycap(prefs.LauncherHotkey);
+        var stopCap = WindowChrome.MakeKeycap(prefs.StopHotkey);
 
-        var stopBox = new TextBox { Text = prefs.StopHotkey, Width = 180 };
-        stopBox.TextChanged += (_, _) => { prefs.StopHotkey = stopBox.Text.Trim(); prefs.Save(); };
-        cardStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Stop"), stopBox));
-
-        var voiceCombo = new ComboBox { Width = 180 };
+        var voiceCombo = new ComboBox { Width = 160 };
         string[] voiceKeys = ["LeftCtrl", "RightAlt", "Off"];
         foreach (var k in voiceKeys) voiceCombo.Items.Add(k);
         voiceCombo.SelectedIndex = Math.Max(0, Array.IndexOf(voiceKeys, prefs.VoiceKey));
@@ -116,31 +122,34 @@ internal static class GeneralPanes
             prefs.VoiceKey = voiceKeys[voiceCombo.SelectedIndex];
             prefs.Save();
         };
-        cardStack.Children.Add(WindowChrome.MakeLabeledRow(
-            Loc.T("Shortcuts_VoiceKey"), voiceCombo, Loc.T("Shortcuts_VoiceKeyDetail")));
 
         var resetBtn = new Button { Content = Loc.T("Shortcuts_RestoreDefaults") };
         resetBtn.Click += (_, _) =>
         {
             prefs.RestoreDefaultShortcuts();
-            launcherBox.Text = prefs.LauncherHotkey;
-            stopBox.Text = prefs.StopHotkey;
+            ((TextBlock)launcherCap.Child).Text = prefs.LauncherHotkey;
+            ((TextBlock)stopCap.Child).Text = prefs.StopHotkey;
             voiceCombo.SelectedIndex = 0;
         };
-        cardStack.Children.Add(resetBtn);
-        root.Children.Add(WindowChrome.MakeCard(cardStack));
+
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Launcher"), launcherCap),
+            WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Stop"), stopCap),
+            WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_VoiceKey"), voiceCombo),
+            resetBtn
+        ]));
+        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Shortcuts_VoiceKeyDetail")));
         return root;
     }
 
     public static UIElement BuildVoice()
     {
         var prefs = AppPrefs.Shared;
-        var root = new StackPanel { Spacing = 8 };
+        var root = new StackPanel { Spacing = 4 };
 
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Voice_Section")));
-        var stack = new StackPanel { Spacing = 14 };
 
-        var engineCombo = new ComboBox { Width = 200 };
+        var engineCombo = new ComboBox { Width = 190 };
         string[] engines = ["windows", "doubao"];
         engineCombo.Items.Add(Loc.T("Voice_EngineWindows"));
         engineCombo.Items.Add(Loc.T("Voice_EngineDoubao"));
@@ -150,30 +159,36 @@ internal static class GeneralPanes
             prefs.SpeechEngine = engines[Math.Max(0, engineCombo.SelectedIndex)];
             prefs.Save();
         };
-        stack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Voice_Engine"), engineCombo));
 
-        var langBox = new TextBox { Text = prefs.SpeechLanguage, PlaceholderText = Loc.T("Lang_System"), Width = 200 };
+        var langBox = new TextBox { Text = prefs.SpeechLanguage, PlaceholderText = Loc.T("Lang_System"), Width = 190 };
         langBox.TextChanged += (_, _) => { prefs.SpeechLanguage = langBox.Text.Trim(); prefs.Save(); };
-        stack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Voice_Language"), langBox));
 
-        var rewriteToggle = new ToggleSwitch { IsOn = prefs.VoiceRewrite, OnContent = "", OffContent = "" };
-        rewriteToggle.Toggled += (_, _) => { prefs.VoiceRewrite = rewriteToggle.IsOn; prefs.Save(); };
-        stack.Children.Add(WindowChrome.MakeLabeledRow(
-            Loc.T("Voice_Rewrite"), rewriteToggle, Loc.T("Voice_RewriteDetail")));
+        var rewriteToggle = new TogglePillSwitch(prefs.VoiceRewrite, on =>
+        {
+            prefs.VoiceRewrite = on;
+            prefs.Save();
+        });
 
+        var vocabStack = new StackPanel { Spacing = 6 };
+        vocabStack.Children.Add(new TextBlock { Text = Loc.T("Voice_Vocabulary"), FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) });
         var vocabBox = new TextBox
         {
             Text = prefs.Vocabulary,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
-            Height = 84,
+            Height = 76,
             PlaceholderText = Loc.T("Voice_VocabPlaceholder")
         };
         vocabBox.TextChanged += (_, _) => { prefs.Vocabulary = vocabBox.Text; prefs.Save(); };
-        stack.Children.Add(new TextBlock { Text = Loc.T("Voice_Vocabulary"), FontSize = 14, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) });
-        stack.Children.Add(vocabBox);
+        vocabStack.Children.Add(vocabBox);
 
-        root.Children.Add(WindowChrome.MakeCard(stack));
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(Loc.T("Voice_Engine"), engineCombo),
+            WindowChrome.MakeLabeledRow(Loc.T("Voice_Language"), langBox),
+            WindowChrome.MakeLabeledRow(Loc.T("Voice_Rewrite"), rewriteToggle),
+            vocabStack
+        ]));
+        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Voice_RewriteDetail")));
         return root;
     }
 }

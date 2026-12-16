@@ -1,0 +1,266 @@
+using Microsoft.UI;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using OpenSkydive.Win.Shell;
+using Windows.UI;
+
+namespace OpenSkydive.Win.Onboarding;
+
+/// <summary>
+/// Live animated 480x340 onboarding demos matching OnboardingWelcome.swift (C5)
+/// and OnboardingShortcuts.swift (C7).
+/// </summary>
+internal sealed class WelcomeDemoView
+{
+    private readonly Canvas _canvas = new() { Width = 480, Height = 340 };
+    private readonly TextBlock _barText;
+    private readonly Border _barPill;
+    private readonly Border _statusPill;
+    private readonly TextBlock _statusText;
+    private readonly StackPanel _groceryItems;
+    private readonly Border _agentCursor;
+    private readonly Border _userCursor;
+
+    private readonly string[] _items = ["Bread", "Eggs", "Oat milk", "Lemons", "Basil"];
+    private readonly string _task = "Add oat milk, lemons and basil to my groceries";
+
+    public FrameworkElement Element { get; }
+
+    public WelcomeDemoView()
+    {
+        Element = new Border
+        {
+            Width = 480,
+            Height = 340,
+            CornerRadius = new CornerRadius(18),
+            Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            Child = _canvas
+        };
+
+        // Groceries window (24, 74, 240x240)
+        _groceryItems = new StackPanel { Spacing = 6, Padding = new Thickness(12, 8, 12, 8) };
+        var groceriesWin = MakeMiniWindow("Groceries", 240, 240, _groceryItems);
+        Canvas.SetLeft(groceriesWin, 24);
+        Canvas.SetTop(groceriesWin, 74);
+        _canvas.Children.Add(groceriesWin);
+
+        // Notes window (214, 112, 244x196)
+        var notesBody = new StackPanel { Spacing = 10, Padding = new Thickness(16, 14, 16, 14) };
+        foreach (var w in new[] { 150, 196, 118, 172 })
+            notesBody.Children.Add(new Border { Width = w, Height = 8, CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0)) });
+        var notesWin = MakeMiniWindow("Notes", 244, 196, notesBody);
+        Canvas.SetLeft(notesWin, 214);
+        Canvas.SetTop(notesWin, 112);
+        _canvas.Children.Add(notesWin);
+
+        // Floating command bar (top center)
+        _barText = new TextBlock { Text = Loc.T("Onb_DemoBarPrompt"), FontSize = 12, Foreground = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center };
+        _barPill = new Border
+        {
+            Width = 340,
+            Height = 34,
+            CornerRadius = new CornerRadius(17),
+            Background = new SolidColorBrush(Color.FromArgb(238, 34, 34, 36)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(42, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(14, 0, 14, 0),
+            Child = _barText
+        };
+        Canvas.SetLeft(_barPill, 70);
+        Canvas.SetTop(_barPill, 20);
+        _canvas.Children.Add(_barPill);
+
+        _statusText = new TextBlock { Text = "Adding to Groceries…", FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center };
+        _statusPill = new Border
+        {
+            Height = 30,
+            CornerRadius = new CornerRadius(15),
+            Background = new SolidColorBrush(Color.FromArgb(235, 33, 33, 33)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(42, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(14, 0, 14, 0),
+            Opacity = 0,
+            Child = _statusText
+        };
+        Canvas.SetLeft(_statusPill, 150);
+        Canvas.SetTop(_statusPill, 22);
+        _canvas.Children.Add(_statusPill);
+
+        _userCursor = MakePointerDot(Colors.White, 12);
+        _agentCursor = MakePointerDot(WindowChrome.Hex(0xFD6C26), 14);
+        _canvas.Children.Add(_userCursor);
+        _canvas.Children.Add(_agentCursor);
+        Update(0);
+    }
+
+    public void Update(double t)
+    {
+        var loop = t % 12.0;
+        var typing = loop < 3.2;
+        _barPill.Opacity = typing ? 1 : 0;
+        _statusPill.Opacity = typing ? 0 : 1;
+
+        if (typing)
+        {
+            var frac = Math.Clamp((loop - 0.5) / 2.2, 0, 1);
+            var n = (int)Math.Round(_task.Length * frac);
+            _barText.Text = n == 0 ? Loc.T("Onb_DemoBarPrompt") : _task[..n];
+        }
+        else
+        {
+            _statusText.Text = loop >= 10.0 ? "Done · 3 items added" : "Adding to Groceries…";
+        }
+
+        var visibleCount = loop < 4.3 ? 2 : loop < 5.8 ? 3 : loop < 8.5 ? 4 : 5;
+        if (_groceryItems.Children.Count != visibleCount)
+        {
+            _groceryItems.Children.Clear();
+            for (var i = 0; i < visibleCount; i++)
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                row.Children.Add(new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), BorderBrush = new SolidColorBrush(Color.FromArgb(90, 0, 0, 0)), BorderThickness = new Thickness(1.2) });
+                row.Children.Add(new TextBlock { Text = _items[i], FontSize = 12, Foreground = new SolidColorBrush(Color.FromArgb(220, 20, 20, 20)) });
+                _groceryItems.Children.Add(row);
+            }
+        }
+
+        Canvas.SetLeft(_userCursor, 360 + 28 * Math.Sin(loop * 0.9));
+        Canvas.SetTop(_userCursor, 210 + 18 * Math.Cos(loop * 0.8));
+        _agentCursor.Opacity = loop is > 3.2 and < 10.8 ? 1 : 0;
+        Canvas.SetLeft(_agentCursor, 120 + 20 * Math.Sin(loop * 1.4));
+        Canvas.SetTop(_agentCursor, 120 + (visibleCount - 2) * 28);
+    }
+
+    internal static Border MakeMiniWindow(string title, double w, double h, UIElement body)
+    {
+        var grid = new Grid { Width = w, Height = h };
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(24) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var bar = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(255, 232, 232, 235)),
+            Padding = new Thickness(10, 0, 10, 0),
+            Child = new TextBlock { Text = title, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(200, 30, 30, 30)), VerticalAlignment = VerticalAlignment.Center }
+        };
+        grid.Children.Add(bar);
+        Grid.SetRow((FrameworkElement)body, 1);
+        grid.Children.Add(body);
+        return new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(245, 248, 248, 250)),
+            Child = grid
+        };
+    }
+
+    private static Border MakePointerDot(Color fill, double size) => new()
+    {
+        Width = size,
+        Height = size,
+        CornerRadius = new CornerRadius(size / 2),
+        Background = new SolidColorBrush(fill),
+        BorderBrush = new SolidColorBrush(Color.FromArgb(140, 0, 0, 0)),
+        BorderThickness = new Thickness(1.5)
+    };
+}
+
+internal sealed class ShortcutsDemoView
+{
+    private readonly TextBlock _barText;
+    private readonly StackPanel _keyRow = new() { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
+
+    public FrameworkElement Element { get; }
+
+    public ShortcutsDemoView()
+    {
+        var canvas = new Canvas { Width = 480, Height = 340 };
+        var shotsBody = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Padding = new Thickness(16) };
+        foreach (var hex in new uint[] { 0xC9D6EA, 0xE8CFC0, 0xD3E4CF, 0xE4D8EF })
+            shotsBody.Children.Add(new Border { Width = 80, Height = 70, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(WindowChrome.Hex(hex)) });
+        var shotsWin = WelcomeDemoView.MakeMiniWindow("Screenshots", 400, 175, shotsBody);
+        Canvas.SetLeft(shotsWin, 40);
+        Canvas.SetTop(shotsWin, 34);
+        canvas.Children.Add(shotsWin);
+
+        _barText = new TextBlock { Text = Loc.T("Onb_DemoBarPrompt"), FontSize = 13, Foreground = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center };
+        var bar = new Border
+        {
+            Width = 340,
+            Height = 38,
+            CornerRadius = new CornerRadius(19),
+            Background = new SolidColorBrush(Color.FromArgb(242, 34, 34, 36)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(16, 0, 16, 0),
+            Child = _barText
+        };
+        Canvas.SetLeft(bar, 70);
+        Canvas.SetTop(bar, 134);
+        canvas.Children.Add(bar);
+
+        var keyHost = new Grid { Width = 480 };
+        keyHost.Children.Add(_keyRow);
+        Canvas.SetLeft(keyHost, 0);
+        Canvas.SetTop(keyHost, 266);
+        canvas.Children.Add(keyHost);
+
+        Element = new Border
+        {
+            Width = 480,
+            Height = 340,
+            CornerRadius = new CornerRadius(18),
+            Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            Child = canvas
+        };
+        Update(0, AppPrefs.Shared);
+    }
+
+    public void Update(double t, AppPrefs prefs)
+    {
+        var scene = (int)((t % 12.0) / 4.0);
+        var local = (t % 12.0) - scene * 4.0;
+        var pressed = local is > 0.6 and < 1.5;
+
+        string[] keys = scene switch
+        {
+            0 => prefs.LauncherHotkey.Split('+', StringSplitOptions.RemoveEmptyEntries),
+            1 => [prefs.VoiceKey],
+            _ => prefs.StopHotkey.Split('+', StringSplitOptions.RemoveEmptyEntries)
+        };
+        _barText.Text = scene switch
+        {
+            0 => Loc.T("Onb_DemoBarPrompt"),
+            1 => "Rename these screenshots by date",
+            _ => local > 1.8 ? "Stopped" : "Renaming screenshots · step 3"
+        };
+
+        _keyRow.Children.Clear();
+        foreach (var k in keys)
+        {
+            _keyRow.Children.Add(new Border
+            {
+                MinWidth = 52,
+                Height = 46,
+                Padding = new Thickness(14, 0, 14, 0),
+                CornerRadius = new CornerRadius(10),
+                Background = new SolidColorBrush(pressed ? WindowChrome.Hex(0xFD6C26) : Color.FromArgb(255, 41, 41, 43)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb((byte)(pressed ? 130 : 46), 255, 255, 255)),
+                BorderThickness = new Thickness(1),
+                Child = new TextBlock
+                {
+                    Text = k,
+                    FontSize = 15,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Colors.White),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            });
+        }
+    }
+}

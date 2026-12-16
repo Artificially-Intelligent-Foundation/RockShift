@@ -1,21 +1,22 @@
+using System.Diagnostics;
+using System.Globalization;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
-using Windows.UI;
 
 namespace OpenSkydive.Win.Shell;
 
 /// <summary>
 /// Displays release updates from app/WhatsNew/whats-new.json matching macOS WhatsNewView
-/// (680x760, centered 64px app icon + 24pt bold header, solid capsule tags, 16px corner radius cards).
+/// (680x788 incl. 28 DIP caption, neutral #141414/#181818 surfaces, long localized date, screenshots).
 /// </summary>
 public sealed class WhatsNewWindow : Window
 {
     public WhatsNewWindow(WhatsNewFeed feed)
     {
-        WindowChrome.Configure(this, Loc.T("WhatsNew_Title"), 680, 760);
+        WindowChrome.Configure(this, Loc.T("WhatsNew_Title"), 680, 788, resizable: false);
 
         var root = new Grid
         {
@@ -23,9 +24,8 @@ public sealed class WhatsNewWindow : Window
             Background = new SolidColorBrush(WindowChrome.BgWindow)
         };
 
-        var stack = new StackPanel { Spacing = 24, Padding = new Thickness(32, 32, 32, 32) };
+        var stack = new StackPanel { Spacing = 24, Padding = new Thickness(32, 40, 32, 32) };
 
-        // Centered header matching WhatsNewView.swift:37-45
         var header = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OpenSkydive.png");
         if (File.Exists(iconPath))
@@ -52,7 +52,7 @@ public sealed class WhatsNewWindow : Window
             var relGroup = new StackPanel { Spacing = 8 };
             relGroup.Children.Add(new TextBlock
             {
-                Text = $"{release.Date} • v{release.Version}",
+                Text = $"{FormatLongDate(release.Date)} • v{release.Version}",
                 FontSize = 13,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(WindowChrome.TextSecondary),
@@ -113,9 +113,35 @@ public sealed class WhatsNewWindow : Window
                         TextWrapping = TextWrapping.Wrap
                     });
 
+                var shotPath = ResolveShotPath(feed.SourceDir, item.Slug);
+                if (shotPath != null)
+                {
+                    var img = new Image
+                    {
+                        Source = new BitmapImage(new Uri(shotPath)),
+                        MaxHeight = 360,
+                        Stretch = Stretch.Uniform,
+                        HorizontalAlignment = HorizontalAlignment.Center
+                    };
+                    var shotWrap = new Border
+                    {
+                        CornerRadius = new CornerRadius(8),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        Child = img
+                    };
+                    var fullPath = shotPath;
+                    shotWrap.PointerPressed += (_, _) =>
+                    {
+                        try { Process.Start(new ProcessStartInfo(fullPath) { UseShellExecute = true }); } catch { }
+                    };
+                    cardBody.Children.Add(shotWrap);
+                }
+
                 relGroup.Children.Add(new Border
                 {
-                    Background = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
+                    Background = new SolidColorBrush(WindowChrome.BgCard),
+                    BorderBrush = new SolidColorBrush(WindowChrome.BorderSubtle),
+                    BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(16),
                     Padding = new Thickness(16),
                     Child = cardBody
@@ -126,5 +152,31 @@ public sealed class WhatsNewWindow : Window
 
         root.Children.Add(new ScrollViewer { Content = stack });
         Content = root;
+    }
+
+    private static string FormatLongDate(string raw)
+    {
+        if (!DateOnly.TryParse(raw, CultureInfo.InvariantCulture, out var d)) return raw;
+        var culture = Loc.CurrentLanguage switch
+        {
+            "zh-Hans" => CultureInfo.GetCultureInfo("zh-CN"),
+            "zh-Hant" => CultureInfo.GetCultureInfo("zh-TW"),
+            _ => CultureInfo.GetCultureInfo("en-US")
+        };
+        return d.ToString(Loc.CurrentLanguage.StartsWith("zh") ? "yyyy年M月d日" : "MMMM d, yyyy", culture);
+    }
+
+    private static string? ResolveShotPath(string sourceDir, string slug)
+    {
+        if (string.IsNullOrEmpty(sourceDir) || string.IsNullOrEmpty(slug)) return null;
+        var lang = Loc.CurrentLanguage switch { "zh-Hans" => "zh-Hans", "zh-Hant" => "zh-Hant", _ => "en" };
+        string[] candidates =
+        [
+            Path.Combine(sourceDir, $"{slug}.{lang}.webp"),
+            Path.Combine(sourceDir, $"{slug}.en.webp"),
+            Path.Combine(sourceDir, $"{slug}.{lang}.png"),
+            Path.Combine(sourceDir, $"{slug}.en.png")
+        ];
+        return candidates.FirstOrDefault(File.Exists);
     }
 }

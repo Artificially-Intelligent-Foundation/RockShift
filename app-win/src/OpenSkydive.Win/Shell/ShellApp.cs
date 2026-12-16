@@ -49,6 +49,10 @@ public sealed class ShellApp : IDisposable
         }
 
         _whatsNew = WhatsNewFeed.Load();
+        CommandBar = new OpenSkydive.CommandBar.CommandBarHost(
+            Supervisor.BaseUri.ToString().TrimEnd('/'),
+            onOpenSettings: () => _dispatcher.TryEnqueue(() => ShowSettings()));
+        CommandBar.ApplyScale(AppPrefs.Shared.HudScale);
         InstallTray();
 
         Supervisor.StateChanged += () => _dispatcher.TryEnqueue(() => _tray?.UpdateTooltip(Supervisor.Summary));
@@ -240,6 +244,7 @@ public sealed class ShellApp : IDisposable
 
     public void Dispose()
     {
+        if (CommandBar is IDisposable disp) disp.Dispose();
         _tray?.Dispose();
         _tray = null;
         _instance?.Dispose();

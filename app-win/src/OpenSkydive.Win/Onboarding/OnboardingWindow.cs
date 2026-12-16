@@ -1,3 +1,4 @@
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -8,9 +9,9 @@ using Windows.UI;
 namespace OpenSkydive.Win.Onboarding;
 
 /// <summary>
-/// Three-page onboarding window matching macOS OnboardingView (1000x660 dark stage #0A0A0A,
-/// warm flame/ember glow, top pager dashes 28/18x4, 64px brand badge + 44pt bold gradient headline,
-/// 54px capsule primary button #FD3717->#FD6C26).
+/// Three-page onboarding window matching macOS OnboardingView (1000x688 incl. 28 DIP caption,
+/// animated ASCII 0/1 backdrop, plain filled pager dashes, 64px badge + 44pt gradient header,
+/// live animated demos on pages 1 &amp; 3, macOS 2-column layout on page 2).
 /// </summary>
 public sealed class OnboardingWindow : Window
 {
@@ -22,72 +23,112 @@ public sealed class OnboardingWindow : Window
     private static readonly Color Secondary = Color.FromArgb(158, 255, 255, 255);
 
     private readonly Action _onFinish;
-    private readonly StackPanel _pager = new() { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly OnboardingBackdrop _backdrop = new();
+    private readonly StackPanel _pager = new() { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
     private readonly Grid _stage = new();
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    private double _demoTime;
     private int _page;
+
+    private WelcomeDemoView? _welcomeDemo;
+    private ShortcutsDemoView? _shortcutsDemo;
+    private readonly List<(Border Row, Border Bar, FrameworkElement Icon, TextBlock Title)> _sceneRows = [];
 
     public OnboardingWindow(int startPage, Action onFinish)
     {
         _page = Math.Clamp(startPage, 0, PageCount - 1);
         _onFinish = onFinish;
 
-        WindowChrome.Configure(this, Loc.T("Onboarding_Title"), 1000, 660, resizable: false);
-
-        var bgBrush = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0.5, 0),
-            EndPoint = new Windows.Foundation.Point(0.5, 1)
-        };
-        bgBrush.GradientStops.Add(new GradientStop { Color = WindowChrome.Hex(0x0B0B0D), Offset = 0.0 });
-        bgBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(255, 18, 12, 11), Offset = 0.72 });
-        bgBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(255, 42, 18, 12), Offset = 1.0 });
+        WindowChrome.Configure(this, Loc.T("Onboarding_Title"), 1000, 688, resizable: false);
 
         var root = new Grid
         {
             RequestedTheme = ElementTheme.Dark,
-            Background = bgBrush
+            Background = new SolidColorBrush(WindowChrome.Hex(0x0B0B0D)),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
         };
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-
-        _pager.Margin = new Thickness(0, 18, 0, 6);
-        Grid.SetRow(_pager, 0);
-        root.Children.Add(_pager);
-
-        Grid.SetRow(_stage, 1);
+        root.Children.Add(_backdrop.Element);
         root.Children.Add(_stage);
 
+        _pager.Margin = new Thickness(0, 18, 0, 0);
+        root.Children.Add(_pager);
+
         Content = root;
+        _timer.Tick += OnTick;
+        Closed += (_, _) => _timer.Stop();
+        _timer.Start();
+
         Render();
     }
 
     public void GoToPage(int page)
     {
         _page = Math.Clamp(page, 0, PageCount - 1);
+        _demoTime = 0;
         Render();
+    }
+
+    private void OnTick(object? sender, object e)
+    {
+        _demoTime += 0.033;
+        _backdrop.Step(0.033);
+        if (_page == 0)
+        {
+            _welcomeDemo?.Update(_demoTime);
+            UpdateSceneRows(_demoTime);
+        }
+        else if (_page == 2)
+        {
+            _shortcutsDemo?.Update(_demoTime, AppPrefs.Shared);
+            UpdateSceneRows(_demoTime);
+        }
+    }
+
+    private void UpdateSceneRows(double t)
+    {
+        var loop = t % 12.0;
+        var activeIdx = Math.Min(2, (int)(loop / 4.0));
+        var frac = Math.Clamp((loop - activeIdx * 4.0) / 4.0, 0, 1);
+        for (var i = 0; i < _sceneRows.Count; i++)
+        {
+            var isActive = i == activeIdx;
+            var (row, bar, icon, title) = _sceneRows[i];
+            row.Background = new SolidColorBrush(Color.FromArgb((byte)(isActive ? 23 : 0), 255, 255, 255));
+            bar.Width = isActive ? Math.Max(0, 300 * frac) : 0;
+            bar.Opacity = isActive ? 1 : 0;
+            var fg = new SolidColorBrush(isActive ? Colors.White : Secondary);
+            title.Foreground = fg;
+            if (icon is FontIcon fi) fi.Foreground = fg;
+        }
     }
 
     private void Render()
     {
+        _backdrop.SetPage(_page);
         _pager.Children.Clear();
         for (var i = 0; i < PageCount; i++)
         {
             var idx = i;
-            var dash = new Button
+            var hit = new Border
             {
-                Width = i == _page ? 28 : 18,
-                Height = 4,
-                MinWidth = 0,
-                MinHeight = 0,
-                Padding = new Thickness(0),
-                CornerRadius = new CornerRadius(2),
-                BorderThickness = new Thickness(0),
-                Background = new SolidColorBrush(Color.FromArgb((byte)(i == _page ? 242 : 72), 255, 255, 255))
+                Padding = new Thickness(0, 6, 0, 6),
+                Background = new SolidColorBrush(Colors.Transparent),
+                Child = new Border
+                {
+                    Width = i == _page ? 28 : 18,
+                    Height = 4,
+                    CornerRadius = new CornerRadius(2),
+                    Background = new SolidColorBrush(Color.FromArgb((byte)(i == _page ? 242 : 72), 255, 255, 255))
+                }
             };
-            dash.Click += (_, _) => GoToPage(idx);
-            _pager.Children.Add(dash);
+            hit.PointerPressed += (_, _) => GoToPage(idx);
+            _pager.Children.Add(hit);
         }
 
+        _sceneRows.Clear();
+        _welcomeDemo = null;
+        _shortcutsDemo = null;
         _stage.Children.Clear();
         _stage.Children.Add(_page switch
         {
@@ -99,7 +140,7 @@ public sealed class OnboardingWindow : Window
 
     private UIElement BuildWelcomePage()
     {
-        var grid = new Grid { Padding = new Thickness(48, 28, 48, 36), RowSpacing = 20 };
+        var grid = new Grid { Padding = new Thickness(48, 60, 48, 36), RowSpacing = 20 };
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -108,222 +149,298 @@ public sealed class OnboardingWindow : Window
 
         var mid = new Grid { ColumnSpacing = 44, VerticalAlignment = VerticalAlignment.Center };
         mid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380) });
-        mid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        mid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var features = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        features.Children.Add(MakeFeatureItem("\uE720", Loc.T("Onb_Feature1"), active: true));
-        features.Children.Add(MakeFeatureItem("\uE737", Loc.T("Onb_Feature2"), active: false));
-        features.Children.Add(MakeFeatureItem("\uE8B0", Loc.T("Onb_Feature3"), active: false));
+        var features = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        features.Children.Add(AddSceneRow(new FontIcon { Glyph = "\uE720", FontSize = 26, Width = 44 }, Loc.T("Onb_Feature1"), 0));
+        features.Children.Add(AddSceneRow(new FontIcon { Glyph = "\uE737", FontSize = 26, Width = 44 }, Loc.T("Onb_Feature2"), 1));
+        features.Children.Add(AddSceneRow(new FontIcon { Glyph = "\uE8B0", FontSize = 26, Width = 44 }, Loc.T("Onb_Feature3"), 2));
         Grid.SetColumn(features, 0);
         mid.Children.Add(features);
 
-        var demo = new StackPanel { Spacing = 14 };
-        demo.Children.Add(WindowChrome.MakePillBadge(Loc.T("Onb_DemoBarPrompt"), Ember));
-        demo.Children.Add(new TextBlock
-        {
-            Text = Loc.T("Onb_DemoTask"),
-            FontSize = 16,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(WindowChrome.TextPrimary),
-            TextWrapping = TextWrapping.Wrap
-        });
-        demo.Children.Add(new TextBlock
-        {
-            Text = Loc.T("Onb_DemoStatus"),
-            FontSize = 13,
-            Foreground = new SolidColorBrush(Secondary),
-            TextWrapping = TextWrapping.Wrap
-        });
-        var demoCard = new Border
-        {
-            Background = new SolidColorBrush(Color.FromArgb(20, 255, 255, 255)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(18),
-            Padding = new Thickness(24),
-            Child = demo
-        };
-        Grid.SetColumn(demoCard, 1);
-        mid.Children.Add(demoCard);
+        _welcomeDemo = new WelcomeDemoView();
+        Grid.SetColumn(_welcomeDemo.Element, 1);
+        mid.Children.Add(_welcomeDemo.Element);
 
         Grid.SetRow(mid, 1);
         grid.Children.Add(mid);
 
-        var nextBtn = MakePrimaryButton(Loc.T("Onb_Next"), () => GoToPage(1));
+        var nextBtn = MakePrimaryButton(Loc.T("Onb_Next"), wide: false, () => GoToPage(1));
         nextBtn.HorizontalAlignment = HorizontalAlignment.Right;
         Grid.SetRow(nextBtn, 2);
         grid.Children.Add(nextBtn);
+        UpdateSceneRows(0);
         return grid;
     }
 
     private UIElement BuildRequirementsPage()
     {
-        var grid = new Grid { Padding = new Thickness(48, 28, 48, 28), RowSpacing = 18 };
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var cols = new Grid { Padding = new Thickness(48, 64, 48, 28), ColumnSpacing = 48 };
+        cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(440) });
+        cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(450) });
 
-        grid.Children.Add(MakeHeader(Loc.T("Onb_ReqTitle"), Loc.T("Onb_ReqSubtitle")));
+        // Left visual stage (440 DIP)
+        var leftCard = new Border
+        {
+            Width = 440,
+            Height = 420,
+            CornerRadius = new CornerRadius(18),
+            Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(28),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new StackPanel
+            {
+                Spacing = 14,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Children =
+                {
+                    new FontIcon { Glyph = "\uE73E", FontSize = 48, Foreground = new SolidColorBrush(Ember), HorizontalAlignment = HorizontalAlignment.Center },
+                    new TextBlock { Text = Loc.T("Onb_ReqTitle"), FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Center },
+                    WindowChrome.MakeCaption(Loc.T("Requirements_NoTccNote"), 13)
+                }
+            }
+        };
+        Grid.SetColumn(leftCard, 0);
+        cols.Children.Add(leftCard);
 
-        var listStack = new StackPanel { Spacing = 14 };
+        // Right column (450 DIP) matching macOS PermissionsPage
+        var right = new Grid();
+        right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var headlineBrush = MakeHeadlineBrush();
+        var head = new StackPanel { Spacing = 10 };
+        head.Children.Add(new TextBlock { Text = Loc.T("Onb_GiveHand"), FontSize = 36, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = headlineBrush, TextWrapping = TextWrapping.Wrap });
+        head.Children.Add(new TextBlock { Text = Loc.T("Onb_ReqSubtitle"), FontSize = 14, Foreground = new SolidColorBrush(Secondary), TextWrapping = TextWrapping.Wrap });
+        Grid.SetRow(head, 0);
+        right.Children.Add(head);
+
+        var rowsStack = new StackPanel { Spacing = 0 };
         var card = new Border
         {
+            Margin = new Thickness(0, 22, 0, 16),
+            VerticalAlignment = VerticalAlignment.Top,
             Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(18),
-            Padding = new Thickness(20),
-            Child = listStack
+            Child = rowsStack
         };
         Grid.SetRow(card, 1);
-        grid.Children.Add(card);
+        right.Children.Add(card);
 
-        var continueBtn = MakePrimaryButton(Loc.T("Onb_Continue"), () => GoToPage(2));
+        var continueBtn = MakePrimaryButton(Loc.T("Onb_Continue"), wide: true, () => GoToPage(2));
         continueBtn.IsEnabled = false;
-        var laterBtn = new Button { Content = Loc.T("Onb_SetUpLater"), Height = 44 };
-        laterBtn.Click += (_, _) => GoToPage(2);
-        var recheckBtn = new Button { Content = Loc.T("Requirements_Recheck"), Height = 44 };
+        var laterLink = new TextBlock
+        {
+            Text = Loc.T("Onb_SetUpLater"),
+            FontSize = 15,
+            FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+            Foreground = new SolidColorBrush(Secondary),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 10, 0, 4)
+        };
+        laterLink.PointerPressed += (_, _) => GoToPage(2);
 
         async Task RefreshAsync()
         {
-            listStack.Children.Clear();
-            listStack.Children.Add(WindowChrome.MakeCaption(Loc.T("Requirements_Checking")));
+            rowsStack.Children.Clear();
             var r = await RequirementsChecker.CheckAsync();
-            listStack.Children.Clear();
-            listStack.Children.Add(MakeReqRow(Loc.T("Req_Helper"), r.HelperFound,
-                r.HelperFound ? (r.HelperAnswers ? Loc.T("Req_HelperAnswering") : r.HelperPath) : Loc.T("Req_HelperMissing")));
-            listStack.Children.Add(MakeReqRow(Loc.T("Req_Session"), r.InteractiveSession,
-                r.InteractiveSession ? Loc.Format("Req_SessionOk", r.SessionId) : Loc.T("Req_SessionFail")));
-            listStack.Children.Add(MakeReqRow(Loc.T("Req_Integrity"), r.NormalIntegrity,
-                r.NormalIntegrity ? Loc.T("Req_IntegrityOk") : Loc.Format("Req_IntegrityWarn", r.IntegrityLevel)));
-            listStack.Children.Add(WindowChrome.MakeCaption(Loc.T("Requirements_NoTccNote")));
+            AddApprovalRow(rowsStack, "\uE7F4", Loc.T("Req_Helper"), r.HelperFound,
+                r.HelperFound ? (r.HelperAnswers ? Loc.T("Req_HelperAnswering") : r.HelperPath) : Loc.T("Req_HelperMissing"), () => _ = RefreshAsync(), false);
+            AddApprovalRow(rowsStack, "\uE7F8", Loc.T("Req_Session"), r.InteractiveSession,
+                r.InteractiveSession ? Loc.Format("Req_SessionOk", r.SessionId) : Loc.T("Req_SessionFail"), () => _ = RefreshAsync(), true);
+            AddApprovalRow(rowsStack, "\uE72E", Loc.T("Req_Integrity"), r.NormalIntegrity,
+                r.NormalIntegrity ? Loc.T("Req_IntegrityOk") : Loc.Format("Req_IntegrityWarn", r.IntegrityLevel), () => _ = RefreshAsync(), true);
             continueBtn.IsEnabled = r.AllReady;
         }
-        recheckBtn.Click += (_, _) => _ = RefreshAsync();
         _ = RefreshAsync();
 
-        var footer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right };
-        footer.Children.Add(recheckBtn);
-        footer.Children.Add(laterBtn);
+        var footer = new StackPanel { Spacing = 2 };
         footer.Children.Add(continueBtn);
+        footer.Children.Add(laterLink);
         Grid.SetRow(footer, 2);
-        grid.Children.Add(footer);
-        return grid;
+        right.Children.Add(footer);
+
+        Grid.SetColumn(right, 1);
+        cols.Children.Add(right);
+        return cols;
     }
 
     private UIElement BuildShortcutsPage()
     {
         var prefs = AppPrefs.Shared;
-        var grid = new Grid { Padding = new Thickness(48, 28, 48, 36), RowSpacing = 20 };
+        var grid = new Grid { Padding = new Thickness(48, 60, 48, 36), RowSpacing = 20 };
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         grid.Children.Add(MakeHeader(Loc.T("Onb_ShortcutsTitle"), Loc.T("Onb_ShortcutsSubtitle")));
 
-        var list = new StackPanel { Spacing = 16, VerticalAlignment = VerticalAlignment.Center };
-        list.Children.Add(MakeShortcutRow(prefs.LauncherHotkey, Loc.T("Onb_KeyOpen")));
-        list.Children.Add(MakeShortcutRow(prefs.VoiceKey, Loc.T("Onb_KeyVoice")));
-        list.Children.Add(MakeShortcutRow(prefs.StopHotkey, Loc.T("Onb_KeyStop")));
-        var card = new Border
-        {
-            Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(18),
-            Padding = new Thickness(24),
-            Child = list
-        };
-        Grid.SetRow(card, 1);
-        grid.Children.Add(card);
+        var mid = new Grid { ColumnSpacing = 44, VerticalAlignment = VerticalAlignment.Center };
+        mid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380) });
+        mid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var finishBtn = MakePrimaryButton(Loc.T("Onb_StartUsing"), _onFinish);
+        var rows = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.LauncherHotkey), Loc.T("Onb_KeyOpen"), 0));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.VoiceKey), Loc.T("Onb_KeyVoice"), 1));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.StopHotkey), Loc.T("Onb_KeyStop"), 2));
+        Grid.SetColumn(rows, 0);
+        mid.Children.Add(rows);
+
+        _shortcutsDemo = new ShortcutsDemoView();
+        Grid.SetColumn(_shortcutsDemo.Element, 1);
+        mid.Children.Add(_shortcutsDemo.Element);
+
+        Grid.SetRow(mid, 1);
+        grid.Children.Add(mid);
+
+        var finishBtn = MakePrimaryButton(Loc.T("Onb_StartUsing"), wide: false, _onFinish);
         finishBtn.HorizontalAlignment = HorizontalAlignment.Right;
         Grid.SetRow(finishBtn, 2);
         grid.Children.Add(finishBtn);
+        UpdateSceneRows(0);
         return grid;
+    }
+
+    private Border AddSceneRow(FrameworkElement lead, string title, int sceneIndex)
+    {
+        var titleBlock = new TextBlock
+        {
+            Text = title,
+            FontSize = 18,
+            FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+            Foreground = new SolidColorBrush(Secondary),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+            MaxWidth = 240
+        };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
+        row.Children.Add(lead);
+        row.Children.Add(titleBlock);
+
+        var bar = new Border
+        {
+            Height = 2,
+            Width = 0,
+            CornerRadius = new CornerRadius(1),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 8, 0, 0),
+            Background = new SolidColorBrush(Ember)
+        };
+        var content = new StackPanel();
+        content.Children.Add(row);
+        content.Children.Add(bar);
+
+        var wrap = new Border
+        {
+            CornerRadius = new CornerRadius(18),
+            Padding = new Thickness(20, 16, 20, 12),
+            Child = content
+        };
+        wrap.PointerPressed += (_, _) => _demoTime = sceneIndex * 4.0;
+        _sceneRows.Add((wrap, bar, lead, titleBlock));
+        return wrap;
+    }
+
+    private static void AddApprovalRow(StackPanel host, string glyph, string title, bool ok, string detail, Action recheck, bool divider)
+    {
+        if (divider) host.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(20, 255, 255, 255)) });
+        var grid = new Grid { ColumnSpacing = 12, Padding = new Thickness(16, 12, 16, 12) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var tile = new Border
+        {
+            Width = 38,
+            Height = 38,
+            CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
+            Child = new FontIcon { Glyph = glyph, FontSize = 17, Foreground = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+        };
+        grid.Children.Add(tile);
+
+        var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) });
+        text.Children.Add(new TextBlock { Text = detail, FontSize = 11, Foreground = new SolidColorBrush(Secondary), TextWrapping = TextWrapping.Wrap });
+        Grid.SetColumn(text, 1);
+        grid.Children.Add(text);
+
+        FrameworkElement statusEl;
+        if (ok)
+        {
+            var granted = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+            granted.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.StatusGreen) });
+            granted.Children.Add(new TextBlock { Text = Loc.T("Status_Ready"), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(WindowChrome.StatusGreen) });
+            statusEl = granted;
+        }
+        else
+        {
+            var action = new Border
+            {
+                Height = 30,
+                CornerRadius = new CornerRadius(15),
+                Padding = new Thickness(12, 0, 12, 0),
+                Background = new SolidColorBrush(Color.FromArgb(56, Ember.R, Ember.G, Ember.B)),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = Loc.T("Requirements_Recheck"), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Peach), VerticalAlignment = VerticalAlignment.Center }
+            };
+            action.PointerPressed += (_, _) => recheck();
+            statusEl = action;
+        }
+        Grid.SetColumn(statusEl, 2);
+        grid.Children.Add(statusEl);
+        host.Children.Add(grid);
+    }
+
+    private static FrameworkElement MakeKeyChip(string combo)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Width = 104 };
+        foreach (var part in combo.Split('+', StringSplitOptions.RemoveEmptyEntries))
+        {
+            sp.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 2, 6, 2),
+                Background = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255)),
+                Child = new TextBlock { Text = part, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) }
+            });
+        }
+        return sp;
+    }
+
+    private static LinearGradientBrush MakeHeadlineBrush()
+    {
+        var b = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0.5), EndPoint = new Windows.Foundation.Point(1, 0.5) };
+        b.GradientStops.Add(new GradientStop { Color = Colors.White, Offset = 0 });
+        b.GradientStops.Add(new GradientStop { Color = Cream, Offset = 0.55 });
+        b.GradientStops.Add(new GradientStop { Color = Peach, Offset = 1 });
+        return b;
     }
 
     private static StackPanel MakeHeader(string title, string subtitle)
     {
-        var headlineBrush = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0, 0.5),
-            EndPoint = new Windows.Foundation.Point(1, 0.5)
-        };
-        headlineBrush.GradientStops.Add(new GradientStop { Color = Microsoft.UI.Colors.White, Offset = 0 });
-        headlineBrush.GradientStops.Add(new GradientStop { Color = Cream, Offset = 0.55 });
-        headlineBrush.GradientStops.Add(new GradientStop { Color = Peach, Offset = 1 });
-
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20 };
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OpenSkydive.png");
         if (File.Exists(iconPath))
             row.Children.Add(new Image { Source = new BitmapImage(new Uri(iconPath)), Width = 64, Height = 64 });
 
         var text = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock
-        {
-            Text = title,
-            FontSize = 44,
-            FontWeight = Microsoft.UI.Text.FontWeights.Bold,
-            Foreground = headlineBrush
-        });
-        text.Children.Add(new TextBlock
-        {
-            Text = subtitle,
-            FontSize = 15,
-            Foreground = new SolidColorBrush(Secondary),
-            TextWrapping = TextWrapping.Wrap
-        });
+        text.Children.Add(new TextBlock { Text = title, FontSize = 44, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = MakeHeadlineBrush() });
+        text.Children.Add(new TextBlock { Text = subtitle, FontSize = 15, Foreground = new SolidColorBrush(Secondary), TextWrapping = TextWrapping.Wrap });
         row.Children.Add(text);
         return row;
     }
 
-    private static UIElement MakeFeatureItem(string glyph, string title, bool active)
+    private static Button MakePrimaryButton(string text, bool wide, Action onClick)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18 };
-        row.Children.Add(new FontIcon
-        {
-            Glyph = glyph,
-            FontSize = 24,
-            Width = 44,
-            Foreground = new SolidColorBrush(active ? Microsoft.UI.Colors.White : Secondary)
-        });
-        row.Children.Add(new TextBlock
-        {
-            Text = title,
-            FontSize = 18,
-            FontWeight = Microsoft.UI.Text.FontWeights.Medium,
-            VerticalAlignment = VerticalAlignment.Center,
-            Foreground = new SolidColorBrush(active ? Microsoft.UI.Colors.White : Secondary),
-            TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 280
-        });
-        return new Border
-        {
-            Background = new SolidColorBrush(Color.FromArgb((byte)(active ? 23 : 0), 255, 255, 255)),
-            CornerRadius = new CornerRadius(18),
-            Padding = new Thickness(20, 18, 20, 18),
-            Child = row
-        };
-    }
-
-    private static Grid MakeReqRow(string title, bool ok, string detail) =>
-        WindowChrome.MakeLabeledRow(
-            title,
-            WindowChrome.MakePillBadge(ok ? Loc.T("Status_Ready") : Loc.T("Status_Check"), ok ? WindowChrome.StatusGreen : WindowChrome.StatusAmber),
-            detail);
-
-    private static Grid MakeShortcutRow(string keyText, string description) =>
-        WindowChrome.MakeLabeledRow(description, WindowChrome.MakePillBadge(keyText, Ember));
-
-    private static Button MakePrimaryButton(string text, Action onClick)
-    {
-        var grad = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0, 0.5),
-            EndPoint = new Windows.Foundation.Point(1, 0.5)
-        };
+        var grad = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0.5), EndPoint = new Windows.Foundation.Point(1, 0.5) };
         grad.GradientStops.Add(new GradientStop { Color = Flame, Offset = 0 });
         grad.GradientStops.Add(new GradientStop { Color = Ember, Offset = 1 });
 
@@ -335,10 +452,11 @@ public sealed class OnboardingWindow : Window
         {
             Content = content,
             Height = 54,
+            HorizontalAlignment = wide ? HorizontalAlignment.Stretch : HorizontalAlignment.Right,
             Padding = new Thickness(32, 0, 32, 0),
             CornerRadius = new CornerRadius(27),
             Background = grad,
-            Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+            Foreground = new SolidColorBrush(Colors.White),
             BorderBrush = new SolidColorBrush(Color.FromArgb(72, 255, 255, 255)),
             BorderThickness = new Thickness(1)
         };

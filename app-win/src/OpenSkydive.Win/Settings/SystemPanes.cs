@@ -2,69 +2,118 @@ using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using OpenSkydive.Design.Controls;
 using OpenSkydive.Win.Shell;
 
 namespace OpenSkydive.Win.Settings;
 
 /// <summary>
-/// Builds the Model, Connected Agents (with Antigravity decider), Service, and Windows Requirements panes.
+/// Builds the Model, Connected Agents (with Antigravity decider), Service, and Permissions/Requirements panes
+/// using macOS-style 37pt grouped rows and inset dividers.
 /// </summary>
 internal static class SystemPanes
 {
     public static UIElement BuildModel(ConfigStore config, ServiceSupervisor supervisor)
     {
-        var root = new StackPanel { Spacing = 8 };
+        var root = new StackPanel { Spacing = 4 };
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Model_ProviderSection")));
 
-        var pStack = new StackPanel { Spacing = 12 };
         var active = config.GetActive();
-        var nameBox = new TextBox { Text = active?.Name ?? "", Width = 240 };
-        var urlBox = new TextBox { Text = active?.BaseUrl ?? "", Width = 280 };
-        var modelBox = new TextBox { Text = active?.Model ?? "", Width = 240 };
-        var convCombo = new ComboBox { Width = 180 };
+        var providerCombo = new ComboBox { Width = 220 };
+        foreach (var p in config.Providers) providerCombo.Items.Add(p.Name);
+        providerCombo.SelectedIndex = Math.Max(0, config.Providers.FindIndex(p => p.Name == config.ActiveProvider));
+
+        var nameBox = new TextBox { Text = active?.Name ?? "", Width = 220 };
+        var urlBox = new TextBox { Text = active?.BaseUrl ?? "", Width = 250 };
+        var modelBox = new TextBox { Text = active?.Model ?? "", Width = 220 };
+        var convCombo = new ComboBox { Width = 170 };
         foreach (var c in ConfigStore.Conventions) convCombo.Items.Add(c);
         convCombo.SelectedIndex = Math.Max(0, Array.IndexOf(ConfigStore.Conventions, active?.Convention ?? "norm1000"));
-        var apiKeyBox = new TextBox { Text = active?.ApiKeyEnv ?? "", PlaceholderText = Loc.T("Model_ApiKeyPlaceholder"), Width = 240 };
+        var streamToggle = new TogglePillSwitch(active?.Stream ?? true, on => { if (active != null) active.Stream = on; });
+        var apiKeyBox = new TextBox { Text = active?.ApiKeyEnv ?? "", PlaceholderText = Loc.T("Model_ApiKeyPlaceholder"), Width = 220 };
 
-        pStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Model_Name"), nameBox));
-        pStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Model_BaseUrl"), urlBox));
-        pStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Model_ModelName"), modelBox));
-        pStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Model_Coordinates"), convCombo));
-        pStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Model_ApiKeyEnv"), apiKeyBox));
-        root.Children.Add(WindowChrome.MakeCard(pStack));
+        void SyncProviderFields()
+        {
+            var cur = config.GetActive();
+            if (cur == null) return;
+            nameBox.Text = cur.Name;
+            urlBox.Text = cur.BaseUrl;
+            modelBox.Text = cur.Model;
+            convCombo.SelectedIndex = Math.Max(0, Array.IndexOf(ConfigStore.Conventions, cur.Convention));
+            streamToggle.IsOn = cur.Stream;
+            apiKeyBox.Text = cur.ApiKeyEnv;
+        }
+        providerCombo.SelectionChanged += (_, _) =>
+        {
+            if (providerCombo.SelectedIndex < 0 || providerCombo.SelectedIndex >= config.Providers.Count) return;
+            config.ActiveProvider = config.Providers[providerCombo.SelectedIndex].Name;
+            SyncProviderFields();
+        };
+
+        var addBtn = new Button { Content = Loc.T("Model_AddProvider") };
+        var removeBtn = new Button { Content = Loc.T("Model_RemoveProvider"), IsEnabled = config.Providers.Count > 1 };
+        addBtn.Click += (_, _) =>
+        {
+            config.AddProvider();
+            providerCombo.Items.Add(config.ActiveProvider);
+            providerCombo.SelectedIndex = config.Providers.Count - 1;
+            removeBtn.IsEnabled = config.Providers.Count > 1;
+            SyncProviderFields();
+        };
+        removeBtn.Click += (_, _) =>
+        {
+            config.RemoveActive();
+            providerCombo.Items.Clear();
+            foreach (var p in config.Providers) providerCombo.Items.Add(p.Name);
+            providerCombo.SelectedIndex = 0;
+            removeBtn.IsEnabled = config.Providers.Count > 1;
+            SyncProviderFields();
+        };
+        var providerBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        providerBtns.Children.Add(addBtn);
+        providerBtns.Children.Add(removeBtn);
+
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(Loc.T("Model_ActiveProvider"), providerCombo),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_Name"), nameBox),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_BaseUrl"), urlBox),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_ModelName"), modelBox),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_Coordinates"), convCombo),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_Stream"), streamToggle),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_ApiKeyEnv"), apiKeyBox),
+            providerBtns
+        ]));
 
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Model_AgentSection")));
-        var aStack = new StackPanel { Spacing = 12 };
-        var deciderCombo = new ComboBox { Width = 240 };
+        var deciderCombo = new ComboBox { Width = 220 };
         foreach (var d in ConfigStore.Deciders) deciderCombo.Items.Add(d);
         deciderCombo.SelectedIndex = Math.Max(0, Array.IndexOf(ConfigStore.Deciders, config.Decider));
 
-        var agyModelBox = new TextBox { Text = config.AntigravityModel, PlaceholderText = Loc.T("Model_AgyDefault"), Width = 240 };
-        var speedCombo = new ComboBox { Width = 180 };
+        var agyModelBox = new TextBox { Text = config.AntigravityModel, PlaceholderText = Loc.T("Model_AgyDefault"), Width = 220 };
+        var speedCombo = new ComboBox { Width = 170 };
         foreach (var s in ConfigStore.Speeds) speedCombo.Items.Add(s);
         speedCombo.SelectedIndex = Math.Max(0, Array.IndexOf(ConfigStore.Speeds, config.Speed));
 
-        var instrBox = new TextBox { Text = config.Instructions, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 72 };
+        var instrStack = new StackPanel { Spacing = 6 };
+        instrStack.Children.Add(new TextBlock { Text = Loc.T("Model_Instructions"), FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) });
+        var instrBox = new TextBox { Text = config.Instructions, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 68 };
+        instrStack.Children.Add(instrBox);
 
-        aStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Model_Decider"), deciderCombo));
-        aStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Model_AgyModel"), agyModelBox));
-        aStack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Model_Speed"), speedCombo));
-        aStack.Children.Add(new TextBlock { Text = Loc.T("Model_Instructions"), FontSize = 14, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) });
-        aStack.Children.Add(instrBox);
-
-        var statusNote = WindowChrome.MakeCaption(Loc.Format("Model_ConfigPath", config.ConfigPath));
+        var statusNote = WindowChrome.MakeGroupFooter(Loc.Format("Model_ConfigPath", config.ConfigPath));
         var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var saveBtn = new Button { Content = Loc.T("Common_Save") };
         void CommitFields()
         {
-            if (active != null)
+            var cur = config.GetActive();
+            if (cur != null)
             {
-                active.Name = nameBox.Text.Trim();
-                active.BaseUrl = urlBox.Text.Trim();
-                active.Model = modelBox.Text.Trim();
-                active.Convention = ConfigStore.Conventions[Math.Max(0, convCombo.SelectedIndex)];
-                active.ApiKeyEnv = apiKeyBox.Text.Trim();
-                config.ActiveProvider = active.Name;
+                cur.Name = nameBox.Text.Trim();
+                cur.BaseUrl = urlBox.Text.Trim();
+                cur.Model = modelBox.Text.Trim();
+                cur.Convention = ConfigStore.Conventions[Math.Max(0, convCombo.SelectedIndex)];
+                cur.Stream = streamToggle.IsOn;
+                cur.ApiKeyEnv = apiKeyBox.Text.Trim();
+                config.ActiveProvider = cur.Name;
             }
             config.Decider = ConfigStore.Deciders[Math.Max(0, deciderCombo.SelectedIndex)];
             config.AntigravityModel = agyModelBox.Text.Trim();
@@ -84,16 +133,21 @@ internal static class SystemPanes
         };
         btnRow.Children.Add(saveBtn);
         btnRow.Children.Add(restartBtn);
-        aStack.Children.Add(btnRow);
-        aStack.Children.Add(statusNote);
-        root.Children.Add(WindowChrome.MakeCard(aStack));
+
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(Loc.T("Model_Decider"), deciderCombo),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_AgyModel"), agyModelBox),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_Speed"), speedCombo),
+            instrStack,
+            btnRow
+        ]));
+        root.Children.Add(statusNote);
         return root;
     }
 
     public static UIElement BuildAgents(ServiceSupervisor supervisor)
     {
-        var root = new StackPanel { Spacing = 8 };
-
+        var root = new StackPanel { Spacing = 4 };
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Agents_DeciderSection")));
         var agyBin = ConnectedAgentsStore.FindAntigravityBinary();
         var decider = supervisor.Health?.Decider;
@@ -104,22 +158,22 @@ internal static class SystemPanes
                 ? WindowChrome.MakePillBadge(Loc.T("Agents_Installed"), WindowChrome.Hex(0x5AAEFF))
                 : WindowChrome.MakePillBadge(Loc.T("Agents_NotInstalled"), WindowChrome.StatusAmber);
 
-        var agyStack = new StackPanel { Spacing = 8 };
-        agyStack.Children.Add(WindowChrome.MakeLabeledRow(
-            Loc.T("Agents_AntigravityTitle"), agyBadge,
-            attachedAgy ? $"{decider?.Client}" : (agyBin ?? Loc.T("Agents_AntigravityHint"))));
-        agyStack.Children.Add(WindowChrome.MakeCaption(Loc.T("Agents_AntigravityCmd")));
-        root.Children.Add(WindowChrome.MakeCard(agyStack));
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(
+                Loc.T("Agents_AntigravityTitle"), agyBadge,
+                attachedAgy ? $"{decider?.Client}" : (agyBin ?? Loc.T("Agents_AntigravityHint")))
+        ]));
+        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Agents_AntigravityCmd")));
 
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Agents_McpSection")));
-        var listHost = new StackPanel { Spacing = 10 };
+        var listHost = new StackPanel { Spacing = 8 };
         void Reload()
         {
             listHost.Children.Clear();
             var agents = ConnectedAgentsStore.Load();
             if (agents.Count == 0)
             {
-                listHost.Children.Add(WindowChrome.MakeCaption(Loc.T("Agents_Empty")));
+                listHost.Children.Add(WindowChrome.MakeCaption(Loc.T("Agents_Empty"), 12));
                 return;
             }
             foreach (var a in agents)
@@ -131,34 +185,23 @@ internal static class SystemPanes
             }
         }
         Reload();
-        var reloadBtn = new Button { Content = Loc.T("Common_Reload"), Margin = new Thickness(0, 8, 0, 0) };
+        var reloadBtn = new Button { Content = Loc.T("Common_Reload") };
         reloadBtn.Click += (_, _) => Reload();
-        var mcpCardStack = new StackPanel { Spacing = 8 };
-        mcpCardStack.Children.Add(listHost);
-        mcpCardStack.Children.Add(reloadBtn);
-        mcpCardStack.Children.Add(WindowChrome.MakeCaption(Loc.Format("Agents_EndpointHint", supervisor.Port)));
-        root.Children.Add(WindowChrome.MakeCard(mcpCardStack));
+        root.Children.Add(WindowChrome.MakeGroupedCard([listHost, reloadBtn]));
+        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.Format("Agents_EndpointHint", supervisor.Port)));
         return root;
     }
 
     public static UIElement BuildService(ServiceSupervisor supervisor)
     {
-        var root = new StackPanel { Spacing = 8 };
+        var root = new StackPanel { Spacing = 4 };
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Pane_Service")));
         var h = supervisor.Health;
-        var stack = new StackPanel { Spacing = 10 };
-        stack.Children.Add(MakeValueRow(Loc.T("Service_StatusLabel"), supervisor.StatusText));
-        stack.Children.Add(MakeValueRow(Loc.T("Service_EndpointLabel"), $"http://127.0.0.1:{supervisor.Port}/mcp"));
-        stack.Children.Add(MakeValueRow(Loc.T("Service_VersionLabel"), h?.Version ?? "—"));
-        stack.Children.Add(MakeValueRow(Loc.T("Service_ProviderLabel"), h?.Provider ?? "—"));
-        stack.Children.Add(MakeValueRow(Loc.T("Service_ModelLabel"), h?.Model ?? "—"));
-        stack.Children.Add(MakeValueRow(Loc.T("Service_StartedLabel"), ConnectedAgentsStore.DisplayTime(h?.Started)));
 
-        var homeBox = new TextBox { Text = AppPrefs.Shared.ServiceHome, PlaceholderText = Loc.T("Service_HomePlaceholder"), Width = 280 };
+        var homeBox = new TextBox { Text = AppPrefs.Shared.ServiceHome, PlaceholderText = Loc.T("Service_HomePlaceholder"), Width = 240 };
         homeBox.TextChanged += (_, _) => { AppPrefs.Shared.ServiceHome = homeBox.Text.Trim(); AppPrefs.Shared.Save(); };
-        stack.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("Service_HomeLabel"), homeBox));
 
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var restartBtn = new Button { Content = Loc.T("Service_Restart"), IsEnabled = supervisor.OwnsService };
         restartBtn.Click += (_, _) => supervisor.RestartOwnedService();
         var logBtn = new Button { Content = Loc.T("Service_OpenLog") };
@@ -170,51 +213,55 @@ internal static class SystemPanes
         };
         actions.Children.Add(restartBtn);
         actions.Children.Add(logBtn);
-        stack.Children.Add(actions);
-        stack.Children.Add(WindowChrome.MakeCaption(
-            supervisor.OwnsService ? Loc.T("Service_OwnedNote") : Loc.T("Service_ExternalNote")));
 
-        root.Children.Add(WindowChrome.MakeCard(stack));
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            MakeValueRow(Loc.T("Service_StatusLabel"), supervisor.StatusText),
+            MakeValueRow(Loc.T("Service_EndpointLabel"), $"http://127.0.0.1:{supervisor.Port}/mcp"),
+            MakeValueRow(Loc.T("Service_VersionLabel"), h?.Version ?? "—"),
+            MakeValueRow(Loc.T("Service_ProviderLabel"), h?.Provider ?? "—"),
+            MakeValueRow(Loc.T("Service_ModelLabel"), h?.Model ?? "—"),
+            MakeValueRow(Loc.T("Service_StartedLabel"), ConnectedAgentsStore.DisplayTime(h?.Started)),
+            WindowChrome.MakeLabeledRow(Loc.T("Service_HomeLabel"), homeBox),
+            actions
+        ]));
+        root.Children.Add(WindowChrome.MakeGroupFooter(
+            supervisor.OwnsService ? Loc.T("Service_OwnedNote") : Loc.T("Service_ExternalNote")));
         return root;
     }
 
     public static UIElement BuildRequirements(Action openOnboarding)
     {
-        var root = new StackPanel { Spacing = 8 };
-        root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Pane_Requirements")));
-        var host = new StackPanel { Spacing = 12 };
-        var card = WindowChrome.MakeCard(host);
-        root.Children.Add(card);
+        var root = new StackPanel { Spacing = 4 };
+        var host = new StackPanel { Spacing = 4 };
+        root.Children.Add(host);
 
         async Task RefreshAsync()
         {
             host.Children.Clear();
-            host.Children.Add(WindowChrome.MakeCaption(Loc.T("Requirements_Checking")));
+            host.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Requirements_Checking")));
             var r = await RequirementsChecker.CheckAsync();
             host.Children.Clear();
 
-            host.Children.Add(MakeCheckRow(
-                Loc.T("Req_Helper"), r.HelperFound,
-                r.HelperFound ? (r.HelperAnswers ? $"{Loc.T("Req_HelperAnswering")} ({r.HelperVersion})" : r.HelperPath) : Loc.T("Req_HelperMissing")));
-            host.Children.Add(MakeCheckRow(
-                Loc.T("Req_Session"), r.InteractiveSession,
-                r.InteractiveSession ? Loc.Format("Req_SessionOk", r.SessionId) : Loc.T("Req_SessionFail")));
-            host.Children.Add(MakeCheckRow(
-                Loc.T("Req_Integrity"), r.NormalIntegrity,
-                r.NormalIntegrity ? Loc.T("Req_IntegrityOk") : Loc.Format("Req_IntegrityWarn", r.IntegrityLevel)));
-            host.Children.Add(MakeCheckRow(
-                Loc.T("Req_Antigravity"), r.AntigravityFound,
-                r.AntigravityFound ? r.AntigravityPath : Loc.T("Req_AntigravityMissing")));
-
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
             var recheckBtn = new Button { Content = Loc.T("Requirements_Recheck") };
             recheckBtn.Click += (_, _) => _ = RefreshAsync();
             var onbBtn = new Button { Content = Loc.T("Requirements_ReviewOnboarding") };
             onbBtn.Click += (_, _) => openOnboarding();
-            row.Children.Add(recheckBtn);
-            row.Children.Add(onbBtn);
-            host.Children.Add(row);
-            host.Children.Add(WindowChrome.MakeCaption(Loc.T("Requirements_NoTccNote")));
+            var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            btnRow.Children.Add(recheckBtn);
+            btnRow.Children.Add(onbBtn);
+
+            host.Children.Add(WindowChrome.MakeGroupedCard([
+                MakeCheckRow(Loc.T("Req_Helper"), r.HelperFound,
+                    r.HelperFound ? (r.HelperAnswers ? $"{Loc.T("Req_HelperAnswering")} ({r.HelperVersion})" : r.HelperPath) : Loc.T("Req_HelperMissing")),
+                MakeCheckRow(Loc.T("Req_Session"), r.InteractiveSession,
+                    r.InteractiveSession ? Loc.Format("Req_SessionOk", r.SessionId) : Loc.T("Req_SessionFail")),
+                MakeCheckRow(Loc.T("Req_Integrity"), r.NormalIntegrity,
+                    r.NormalIntegrity ? Loc.T("Req_IntegrityOk") : Loc.Format("Req_IntegrityWarn", r.IntegrityLevel)),
+                MakeCheckRow(Loc.T("Req_Antigravity"), r.AntigravityFound,
+                    r.AntigravityFound ? r.AntigravityPath : Loc.T("Req_AntigravityMissing"))
+            ]));
+            host.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Requirements_NoTccNote")));
+            host.Children.Add(WindowChrome.MakeGroupedCard([btnRow]));
         }
 
         _ = RefreshAsync();
@@ -226,9 +273,10 @@ internal static class SystemPanes
         {
             Text = value,
             FontSize = 13,
+            TextAlignment = TextAlignment.Right,
             Foreground = new SolidColorBrush(WindowChrome.TextSecondary),
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 300
+            MaxWidth = 280
         });
 
     private static Grid MakeCheckRow(string title, bool ok, string detail) =>
