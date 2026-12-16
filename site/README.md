@@ -4,7 +4,7 @@ Live at <https://openskydive.bot>. A static page with no build step and no exter
 `index.html`, `style.css`, `assets/` and `CNAME`, in three languages (see Languages). Its own scripts are
 `theme.js`, the light/dark toggle (the page follows the system theme, `prefers-color-scheme`, until the toggle pins
 one on `<html data-theme>`, saved in `localStorage`), and `lang.js`, the language menu.
-The one outside script is the Intercom support launcher (`support.js`; workspace `ehh8276t`, loaded after `load`): it boots
+The one outside script is the Intercom support launcher (`support.js` on the home and pricing pages; workspace `ehh8276t`, loaded after `load`): it boots
 as a visitor only, takes `--orange` as its colour and follows the theme toggle; the shared workspace brand in its header is swapped for “OpenSkydive Support”
 (exact text match only; “OpenSkydive 客服” on the Chinese pages, whose messenger follows `<html lang>`). Signed-in support is in the app.
 It has four parts: the introduction with the drawing demo, the background-mode demo, how it works (with the
