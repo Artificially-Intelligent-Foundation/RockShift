@@ -66,3 +66,28 @@ macOS captures halved to the same logical size. Each gap names the spec section 
 | R3 | At e85e475 the glass read far too transparent and unblurred, the mic glyph was a microphone, pills had a light outline, the MCP glyph was wrong (F1-F4) | WIN·命令栏 | fixes in 322c886, not yet verified |
 | R4 | Withdrawn: same sleeping-display cause as R1 | — | withdrawn |
 | R5 | A2: the maximize glyph is still drawn (disabled); Windows 11 draws it while minimize is enabled | WIN·外壳 | open; custom caption buttons or hide minimize |
+
+## Round 3 (2026-12-16, main 9e78589, display awake)
+
+Fixed since round 1 and verified: visible window sizes (A1), the bottom strip (A3), Settings palette, sidebar,
+header card, row heights and copy (B1, B2, B4-B8), the backdrop exists (C1 partly), pager dashes (C2), header and
+feature rows with the ember bar (C3, C4), live page 1 and 3 demos (C5, C7 partly), What's New dates, images and
+cards (D1-D3), the bar opens at the top centre in every state (E1, E2), bar geometry, glyphs and glass (F1-F4).
+
+| # | Gap | Owner | Spec |
+|---|---|---|---|
+| W1 | Every window's content sits about 20 DIP higher than on macOS: SwiftUI keeps content below the 28 pt transparent titlebar (its safe area); the Windows windows start content at the top of the caption area (pager, header, What's New icon) | WIN·外壳 | onboarding.md §1, whats-new.md §8.1 |
+| W2 | A2 still open: the disabled maximize glyph is drawn | WIN·外壳 | settings.md §1.1 |
+| W3 | Settings controls are still WinUI defaults: blue 40 × 20 toggles (macOS: small grey switch in an inactive window), bordered ComboBox and TextBox for values (macOS: right-aligned plain text, popups as value plus an up-down chevron), blue accent slider without ticks (macOS: grey track, 10 % ticks) | WIN·外壳 | settings-panes.md §5 |
+| W4 | The sidebar app row and the onboarding primary button show a white keyboard-focus rectangle on open; macOS shows no focus ring | WIN·外壳 | settings.md §2.1, onboarding.md §2.6 |
+| W5 | General: the "Command bar size" hint ("Text and size change together…", with Ctrl keys) is missing | WIN·外壳 | settings-panes.md §5.2 |
+| W6 | Onboarding backdrop: a uniform dim 0/1 grid over the lower half; macOS has sparse glyphs coloured flame → ember → peach → cream that brighten into a glow band along the bottom, centre moving per page | WIN·外壳 | app-shell.md §5 |
+| W7 | Onboarding demos sit on a dark rounded card; on macOS they sit straight on the backdrop (no card) | WIN·外壳 | onboarding.md §2.4 |
+| W8 | Feature-row glyphs differ (microphone, window, arrow vs the waveform, window-on-rectangle and cursor-rays shapes) | WIN·外壳 | onboarding.md §2.3 |
+| W9 | Page 3 key chips are tall boxes with the label at the top left; macOS chips are 22 pt rounded keys with centred 12 pt labels (`⌃` `Space`); row text is clipped ("comman", "speakin") | WIN·外壳 | onboarding-pages.md §4.2 |
+| W10 | Bar previews use other copy ("Calculate 128 × 64…", "Click \"5\"…" with straight quotes); macOS previews use "Open Calculator and add 12 and 44" and "Clicking “+” in Calculator", so the captures differ in text | WIN·命令栏 | command-bar.md §9 |
+| W11 | Running output card: an outlined star and a card only as wide as its text with the chevron after it; macOS: the filled `sparkle`, card 560 pt wide, chevron at the trailing end | WIN·命令栏 | command-bar.md §4 |
+| W12 | Expanded output: card about 150 DIP tall, plain check glyph, a chevron after "Output", close disc with no glass; macOS: card grows to the panel's extra 300 pt, `checkmark.circle`, no chevron once finished, 40 pt glass close disc | WIN·命令栏 | command-bar.md §4 |
+| W13 | Gear disc shows the glyph without its 40 pt glass disc | WIN·命令栏 | command-bar.md §3 |
+| W14 | Listening: the meter is 7 short bars; macOS has 6 bars 3.5 pt wide reaching 26 pt; the take text is right-aligned instead of centred | WIN·命令栏 | command-bar.md §2 |
+| W15 | `--show tasks` shows no task rows | WIN·命令栏 | command-bar.md §5 |
