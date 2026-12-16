@@ -16,6 +16,7 @@ import { wantsDraw, drawNote } from "./tools.js";
 import { isLocal } from "../status.js";
 import { agentName } from "../step.js";
 import { classifyIntent } from "./intent.js";
+import { Resident } from "./resident.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -34,6 +35,7 @@ export class RunManager {
     this.memory = new AgentMemory(rt.cfg.logDir);
     this.threads = new Threads(this.memory);
     this.channel = new Channel(rt, this);
+    this.resident = new Resident(rt, this); // same edit, new amount: no model turn (resident.js)
     if (rt && !rt.onStep) rt.onStep = (ev) => this.publish(ev);
   }
 
@@ -84,6 +86,8 @@ export class RunManager {
   start(instruction, { provider, maxTurns, context, thread = "continue" } = {}) {
     if (typeof instruction !== "string" || !instruction.trim()) throw new Error("instruction is required");
     if (!MODES.includes(thread)) throw new Error(`thread must be "continue" or "new"`);
+    const fast = this.resident.tryStart(instruction, { context, thread, provider });
+    if (fast) return fast;
     const settings = agentSettings(this.rt);
     if (this.channel.delegates(settings, provider)) return this.delegate(instruction, { context, thread, settings });
     const p = this.provider(provider, settings);

@@ -36,7 +36,7 @@ app in the background (`NSWorkspace.openApplication`, `activates = false`) when 
 | op | arguments | reply | Meaning |
 |---|---|---|---|
 | `ax` | `app`, `full` | `text` | Accessibility tree of the app's main window plus its menu bar, in the text format below |
-| `frame` | `app`, `ocr?` | `png` (base64), `width`, `height`, `scale`, `window`, `text?` | One window, captured with ScreenCaptureKit (`SCScreenshotManager`, window filter); no stream outlives the call. With `ocr: true`, `text` lists the lines Apple Vision recognizes on the frame (zh-Hans, zh-Hant, en-US, on the Mac) as `{text, x, y, width, height, confidence}` in frame pixels, top-left origin; `observe` asks for it when the AX tree has no content (WeChat 4.x, canvases) |
+| `frame` | `app`, `ocr?`, `max_width?` | `png` (base64), `width`, `height`, `scale`, `window`, `text?` | `max_width` caps the frame's width (ScreenCaptureKit captures it that small; `scale` drops below the backing scale), and that frame's size is then the pixel space of coordinate input. One window, captured with ScreenCaptureKit (`SCScreenshotManager`, window filter); no stream outlives the call. With `ocr: true`, `text` lists the lines Apple Vision recognizes on the frame (zh-Hans, zh-Hant, en-US, on the Mac) as `{text, x, y, width, height, confidence}` in frame pixels, top-left origin; `observe` asks for it when the AX tree has no content (WeChat 4.x, canvases) |
 | `hash` | `app` | `hash` | Cheap change detector of the same window (pixels or AX, the helper's choice) |
 | `click` | `app`, `target`, `button?`, `count?`, `hold_ms?`, `modifiers?`, `window?`, `size?` | | `hold_ms` (default 22, at most 5000) is how long the button stays down (the mouse-up is built after the hold, so its timestamp shows it); `modifiers` (`cmd`, `shift`, `alt`, `ctrl`) ride on the button events; without it, coordinate input into Device Hub carries `cmd`, which its view of a streamed physical iPhone needs to forward the press, and `[]` sends a plain click; `target` is an element index from the last `ax` of this app, or `[x, y]` in the pixel space of a frame: of window `window` (its CGWindowID) at `size` (`{width, height}`) when given, which the client sends from its last `frame`; a gone `window` fails |
 | `drag` | `app`, `from`, `to`, `modifiers?`, `window?`, `size?` | | `modifiers` as for `click`. Pixel points of the last frame (or of `window` at `size`, as for `click`) |
@@ -44,7 +44,7 @@ app in the background (`NSWorkspace.openApplication`, `activates = false`) when 
 | `type` | `app`, `text` | | Unicode text arrives intact (Chinese, emoji); `\n` and `\t` act as keys |
 | `key` | `app`, `key` | | xdotool-style: `Return`, `Escape`, `super+a`, `ctrl+shift+Tab` |
 | `window` | `app` | `x`, `y`, `width`, `height` | Main window frame in global screen points |
-| `element` | `app`, `index` or `want` | `x`, `y` | Centre of an element in global screen points |
+| `element` | `app`, `index` or `want` | `x`, `y`, `label` | Centre of an element in global screen points, and its live label. `want` (`{id?, text?}`) matches the identifier, else a description or title equal to `text`, else one that starts with `text` (a label carrying a value, `totalProgress\|00:02:17:01`) |
 | `reset` | | | Drop window bindings and release anything held. The activity indicator (below) ends 4 s later unless another request comes first. Element indices stay valid until the next `ax` of the app replaces them (a client observes in one request and clicks in the next); apps that quit are dropped |
 
 Every op must leave the front app, the key window and the pointer position exactly as they were. Anything that
@@ -100,3 +100,11 @@ changed, leftover processes and capture streams, WindowServer CPU. App matrix: C
 (Chinese and emoji), Notes, Finder, System Settings (SwiftUI), a Catalyst app, an Electron app (VS Code or Orca),
 Xcode's simulator chooser or another heavy AppKit app, Preview. Native becomes the default when it matches or beats
 `chatgpt` on success for every app in the matrix and never moves the pointer or the front app.
+
+## App resolution
+
+Several processes may share a bundle id or name: 剪映 (`com.lemon.lvpro`) runs its main app beside a tray helper
+and nested service apps with the same id. The helper takes the regular (Dock) app with a window
+(`InstancePick` in `native/Sources/OSDNativeSupport`), never simply the first one listed. For helpers built before
+that rule, the service sends the Foreground instance's `.app` path instead of such a bundle id
+(`src/executor/native/apps.js`, from `lsappinfo`, cached for a minute).

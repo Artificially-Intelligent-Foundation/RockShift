@@ -94,12 +94,12 @@ function delay(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 // observe for both the MCP tool and the built-in agent: {ax, text, png}. text is the AX dump plus,
 // when the tree is thin (or ocr is true), the OCR lines; png is the frame when screenshot is true.
-export async function observeApp(x, { app, screenshot = false, ocr } = {}) {
+export async function observeApp(x, { app, screenshot = false, ocr, max_width } = {}) {
   const { ax, reopened } = await axWithReopen(x, app);
   const parts = [reopened ? `${ax}\n(The app was hidden or its window closed: reopened in the background.)` : ax];
   const thin = axIsThin(ax);
   const shot = x.screenText && (ocr ?? thin) ? await x.screenText(app) : null;
   if (shot) parts.push(formatScreenText(shot, thin ? "this app shows no accessibility content" : "asked for"));
-  const png = screenshot ? (shot ? shot.png : await x.frame(app)) : null;
+  const png = screenshot ? (shot ? shot.png : await x.frame(app, max_width ? { maxWidth: max_width } : undefined)) : null;
   return { ax, text: parts.join("\n\n"), png };
 }

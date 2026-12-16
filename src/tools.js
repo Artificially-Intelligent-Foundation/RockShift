@@ -21,6 +21,8 @@ const COND = {
   properties: { ax_contains: { type: "string" }, ax_absent: { type: "string" }, screen_changed: { type: "boolean" }, vision: { type: "string" } },
 };
 const APP = { type: "string", description: "Bundle id, app name or .app path" };
+const MAX_WIDTH = { type: "number", description: "Cap the screenshot's width in pixels (e.g. 1280): a smaller image returns faster; click coordinates are then in that image's pixels" };
+const STATE = { type: "string", description: "AX tree returned after the plan: \"full\" (default), \"none\", or \"a|b\" for only the lines containing a or b" };
 
 export const TOOLS = [
   {
@@ -29,7 +31,7 @@ export const TOOLS = [
       "When the tree has no content (WeChat, canvases, games) it adds the window's text, recognized on the Mac, " +
       "with each line's pixel for act {click: [x, y]}; ocr forces it on or off. A hidden app or closed main window is " +
       "reopened in the background. Background only: focus and pointer never move.",
-    inputSchema: { type: "object", required: ["app"], properties: { app: APP, screenshot: { type: "boolean" }, ocr: { type: "boolean" } } },
+    inputSchema: { type: "object", required: ["app"], properties: { app: APP, screenshot: { type: "boolean" }, ocr: { type: "boolean" }, max_width: MAX_WIDTH } },
   },
   {
     name: "act",
@@ -38,14 +40,17 @@ export const TOOLS = [
       "{drag: {from: [x, y], to: [x, y]}, modifiers?}, {strokes: [[[x, y], ...], ...]} (polylines; background drags do not draw on PencilKit canvases such as Notes Markup), " +
       "{draw: [[[x, y], ...], ...]} (polylines drawn with the real mouse, which does draw on PencilKit canvases: the app comes to the front while drawing, then the pointer and the previous front app come back; only when the user asked to draw), " +
       "{locate_click: description} (the configured vision model finds and clicks it; verify with a wait), " +
+      "{shift: {target, by, px_per_unit | pt_per_unit, readout?, toggle?, axis?, tolerance?}} (move the element whose AX text is target by `by` units, e.g. a timeline clip by seconds, " +
+      "in a closed loop: drag, read where it went, correct; readout is the AX text of a timecode that changes with the move and is then the truth; toggle is the AX text of a switch clicked before and after, e.g. snapping; " +
+      "px_per_unit is in the last screenshot's pixels; the measured scale is kept for the next shift of that element), " +
       "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
-      "Returns per-step timings, the AX tree after the plan, and a screenshot when asked or on failure.",
+      "Returns per-step timings, the AX tree after the plan (see state), and a screenshot when asked or on failure.",
     inputSchema: {
       type: "object", required: ["app", "steps"],
       properties: {
         app: APP, steps: { type: "array", items: { type: "object" } }, until: COND,
-        timeout_ms: { type: "number" }, screenshot: { type: "boolean" }, static_layout: { type: "boolean" },
+        timeout_ms: { type: "number" }, screenshot: { type: "boolean" }, static_layout: { type: "boolean" }, state: STATE, max_width: MAX_WIDTH,
       },
     },
   },
@@ -93,7 +98,9 @@ export class Runtime {
             },
           };
           const { image: img, ...rest } = await this.engine.plan(args, effective);
-          if (args.app && rest.state) this.latest.set(args.app, rest.state);
+          if (args.app && rest.state && (!args.state || args.state === "full")) this.latest.set(args.app, rest.state);
+          const shift = rest.ok && args.steps?.findLast?.((s) => s && "shift" in s);
+          if (shift) this.lastShift = { app: args.app, step: shift, at: Date.now(), client };
           const content = [{ type: "text", text: JSON.stringify(rest, null, 1) }];
           if (img) content.push(image(img));
           return { content, isError: !rest.ok };
