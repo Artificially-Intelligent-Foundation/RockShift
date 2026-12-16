@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // A scripted launch (a screenshot or check, maybe of a copy outside /Applications) leaves the login item alone.
         if !scripted { LoginItem.apply() }
         registerHotkeys()
+        UpdateCheck.shared.start(resultPath: launchOption("--update-result"))
         NotificationCenter.default.addObserver(forName: AppSettings.hotkeysChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.registerHotkeys() }
         }
@@ -233,6 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if WhatsNewFeed.shared != nil { menu.addItem(item(String(ui: "What's New"), #selector(openWhatsNew))) }
         menu.addItem(item(String(ui: "Settings…"), #selector(openSettings), key: ","))
         menu.addItem(item(String(ui: "Contact Support…"), #selector(contactSupport)))
+        menu.addItem(item(UpdateCheck.shared.menuTitle, #selector(checkForUpdates)))
         menu.addItem(.separator())
         menu.addItem(item(String(ui: "Quit OpenSkydive"), #selector(quit), key: "q"))
     }
@@ -249,6 +251,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func openSettings() { showSettings() }
     @objc func contactSupport() { SupportWindow.shared.show() }
     @objc func openWhatsNew() { showWhatsNew() }
+    @objc func checkForUpdates() { UpdateCheck.shared.menuAction() }
     @objc private func quit() { NSApp.terminate(nil) }
 
     // MARK: Launch options

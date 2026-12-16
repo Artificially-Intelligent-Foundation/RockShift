@@ -373,3 +373,11 @@
 "Extra high" = "超高";
 "Max" = "最高";
 "Claude Code model · next start" = "Claude Code 模型 · 下次啟動生效";
+
+/* Update check (UpdateCheck.swift) */
+"Check for Updates…" = "檢查更新…";
+"Update Available (v%@)…" = "有新版本（v%@）…";
+"OpenSkydive is up to date" = "OpenSkydive 已是最新版本";
+"Version %@ is the newest release." = "版本 %@ 是目前最新的發布版本。";
+"Could not check for updates" = "無法檢查更新";
+"Check your connection and try again." = "請檢查網路連線後再試。";

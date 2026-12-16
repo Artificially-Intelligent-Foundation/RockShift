@@ -1,0 +1,33 @@
+# Releasing OpenSkydive
+
+Releases are batched and published only after a maintainer confirms them. Each release is a `vX.Y.Z` tag on
+`main`, a version commit (`release: vX.Y.Z`) and a GitHub release carrying `OpenSkydive-X.Y.Z.zip`, the macOS
+app signed with a Developer ID and notarized.
+
+## Steps
+
+```sh
+node bin/release.js status            # shipped commits since the last v* tag, next version, ready candidate
+node bin/release.js prepare           # candidate of origin/main: fresh clone, version commit, npm ci, npm test,
+                                      # app/build.sh --notarize; nothing is pushed
+node bin/release.js publish --version X.Y.Z --yes   # after confirmation: push the version commit, tag, release
+node bin/release.js discard           # drop a ready candidate
+```
+
+- Only commits that touch `app/`, `src/`, `bin/`, `native/`, `skills/` or the package files count as shipped;
+  documentation and site changes alone never make a release due.
+- The next version bumps the patch of the last tag (the first release uses the version in `package.json`).
+- `prepare` writes draft notes (`notes.md` next to the zip): issue-linked fixes (`Fixes #n` in a commit) first,
+  then the other changes, and the install lines. Rewrite them for users before publishing.
+- `prepare` needs notarization credentials: `NOTARY_PROFILE` (a `notarytool` keychain profile), or
+  `NOTARY_KEY_PATH`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID` (an App Store Connect API key).
+- `publish` refuses when `origin/main` moved after `prepare` (prepare again) or when the zip changed.
+- The candidate and its clone live in `~/.local/state/openskydive/release` (`OPENSKYDIVE_RELEASE_DIR` overrides).
+
+## Update check in the app
+
+The app reads `https://api.github.com/repos/Mars-CRM-Agent/OpenSkydive/releases/latest` 10 s after launch,
+every 24 h and from **Check for Updates…** (app menu and menu bar menu). A newer tag turns that item into
+**Update Available (vX.Y.Z)…**, which opens the release page; nothing installs by itself. Drafts and
+pre-releases are never offered. For a scripted check, `OPENSKYDIVE_UPDATE_FEED=file:///path/release.json`
+replaces the feed and `--update-result <path>` writes one check's outcome as JSON.
