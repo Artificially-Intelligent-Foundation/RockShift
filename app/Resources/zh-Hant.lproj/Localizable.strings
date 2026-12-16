@@ -390,3 +390,4 @@
 "Stop" = "停止";
 "Listening" = "正在聽";
 "I'm all ears… or type" = "我在聽…也可以打字";
+"While a task runs, a tap stops it and opens the bar for a new instruction." = "任務執行時，輕按一下即可停止任務，並打開命令列重新輸入。";

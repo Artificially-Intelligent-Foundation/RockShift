@@ -27,7 +27,8 @@ struct ShortcutSettingsSection: View {
     private var hint: String {
         let key = VoiceKey(rawValue: settings.voiceKey) ?? .standard
         let voice = key == .off ? String(ui: "The voice key is off; click the waveform in the bar to speak.")
-            : String(ui: "Tap \(key.symbol) on its own, anywhere, to open the bar and start talking; tap again to send. Or hold \(key.symbol) while you talk and let go to send.")
+            : String(ui: "Tap \(key.symbol) on its own, anywhere, to open the bar and start talking; tap again to send. Or hold \(key.symbol) while you talk and let go to send.") + " "
+                + String(ui: "While a task runs, a tap stops it and opens the bar for a new instruction.")
         return String(ui: "Click a shortcut, then press the new keys (Esc cancels). \(voice) Esc in the bar stops listening, then the task.")
     }
 
