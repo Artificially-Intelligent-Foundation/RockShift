@@ -51,7 +51,8 @@ final class AppSettings: ObservableObject {
         launcherHotkey = Self.load("launcherHotkey") ?? Self.defaultLauncher
         stopHotkey = Self.load("stopHotkey") ?? Self.defaultStop
         voiceKey = d.string(forKey: "voiceKey") ?? VoiceKey.standard.rawValue
-        listenOnOpen = d.bool(forKey: "listenOnOpen")
+        // On unless the user turned it off: the bar opens listening, with the field ready for typing too.
+        listenOnOpen = d.object(forKey: "listenOnOpen") as? Bool ?? true
         speechLanguage = d.string(forKey: "speechLanguage") ?? SpeechLanguage.automatic
         speechEngine = d.string(forKey: "speechEngine") ?? "apple"
         doubaoAppID = d.string(forKey: "doubaoAppID") ?? ""

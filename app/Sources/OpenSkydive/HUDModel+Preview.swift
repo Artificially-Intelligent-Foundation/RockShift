@@ -48,7 +48,7 @@ extension HUDModel {
             previewRunning()
             text = String(ui: "Also add 7")
         case "thinking":
-            // Voice mode during a run: the bar steps aside and RunBadge's bubble shows the run and what is heard.
+            // Voice mode during a run: the bar steps aside and RunBadge's capsule shows the run and what is heard.
             previewRunning()
             previewListening()
             text = String(ui: "Also add 7")

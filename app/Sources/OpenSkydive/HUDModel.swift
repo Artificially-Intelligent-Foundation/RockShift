@@ -42,6 +42,8 @@ final class HUDModel: ObservableObject {
     /// Passes the active agent id for this command bar's run when it finishes.
     var onRunEnded: ((String?) -> Void)?
     var onRunStarted: (() -> Void)?
+    /// A correction went to the running task: the bar steps aside again, like at the start of a run.
+    var onSteered: (() -> Void)?
     let voice = VoiceSession()
     private var runID: String?
     private var activeAgentID: String?
@@ -93,6 +95,7 @@ final class HUDModel: ObservableObject {
         case .steer:
             activity = String(ui: "Steering: \(instruction)")
             note(activity)
+            onSteered?()
             if let runID {
                 Task { await client.steer(runID, instruction, context: context) }
             } else {

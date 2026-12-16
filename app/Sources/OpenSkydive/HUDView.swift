@@ -2,6 +2,7 @@
 // the mic or a stop control, and under it a small capsule that says which model and service are in use.
 // What the run is doing floats on its own, where the run acts (OutputFloat). A caption over the input says whether the next message steers the
 // running task, continues the last one, or starts a new one (⌘N, handled by HUDController).
+import AppKit
 import SwiftUI
 
 struct HUDView: View {
@@ -45,14 +46,21 @@ struct HUDView: View {
 
     @ViewBuilder private var input: some View {
         if model.isListening {
-            // One line: the prompt on the left; the take being recognised in the middle of the bar, or,
-            // between takes, the voice status ("Sent: …", "Checking: …") on the right, vertically centred.
+            // One line: the field, which shows the take being recognised and takes typing too (a keystroke
+            // ends voice mode and keeps what is in the field); between takes, the voice status ("Sent: …",
+            // "Checking: …") on the right, vertically centred.
             HStack(spacing: 12) {
-                Text("I'm all ears…").font(.system(size: 17, weight: .semibold)).fixedSize()
-                if !model.text.isEmpty {
-                    Text(model.text).font(.system(size: 16, weight: .medium)).lineLimit(1).truncationMode(.head)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                } else {
+                TextField(text: Binding(get: { model.text }, set: { model.typed($0) }),
+                          prompt: Text("I'm all ears… or type").foregroundStyle(.primary)) { EmptyView() }
+                    .textFieldStyle(.plain)
+                    // A take streaming in, or the field taking focus, would leave the heard text selected: the caret goes after it.
+                    .onChange(of: model.text) { Self.caretToEnd() }
+                    .onChange(of: model.focusRequest) { Self.caretToEnd() }
+                    .onAppear { Self.caretToEnd() }
+                    .font(.system(size: 17, weight: model.text.isEmpty ? .semibold : .medium))
+                    .focused($focused)
+                    .onSubmit { model.submit() }
+                if model.text.isEmpty {
                     Text(model.listeningLanguage).font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -69,6 +77,14 @@ struct HUDView: View {
                     .onSubmit { model.submit() }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Puts the field editor's caret after its text, on the next turn of the run loop (after focus selects it all).
+    static func caretToEnd() {
+        DispatchQueue.main.async {
+            guard let editor = (NSApp.keyWindow.map { [$0] } ?? NSApp.windows).lazy.compactMap({ $0.firstResponder as? NSTextView }).first else { return }
+            editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
         }
     }
 

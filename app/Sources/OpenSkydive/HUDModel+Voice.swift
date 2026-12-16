@@ -27,6 +27,13 @@ final class VoiceSession {
 }
 
 extension HUDModel {
+    /// The user typed in the field while voice mode listens: typing takes over, voice mode ends and what is in
+    /// the field (a take heard so far plus the keystroke) stays to be edited and sent.
+    func typed(_ value: String) {
+        if isListening, value != text { endVoice(send: false) }
+        text = value
+    }
+
     /// The mic button, a voice-key tap and listen-on-open: starts voice mode, or ends it and sends what was heard.
     func toggleListening() {
         isListening ? endVoice(send: true) : startVoice(continuous: true)

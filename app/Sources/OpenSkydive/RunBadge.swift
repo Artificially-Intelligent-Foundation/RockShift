@@ -1,5 +1,5 @@
 // While the bar's run goes on, the bar is put away (in voice mode too) and all that stays at the top of the
-// screen is our mark and a thought bubble under it: what the run is thinking or doing, what the user is saying
+// screen is our mark and a talk capsule under it: what the run is thinking or doing, what the user is saying
 // while voice mode listens, and a stop control. The result then appears where the run acted (OutputFloat).
 // A click on the mark brings the whole bar back, to type a correction.
 import AppKit
@@ -23,9 +23,9 @@ final class RunBadge {
     private let panel: BadgePanel
     private let barVisible: () -> Bool
     private var subs = Set<AnyCancellable>()
-    /// Mark, the bubble's tail and a two-line bubble, with a margin for the glass edge; as tall as the bar's
-    /// panel, so a result card placed under the bar never covers it.
-    static let size = NSSize(width: 360, height: HUDController.size.height)
+    /// Mark and a two-line talk capsule, with a margin for the glass edge. Sized a little over
+    /// Skydive's (founder 2026-12-17): its mark is about 47 pt and its status capsule about 26 pt tall.
+    static let size = NSSize(width: 400, height: 160)
 
     init(model: HUDModel, settings: AppSettings, openBar: @escaping () -> Void, barVisible: @escaping () -> Bool) {
         self.model = model
@@ -74,38 +74,31 @@ private struct RunBadgeView: View {
     var openBar: () -> Void
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 6) {
             Button(action: openBar) {
-                Image(nsImage: BrandMark.companionImage(diameter: 96)).resizable().frame(width: 34, height: 34)
+                Image(nsImage: BrandMark.companionImage(diameter: 128)).resizable().frame(width: 52, height: 52)
                     .background(Circle().fill(Color.black.opacity(0.01)))
             }
             .buttonStyle(.plain)
             .help("Open the command bar")
-            // A thought bubble's tail: the small dot nearest the mark, the larger one by the bubble.
-            dot(5).offset(x: 9)
-            dot(8).offset(x: 5)
-            bubble
+            capsule
         }
         .padding(.top, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
     }
 
-    private func dot(_ d: CGFloat) -> some View {
-        Circle().fill(Color.black.opacity(0.01)).frame(width: d, height: d).darkGlass(in: Circle())
-    }
-
-    private var bubble: some View {
+    private var capsule: some View {
         HStack(alignment: .center, spacing: 8) {
             if model.isListening {
-                LevelMeter(levels: model.levels).scaleEffect(0.6).frame(width: 24, height: 16)
+                LevelMeter(levels: model.levels).scaleEffect(0.7).frame(width: 28, height: 20)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(line).font(.system(size: 12, weight: .semibold))
+                Text(line).font(.system(size: 14, weight: .semibold))
                     .lineLimit(heard == nil ? 2 : 1).truncationMode(.head)
                     .shimmer(model.phase == .running)
                 if let heard {
-                    Text(heard).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                    Text(heard).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.head)
                 }
             }
@@ -113,36 +106,38 @@ private struct RunBadgeView: View {
             Button(action: stop) {
                 ZStack {
                     Circle().fill(.white)
-                    RoundedRectangle(cornerRadius: 1.5).fill(Color.black.opacity(0.85)).frame(width: 7, height: 7)
+                    RoundedRectangle(cornerRadius: 1.5).fill(Color.black.opacity(0.85)).frame(width: 8, height: 8)
                 }
-                .frame(width: 18, height: 18)
+                .frame(width: 22, height: 22)
             }
             .buttonStyle(.plain)
             .help("Stop")
         }
-        .padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 7)
+        .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6)
+        .frame(minHeight: 34)
         .fixedSize(horizontal: false, vertical: true)
-        // The compositor draws the glass; this fill keeps the bubble clickable.
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black.opacity(0.01)))
-        .darkGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        // The compositor draws the glass; this fill keeps the capsule clickable.
+        .background(Capsule().fill(Color.black.opacity(0.01)))
+        .darkGlass(in: Capsule())
     }
 
-    /// The run's thinking or step while it goes on; with no run, what voice mode heard or did last.
+    /// The run's thinking or step while it goes on; with no run, what voice mode hears, or "Listening" between
+    /// takes (Skydive's listening capsule).
     private var line: String {
         if model.phase == .running { return model.activity }
-        return model.text.isEmpty ? model.listeningLanguage : model.text
+        return model.text.isEmpty ? String(ui: "Listening") : model.text
     }
 
-    /// The bubble hugs its text: the longer line's one-line width, at most textMax (longer text wraps to two lines).
+    /// The capsule hugs its text: the longer line's one-line width, at most textMax (longer text wraps to two lines).
     private var textWidth: CGFloat {
         func width(_ s: String, _ size: CGFloat, _ weight: NSFont.Weight) -> CGFloat {
             (s as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: weight)]).width
         }
-        let w = max(width(line, 12, .semibold), heard.map { width($0, 11, .medium) } ?? 0)
+        let w = max(width(line, 14, .semibold), heard.map { width($0, 12, .medium) } ?? 0)
         return min(max(ceil(w) + 2, 40), Self.textMax)
     }
 
-    private static let textMax: CGFloat = 250
+    private static let textMax: CGFloat = 290
 
     /// While a run goes on and voice mode hears a correction, that take under the run's line.
     private var heard: String? {

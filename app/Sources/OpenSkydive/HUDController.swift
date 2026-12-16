@@ -141,20 +141,24 @@ final class HUDController {
                 self.board.step(id: id, agent: agent, line: label)
             }
         }
-        model.onRunStarted = { [weak self] in
-            // The bar steps aside for RunBadge (our mark and a thought bubble), in voice mode too: listening goes
-            // on, the bubble shows what is heard, and its stop control stays in reach.
-            guard let self else { return }
-            self.panel.orderOut(nil)
-            DockTile.show(open: false)
-            self.badge.sync(running: true)
-        }
+        model.onRunStarted = { [weak self] in self?.collapse() }
+        model.onSteered = { [weak self] in self?.collapse() }
         model.onRunEnded = { [weak self] id in
             if let id { self?.companion.dismiss(id: id, after: 1.8) }
         }
     }
 
     var isVisible: Bool { panel.isVisible }
+
+    /// A run starts or takes a correction: the bar steps aside for RunBadge (our mark and a talk capsule), in
+    /// voice mode too: listening goes on, the capsule shows what is heard, and its stop control stays in reach.
+    /// Summoning the bar again brings the field back, listening (listenOnOpen) and ready for typing.
+    private func collapse() {
+        guard panel.isVisible else { badge.sync(running: true); return }
+        panel.orderOut(nil)
+        DockTile.show(open: false)
+        badge.sync(running: true)
+    }
 
     func toggle() { isVisible ? hide() : show() }
 
@@ -228,7 +232,7 @@ final class HUDController {
 
     /// Brings the bar up (it keeps its place when already open) and starts listening.
     private func startVoice(continuous: Bool = true) {
-        // During a run the bar stays put away: RunBadge's bubble shows what is heard, and a take steers the run.
+        // During a run the bar stays put away: RunBadge's capsule shows what is heard, and a take steers the run.
         if !isVisible, model.phase == .running {
             model.startVoice(continuous: continuous)
             return
