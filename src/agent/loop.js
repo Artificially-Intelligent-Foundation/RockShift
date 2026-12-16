@@ -8,6 +8,7 @@
 // different apps run at the same time, those on one app in order, and the turn ends with one
 // reset per app it touched.
 import { resizeBar, wantsResize } from "./bar.js";
+import { changeSettings, wantsAppSettings } from "./appsettings.js";
 import { SYSTEM_PROMPT, toPlan, openApp, openSettings, toolsFor, wantsFront, wantsQuit, wantsSettings } from "./tools.js";
 import { resolveStep } from "../step.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
@@ -203,7 +204,9 @@ export class AgentRun {
           ? { error: "the user did not ask to close or quit an app" }
           : name === "resize_bar" && !wantsResize(this.saidMessages())
             ? { error: "the user did not ask to resize the command bar" }
-            : toPlan(name, args);
+            : name === "change_settings" && !wantsAppSettings(this.saidMessages())
+              ? { error: "the user did not ask to change OpenSkydive's settings" }
+              : toPlan(name, args);
     this.emit({ type: "tool", name, args, state: "started" });
     this.status("acting", name);
     const t0 = Date.now();
@@ -220,6 +223,7 @@ export class AgentRun {
         out = { text: "ok: OpenSkydive Settings is open in front of the user" };
       }
       else if (p.bar) out = { text: await resizeBar(p.bar) };
+      else if (p.appSettings) out = { text: await changeSettings(p.appSettings) };
       else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), { ...KEEP, app: p.observe.app, owner: OWNER, label: `OpenSkydive observe ${p.observe.app}` });
       else out = await this.rt.run(() => this.plan(p.plan, signal, slot), { ...KEEP, ...laneOf("act", p.plan), owner: OWNER, label: `OpenSkydive ${name} ${p.plan.app}` });
     } catch (e) {

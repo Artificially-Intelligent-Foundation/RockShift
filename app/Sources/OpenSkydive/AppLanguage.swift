@@ -61,12 +61,13 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         return Bundle.preferredLocalizations(from: Bundle.main.localizations, forPreferences: wanted).first ?? "en"
     }
 
-    /// Quits and opens the app again once this process has exited (the new copy hosts the service).
-    static func relaunch() {
+    /// Quits and opens the app again once this process has exited (the new copy hosts the service);
+    /// `showing` is a surface the new copy shows at launch (`--show`, such as "hud").
+    static func relaunch(showing surface: String? = nil) {
         let shell = Process()
         shell.executableURL = URL(fileURLWithPath: "/bin/sh")
-        shell.arguments = ["-c", "while kill -0 \(getpid()) 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\"",
-                           Bundle.main.bundlePath]
+        shell.arguments = ["-c", "while kill -0 \(getpid()) 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\" ${1:+--args --show \"$1\"}",
+                           Bundle.main.bundlePath] + (surface.map { [$0] } ?? [])
         try? shell.run()
         NSApp.terminate(nil)
     }

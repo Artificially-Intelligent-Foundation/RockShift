@@ -5,6 +5,7 @@
 import { platform } from "../platform/index.js";
 import { penLines } from "../engine.js";
 import { BAR_HELP, BAR_PROPERTIES, wantsResize } from "./bar.js";
+import { APP_SETTINGS_HELP, APP_SETTINGS_PROPERTIES, wantsAppSettings } from "./appsettings.js";
 
 // Shared with the channel tool of the same name (channel.js), so every decider reads one rule.
 export const SETTINGS_HELP = "Open OpenSkydive's own Settings window (models, voice, shortcuts, permissions) in front of the user. " +
@@ -35,6 +36,7 @@ export const AGENT_TOOLS = [
     { app: APP }, ["app"]),
   fn("open_settings", SETTINGS_HELP, {}, []),
   fn("resize_bar", BAR_HELP, BAR_PROPERTIES, []),
+  fn("change_settings", APP_SETTINGS_HELP, APP_SETTINGS_PROPERTIES, []),
 ];
 
 // activate_app moves the user's focus, so it exists only once the user asked for the front in
@@ -54,7 +56,8 @@ const SETTINGS = /设置|設定|偏好|配置|\b(settings?|preferences|prefs|con
 export const wantsSettings = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && SETTINGS.test(m.content));
 export function toolsFor(messages, { canDraw = false, drawing = false, canQuit = false } = {}) {
   const hide = new Set([...(canQuit && wantsQuit(messages) ? [] : ["quit_app"]), ...(wantsFront(messages) ? [] : ["activate_app"]), ...(canDraw && (drawing || wantsDraw(messages)) ? [] : ["draw"]),
-    ...(wantsSettings(messages) ? [] : ["open_settings"]), ...(wantsResize(messages) ? [] : ["resize_bar"])]);
+    ...(wantsSettings(messages) ? [] : ["open_settings"]), ...(wantsResize(messages) ? [] : ["resize_bar"]),
+    ...(wantsAppSettings(messages) ? [] : ["change_settings"])]);
   return AGENT_TOOLS.filter((t) => !hide.has(t.function.name));
 }
 
@@ -72,6 +75,7 @@ const num = (v) => typeof v === "number" && Number.isFinite(v);
 export function toPlan(name, a = {}) {
   if (name === "open_settings") return { settings: true };
   if (name === "resize_bar") return { bar: a };
+  if (name === "change_settings") return { appSettings: a };
   if (!str(a.app)) return { error: "app is required" };
   const app = a.app;
   switch (name) {
@@ -110,7 +114,7 @@ export function openSettings() { return platform.openSettings(); }
 
 export const SYSTEM_PROMPT = `You operate macOS apps for the user, in the background, through tools.
 Every action runs without moving the user's pointer or changing the front app, except activate_app,
-which brings an app to the front, draw, which draws with the real mouse, open_settings, which shows OpenSkydive's own Settings window, and resize_bar, which makes this command bar smaller or larger. Call activate_app only when the user asks to switch to, show or bring up an app;
+which brings an app to the front, draw, which draws with the real mouse, open_settings, which shows OpenSkydive's own Settings window, resize_bar, which makes this command bar smaller or larger, and change_settings, which changes OpenSkydive's own language and other settings in place. Call activate_app only when the user asks to switch to, show or bring up an app;
 the other tools work on background apps, so never activate an app just to operate it.
 To close or quit an app (关闭浏览器, close Safari), call quit_app once: it closes every window and tab. To close one window only, click its "close button" element.
 
