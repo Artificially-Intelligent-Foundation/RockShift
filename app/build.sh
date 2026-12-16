@@ -61,7 +61,22 @@ DESIGN="$ROOT/design"
 for f in glyph/companion-256.png menubar/MenuBarTemplate.png menubar/MenuBarTemplate@2x.png; do
   [[ -f "$DESIGN/$f" ]] && cp "$DESIGN/$f" "$OUT/Contents/Resources/"
 done
-if [[ -f "$DESIGN/icon/OpenSkydive.icns" ]]; then
+if [[ -d "$DESIGN/icon/OpenSkydive.icon" ]] && xcrun --find actool >/dev/null 2>&1; then
+  # Icon Composer document (founder 2026-12-16): macOS draws the tile, its Liquid Glass edge and the light
+  # and dark looks. actool writes Assets.car (CFBundleIconName) and a flat .icns for CFBundleIconFile.
+  ICON_TMP="$APP_DIR/build/icon"
+  rm -rf "$ICON_TMP"; mkdir -p "$ICON_TMP"
+  xcrun actool "$DESIGN/icon/OpenSkydive.icon" --compile "$ICON_TMP" --platform macosx \
+    --minimum-deployment-target 14.0 --app-icon OpenSkydive \
+    --output-partial-info-plist "$ICON_TMP/partial.plist" >/dev/null
+  cp "$ICON_TMP/Assets.car" "$OUT/Contents/Resources/"
+  cp "$ICON_TMP/OpenSkydive.icns" "$OUT/Contents/Resources/AppIcon.icns"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string OpenSkydive" "$OUT/Contents/Info.plist"
+  # The open-state tile per appearance, which DockTile sets while the bar is open.
+  for t in light dark; do
+    cp "$DESIGN/icon/OpenSkydive-open-$t.png" "$OUT/Contents/Resources/AppIconOpen-$t.png"
+  done
+elif [[ -f "$DESIGN/icon/OpenSkydive.icns" ]]; then
   cp "$DESIGN/icon/OpenSkydive.icns" "$OUT/Contents/Resources/AppIcon.icns"
   # The open-state tile (check in place of the pointer) the app switches its Dock tile to while the bar is open.
   [[ -f "$DESIGN/icon/OpenSkydive-open.icns" ]] && cp "$DESIGN/icon/OpenSkydive-open.icns" "$OUT/Contents/Resources/AppIconOpen.icns"

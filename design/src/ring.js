@@ -54,11 +54,28 @@ function sector(a0, a1, r0, r1) {
   return `M${p.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L')} Z`;
 }
 
+/**
+ * Light-appearance colour (founder 2026-12-16: white tile, dark ring and pointer): HSL lightness above 60 % folds
+ * down (L' = 0.6 - 1.4 (L - 0.6)), hue and chroma kept (saturation would blow up the faint tints of the
+ * white run), so white turns ink, peach turns burnt orange and the orange and red glow stay as they are.
+ */
+export function lightColour(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  if (l <= 0.6) return hex;
+  const nl = Math.max(0.07, 0.6 - 1.4 * (l - 0.6)), d = max - min;
+  const c = Math.min(d, 1 - Math.abs(2 * nl - 1));
+  // Same hue and saturation at the new lightness: move every channel along the chroma it had.
+  const out = [r, g, b].map((v) => Math.round(255 * Math.min(1, Math.max(0, nl + (d ? ((v - min) / d - 0.5) * c : 0)))));
+  return `#${out.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** One half ring of colour: three radial bands of 2 degree wedges, blurred together later. */
-function colourHalf() {
+function colourHalf(theme = 'dark') {
   const out = [];
   COLOURS.forEach((entry, i) => {
-    const a = i * 2, ri = inner(a), t = R - ri, [ci, cm, co] = entry.split(' ');
+    const a = i * 2, ri = inner(a), t = R - ri;
+    const [ci, cm, co] = entry.split(' ').map((c) => (theme === 'light' ? lightColour(c) : c));
     const edges = [ri - 60, ri + t / 3, ri + (2 * t) / 3, R + 60];
     [ci, cm, co].forEach((c, j) => out.push(`<path d="${sector(a - 1.3, a + 1.3, edges[j], edges[j + 1])}" fill="${c}"/>`));
   });
@@ -71,14 +88,25 @@ export function splitRingPointer() {
   return spline(POINTER.r.map((r, i) => { const [x, y] = xy(r, i * 3); return [px + x, py + y]; }));
 }
 
-/** The centre mark in `fill`: the pointer, or for `check` a disc with the check chevron in `CHECK.colour`. */
-function centre(kind, fill) {
+/** The centre mark in `fill`: the pointer, or for `check` a disc with the check chevron in `ink`. */
+export function centre(kind, fill, ink = CHECK.colour) {
   if (kind !== 'check') return `<path d="${splitRingPointer()}" fill="${fill}"/>`;
   const [x, y, r] = CHECK.disc;
   const pts = CHECK.points.map(([px, py]) => `${f(px)},${f(py)}`).join(' ');
   return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}"/>`
-    + `<polyline points="${pts}" fill="none" stroke="${CHECK.colour}" stroke-width="${f(CHECK.width)}"`
+    + `<polyline points="${pts}" fill="none" stroke="${ink}" stroke-width="${f(CHECK.width)}"`
     + ' stroke-linecap="round" stroke-linejoin="round"/>';
+}
+
+/** The split ring alone at unit scale (2R units across), centred on (0,0), in the 'dark' or 'light' theme. */
+export function splitRingRing(idp, theme = 'dark') {
+  const id = (s) => `${idp}-${s}`;
+  const defs = ringMask(id('m'), GAP.width)
+    + `<filter id="${id('blur')}" filterUnits="userSpaceOnUse" x="-500" y="-500" width="1000" height="1000">`
+    + '<feGaussianBlur stdDeviation="7"/></filter>';
+  const body = `<g mask="url(#${id('m')})"><g filter="url(#${id('blur')})">`
+    + `<g id="${id('half')}">${colourHalf(theme)}</g><use href="#${id('half')}" transform="rotate(180)"/></g></g>`;
+  return { defs, body };
 }
 
 /** The G mark at unit scale (ring 2R units across), centred on (0,0); `kind` is 'pointer' or 'check'. */
