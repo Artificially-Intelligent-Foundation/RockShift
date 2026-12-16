@@ -8,6 +8,7 @@ Repository deltas on top of the host rules in `~/.codex/AGENTS.md`. `CLAUDE.md` 
 |---|---|---|
 | `src/`, `bin/`, `test/` | core service: engine, executors, vision providers, MCP over stdio and HTTP | plain JavaScript (ESM, Node >= 20), no build step |
 | `src/agent/` | built-in agent loop for the HUD (planner on local, open or streaming models) | plain JavaScript |
+| `native-win/` | Windows helper (`openskydive-native.exe`): same protocol as `native/`, contract in `docs/windows-executor.md` | Rust (`windows` crate) |
 | `app/` | macOS app: menu bar, permission onboarding, settings, control HUD, service lifecycle | Swift (AppKit, SwiftUI only where it is simpler) |
 | `design/` | icon and brand sources (SVG, Figma exports), app icon sets | SVG and PNG |
 
