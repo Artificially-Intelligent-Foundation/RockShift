@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { RunManager } from "../src/agent/runs.js";
 import { DelegateRun } from "../src/agent/delegate.js";
 import { modelStatus } from "../src/status.js";
-import { claudeArgs, writeConfig, extractModel, configuredFull } from "../src/channel/launch.js";
+import { claudeArgs, writeConfig, extractModel, configuredFull, configuredClaudeEffort } from "../src/channel/launch.js";
 import { readFileSync } from "node:fs";
 
 // A runtime whose act waits until aborted (or `release` is called), recording each call.
@@ -194,6 +194,16 @@ test("openskydive claude is lean by default: no settings, skills, built-in tools
   assert.ok(!full.includes("--setting-sources") && !full.includes("--tools") && !full.includes("--system-prompt"));
   assert.equal(configuredFull({ OPENSKYDIVE_CLAUDE_FULL: "1" }), true);
   assert.equal(configuredFull({ OPENSKYDIVE_CLAUDE_FULL: "0" }), false);
+});
+
+test("openskydive claude passes the configured effort unless extra names one", () => {
+  const e = (extra, effort) => { const a = claudeArgs("/x/mcp.json", extra, { model: "opus", effort }); return a.filter((x, i) => a[i - 1] === "--effort"); };
+  assert.deepEqual(e([], "low"), ["low"]);
+  assert.deepEqual(e(["--effort", "high"], "low"), ["high"]);
+  assert.deepEqual(e(["--effort=max"], "low"), []);
+  assert.deepEqual(e([], "default"), []);
+  assert.deepEqual(e([], ""), []);
+  assert.equal(configuredClaudeEffort({ OPENSKYDIVE_CLAUDE_EFFORT: "medium" }), "medium");
 });
 
 test("openskydive claude --args quotes each flag for a shell", async () => {

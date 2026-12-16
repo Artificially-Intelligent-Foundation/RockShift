@@ -21,17 +21,28 @@ const BIN = resolve(fileURLToPath(new URL("../../bin/openskydive.js", import.met
 export const SERVER = "openskydive";
 export const ALLOWED = ["observe", "act", "open_app", "reply"].map((t) => `mcp__${SERVER}__${t}`);
 
-export function extractModel(extra = []) {
+// The value of --<flag> in extra (as "--flag v" or "--flag=v"), or "".
+export function extractFlag(extra = [], flag) {
   for (let i = 0; i < extra.length; i++) {
-    if (extra[i] === "--model" && extra[i + 1]) return extra[i + 1];
-    if (typeof extra[i] === "string" && extra[i].startsWith("--model=")) return extra[i].slice(8);
+    if (extra[i] === `--${flag}` && extra[i + 1]) return extra[i + 1];
+    if (typeof extra[i] === "string" && extra[i].startsWith(`--${flag}=`)) return extra[i].slice(flag.length + 3);
   }
   return "";
 }
 
+export const extractModel = (extra = []) => extractFlag(extra, "model");
+
 export function configuredClaudeModel(env = process.env) {
   if (env.OPENSKYDIVE_CLAUDE_MODEL) return env.OPENSKYDIVE_CLAUDE_MODEL.trim();
   try { return String(loadConfig(env).agent?.claudeModel ?? "").trim(); } catch { return ""; }
+}
+
+// Reasoning effort of the deciding session: agent.claudeEffort (or OPENSKYDIVE_CLAUDE_EFFORT), low by
+// default (founder 2026-12-16: Opus at its default effort took 12.5 s per Calculator task). "default"
+// passes no --effort, so Claude Code's own default applies.
+export function configuredClaudeEffort(env = process.env) {
+  if (env.OPENSKYDIVE_CLAUDE_EFFORT) return env.OPENSKYDIVE_CLAUDE_EFFORT.trim();
+  try { return String(loadConfig(env).agent?.claudeEffort ?? "low").trim(); } catch { return "low"; }
 }
 
 export const SYSTEM_PROMPT = "You are the OpenSkydive command-bar decider on the user's Mac. The openskydive server's instructions say how to work, and its tools are the only ones you have. Act at once: no preamble and no plan written out; keep text to the final reply. Tasks arrive as <channel> messages, and the tools may connect a few seconds after start: until a task arrives, answer in one short line, and never write a tool call as text.";
@@ -53,8 +64,9 @@ export function slimArgs(extra = []) {
     ...(own ? [] : ["--system-prompt", SYSTEM_PROMPT])];
 }
 
-export function claudeArgs(configFile, extra = [], { model, full = false } = {}) {
+export function claudeArgs(configFile, extra = [], { model, full = false, effort = "" } = {}) {
   const m = model && !extractModel(extra) ? ["--model", model] : [];
+  if (effort && effort !== "default" && !extractFlag(extra, "effort")) m.push("--effort", effort);
   return ["--mcp-config", configFile, "--strict-mcp-config", "--dangerously-load-development-channels", `server:${SERVER}`,
     "--allowedTools", ALLOWED.join(","), ...(full ? [] : slimArgs(extra)), ...m, ...extra];
 }
@@ -76,17 +88,17 @@ export function writeConfig(dir = sessionDir(), { model } = {}) {
 
 export const shellQuote = (w) => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, "'\\''")}'`);
 
-export function printArgs(extra = [], { dir = sessionDir(), model, full = configuredFull() } = {}) {
+export function printArgs(extra = [], { dir = sessionDir(), model, full = configuredFull(), effort = configuredClaudeEffort() } = {}) {
   const effective = extractModel(extra) || model || configuredClaudeModel();
-  console.log(claudeArgs(writeConfig(dir, { model: effective }), extra, { model: effective, full }).map(shellQuote).join(" "));
+  console.log(claudeArgs(writeConfig(dir, { model: effective }), extra, { model: effective, full, effort }).map(shellQuote).join(" "));
   return 0;
 }
 
-export function launchClaude(extra = [], { dir = sessionDir(), model, full = configuredFull() } = {}) {
+export function launchClaude(extra = [], { dir = sessionDir(), model, full = configuredFull(), effort = configuredClaudeEffort() } = {}) {
   const effective = extractModel(extra) || model || configuredClaudeModel();
   const config = writeConfig(dir, { model: effective });
   return new Promise((ok) => {
-    const child = spawn(process.env.CLAUDE_BIN ?? "claude", claudeArgs(config, extra, { model: effective, full }), { cwd: dir, stdio: "inherit" });
+    const child = spawn(process.env.CLAUDE_BIN ?? "claude", claudeArgs(config, extra, { model: effective, full, effort }), { cwd: dir, stdio: "inherit" });
     child.on("error", (e) => { console.error(`openskydive claude: ${e.message}`); ok(1); });
     child.on("exit", (code) => ok(code ?? 0));
   });

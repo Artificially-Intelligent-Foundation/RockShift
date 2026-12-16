@@ -32,6 +32,10 @@ settings a launcher's `--dangerously-skip-permissions` stops at the bypass warni
 `agent.claudeFull: true` in `config.json` (or `OPENSKYDIVE_CLAUDE_FULL=1`) starts a full session,
 and a `--system-prompt` after `--` replaces the short one.
 
+The session runs at `--effort low` (`agent.claudeEffort`, or `OPENSKYDIVE_CLAUDE_EFFORT`; `"default"`
+passes no flag, and an `--effort` after `--` wins). Measured 2026-12-16 with the lean session on
+18790: Opus at its default effort took a median 12.5 s per Calculator task (first action 6.0 s).
+
 On this host, an agent starts the session through `limit-resume`, which picks the Claude account
 with quota left; `script-guard` refuses a Claude tab on a hand-picked account. Answer the
 development-channel prompt in that tab:
