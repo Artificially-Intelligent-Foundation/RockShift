@@ -16,7 +16,7 @@ test("togetherPlans: names each plan's cursor, keeps act's fields only, refuses 
   const t = togetherPlans({ plans: [plan("音轨"), { ...plan(""), extra: 1 }] });
   assert.deepEqual(t.plans.map((p) => p.cursor), ["音轨", "2"]);
   assert.deepEqual(Object.keys(t.plans[1].plan).sort(), ["app", "state", "steps"]);
-  assert.match(togetherPlans({}).error, /list of 2-4/);
+  assert.match(togetherPlans({}).error, /list of 2-5/);
   assert.match(togetherPlans({ plans: Array(MAX_TOGETHER + 1).fill(plan("a")) }).error, /at most/);
   assert.match(togetherPlans({ plans: [{ cursor: "a", steps: [] }] }).error, /plan 1 needs app/);
 });

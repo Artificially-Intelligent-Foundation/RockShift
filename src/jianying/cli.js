@@ -51,20 +51,21 @@ async function send(call, c) {
   return { ok: !failed.length, error: failed.join("\n"), notes: results.flatMap(notesOf) };
 }
 
-// Runs the calls; an align that failed is sent once more (clips already in place are skipped), and
-// snapping is restored even after a failure. Returns {phases, rows}.
+// Runs the calls in order and stops after a failed start (nothing can be placed without the scale);
+// a failed build still gets its verify, so the report shows what landed. Returns {phases, rows}.
 export async function runRebuild(calls, call, log = () => {}) {
   const phases = [];
   let rows = null, broken = false;
   for (const c of calls) {
-    if (broken && c.phase !== "restore") continue;
+    if (broken && c.phase !== "restore" && c.phase !== "verify") continue;
     const t0 = Date.now();
     let r = await send(call, c);
     if (!r.ok && c.phase === "align") { log(`align: retrying once\n${r.error}`); r = await send(call, c); }
     phases.push({ phase: c.phase, ok: r.ok, ms: Date.now() - t0, error: r.error });
     log(`${c.phase}: ${r.ok ? "ok" : "failed"} in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     if (c.phase === "verify") rows = r.notes.map(verifyRows).find(Boolean) ?? null;
-    if (!r.ok && (c.phase === "add" || c.phase === "prepare")) broken = true;
+    if (!r.ok && (c.phase === "add" || c.phase === "prepare" || c.phase === "start")) broken = c.phase === "start" ? "all" : true;
+    if (broken === "all") break;
   }
   return { phases, rows };
 }

@@ -1,36 +1,40 @@
-// The 剪映 rebuild: put every clip of a schedule on the timeline at its time, with up to four cursors
-// at once, and check each start to the frame. One list of calls serves every caller: a deciding
-// agent gets it from {jianying: {plan}} and sends the calls itself; `openskydive jianying rebuild`
-// sends them over MCP. The order matters:
-//   1. add       cards go on the timeline at the playhead (0 s on a fresh draft), one track each
-//   2. prepare   snapping off (it would pull moved clips onto other edges), then measure the scale
-//                (ruler clicks move the playhead, so this comes after the adds)
-//   3. align     the cursors move their clips at the same time
-//   4. restore   snapping as it was
-//   5. verify    each clip's start, read from 剪映's playhead
+// The 剪映 rebuild: put every clip of a schedule on the timeline at its time, with up to five cursors
+// at once, each clip appearing where its cursor stands. One list of calls serves every caller: a
+// deciding agent gets it from {jianying: {plan}} and sends the calls itself; `openskydive jianying
+// rebuild` sends them over MCP. The order matters:
+//   1. start   the longest clip at 0 s goes in first (at the playhead, which a fresh draft has at
+//              0 s); with a clip on it, the timeline can be measured (calibrate)
+//   2. build   act_together: one cursor cuts the first clip at its cut points, the others place the
+//              remaining clips at their times; "move the playhead, then add or cut" runs under one
+//              lock, so the cursors take turns clip by clip
+//   3. verify  each clip's start from its position, and the number of pieces of the cut clip
 import { timecode } from "./geometry.js";
-import { split } from "./schedule.js";
+import { MAX_CURSORS, split } from "./schedule.js";
 
 export const DEFAULT_APP = "剪映";
 
-const together = (app, groups, step) => groups.length === 1
-  ? { tool: "act", args: { app, state: "none", steps: [step(groups[0].clips)] } }
-  : { tool: "act_together", args: { plans: groups.map((g) => ({ cursor: g.cursor, app, state: "none", steps: [step(g.clips)] })) } };
+const longest = (cs) => cs.reduce((a, b) => ((b.dur ?? 0) > (a.dur ?? 0) ? b : a));
 
-export function rebuildCalls(schedule, { app = DEFAULT_APP, cursors = 4 } = {}) {
+export function rebuildCalls(schedule, { app = DEFAULT_APP, cursors = MAX_CURSORS } = {}) {
   const fps = schedule.fps ?? 30;
-  const groups = split(schedule.clips, cursors);
-  // Clips added at 0 s that belong at 0 s stay: only the others need a cursor to move them.
-  const moving = schedule.clips.filter((c) => c.at >= 0.5 / fps);
-  const movers = moving.length ? split(moving, cursors) : null;
-  const entries = (cs) => cs.map((c) => ({ clip: c.name, at: c.at }));
-  return [
-    { phase: "add", ...together(app, groups, (cs) => ({ jianying: { add: cs.map((c) => c.name), fps } })) },
-    { phase: "prepare", tool: "act", args: { app, state: "none", steps: [{ jianying: { snapping: "off" } }, { jianying: { calibrate: true, fps } }] } },
-    ...(movers ? [{ phase: "align", ...together(app, movers, (cs) => ({ jianying: { align: entries(cs), fps } })) }] : []),
-    { phase: "restore", tool: "act", args: { app, state: "none", steps: [{ jianying: { snapping: "restore" } }] } },
-    { phase: "verify", tool: "act", args: { app, state: "none", steps: [{ jianying: { verify: entries(schedule.clips), fps } }] } },
-  ];
+  const clips = schedule.clips;
+  const at0 = clips.filter((c) => c.at < 0.5 / fps);
+  const first = longest(at0.length ? at0 : clips);
+  const rest = clips.filter((c) => c !== first);
+  const n = Math.max(1, Math.min(MAX_CURSORS, Math.floor(cursors) || 1));
+  const plans = [];
+  if (first.cuts?.length) plans.push({ cursor: first.name.replace(/\.[^.]+$/, "").slice(0, 16), step: { jianying: { cut: { clip: first.name, at: first.cuts }, fps } } });
+  if (rest.length) for (const g of split(rest, Math.max(1, n - plans.length))) plans.push({ cursor: g.cursor, step: { jianying: { place: g.clips.map((c) => ({ name: c.name, at: c.at })), fps } } });
+  const act = (steps) => ({ tool: "act", args: { app, state: "none", steps } });
+  // Snapping pulls ruler clicks near a clip's edge onto it (0.333 s read 0 s next to a clip at 0 s), so
+  // it is off from the start until after verify.
+  const calls = [{ phase: "start", ...act([{ jianying: { place: [{ name: first.name, at: 0 }], fps } }, { jianying: { snapping: "off" } }, { jianying: { calibrate: true, fps } }]) }];
+  if (plans.length > 1) calls.push({ phase: "build", tool: "act_together", args: { plans: plans.map((p) => ({ cursor: p.cursor, app, state: "none", steps: [p.step] })) } });
+  else if (plans.length) calls.push({ phase: "build", ...act([plans[0].step]) });
+  if (first.at >= 0.5 / fps) calls.push({ phase: "align", ...act([{ jianying: { align: [{ clip: first.name, at: first.at, from: 0 }], fps } }]) });
+  const checks = clips.map((c) => (c.cuts?.length ? { clip: c.name, pieces: c.cuts.length + 1 } : { clip: c.name, at: c.at, ...(c.dur && { dur: c.dur }) }));
+  calls.push({ phase: "verify", ...act([{ jianying: { verify: checks, fps } }, { jianying: { snapping: "restore" } }]) });
+  return calls;
 }
 
 // The calls as text for a deciding agent: one numbered call per line, to send in this order.
@@ -53,6 +57,7 @@ export function report({ schedule, phases, rows, app }) {
   const fps = schedule.fps ?? 30;
   const tc = (t) => (t == null ? "?" : timecode(t, fps));
   const ok = (rows ?? []).filter((r) => r.frames === 0).length;
+  const pieces = (rows ?? []).filter((r) => r.pieces);
   const lines = [
     `# 剪映 rebuild report`,
     "",
@@ -64,7 +69,8 @@ export function report({ schedule, phases, rows, app }) {
     "",
     "| Clip | Target | Found | Frames off | Read from |",
     "|---|---|---|---|---|",
-    ...(rows ?? []).map((r) => `| ${r.clip} | ${tc(r.target)} | ${tc(r.found)} | ${r.frames ?? "?"} | ${r.by} |`),
+    ...(rows ?? []).filter((r) => !r.pieces).map((r) => `| ${r.clip} | ${tc(r.target)} | ${tc(r.found)} | ${r.frames ?? "?"} | ${r.by} |`),
+    ...pieces.map((r) => `\n${r.clip}: ${r.found} of ${r.pieces} pieces on the timeline.`),
   ];
   if (schedule.skipped?.length) lines.push("", "Not rebuilt:", ...schedule.skipped.map((s) => `- ${s.name}: ${s.reason}`));
   return lines.join("\n") + "\n";

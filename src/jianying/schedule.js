@@ -8,23 +8,37 @@ import { basename, join } from "node:path";
 import { homedir } from "node:os";
 import { parseTime } from "../shift.js";
 
-export const MAX_CURSORS = 4;
+export const MAX_CURSORS = 5;
 const US = 1e6; // draft times are microseconds
 
+// Entries name a file (name or file; a folder in front is dropped, as the media panel shows only
+// the file name). Several entries of one file are allowed when they are pieces that follow each
+// other in time and in the file: the file is placed once and cut at each later piece's start.
 export function normalize(input, { only } = {}) {
   const list = Array.isArray(input) ? input : input?.clips;
   if (!Array.isArray(list) || !list.length) throw new Error("schedule needs clips: [{name, at}, ...]");
   const fps = Number(input?.fps) > 0 ? Number(input.fps) : 30;
-  const seen = new Set();
-  const clips = [];
+  const byName = new Map();
   for (const [i, c] of list.entries()) {
-    const name = String(c?.name ?? "").trim();
+    const name = basename(String(c?.name ?? c?.file ?? "").trim());
     if (!name) throw new Error(`schedule clip ${i + 1} needs name: the file name as the media panel shows it`);
     const at = typeof c.at === "number" ? c.at : parseTime(String(c.at ?? ""), fps);
     if (!Number.isFinite(at) || at < 0) throw new Error(`schedule clip "${name}": at must be seconds (>= 0) or HH:MM:SS:FF`);
-    if (seen.has(name)) throw new Error(`schedule: "${name}" is listed twice; each file goes on the timeline once`);
-    seen.add(name);
-    clips.push({ name, at: +at.toFixed(4) });
+    const dur = Number(c.dur);
+    const piece = { at: +at.toFixed(4), ...(dur > 0 && { dur }), from: Number.isFinite(Number(c.from)) ? Number(c.from) : null };
+    byName.set(name, [...(byName.get(name) ?? []), piece]);
+  }
+  const clips = [];
+  for (const [name, pieces] of byName) {
+    pieces.sort((p, q) => p.at - q.at);
+    const first = pieces[0];
+    for (let i = 1; i < pieces.length; i++) {
+      const p = pieces[i - 1], q = pieces[i];
+      const joined = p.dur > 0 && Math.abs(p.at + p.dur - q.at) < 0.002 && (q.from == null || first.from == null || Math.abs(q.from - first.from - (q.at - first.at)) < 0.002);
+      if (!joined) throw new Error(`schedule: "${name}" is listed twice at ${p.at} s and ${q.at} s; one file goes on the timeline once (pieces must follow each other, as cuts of one clip)`);
+    }
+    const dur = pieces.reduce((s, p) => s + (p.dur ?? 0), 0);
+    clips.push({ name, at: first.at, ...(dur > 0 && { dur: +dur.toFixed(4) }), ...(pieces.length > 1 && { cuts: pieces.slice(1).map((p) => p.at) }) });
   }
   const keep = only?.length ? clips.filter((c) => only.includes(c.name)) : clips;
   if (only?.length && keep.length !== only.length) {
@@ -58,14 +72,19 @@ export function fromDraft(draft, opts = {}) {
     const joined = [];
     for (const p of pieces) {
       const last = joined.at(-1);
-      if (last && Math.abs(last.end - p.start) < 1000 && Math.abs(last.src1 - p.src0) < 1000) { last.end = p.end; last.src1 = p.src1; } else joined.push({ ...p });
+      if (last && Math.abs(last.end - p.start) < 1000 && Math.abs(last.src1 - p.src0) < 1000) { last.end = p.end; last.src1 = p.src1; last.cuts.push(p.start / US); } else joined.push({ ...p, cuts: [] });
     }
     const why = joined.length > 1 ? `used ${joined.length} times` : joined[0].src0 > 1000 ? "starts inside the file (trimmed)" : Math.abs(joined[0].speed - 1) > 0.01 ? "plays at another speed" : null;
     if (why) skipped.push({ name, reason: why });
-    else clips.push({ name, at: joined[0].start / US });
+    else clips.push({ name, at: joined[0].start / US, dur: (joined[0].end - joined[0].start) / US, cuts: joined[0].cuts });
   }
   if (!clips.length) throw new Error(`the draft has no video or audio piece the steps can rebuild${skipped.length ? ` (${skipped.map((s) => `${s.name}: ${s.reason}`).join("; ")})` : ""}`);
-  return normalize({ fps: draft.fps ?? 30, clips, skipped }, opts);
+  // As pieces, so normalize joins them back with their cuts.
+  const pieces = clips.flatMap((c) => {
+    const at = [c.at, ...c.cuts];
+    return at.map((t, i) => ({ name: c.name, at: t, dur: (at[i + 1] ?? c.at + c.dur) - t, from: t - c.at }));
+  });
+  return normalize({ fps: draft.fps ?? 30, clips: pieces, skipped }, opts);
 }
 
 // Where 剪映 for Mac keeps its drafts.

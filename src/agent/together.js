@@ -4,13 +4,13 @@
 // Runtime's lanes (src/lanes.js): plans on different apps overlap, pointer-only plans on one app
 // (and Excel write/chart/note/icon plans) overlap with their gestures alternating whole, and a plan that
 // types, presses keys or names element indices waits for its app.
-export const MAX_TOGETHER = 4;
+export const MAX_TOGETHER = 5;
 
 const PLAN_KEYS = ["app", "steps", "until", "timeout_ms", "screenshot", "static_layout", "state", "max_width"];
 
 export const TOGETHER_TOOL = {
   name: "act_together",
-  description: "Run 2-4 act plans at the same time, each with its own named cursor on screen (cursor: a short label such as 音轨 or 素材). " +
+  description: "Run 2-5 act plans at the same time, each with its own named cursor on screen (cursor: a short label such as 音轨 or 素材). " +
     "Use it when the user wants several things done at once or asks for several mice or cursors. Each plan takes act's fields (app, steps, until, " +
     "timeout_ms, screenshot, state, max_width). Plans on different apps run together; on one app, plans of only pointer steps (clicks by [x, y], " +
     "drag, shift, locate_click, wait, jianying) or Excel content steps (write, chart, note, icon) run together with their gestures alternating, and a plan that types, presses keys or clicks element indices " +
@@ -36,7 +36,7 @@ export const TOGETHER_TOOL = {
 // The plans of an act_together call as [{cursor, plan}], or {error}.
 export function togetherPlans(args = {}) {
   const list = Array.isArray(args.plans) ? args.plans : null;
-  if (!list || list.length < 1) return { error: "plans must be a list of 2-4 act plans" };
+  if (!list || list.length < 1) return { error: "plans must be a list of 2-5 act plans" };
   if (list.length > MAX_TOGETHER) return { error: `at most ${MAX_TOGETHER} plans run together` };
   const out = [];
   for (const [i, p] of list.entries()) {

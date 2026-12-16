@@ -6,6 +6,7 @@ import { addPoints, fitRuler, snapColour, timecode, toFrame } from "../src/jiany
 import { add, snapping } from "../src/jianying/ops.js";
 import { align, calibrate, verify } from "../src/jianying/timeline.js";
 import { verifyRows } from "../src/jianying/rebuild.js";
+import { cut, place, seek } from "../src/jianying/place.js";
 import { FakeJianying } from "./jianying-fake.js";
 
 const ENC = (n) => `material.library.item.ab12%2CAAAA-1%2Ccd34.${encodeURIComponent(n)}.apply`;
@@ -23,8 +24,8 @@ test("card labels decode to file names; a missing or doubled card names what the
 });
 
 test("geometry: add points either way, a ruler fit, frames and timecodes", () => {
-  assert.deepEqual(addPoints([200, 100], "plus"), { card: [152, 63], plus: [200, 100] });
-  assert.deepEqual(addPoints([200, 100], "card"), { card: [200, 100], plus: [248, 137] });
+  assert.deepEqual(addPoints([200, 100], "plus"), { card: [154, 75], plus: [200, 100] });
+  assert.deepEqual(addPoints([200, 100], "card"), { card: [200, 100], plus: [246, 125] });
   const pts = [100, 600, 1100].map((x) => ({ x, t: Math.round(((x - 40) / 13.825) * 30) / 30 }));
   const fit = fitRuler(pts);
   assert.ok(Math.abs(fit.pps - 13.825) < 0.01 && Math.abs(fit.x0 - 40) < 0.5 && fit.residual < 1 / 30);
@@ -57,8 +58,8 @@ test("add finds each card by name, clicks it and its +, and records where the cl
   await assert.rejects(add(j, "剪映", ["missing.wav"], ctx), /no media card "missing.wav"/);
 });
 
-test("add learns which element .apply is: the card itself works after the + guess fails", async () => {
-  const j = new FakeJianying({ cards: CARDS, applyIs: "card" });
+test("add learns which element .apply is: the + itself works after the card guess fails", async () => {
+  const j = new FakeJianying({ cards: CARDS, applyIs: "plus" });
   await add(j, "剪映", ["ding.wav", "ring.wav"], ctx);
   assert.deepEqual([...j.clips.keys()], ["ding.wav", "ring.wav"]);
   // The second card took two clicks: the mode that worked was remembered.
@@ -76,44 +77,53 @@ test("snapping reads the switch, turns it off, and restore puts back what it was
   assert.equal(j.size.width, 640, "frames are captured at the plan's max_width");
 });
 
-test("calibrate measures pt/s from ruler clicks; align and verify put clips on their frames", async () => {
+test("calibrate fits pt/s and 0 s from ruler clicks with one clip on the timeline, and leaves the playhead at 0 s", async () => {
   const j = new FakeJianying({ cards: CARDS, pps: 13.825, x0: 640 });
-  await add(j, "剪映", CARDS.map((c) => c.name), ctx);
+  await add(j, "剪映", ["picture.mp4"], ctx);
   const note = await calibrate(j, "剪映", ctx);
-  assert.match(note, /^timeline: 13\.8\d\d pt\/s, 0 s at x 6(39|40)\./);
-  assert.equal(j.snapping, true, "calibrate puts snapping back");
-  assert.equal(j.playhead, 0, "the playhead is back at 0 s");
-  const targets = [{ clip: "voice.wav", at: 0.333 }, { clip: "ding.wav", at: 7.6961 }, { clip: "ring.wav", at: "00:00:17:15" }];
-  j.snapping = false;
-  await Promise.all([align(j, "剪映", targets.slice(0, 2), ctx), align(j, "剪映", targets.slice(2), ctx)]);
-  for (const t of targets) assert.ok(Math.abs(j.clips.get(t.clip).start - (typeof t.at === "number" ? t.at : 17.5)) < 1 / 30, t.clip);
-  const rows = verifyRows(await verify(j, "剪映", targets, ctx));
-  assert.deepEqual(rows.map((r) => [r.clip, r.frames, r.by]), [["voice.wav", 0, "playhead snap"], ["ding.wav", 0, "playhead snap"], ["ring.wav", 0, "playhead snap"]]);
-  assert.equal(j.snapping, false, "verify puts snapping back as it found it");
+  assert.match(note, /^timeline: 13\.8[12]\d pt\/s, 0 s at x 6(39|40)\./);
+  assert.equal(j.playhead, 0);
 });
 
-test("verify reports a clip off its frame by 剪映's own count", async () => {
+test("seek closes the loop onto the target frame; place adds each file there, the cursor on the new clip", async () => {
+  const j = new FakeJianying({ cards: CARDS, pps: 13.825, x0: 640 });
+  const events = [];
+  const c = { ...ctx, onStep: (e) => events.push(e) };
+  await place(j, "剪映", [{ name: "picture.mp4", at: 0 }], c);
+  await calibrate(j, "剪映", ctx);
+  assert.equal(await seek(j, "剪映", 40.0167, ctx), 1201);
+  j.x0 += 0.3; // the measured 0 s off by 0.3 pt: the loop still lands on the frame
+  await Promise.all([
+    place(j, "剪映", [{ name: "voice.wav", at: 0.333 }, { name: "ring.wav", at: 17.5142 }], c),
+    place(j, "剪映", [{ name: "ding.wav", at: 7.6961 }], c),
+  ]);
+  assert.deepEqual(["voice.wav", "ding.wav", "ring.wav"].map((n) => Math.round(j.clips.get(n).start * 30)), [10, 231, 525]);
+  const drags = events.filter((e) => e.action === "drag").map((e) => e.label);
+  assert.deepEqual(drags.sort(), ["ding.wav", "picture.mp4", "ring.wav", "voice.wav"]);
+  assert.ok(!events.some((e) => /card|\+ /.test(e.label ?? "")), "the cursor never goes to the media panel");
+});
+
+test("cut splits the clip at each time; verify counts the pieces and estimates starts from positions", async () => {
+  const j = new FakeJianying({ cards: CARDS, pps: 13.825, x0: 640 });
+  await place(j, "剪映", [{ name: "picture.mp4", at: 0 }], ctx);
+  await calibrate(j, "剪映", ctx);
+  await Promise.all([cut(j, "剪映", { clip: "picture.mp4", at: [2.583, 9.633] }, ctx), place(j, "剪映", [{ name: "ding.wav", at: 7.6961 }], ctx)]);
+  assert.deepEqual(j.clips.get("picture.mp4").cuts.map((t) => Math.round(t * 30)), [77, 289]);
+  const rows = verifyRows(await verify(j, "剪映", [{ clip: "picture.mp4", pieces: 3 }, { clip: "ding.wav", at: 7.6961, dur: 1 }], ctx));
+  assert.deepEqual(rows.map((r) => [r.clip, r.frames, r.by]), [["picture.mp4", 0, "AX pieces"], ["ding.wav", 0, "playhead frame"]]);
+});
+
+test("align moves a clip to its time at the measured scale", async () => {
   const j = new FakeJianying({ cards: CARDS });
   await add(j, "剪映", ["picture.mp4", "ding.wav"], ctx);
   await calibrate(j, "剪映", ctx);
-  j.clips.get("ding.wav").start = 7.6961 + 3 / 30;
-  const text = await verify(j, "剪映", [{ clip: "ding.wav", at: 7.6961 }], ctx);
-  assert.match(text, /^verify: 0\/1 clips on their target frame\nOFF ding.wav: target 00:00:07:21, found 00:00:07:24 \(\+3 frame\(s\)\) \[playhead snap\]/);
+  await align(j, "剪映", [{ clip: "ding.wav", at: 7.6961 }], ctx);
+  assert.equal(Math.round(j.clips.get("ding.wav").start * 30), 231);
 });
 
-test("align and verify need a calibration first", async () => {
+test("align, place after 0 s and cut need a calibration first", async () => {
   const j = new FakeJianying({ cards: CARDS });
   await assert.rejects(align(j, "other", [{ clip: "ding.wav", at: 1 }], ctx), /calibrate/);
+  await assert.rejects(place(j, "other2", [{ name: "ding.wav", at: 1 }], ctx), /calibrate/);
   await assert.rejects(calibrate(new FakeJianying({ cards: CARDS }), "剪映", ctx), /put a clip on the timeline first/);
-});
-
-test("when the playhead does not snap, verify says the start is the shift's estimate", async () => {
-  const j = new FakeJianying({ cards: CARDS, snapPt: 0 });
-  await add(j, "剪映", ["picture.mp4", "ding.wav"], ctx);
-  await calibrate(j, "剪映", ctx);
-  j.snapping = false;
-  await align(j, "剪映", [{ clip: "ding.wav", at: 7.6961 }], ctx);
-  const [row] = verifyRows(await verify(j, "剪映", [{ clip: "ding.wav", at: 7.6961 }], ctx));
-  assert.equal(row.by, "shift estimate");
-  assert.equal(row.frames, 0);
 });

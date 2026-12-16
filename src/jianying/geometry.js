@@ -3,12 +3,13 @@
 // screen points: 剪映 draws its panels at a fixed point size, so the same offsets hold for any
 // window size (measured with the window 2560 pt wide, screenshots 1600 px wide: 1 px = 1.6 pt).
 
-// A media card adds its file at the playhead when its "+" corner is clicked after the card itself:
-// the "+" sits 30 px right of and 23 px below the thumbnail's centre on a 1600 px screenshot.
-export const PLUS_OFFSET = [48, 37];
-// The card's ".apply" element is either the "+" button or the card: each mode says which, and the
-// step tries the other one when a clip does not appear.
-export const ADD_MODES = ["plus", "card"];
+// A media card adds its file at the playhead when its "+" corner is clicked after the card itself.
+// The "+" shows while the pointer is over the card and sits 46 pt right of and 25 pt below the
+// thumbnail's centre (measured 2026-12-16 at full resolution; 3 pt off and the click misses it).
+export const PLUS_OFFSET = [46, 25];
+// The card's ".apply" element is the card (its centre is the thumbnail's, measured 2026-12-16);
+// "plus" (the element is the "+" itself) stays as a fallback for other 剪映 versions.
+export const ADD_MODES = ["card", "plus"];
 export function addPoints(centre, mode) {
   const [x, y] = centre;
   const [dx, dy] = PLUS_OFFSET;

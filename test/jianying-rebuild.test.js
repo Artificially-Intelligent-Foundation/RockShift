@@ -22,15 +22,17 @@ const DRAFT = {
   ],
 };
 
-test("a draft gives each file's first start; cut pieces join, repeats and trims are skipped with a reason", () => {
+test("a draft gives each file's first start; cut pieces become cuts, repeats and trims are skipped with a reason", () => {
   const s = fromDraft(DRAFT);
-  assert.deepEqual(s.clips, [{ name: "picture.mp4", at: 0 }, { name: "voice.wav", at: 0.333 }]);
+  assert.deepEqual(s.clips, [{ name: "picture.mp4", at: 0, dur: 7.333, cuts: [0.333, 2.333] }, { name: "voice.wav", at: 0.333, dur: 9 }]);
   assert.deepEqual(s.skipped, [{ name: "ding.wav", reason: "used 2 times" }, { name: "trim.wav", reason: "starts inside the file (trimmed)" }]);
 });
 
-test("schedules take seconds or timecodes, refuse repeats, and filter by name", () => {
-  const s = normalize({ fps: 25, clips: [{ name: "b.wav", at: "00:00:01:05" }, { name: "a.mp4", at: 0 }] });
+test("schedules take seconds or timecodes and file paths, join following pieces, refuse repeats, filter by name", () => {
+  const s = normalize({ fps: 25, clips: [{ file: "sfx/b.wav", at: "00:00:01:05" }, { name: "a.mp4", at: 0 }] });
   assert.deepEqual(s.clips, [{ name: "a.mp4", at: 0 }, { name: "b.wav", at: 1.2 }]);
+  const p = normalize([{ file: "v.mp4", at: 0, dur: 2, from: 0 }, { file: "v.mp4", at: 2, dur: 3, from: 2 }]);
+  assert.deepEqual(p.clips, [{ name: "v.mp4", at: 0, dur: 5, cuts: [2] }]);
   assert.throws(() => normalize([{ name: "a", at: 1 }, { name: "a", at: 2 }]), /listed twice/);
   assert.throws(() => normalize([{ name: "a", at: -1 }]), /at must be/);
   assert.deepEqual(normalize([{ name: "a", at: 1 }, { name: "b", at: 2 }], { only: ["b"] }).clips, [{ name: "b", at: 2 }]);
@@ -52,22 +54,25 @@ test("schedules load from JSON, a draft folder, a draft name, and an encrypted d
   assert.throws(() => loadSchedule("nothing", { env }), /no schedule file, draft folder or draft named "nothing"/);
 });
 
-test("clips split round-robin among at most four named cursors", () => {
-  const clips = ["a.mp4", "b.wav", "c.wav", "d.wav", "e.wav", "f.wav"].map((name, i) => ({ name, at: i }));
+test("clips split round-robin among at most five named cursors", () => {
+  const clips = ["a.mp4", "b.wav", "c.wav", "d.wav", "e.wav", "f.wav", "g.wav"].map((name, i) => ({ name, at: i }));
   const g = split(clips, 9);
-  assert.equal(g.length, 4);
-  assert.deepEqual(g.map((x) => x.cursor), ["a +1", "b +1", "c", "d"]);
+  assert.equal(g.length, 5);
+  assert.deepEqual(g.map((x) => x.cursor), ["a +1", "b +1", "c", "d", "e"]);
   assert.deepEqual(split(clips.slice(0, 1)).map((x) => x.cursor), ["a"]);
 });
 
-const SCHEDULE = normalize({ clips: [{ name: "picture.mp4", at: 0 }, { name: "voice.wav", at: 0.333 }, { name: "ding.wav", at: 7.6961 }, { name: "ring.wav", at: 17.5 }] });
+const SCHEDULE = normalize({ clips: [{ name: "picture.mp4", at: 0, dur: 6, from: 0 }, { name: "picture.mp4", at: 6, dur: 114, from: 6 }, { name: "voice.wav", at: 0.333, dur: 110 }, { name: "ding.wav", at: 7.6961, dur: 1 }, { name: "ring.wav", at: 17.5, dur: 1 }] });
 
-test("the rebuild is add, prepare, align, restore, verify; clips already at 0 s get no align cursor", () => {
-  const calls = rebuildCalls(SCHEDULE, { cursors: 2 });
-  assert.deepEqual(calls.map((c) => `${c.phase}:${c.tool}`), ["add:act_together", "prepare:act", "align:act_together", "restore:act", "verify:act"]);
-  assert.deepEqual(calls[2].args.plans.flatMap((p) => p.steps[0].jianying.align.map((e) => e.clip)), ["voice.wav", "ring.wav", "ding.wav"]);
-  assert.equal(calls[1].args.steps[0].jianying.snapping, "off");
-  assert.match(callsText(SCHEDULE), /^Rebuild of 4 clip\(s\) at 30 fps\. With the draft open in 剪映's editor[\s\S]*\n5\. verify: act \{"app":"剪映"/);
+test("the rebuild is start, build, verify: one cursor cuts the first clip, the others place the rest", () => {
+  const calls = rebuildCalls(SCHEDULE, { cursors: 3 });
+  assert.deepEqual(calls.map((c) => `${c.phase}:${c.tool}`), ["start:act", "build:act_together", "verify:act"]);
+  assert.deepEqual(calls[0].args.steps.map((s) => Object.keys(s.jianying)[0]), ["place", "snapping", "calibrate"]);
+  const plans = calls[1].args.plans;
+  assert.deepEqual(plans[0].steps[0].jianying.cut, { clip: "picture.mp4", at: [6] });
+  assert.deepEqual(plans.slice(1).flatMap((p) => p.steps[0].jianying.place.map((e) => e.name)), ["voice.wav", "ring.wav", "ding.wav"]);
+  assert.deepEqual(calls[2].args.steps[0].jianying.verify[0], { clip: "picture.mp4", pieces: 2 });
+  assert.match(callsText(SCHEDULE), /^Rebuild of 4 clip\(s\) at 30 fps\. With the draft open in 剪映's editor[\s\S]*\n3\. verify: act \{"app":"剪映"/);
 });
 
 // MCP results the way Runtime.call returns them, from an Engine over the simulated editor.
@@ -76,29 +81,31 @@ function engineCall(j) {
   const seen = [];
   const call = async (name, args, client) => {
     seen.push(client);
-    const r = await engine.plan(args);
+    const { image, ...r } = await engine.plan(args);
     return { content: [{ type: "text", text: JSON.stringify(r) }], isError: !r.ok };
   };
   return { call, seen };
 }
 
-test("a rebuild through the engine puts every clip on its frame, with one client per cursor", async () => {
-  const j = new FakeJianying({ cards: [{ name: "picture.mp4", dur: 120 }, { name: "voice.wav", dur: 110 }, { name: "ding.wav", dur: 1 }, { name: "ring.wav", dur: 1 }] });
+const FILES = [{ name: "picture.mp4", dur: 120 }, { name: "voice.wav", dur: 110 }, { name: "ding.wav", dur: 1 }, { name: "ring.wav", dur: 1 }];
+
+test("a rebuild through the engine lands every clip on its frame, with one client per cursor", async () => {
+  const j = new FakeJianying({ cards: FILES });
   const { call, seen } = engineCall(j);
   const { phases, rows } = await runRebuild(rebuildCalls(SCHEDULE), call);
-  assert.deepEqual(phases.map((p) => [p.phase, p.ok]), [["add", true], ["prepare", true], ["align", true], ["restore", true], ["verify", true]]);
+  assert.deepEqual(phases.map((p) => [p.phase, p.ok]), [["start", true], ["build", true], ["verify", true]]);
   assert.deepEqual(rows.map((r) => r.frames), [0, 0, 0, 0]);
-  assert.equal(j.snapping, true, "snapping is on again, as it was");
-  assert.ok(seen.includes("voice") && seen.includes("ring"), seen.join(","));
-  assert.match(report({ schedule: SCHEDULE, phases, rows, app: "剪映" }), /On the target frame: 4\/4[\s\S]*\| ding.wav \| 00:00:07:21 \| 00:00:07:21 \| 0 \| playhead snap \|/);
+  assert.deepEqual(j.clips.get("picture.mp4").cuts, [6]);
+  assert.ok(seen.includes("voice") && seen.includes("picture"), seen.join(","));
+  assert.match(report({ schedule: SCHEDULE, phases, rows, app: "剪映" }), /On the target frame: 4\/4[\s\S]*\| ding.wav \| 00:00:07:21 \| 00:00:07:21 \| 0 \| playhead frame \|[\s\S]*picture.mp4: 2 of 2 pieces/);
 });
 
-test("a failed add stops the rebuild but snapping is still restored", async () => {
-  const j = new FakeJianying({ cards: [{ name: "picture.mp4", dur: 120 }] });
+test("a failed start stops the rebuild", async () => {
+  const j = new FakeJianying({ cards: [{ name: "voice.wav", dur: 1 }] });
   const { call } = engineCall(j);
   const { phases, rows } = await runRebuild(rebuildCalls(SCHEDULE), call);
-  assert.deepEqual(phases.map((p) => [p.phase, p.ok]), [["add", false], ["restore", true]]);
-  assert.match(phases[0].error, /no media card "voice.wav"/);
+  assert.deepEqual(phases.map((p) => [p.phase, p.ok]), [["start", false]]);
+  assert.match(phases[0].error, /no media card "picture.mp4"/);
   assert.equal(rows, null);
 });
 

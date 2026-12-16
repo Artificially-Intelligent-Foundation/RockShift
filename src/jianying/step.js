@@ -1,19 +1,25 @@
 // The act step {jianying: {...}}: 剪映 (Jianying Pro for Mac) timeline work by AX name, no pixel
 // coordinates from the model. One operation per step:
+//   {jianying: {open: "<draft name>"}}                open a draft from the home page by its name
+//   {jianying: {place: [{name, at}, ...]}}           each file onto the timeline at its time: the
+//                                                    playhead moves there, then the card's "+"
+//   {jianying: {cut: {clip, at: [times]}}}           split a clip at each time
 //   {jianying: {add: ["voice.wav", ...]}}            cards onto the timeline at the playhead
 //   {jianying: {snapping: "read"|"on"|"off"|"restore"}}
 //   {jianying: {calibrate: true}}                    measure the timeline's points per second
 //   {jianying: {align: [{clip, at, from?}, ...]}}    move clips to their times (seconds or HH:MM:SS:FF)
-//   {jianying: {verify: [{clip, at}, ...]}}          check each start to the frame
+//   {jianying: {verify: [{clip, at, dur} | {clip, pieces}, ...]}}  each start from its position
 //   {jianying: {plan: {draft | file | clips}, cursors?}}  the rebuild's calls for a schedule (no UI)
 // fps (default 30) is the draft's frame rate. Every operation but plan is pointer-only, so plans
 // of these steps share 剪映 in act_together: several cursors add or align clips at the same time.
 import { add, needs, snapping } from "./ops.js";
 import { align, calibrate, verify } from "./timeline.js";
+import { cut, place } from "./place.js";
+import { open } from "./open.js";
 import { callsText } from "./rebuild.js";
 import { loadSchedule } from "./schedule.js";
 
-export const OPS = ["add", "snapping", "calibrate", "align", "verify", "plan"];
+export const OPS = ["open", "place", "cut", "add", "snapping", "calibrate", "align", "verify", "plan"];
 
 export const isJianyingStep = (s) => !!s && typeof s === "object" && "jianying" in s;
 
@@ -41,6 +47,9 @@ export async function jianyingStep(x, app, raw, { signal, onStep, maxWidth, env 
   }
   needs(x);
   const ctx = { fps, signal, onStep, maxWidth };
+  if (op === "open") return open(x, app, spec.open, ctx);
+  if (op === "place") return place(x, app, listOf(spec.place, "place"), ctx);
+  if (op === "cut") return cut(x, app, spec.cut, ctx);
   if (op === "add") return add(x, app, spec.add, ctx);
   if (op === "snapping") return snapping(x, app, String(spec.snapping), ctx);
   if (op === "calibrate") return calibrate(x, app, ctx);
