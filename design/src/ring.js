@@ -12,6 +12,14 @@ export const SPLIT_RING_SCALE = 824 / TILE_W / 0.86;
 const xy = (r, deg) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
 const inner = (deg) => INNER[Math.round(((deg % 180) + 180) % 180) % 180];
 
+/**
+ * The cuts lie on the 45 degree diagonal, the pointer's axis (founder 2026-12-16: the gaps follow the mouse's
+ * angle). The reference cuts sit at about 37 degrees, so the measured ring turns by TURN to bring them there.
+ */
+export const CUT_DEG = 45;
+const gapMid = GAP.line[0].map((v, i) => (v + GAP.line[1][i]) / 2);
+export const TURN = CUT_DEG - (Math.atan2(gapMid[1], gapMid[0]) * 180) / Math.PI;
+
 /** Closed Catmull-Rom spline through `pts` as cubic Béziers. */
 function spline(pts) {
   const n = pts.length;
@@ -29,17 +37,14 @@ function spline(pts) {
 function ringPath() {
   const circle = `M${R} 0 A${R} ${R} 0 1 1 ${-R} 0 A${R} ${R} 0 1 1 ${R} 0 Z`;
   const pts = [];
-  for (let a = 0; a < 360; a++) pts.push(xy(inner(a), a));
+  for (let a = 0; a < 360; a++) pts.push(xy(inner(a), a + TURN));
   return `${circle} ${spline(pts)}`;
 }
 
-/** The two cuts as stroked lines, the second the first turned by 180 degrees. */
+/** The two cuts: one stroked line through the centre along the CUT_DEG diagonal, past the ring on both sides. */
 function cuts(width) {
-  const [[x0, y0], [x1, y1]] = GAP.line;
-  const len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len;
-  const a = [x0 - ux * 140, y0 - uy * 140], b = [x1 + ux * 140, y1 + uy * 140];
-  const line = (s) => `<line x1="${f(s * a[0])}" y1="${f(s * a[1])}" x2="${f(s * b[0])}" y2="${f(s * b[1])}"/>`;
-  return `<g stroke="#000" stroke-width="${f(width)}">${line(1)}${line(-1)}</g>`;
+  const [x, y] = xy(R + 60, CUT_DEG);
+  return `<line x1="${f(-x)}" y1="${f(-y)}" x2="${f(x)}" y2="${f(y)}" stroke="#000" stroke-width="${f(width)}"/>`;
 }
 
 /** Ring mask: white ring, black cuts. */
@@ -82,9 +87,9 @@ function colourHalf(theme = 'dark') {
   return out.join('');
 }
 
-/** The pointer contour, centred where the reference puts it. */
+/** The pointer contour where the reference puts it, moved across so its 45 degree axis meets the ring centre. */
 export function splitRingPointer() {
-  const [px, py] = POINTER.at;
+  const px = (POINTER.at[0] + POINTER.at[1]) / 2, py = px;
   return spline(POINTER.r.map((r, i) => { const [x, y] = xy(r, i * 3); return [px + x, py + y]; }));
 }
 
@@ -104,8 +109,8 @@ export function splitRingRing(idp, theme = 'dark') {
   const defs = ringMask(id('m'), GAP.width)
     + `<filter id="${id('blur')}" filterUnits="userSpaceOnUse" x="-500" y="-500" width="1000" height="1000">`
     + '<feGaussianBlur stdDeviation="7"/></filter>';
-  const body = `<g mask="url(#${id('m')})"><g filter="url(#${id('blur')})">`
-    + `<g id="${id('half')}">${colourHalf(theme)}</g><use href="#${id('half')}" transform="rotate(180)"/></g></g>`;
+  const body = `<g mask="url(#${id('m')})"><g filter="url(#${id('blur')})"><g transform="rotate(${f(TURN)})">`
+    + `<g id="${id('half')}">${colourHalf(theme)}</g><use href="#${id('half')}" transform="rotate(180)"/></g></g></g>`;
   return { defs, body };
 }
 
@@ -115,8 +120,8 @@ export function splitRingMark(idp, kind = 'pointer') {
   const defs = ringMask(id('m'), GAP.width)
     + `<filter id="${id('blur')}" filterUnits="userSpaceOnUse" x="-500" y="-500" width="1000" height="1000">`
     + '<feGaussianBlur stdDeviation="7"/></filter>';
-  const body = `<g mask="url(#${id('m')})"><g filter="url(#${id('blur')})">`
-    + `<g id="${id('half')}">${colourHalf()}</g><use href="#${id('half')}" transform="rotate(180)"/></g></g>`
+  const body = `<g mask="url(#${id('m')})"><g filter="url(#${id('blur')})"><g transform="rotate(${f(TURN)})">`
+    + `<g id="${id('half')}">${colourHalf()}</g><use href="#${id('half')}" transform="rotate(180)"/></g></g></g>`
     + centre(kind, '#fff');
   return { defs, body };
 }

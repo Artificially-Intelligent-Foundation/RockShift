@@ -27,8 +27,9 @@ extension BrandMark {
         297, 299, 300, 302, 304, 306, 307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 307, 306, 297, 279, 265, 259, 257,
         257, 257, 258, 259, 259, 261, 261, 263, 264, 265, 267, 268, 270, 271, 272, 274, 275, 277, 279, 280, 282]
 
-    /// Pointer contour radius every 6° around its centre `pointerAt`.
-    static let pointerAt = CGPoint(x: -11.3, y: -15.3)
+    /// Pointer contour radius every 6° around its centre `pointerAt`, which sits on the 45° diagonal so the
+    /// pointer's axis meets the ring centre (ring.js `splitRingPointer`).
+    static let pointerAt = CGPoint(x: -13.3, y: -13.3)
     static let pointerR: [CGFloat] = [
         139, 133, 124, 112, 97, 87, 82, 80, 80, 83, 89, 100, 115, 127, 135, 139, 141, 140, 137, 130, 121, 112, 105, 99,
         96, 93, 92, 92, 93, 95, 97, 102, 108, 116, 125, 133, 137, 140, 139, 137, 132, 124, 115, 108, 102, 98, 95, 94,
@@ -45,8 +46,11 @@ extension BrandMark {
         0xfd6c26, 0xfe9b53, 0xfdc799, 0xfce8d4, 0xfcfcfc, 0xfdfdfd, 0xfcfcfc, 0xfdfdfd, 0xfdfcfc,
         0xfcf7f4, 0xfbe2cd, 0xfdc189, 0xfe9539, 0xfd6214, 0xfd4215, 0xfd3717, 0xfd3a17, 0xfd4a19]
 
-    /// The cut through the ring at about 36° (and its turn by 180°): two points on its centre line and its width.
-    static let cut = (a: CGPoint(x: 263.4, y: 199.4), b: CGPoint(x: 305.3, y: 226.8), width: CGFloat(21.7))
+    /// The two cuts lie on the 45° diagonal, the pointer's axis (founder 2026-12-16), `cutWidth` wide. The
+    /// measured ring has its cuts at about 36.85°, so its contour and colours turn by `turn` (ring.js TURN).
+    static let cutDeg: CGFloat = 45
+    static let turn: CGFloat = 8.15
+    static let cutWidth: CGFloat = 21.7
 
     static func polar(_ r: CGFloat, _ deg: CGFloat) -> CGPoint {
         CGPoint(x: r * cos(deg * .pi / 180), y: r * sin(deg * .pi / 180))
@@ -67,7 +71,7 @@ extension BrandMark {
 
     /// Outer circle plus inner contour, for an even-odd fill or clip.
     static let ringPath: CGPath = {
-        let p = spline((0..<180).map { i in polar(inner[i % 90], CGFloat(i * 2)) })
+        let p = spline((0..<180).map { i in polar(inner[i % 90], CGFloat(i * 2) + turn) })
         p.addEllipse(in: CGRect(x: -R, y: -R, width: 2 * R, height: 2 * R))
         return p
     }()
@@ -94,27 +98,23 @@ extension BrandMark {
         ctx.fillPath()
     }
 
-    /// A large square with the two cuts in it, for an even-odd clip that keeps everything but the cuts.
+    /// A large square with the cuts in it (one band through the centre along the diagonal), for an even-odd
+    /// clip that keeps everything but the cuts.
     static func cutsMask(width: CGFloat) -> CGPath {
         let p = CGMutablePath()
         p.addRect(CGRect(x: -600, y: -600, width: 1200, height: 1200))
-        let dx = cut.b.x - cut.a.x, dy = cut.b.y - cut.a.y, len = hypot(dx, dy), ux = dx / len, uy = dy / len
-        let nx = -uy * width / 2, ny = ux * width / 2
-        for s: CGFloat in [1, -1] {
-            let a = CGPoint(x: s * (cut.a.x - ux * 140), y: s * (cut.a.y - uy * 140))
-            let b = CGPoint(x: s * (cut.b.x + ux * 140), y: s * (cut.b.y + uy * 140))
-            p.addLines(between: [CGPoint(x: a.x + nx, y: a.y + ny), CGPoint(x: b.x + nx, y: b.y + ny),
-                                 CGPoint(x: b.x - nx, y: b.y - ny), CGPoint(x: a.x - nx, y: a.y - ny)])
-            p.closeSubpath()
-        }
+        let b = polar(R + 60, cutDeg), n = polar(width / 2, cutDeg + 90)
+        p.addLines(between: [CGPoint(x: -b.x + n.x, y: -b.y + n.y), CGPoint(x: b.x + n.x, y: b.y + n.y),
+                             CGPoint(x: b.x - n.x, y: b.y - n.y), CGPoint(x: -b.x - n.x, y: -b.y - n.y)])
+        p.closeSubpath()
         return p
     }
 
     /// Clips to the ring with its two cuts; `cutWidth` widens the cuts for small sizes.
-    static func clipRing(_ ctx: CGContext, cutWidth: CGFloat = cut.width) {
+    static func clipRing(_ ctx: CGContext, cutWidth width: CGFloat = cutWidth) {
         ctx.addPath(ringPath)
         ctx.clip(using: .evenOdd)
-        ctx.addPath(cutsMask(width: cutWidth))
+        ctx.addPath(cutsMask(width: width))
         ctx.clip(using: .evenOdd)
     }
 
@@ -123,13 +123,14 @@ extension BrandMark {
     static func drawRing(_ ctx: CGContext, check isCheck: Bool = false) {
         ctx.saveGState()
         clipRing(ctx)
-        // Conic colour as 1° wedges, the colour list twice round, clockwise on screen from +x.
+        // Conic colour as 1° wedges, the colour list twice round, clockwise on screen from +x turned by `turn`.
         for deg in 0..<360 {
             let t = CGFloat(deg % 180) / 10, i = Int(t), f = t - CGFloat(i)
             let a = ringColours[i % 18], b = ringColours[(i + 1) % 18]
             func mix(_ s: UInt32) -> CGFloat { (CGFloat(a >> s & 0xff) * (1 - f) + CGFloat(b >> s & 0xff) * f) / 255 }
             let w = CGMutablePath()
-            w.addLines(between: [.zero, polar(R + 20, CGFloat(deg) - 0.6), polar(R + 20, CGFloat(deg) + 1.6)])
+            let a0 = CGFloat(deg) + turn
+            w.addLines(between: [.zero, polar(R + 20, a0 - 0.6), polar(R + 20, a0 + 1.6)])
             ctx.addPath(w)
             ctx.setFillColor(CGColor(srgbRed: mix(16), green: mix(8), blue: mix(0), alpha: 1))
             ctx.fillPath()
