@@ -35,7 +35,7 @@ test("parseTime reads timecodes", () => {
 
 test("a wrong scale is corrected by the readout, snapping switched off and back on", async () => {
   const x = timeline();
-  const note = await shiftStep(x, "jy", { target: "clip", by: 10, px_per_unit: 17.7, readout: "totalProgress", toggle: "adsorb" });
+  const note = await shiftStep(x, "jy", { target: "clip", by: 10, px_per_unit: 17.7, readout: "Description: totalProgress", toggle: "Description: adsorb" });
   assert.match(note, /measured by totalProgress/);
   assert.equal(x.s.clicks, 2);
   assert.equal(x.s.snap, true);

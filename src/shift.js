@@ -34,6 +34,9 @@ function calibrate(x, app, target, v) {
   calibrations.get(x).set(`${app}\n${target}`, v);
 }
 
+// An element's label as the AX dump prints it ("Description: adsorb") names the element "adsorb".
+const bare = (s) => (typeof s === "string" ? s.replace(/^\s*(Description|Value|Title):\s*/, "") : s);
+
 // Validated options of a shift step; throws with a message the agent can act on.
 export function shiftOptions(s) {
   if (!s || typeof s !== "object") throw new Error("shift needs {target, by, px_per_unit | pt_per_unit}");
@@ -41,7 +44,7 @@ export function shiftOptions(s) {
   if (!Number.isFinite(s.by) || s.by === 0) throw new Error("shift.by: a non-zero number of units (negative moves left or up)");
   const axis = s.axis ?? "x";
   if (!["x", "y"].includes(axis)) throw new Error("shift.axis must be x or y");
-  return { target: s.target, by: s.by, axis, readout: s.readout ?? null, toggle: s.toggle ?? null, fps: s.fps ?? 30,
+  return { target: bare(s.target), by: s.by, axis, readout: bare(s.readout) ?? null, toggle: bare(s.toggle) ?? null, fps: s.fps ?? 30,
     tolerance: s.tolerance ?? 0.1, px: s.px_per_unit ?? null, pt: s.pt_per_unit ?? null, unit: s.unit ?? "s" };
 }
 
