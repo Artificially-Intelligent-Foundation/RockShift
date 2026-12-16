@@ -95,6 +95,7 @@ public static class WindowChrome
 
     public static Border MakePillBadge(string text, Color tint) => new()
     {
+        HorizontalAlignment = HorizontalAlignment.Left,
         Background = new SolidColorBrush(Color.FromArgb(46, tint.R, tint.G, tint.B)),
         CornerRadius = new CornerRadius(999),
         Padding = new Thickness(10, 3, 10, 3),
