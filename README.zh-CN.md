@@ -191,6 +191,7 @@ node test/e2e-win.js                          # 在计算器上做端到端检�
 | Antigravity | `~/.gemini/config/mcp_config.json`：`"openskydive": {"url": "http://127.0.0.1:18790/mcp"}` |
 | DeepSeek Harness（`dsh`） | `~/.dsh/cordis.patch.yml`：添加 `@deepseek-ai/dsh-mcp-client` 条目，`transport: streamable-http`，`url: http://127.0.0.1:18790/mcp`（[说明](docs/clients/deepseek-harness.md)） |
 | OpenCode | `~/.config/opencode/opencode.json`：`mcp.servers.openskydive`，`"type": "remote"`，`"url": "http://127.0.0.1:18790/mcp"`（[说明](docs/clients/opencode.md)） |
+| Orca | 从社区插件目录安装插件 [mars-crm-agent.openskydive](https://github.com/Mars-CRM-Agent/openskydive-orca)，Orca 启动的每个智能体都会获得 `openskydive`（[说明](docs/clients/orca.md)） |
 | Oh My Pi（`omp`） | `~/.omp/agent/mcp.json`：`"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`（[说明](docs/clients/oh-my-pi.md)） |
 | OpenClaw | `openclaw mcp add openskydive --url http://127.0.0.1:18790/mcp --transport streamable-http`（[说明](docs/clients/openclaw.md)） |
 | Hermes Agent | `~/.hermes/config.yaml`：`mcp_servers.openskydive`，`url: "http://127.0.0.1:18790/mcp"`，请求头 `X-OpenSkydive-Client: hermes-agent`（[说明](docs/clients/hermes-agent.md)） |
