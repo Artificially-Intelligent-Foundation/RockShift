@@ -88,7 +88,7 @@ Mac. On the same task, Claude needed fewer than half the turns and less than hal
 ### Compared with other computer-use tools
 
 Each step is fast as well. The same seven background tasks ran through three tools in one session,
-3 times each, and an independent readback checked every result
+5 times each, and an independent readback checked every result
 ([harness](bench/compare/), [raw results](bench/compare/results/tools/), [method and how to rerun it](docs/benchmarks.md): `npm run bench`):
 
 - **OpenSkydive**, with its own kernel.
@@ -101,10 +101,10 @@ Each step is fast as well. The same seven background tasks ran through three too
 
 | | OpenSkydive | ChatGPT app runtime | Tool A |
 |---|---|---|---|
-| Runs passed | 21/21 | 20/21 | 21/21 |
+| Runs passed | 34/34 (1 skipped: Finder was in front) | 34/35 | 35/35 |
 | Fastest of the three (7 tasks) | 6 | 0 | 1 (Finder scroll) |
 | Pointer moved or front app changed | never | never | never |
-| Extra system event taps while working | 0 | 1 to 6 | 0 |
+| Extra system event taps while working | 0 | 0 to 3 | 0 to 1 |
 | Click on a pixel point | in the background | in the background | headless window-relative click; drag, hover and wheel need `--headed`, which moves the pointer |
 | Find a target described in words | built in (`locate_click`, any vision model) | no, the agent's model reads the screenshot | no, the agent reads the tree |
 | Needs | its own helper app | the ChatGPT desktop app | the CLI |

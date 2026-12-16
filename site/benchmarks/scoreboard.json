@@ -22,11 +22,11 @@
  "tools": {
   "native": {
    "name": "OpenSkydive",
-   "at": "2026-12-15T18:21:25.392Z",
-   "reps": 3,
+   "at": "2026-12-16T15:47:11.080Z",
+   "reps": 5,
    "stamp": {
-    "commit": null,
-    "dirty": null,
+    "commit": "6e1c33db1885",
+    "dirty": false,
     "machine": {
      "model": "Mac17,15",
      "chip": "Apple M5 Ultra",
@@ -34,79 +34,78 @@
      "memoryGb": 96
     },
     "macos": "27.2.1",
-    "node": null,
-    "tools": {},
-    "note": "run predates stamps; machine recorded 2026-12-16 (same Mac), commit and versions unknown"
+    "node": "v25.9.0",
+    "tools": {}
    },
    "macos": "27.2.1",
    "unavailable": null,
-   "passed": 21,
-   "runs": 21,
-   "skipped": 0,
+   "passed": 34,
+   "runs": 34,
+   "skipped": 1,
    "pointerMovedBySoftware": 0,
    "frontAppTaken": 0,
    "maxExtraEventTaps": 0,
    "leftoverProcesses": 0,
    "tasks": {
     "calculator-keys": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 371,
-     "minMs": 371,
-     "maxMs": 384
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 447,
+     "minMs": 422,
+     "maxMs": 508
     },
     "calculator-ax-clicks": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 85,
-     "minMs": 55,
-     "maxMs": 103
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 136,
+     "minMs": 126,
+     "maxMs": 161
     },
     "textedit-unicode": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 86,
-     "minMs": 85,
-     "maxMs": 87
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 106,
+     "minMs": 100,
+     "maxMs": 118
     },
     "settings-read-pane": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 136,
-     "minMs": 116,
-     "maxMs": 172
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 180,
+     "minMs": 164,
+     "maxMs": 224
     },
     "preview-zoom": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 123,
-     "minMs": 122,
-     "maxMs": 124
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 267,
+     "minMs": 252,
+     "maxMs": 269
     },
     "stocks-catalyst-click": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 558,
-     "minMs": 504,
-     "maxMs": 572
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 548,
+     "minMs": 263,
+     "maxMs": 634
     },
     "finder-scroll-list": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 940,
-     "minMs": 725,
-     "maxMs": 966
+     "passed": 4,
+     "runs": 4,
+     "medianMs": 774,
+     "minMs": 590,
+     "maxMs": 1036
     }
    },
    "fastestOn": 6
   },
   "chatgpt": {
    "name": "ChatGPT app runtime",
-   "at": "2026-12-15T18:24:38.386Z",
-   "reps": 3,
+   "at": "2026-12-16T15:51:21.043Z",
+   "reps": 5,
    "stamp": {
-    "commit": null,
-    "dirty": null,
+    "commit": "6e1c33db1885",
+    "dirty": false,
     "machine": {
      "model": "Mac17,15",
      "chip": "Apple M5 Ultra",
@@ -114,79 +113,78 @@
      "memoryGb": 96
     },
     "macos": "27.2.1",
-    "node": null,
-    "tools": {},
-    "note": "run predates stamps; machine recorded 2026-12-16 (same Mac), commit and versions unknown"
+    "node": "v25.9.0",
+    "tools": {}
    },
    "macos": "27.2.1",
    "unavailable": null,
-   "passed": 20,
-   "runs": 21,
+   "passed": 34,
+   "runs": 35,
    "skipped": 0,
    "pointerMovedBySoftware": 0,
    "frontAppTaken": 0,
-   "maxExtraEventTaps": 6,
+   "maxExtraEventTaps": 3,
    "leftoverProcesses": 0,
    "tasks": {
     "calculator-keys": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 423,
-     "minMs": 399,
-     "maxMs": 477
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 595,
+     "minMs": 571,
+     "maxMs": 1290
     },
     "calculator-ax-clicks": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 668,
-     "minMs": 505,
-     "maxMs": 687
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 998,
+     "minMs": 867,
+     "maxMs": 1400
     },
     "textedit-unicode": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 869,
-     "minMs": 798,
-     "maxMs": 1002
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 1241,
+     "minMs": 1184,
+     "maxMs": 4148
     },
     "settings-read-pane": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 641,
-     "minMs": 562,
-     "maxMs": 730
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 1017,
+     "minMs": 724,
+     "maxMs": 1244
     },
     "preview-zoom": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 960,
-     "minMs": 844,
-     "maxMs": 1131
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 1604,
+     "minMs": 932,
+     "maxMs": 2311
     },
     "stocks-catalyst-click": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 811,
-     "minMs": 716,
-     "maxMs": 1074
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 1155,
+     "minMs": 887,
+     "maxMs": 1522
     },
     "finder-scroll-list": {
-     "passed": 2,
-     "runs": 3,
-     "medianMs": 4474,
-     "minMs": 3558,
-     "maxMs": 6082
+     "passed": 4,
+     "runs": 5,
+     "medianMs": 4189,
+     "minMs": 3921,
+     "maxMs": 4509
     }
    },
    "fastestOn": 0
   },
   "tool-a": {
    "name": "Tool A",
-   "at": "2026-12-15T18:28:21.215Z",
-   "reps": 3,
+   "at": "2026-12-16T15:56:29.746Z",
+   "reps": 5,
    "stamp": {
-    "commit": null,
-    "dirty": null,
+    "commit": "6e1c33db1885",
+    "dirty": false,
     "machine": {
      "model": "Mac17,15",
      "chip": "Apple M5 Ultra",
@@ -194,68 +192,67 @@
      "memoryGb": 96
     },
     "macos": "27.2.1",
-    "node": null,
-    "tools": {},
-    "note": "run predates stamps; machine recorded 2026-12-16 (same Mac), commit and versions unknown"
+    "node": "v25.9.0",
+    "tools": {}
    },
    "macos": "27.2.1",
    "unavailable": null,
-   "passed": 21,
-   "runs": 21,
+   "passed": 35,
+   "runs": 35,
    "skipped": 0,
    "pointerMovedBySoftware": 0,
    "frontAppTaken": 0,
-   "maxExtraEventTaps": 0,
+   "maxExtraEventTaps": 1,
    "leftoverProcesses": 0,
    "tasks": {
     "calculator-keys": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 1275,
-     "minMs": 1101,
-     "maxMs": 1519
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 1400,
+     "minMs": 1099,
+     "maxMs": 3389
     },
     "calculator-ax-clicks": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 1690,
-     "minMs": 1593,
-     "maxMs": 1732
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 564,
+     "minMs": 471,
+     "maxMs": 1795
     },
     "textedit-unicode": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 149,
-     "minMs": 139,
-     "maxMs": 152
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 187,
+     "minMs": 144,
+     "maxMs": 251
     },
     "settings-read-pane": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 259,
-     "minMs": 258,
-     "maxMs": 293
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 308,
+     "minMs": 252,
+     "maxMs": 518
     },
     "preview-zoom": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 955,
-     "minMs": 929,
-     "maxMs": 966
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 548,
+     "minMs": 457,
+     "maxMs": 1024
     },
     "stocks-catalyst-click": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 2824,
-     "minMs": 2773,
-     "maxMs": 3131
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 1065,
+     "minMs": 731,
+     "maxMs": 3086
     },
     "finder-scroll-list": {
-     "passed": 3,
-     "runs": 3,
-     "medianMs": 320,
-     "minMs": 319,
-     "maxMs": 342
+     "passed": 5,
+     "runs": 5,
+     "medianMs": 414,
+     "minMs": 270,
+     "maxMs": 766
     }
    },
    "fastestOn": 1

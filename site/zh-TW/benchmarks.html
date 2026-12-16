@@ -19,7 +19,7 @@
     try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
   <link rel="stylesheet" href="/style.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive background computer-use benchmark","description":"The same 7 background desktop tasks run through OpenSkydive, ChatGPT app runtime, Tool A; pass by independent readback, wall time, pointer, front app and event-tap side effects.","url":"https://openskydive.bot/zh-TW/benchmarks.html","inLanguage":"zh-TW","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-15","isAccessibleForFree":true,"measurementTechnique":"Independent accessibility/AppleScript readback after each task; reproducible with npm run bench","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/scoreboard.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive background computer-use benchmark","description":"The same 7 background desktop tasks run through OpenSkydive, ChatGPT app runtime, Tool A; pass by independent readback, wall time, pointer, front app and event-tap side effects.","url":"https://openskydive.bot/zh-TW/benchmarks.html","inLanguage":"zh-TW","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-16","isAccessibleForFree":true,"measurementTechnique":"Independent accessibility/AppleScript readback after each task; reproducible with npm run bench","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/scoreboard.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
 </head>
 <body>
   <header class="nav">
@@ -51,11 +51,11 @@
     <section class="wrap">
       <p class="eyebrow">基準測試</p>
       <h1>每一個數字，以及如何自己測一遍</h1>
-      <p class="lede">同樣 7 個背景任務，都在 Apple 內建的 App 裡完成，每種工具在同一台 Mac 上各跑 3 次。結果由另一個行程獨立讀取核對，工具自己回報的「成功」不算數。這些是我們自己的測量，不是獨立排行榜，所以測試程式、任務和原始資料全部公開。</p>
+      <p class="lede">同樣 7 個背景任務，都在 Apple 內建的 App 裡完成，每種工具在同一台 Mac 上各跑 5 次。結果由另一個行程獨立讀取核對，工具自己回報的「成功」不算數。這些是我們自己的測量，不是獨立排行榜，所以測試程式、任務和原始資料全部公開。</p>
       <div class="charts" style="grid-template-columns: 1fr">
         <figure class="chart">
           <h3>同一批背景任務，三種 computer use 工具</h3>
-          <p class="chart-sub">每個任務耗時的中位數（毫秒），各跑 3 次，macOS 27，M5 Ultra，2026-12-15。每個結果都經過獨立讀取核對。越短越快。</p>
+          <p class="chart-sub">每個任務耗時的中位數（毫秒），各跑 5 次，macOS 27，M5 Ultra，2026-12-16。每個結果都經過獨立讀取核對。越短越快。</p>
           <ul class="legend">
             <li class="b-ours"><i></i>OpenSkydive</li>
             <li class="b-gray"><i></i>ChatGPT 應用程式執行環境</li>
@@ -63,47 +63,47 @@
           </ul>
           <ul class="bars">
             <li><span class="bars-label">計算機：輸入算式</span>
-              <span class="bar b-ours" style="--p:0.074"><i></i>371 毫秒</span>
-              <span class="bar b-gray" style="--p:0.085"><i></i>423 毫秒</span>
-              <span class="bar b-light" style="--p:0.255"><i></i>1275 毫秒</span>
+              <span class="bar b-ours" style="--p:0.089"><i></i>447 毫秒</span>
+              <span class="bar b-gray" style="--p:0.119"><i></i>595 毫秒</span>
+              <span class="bar b-light" style="--p:0.28"><i></i>1400 毫秒</span>
             </li>
             <li><span class="bars-label">計算機：點按按鈕</span>
-              <span class="bar b-ours" style="--p:0.017"><i></i>85 毫秒</span>
-              <span class="bar b-gray" style="--p:0.134"><i></i>668 毫秒</span>
-              <span class="bar b-light" style="--p:0.338"><i></i>1690 毫秒</span>
+              <span class="bar b-ours" style="--p:0.027"><i></i>136 毫秒</span>
+              <span class="bar b-gray" style="--p:0.2"><i></i>998 毫秒</span>
+              <span class="bar b-light" style="--p:0.113"><i></i>564 毫秒</span>
             </li>
             <li><span class="bars-label">文字編輯：輸入中文和表情符號</span>
-              <span class="bar b-ours" style="--p:0.017"><i></i>86 毫秒</span>
-              <span class="bar b-gray" style="--p:0.174"><i></i>869 毫秒</span>
-              <span class="bar b-light" style="--p:0.03"><i></i>149 毫秒</span>
+              <span class="bar b-ours" style="--p:0.021"><i></i>106 毫秒</span>
+              <span class="bar b-gray" style="--p:0.248"><i></i>1241 毫秒</span>
+              <span class="bar b-light" style="--p:0.037"><i></i>187 毫秒</span>
             </li>
             <li><span class="bars-label">系統設定：讀取一個面板</span>
-              <span class="bar b-ours" style="--p:0.027"><i></i>136 毫秒</span>
-              <span class="bar b-gray" style="--p:0.128"><i></i>641 毫秒</span>
-              <span class="bar b-light" style="--p:0.052"><i></i>259 毫秒</span>
+              <span class="bar b-ours" style="--p:0.036"><i></i>180 毫秒</span>
+              <span class="bar b-gray" style="--p:0.203"><i></i>1017 毫秒</span>
+              <span class="bar b-light" style="--p:0.062"><i></i>308 毫秒</span>
             </li>
             <li><span class="bars-label">預覽程式：縮放影像</span>
-              <span class="bar b-ours" style="--p:0.025"><i></i>123 毫秒</span>
-              <span class="bar b-gray" style="--p:0.192"><i></i>960 毫秒</span>
-              <span class="bar b-light" style="--p:0.191"><i></i>955 毫秒</span>
+              <span class="bar b-ours" style="--p:0.053"><i></i>267 毫秒</span>
+              <span class="bar b-gray" style="--p:0.321"><i></i>1604 毫秒</span>
+              <span class="bar b-light" style="--p:0.11"><i></i>548 毫秒</span>
             </li>
             <li><span class="bars-label">股市：點按列表項目</span>
-              <span class="bar b-ours" style="--p:0.112"><i></i>558 毫秒</span>
-              <span class="bar b-gray" style="--p:0.162"><i></i>811 毫秒</span>
-              <span class="bar b-light" style="--p:0.565"><i></i>2824 毫秒</span>
+              <span class="bar b-ours" style="--p:0.11"><i></i>548 毫秒</span>
+              <span class="bar b-gray" style="--p:0.231"><i></i>1155 毫秒</span>
+              <span class="bar b-light" style="--p:0.213"><i></i>1065 毫秒</span>
             </li>
             <li><span class="bars-label">Finder：捲動長列表</span>
-              <span class="bar b-ours" style="--p:0.188"><i></i>940 毫秒</span>
-              <span class="bar b-gray" style="--p:0.895"><i></i>4474 毫秒，3 次通過 2 次</span>
-              <span class="bar b-light" style="--p:0.064"><i></i>320 毫秒</span>
+              <span class="bar b-ours" style="--p:0.155"><i></i>774 毫秒</span>
+              <span class="bar b-gray" style="--p:0.838"><i></i>4189 毫秒，5 次通過 4 次</span>
+              <span class="bar b-light" style="--p:0.083"><i></i>414 毫秒</span>
             </li>
           </ul>
           <table class="chart-table">
             <thead><tr><th></th><th>OpenSkydive</th><th>ChatGPT 執行環境</th><th>工具 A</th></tr></thead>
             <tbody>
-              <tr><th>通過次數</th><td>21/21</td><td>20/21</td><td>21/21</td></tr>
+              <tr><th>通過次數</th><td>34/34</td><td>34/35</td><td>35/35</td></tr>
               <tr><th>3 者中最快</th><td>7 項中 6 項</td><td>0</td><td>7 項中 1 項</td></tr>
-              <tr><th>額外的系統事件監聽</th><td>0</td><td>最多 6</td><td>0</td></tr>
+              <tr><th>額外的系統事件監聽</th><td>0</td><td>最多 3</td><td>最多 1</td></tr>
               <tr><th>移動滑鼠游標 / 切換前景應用程式</th><td>0 / 0</td><td>0 / 0</td><td>0 / 0</td></tr>
             </tbody>
           </table>
@@ -111,15 +111,15 @@
       </div>
       <h2 style="margin-top: 56px">逐項結果</h2>
           <table class="chart-table"><thead><tr><th>任務（耗時中位數毫秒，通過/執行次數）</th><th>OpenSkydive</th><th>ChatGPT 應用程式執行環境</th><th>工具 A</th></tr></thead><tbody>
-          <tr><th>計算機：輸入算式</th><td><b>371 (3/3)</b></td><td>423 (3/3)</td><td>1275 (3/3)</td></tr>
-          <tr><th>計算機：點按按鈕</th><td><b>85 (3/3)</b></td><td>668 (3/3)</td><td>1690 (3/3)</td></tr>
-          <tr><th>文字編輯：輸入中文和表情符號</th><td><b>86 (3/3)</b></td><td>869 (3/3)</td><td>149 (3/3)</td></tr>
-          <tr><th>系統設定：讀取一個面板</th><td><b>136 (3/3)</b></td><td>641 (3/3)</td><td>259 (3/3)</td></tr>
-          <tr><th>預覽程式：縮放影像</th><td><b>123 (3/3)</b></td><td>960 (3/3)</td><td>955 (3/3)</td></tr>
-          <tr><th>股市：點按列表項目</th><td><b>558 (3/3)</b></td><td>811 (3/3)</td><td>2824 (3/3)</td></tr>
-          <tr><th>Finder：捲動長列表</th><td>940 (3/3)</td><td>4474 (2/3)</td><td><b>320 (3/3)</b></td></tr>
+          <tr><th>計算機：輸入算式</th><td><b>447 (5/5)</b></td><td>595 (5/5)</td><td>1400 (5/5)</td></tr>
+          <tr><th>計算機：點按按鈕</th><td><b>136 (5/5)</b></td><td>998 (5/5)</td><td>564 (5/5)</td></tr>
+          <tr><th>文字編輯：輸入中文和表情符號</th><td><b>106 (5/5)</b></td><td>1241 (5/5)</td><td>187 (5/5)</td></tr>
+          <tr><th>系統設定：讀取一個面板</th><td><b>180 (5/5)</b></td><td>1017 (5/5)</td><td>308 (5/5)</td></tr>
+          <tr><th>預覽程式：縮放影像</th><td><b>267 (5/5)</b></td><td>1604 (5/5)</td><td>548 (5/5)</td></tr>
+          <tr><th>股市：點按列表項目</th><td><b>548 (5/5)</b></td><td>1155 (5/5)</td><td>1065 (5/5)</td></tr>
+          <tr><th>Finder：捲動長列表</th><td>774 (4/4)</td><td>4189 (4/5)</td><td><b>414 (5/5)</b></td></tr>
           </tbody></table>
-      <p class="note">粗體：在該任務每次執行都通過的工具中最快的一個。 測試機器：Mac17,15，Apple M5 Ultra，macOS 27.2.1，未記錄程式碼提交。</p>
+      <p class="note">粗體：在該任務每次執行都通過的工具中最快的一個。 測試機器：Mac17,15，Apple M5 Ultra，macOS 27.2.1，程式碼提交 <code>6e1c33db1885</code>。</p>
       <h2 style="margin-top: 56px">自己重現</h2>
       <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
 npm run bench -- --results ~/openskydive-bench</code></pre>
