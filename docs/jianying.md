@@ -47,29 +47,24 @@ A schedule JSON:
 
 | Step | How |
 |---|---|
-| `add: [names]` | Finds the card whose label `material.library.item.<hashes>.<file name, URL-encoded>.apply` names the file, clicks the card and then its "+" corner (48 pt right of and 37 pt below the thumbnail's centre), and waits until `MTLSVideoP:<name>` or `MTLSAudioP:<name>` appears. The element's centre is either the "+" or the card: the step tries one, then the other, and keeps the one that worked. A card click and its "+" click never interleave with another cursor's. |
-| `snapping: on/off/read/restore` | The switch is the element `adsorb`. Its state is not in the accessibility tree, so the step captures a frame (at the plan's `max_width`, so the model's coordinate space stays the same) and counts teal (on) and white (off) pixels around it. |
-| `calibrate` | Turns snapping off for the duration, clicks the time ruler (25.6 pt below the snapping switch) at four points across the clips, reads `currentProgress|HH:MM:SS:FF` after each, and fits points per second and the x of 0 s by least squares. Readings past the project's end are dropped; a fit off by more than 1.5 frames is refused. It leaves the playhead at 0 s. |
-| `align: [{clip, at, from?}]` | Moves each clip by `at - from` with the `shift` step at the measured scale, within one frame. `from` defaults to where `add` put the clip in this service run, else 0 s. |
-| `verify: [{clip, at}]` | Turns snapping on for the duration and clicks the ruler a few frames left and right of each target. When both clicks read the same frame, the playhead snapped onto the clip's edge: that frame is the clip's start as 剪映 counts it (`playhead snap`). Otherwise the row shows the start `align` measured (`shift estimate`). The probes stay closer to the target than to any other clip's start, so the playhead does not snap to a neighbour. |
-| `plan: {draft | file | clips, only?}` | Returns the five calls below as text, without touching 剪映. |
-
-Every step but `plan` uses only background clicks and drags, so plans made of them share 剪映 in
-`act_together` (`laneOf` in `src/tools.js`).
+| `open: "<draft>"` | Finds `HomePageDraftTitle:<draft>` on the home page and clicks 50 pt above it, in the thumbnail. The list is ordered by last opening, so a remembered point opens whichever draft was used last (it opened the wrong draft on 2026-12-16). The editor's tree does not name its draft, so the step refuses an editor that is already open. |
+| `place: [{name, at}]` | Under the app's playhead lock: **seek** (click the ruler at `x0 + at x pps`, read `currentProgress|HH:MM:SS:FF`, correct by the error in fractional points until the playhead stands on frame `round(at x fps)`; a reading that did not change is not used, and a target within 14 pt of the playhead first steps away, since a click there grabs its handle), then the media card and its "+" (46 pt right of and 25 pt below the card's centre; the "+" only shows on hover, and 3 pt off misses it), then wait for `MTLSVideoP:<name>` / `MTLSAudioP:<name>`. The media panel is a virtual list: a card out of view is not in the tree, so the step scrolls the panel's AX scroll bar (background scroll-wheel events are dropped) until it shows. The HUD cursor goes to the time on the ruler and onto the new clip ("drag <name>"); it never visits the media panel. 剪映 reuses a free audio track, so sound effects share tracks. |
+| `cut: {clip, at: [times]}` | Under the same lock: seek, then the split button (`cutoff`). The button cuts every clip under the playhead, selected or not, so a clip is cut while it is alone on the timeline. Clicking a clip to select it also moves the playhead to the click. |
+| `calibrate` | With one clip on the timeline: finds the ruler (25.6 pt below the snapping switch), takes a rough scale from two clicks, then fits points per second and the x of 0 s from five clicks. Snapping must be off: with it on, a ruler click near a clip's edge lands on the edge (0.333 s read 0 s). Leaves the playhead at 0 s. |
+| `verify: [{clip, at, dur} \| {clip, pieces}]` | The start `place` confirmed on the playhead, with the AX-position estimate `(centre - x0) / pps - dur / 2` beside it (it reads about one frame early). Pieces of a cut clip share one label and the timeline is virtual, so piece counts are a lower bound. |
+| `align`, `add`, `snapping`, `plan` | Move a placed clip with `shift`; add cards at the current playhead; read or set snapping (teal on, white off, from a frame at the plan's `max_width`); return the rebuild's calls as text. |
 
 ## The rebuild
 
-1. **add** (`act_together`): the schedule split round-robin among up to four cursors.
-2. **prepare** (`act`): snapping off, then calibrate. Calibrating comes after the adds: ruler clicks
-   move the playhead, and new clips land at the playhead.
-3. **align** (`act_together`): clips that belong at 0 s stay; the others are split among the cursors.
-4. **restore** (`act`): snapping as it was before step 2.
-5. **verify** (`act`): the frame report.
+1. **start** (`act`): the longest clip at 0 s, snapping off, calibrate, then its cuts while it is the
+   only clip.
+2. **build** (`act_together`): up to five cursors place the other clips, split round-robin in time
+   order; "seek, then add" runs under a per-app lock, so they take turns clip by clip.
+3. **verify** (`act`): the report, then snapping as it was.
 
-`openskydive jianying rebuild` sends an align that failed once more (clips already in place are
-skipped), always restores snapping, and prints a Markdown report: each phase's time, then one row per
-clip with its target, the start found, frames off and where that start was read from. Each cursor is
-its own MCP client named after the cursor, so the HUD shows one named cursor per group.
+Measured 2026-12-16 on 剪映 12.0.0 with the 54-piece film (one picture cut 15 times, voice, music, 36
+sound effects): 96 s in all, 61 s of it five cursors placing 38 files; zoomed checks of four cuts and
+five sound effects found every one on its target frame.
 
 ## Schedules from a draft
 
@@ -88,15 +83,9 @@ a draft's content once it has opened the draft: use a copy saved before that, or
 - One clip per file: the same file at two times is not supported.
 - `align` without `from` after a service restart assumes the clip starts at 0 s.
 
-## Not yet verified live
+## Checked live
 
-Written on 2026-12-16 while the live service was busy with a recording, so these were checked only
-against the simulated editor in `test/jianying-fake.js`. Check them in the real 剪映 before relying
-on the steps:
-
-1. Whether the `.apply` element's centre is the "+" or the card (the step tries both; the report of
-   the first `add` says which one worked).
-2. That the ruler lies 25.6 pt below the snapping switch at other window sizes.
-3. That a ruler click with snapping on snaps the playhead onto a clip's edge (`verify` falls back to
-   `shift estimate` when it does not).
-4. The teal and white thresholds of the snapping switch on a non-Retina display.
+On 2026-12-16, after the first version, the live run settled what the simulated editor could not:
+the card's `.apply` element is the card; the "+" offset is (46, 25) pt; the ruler is 25.6 pt below the
+snapping switch; ruler clicks do snap to clip edges while snapping is on; the split button cuts every
+clip under the playhead.

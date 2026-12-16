@@ -17,42 +17,33 @@ control by its accessibility name, measures the timeline itself, and reads 剪�
 
 | Step | Does |
 |---|---|
-| `{"jianying": {"add": ["voice.wav", "ding.wav"]}}` | clicks each media card and its "+": the file lands at the playhead (0 s on a fresh draft), on its own track |
-| `{"jianying": {"snapping": "off"}}` | snapping off (also `on`, `read`, `restore`: back to what `on`/`off` found) |
-| `{"jianying": {"calibrate": true}}` | measures points per second from ruler clicks and the playhead readout (needs a clip on the timeline) |
-| `{"jianying": {"align": [{"clip": "ding.wav", "at": 7.6961}]}}` | moves each clip to its time (seconds, or `"00:00:07:21"`) |
-| `{"jianying": {"verify": [{"clip": "ding.wav", "at": 7.6961}]}}` | reads each clip's start from the playhead and reports frames off |
-| `{"jianying": {"plan": {"draft": "<draft name>"}}}` | the whole rebuild as ready calls (no clicks); also `{"file": "<schedule.json>"}` or `{"clips": [{"name", "at"}]}` |
+| `{"jianying": {"open": "<draft name>"}}` | opens the draft from 剪映's home page by its title (the list order changes with every opening, so never click a remembered point) |
+| `{"jianying": {"place": [{"name": "ding.wav", "at": 7.6961}]}}` | moves the playhead to the time (closed loop on 剪映's frame counter), then clicks the file's media card and its "+": the clip appears there and the plan's cursor moves onto it |
+| `{"jianying": {"cut": {"clip": "picture.mp4", "at": [2.583, 9.633]}}}` | moves the playhead to each time and splits there; the split button cuts every clip under the playhead, so cut a clip while it is alone on the timeline |
+| `{"jianying": {"calibrate": true}}` | measures the timeline's points per second from ruler clicks (needs one clip on the timeline) |
+| `{"jianying": {"verify": [{"clip": "ding.wav", "at": 7.6961, "dur": 1.697}, {"clip": "picture.mp4", "pieces": 16}]}}` | each start as placed (the playhead frame), with an estimate from the clip's position |
+| `{"jianying": {"snapping": "off"}}` | snapping off (also `on`, `read`, `restore`); keep it off while placing, ruler clicks near a clip edge snap to it |
+| `{"jianying": {"plan": {"draft": "<draft name>"}}}` | the whole rebuild as ready calls (no clicks); also `{"file": "<schedule.json>"}` or `{"clips": [{"name", "at", "dur"}]}` |
 
 Add `"fps": 25` (or the draft's rate) to a step when the draft is not 30 fps. `app` is `剪映`.
+"Move the playhead, then add or cut" runs under one lock, so up to five cursors in one
+`act_together` place clips without moving the playhead under each other.
 
 ## Rebuild a timeline
 
-1. Open the draft that holds the material: observe 剪映 with a screenshot; on its home page click the
-   draft's thumbnail picture (its title does not open it), with
-   `{"wait": {"ax_contains": "MainTimeLineRoot"}, "timeout_ms": 20000}` after the click. Never open a
-   draft the user called finished or final unless they asked to change it.
+1. `{"jianying": {"open": "<draft>"}}` for the draft that holds the material. Never open a draft
+   the user called finished or final unless they asked to change it.
 2. Get the calls: one act with `{"jianying": {"plan": {...}}}` naming where the times come from: the
    user's own list (`clips`), a schedule JSON (`file`), or another draft whose cut to copy (`draft`,
    a draft 剪映 has not opened since it was saved; an opened one is encrypted and the step says so).
-   Add `"only": ["a.wav", ...]` to `plan` to take some files of a draft.
 3. Send the calls it returns, in order, each exactly as written:
-   1. **add**, `act_together`: up to four cursors put the cards on the timeline.
-   2. **prepare**, `act`: snapping off, then calibrate.
-   3. **align**, `act_together`: the cursors move their clips at the same time.
-   4. **restore**, `act`: snapping back as it was.
-   5. **verify**, `act`: one line per clip, `OK` or `OFF ... (+N frame(s))`.
-4. A clip that verify reports `OFF`: send `{"jianying": {"align": [{"clip": ..., "at": ..., "from": <found seconds>}]}}`
-   with snapping off, then verify that clip again. Do not drag clips yourself.
-5. Reply in one sentence with how many clips are on their frame.
+   1. **start**, `act`: the longest clip at 0 s, snapping off, calibrate, and its cuts.
+   2. **build**, `act_together`: up to five cursors place the other files at their times; each clip
+      appears where its cursor stands.
+   3. **verify**, `act`: one line per clip, then snapping back as it was.
+4. Reply in one sentence with how many clips are on their frame.
 
-If a call fails, its error says what to do. Common ones:
-
-- `no media card "x"`: the file is not in the draft's media panel (it lists what is); import it or fix the name.
-- `is outside 剪映's window`: scroll the media panel (or the timeline) so the card or clip shows.
-- `cannot tell whether snapping is on`: observe with a screenshot (the magnet is teal when on,
-  white when off) and click it yourself; then go on with calibrate.
-- `the clips span only N pt`: zoom the timeline in with its zoom slider, then calibrate again.
+If a call fails, its error says what to do: send the failed plan's remaining entries again.
 
 ## Why these steps
 
