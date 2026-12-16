@@ -65,6 +65,9 @@ final class HUDController {
     static let expandedExtra: CGFloat = 300
     /// Extra panel height while the Agent menu is open: its chip rows make the card taller than the output card.
     static let menuExtra: CGFloat = 500
+    /// Extra panel width on each side while the Agent menu is open, for its levels card to the right of the
+    /// card. Both sides grow, so the centred bar does not move.
+    static let menuSide: CGFloat = 170
     private var expandSub: AnyCancellable?
     private var boardSub: AnyCancellable?
     private var scaleSub: AnyCancellable?
@@ -235,7 +238,8 @@ final class HUDController {
     private func panelSize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) -> NSSize {
         let s = CGFloat(scale ?? settings.hudScale)
         let h = Self.size.height + ((expanded ?? model.expanded) ? (model.menuOpen ? Self.menuExtra : Self.expandedExtra) : 0) + (rows ?? TaskBoard.height(for: board.items))
-        return NSSize(width: (Self.size.width * s).rounded(), height: (h * s).rounded())
+        let w = Self.size.width + ((expanded ?? model.expanded) && model.menuOpen ? 2 * Self.menuSide : 0)
+        return NSSize(width: (w * s).rounded(), height: (h * s).rounded())
     }
 
     /// The top stays put; a new width (a new scale) keeps the bar's horizontal centre.
@@ -247,10 +251,11 @@ final class HUDController {
         f.origin.y = f.maxY - size.height
         f.size = size
         let corner = NSPoint(x: f.minX, y: f.maxY)
-        // A bar the user placed stays centred on its place at the new size, on later opens too.
+        // A bar the user placed stays centred on its place at the new size, on later opens too. The menu's
+        // wider panel is not a new place.
         if placedTopLeft != nil, abs(corner.x - (placedTopLeft?.x ?? 0)) > 0.5 {
-            placedTopLeft = corner
-            if HUDPlacement.saved != nil { HUDPlacement.save(topLeft: corner) }
+            placedTopLeft = corner // so noteMove does not take this move for a drag
+            if scale != nil, HUDPlacement.saved != nil { HUDPlacement.save(topLeft: corner) }
         }
         panel.setFrame(f, display: true, animate: false)
     }

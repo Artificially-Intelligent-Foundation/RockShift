@@ -1,8 +1,8 @@
 // The Agent capsule in the command bar's status row: a GlassDropdown whose card picks, with checkmarks,
 // the decider mode, the attached MCP agent, the Claude Code model (applied when that session next starts)
-// and the built-in planner model (POST /agent/decider). Its last row, "Thinking · <level> ›", opens a
-// second list in the same card: the thinking levels of whoever decides now (Claude Code, or the planner
-// model in use), also picked with a checkmark.
+// and the built-in planner model (POST /agent/decider). Hovering its last row, "Thinking · <level> ›",
+// opens a second card to its right: the thinking levels of whoever decides now (Claude Code, or the
+// planner model in use), also picked with a checkmark.
 import SwiftUI
 
 struct AgentMenu: View {
@@ -11,12 +11,13 @@ struct AgentMenu: View {
     let models: ModelStatus
     let decider: DeciderStatus
     @State private var open = false
-    /// The card shows the thinking levels instead of the main list.
+    /// The thinking levels card is shown beside the main card.
     @State private var levelsShown = false
 
     var body: some View {
         // The panel grows by HUDController.menuExtra while `expanded` and `menuOpen` are set: the card needs that room.
-        GlassDropdown(isOpen: $open, onRoomNeeded: { model.menuOpen = $0; model.expanded = $0 }) {
+        GlassDropdown(isOpen: $open, onRoomNeeded: { model.menuOpen = $0; model.expanded = $0 },
+                      side: levelsShown && thinking != nil ? { dismiss in AnyView(levelCard(dismiss)) } : nil) {
             HStack(spacing: Pill.spacing) {
                 Image(systemName: models.agentSymbol)
                 Text("Agent · \(HUDView.agentTitle(models.agentLabel))").lineLimit(1)
@@ -24,7 +25,7 @@ struct AgentMenu: View {
             }
         } rows: { dismiss in
             VStack(alignment: .leading, spacing: 0) {
-                if levelsShown, let t = thinking { levels(t, dismiss) } else { main(dismiss) }
+                main(dismiss)
             }
             .padding(6)
             .frame(minWidth: 250, alignment: .leading)
@@ -32,8 +33,8 @@ struct AgentMenu: View {
         // A run (or anything else) that collapses the panel closes the card with it.
         .onChange(of: model.expanded) { _, e in if !e && open { open = false } }
         .onChange(of: open) { _, o in if !o { levelsShown = false } }
-        // `--agent-menu-open` opens the card once after launch (`--agent-menu-levels` on the level list),
-        // for scripted screenshots.
+        // `--agent-menu-open` opens the card once after launch (`--agent-menu-levels` with the levels card
+        // beside it), for scripted screenshots.
         .onAppear {
             guard CommandLine.arguments.contains("--agent-menu-open") else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -73,28 +74,26 @@ struct AgentMenu: View {
         }
         if let t = thinking {
             separator
-            GlassMenuRow(title: Text("Thinking"), checked: false, detail: Text(verbatim: MenuNames.label(t.picked)), chevron: true) {
-                levelsShown = true
+            GlassMenuRow(title: Text("Thinking"), checked: false, detail: Text(verbatim: MenuNames.label(t.picked)), chevron: true,
+                         hovered: { if $0 { levelsShown = true } }) {
+                levelsShown.toggle()
             }
         }
     }
 
-    @ViewBuilder private func levels(_ t: Thinking, _ dismiss: @escaping () -> Void) -> some View {
-        Button { levelsShown = false } label: {
-            HStack(spacing: 7) {
-                Image(systemName: "chevron.left").font(.system(size: 11, weight: .semibold)).frame(width: 13)
-                Text("Thinking").font(.system(size: 13, weight: .semibold))
-                Text(verbatim: "· \(t.target)").font(.system(size: 12.5)).foregroundStyle(.secondary).lineLimit(1)
+    /// The card beside the main one: whose levels these are, then the levels with a checkmark.
+    @ViewBuilder private func levelCard(_ dismiss: @escaping () -> Void) -> some View {
+        if let t = thinking {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: t.target)
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+                    .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 3)
+                ForEach(t.options, id: \.self) { o in
+                    item(Text(verbatim: MenuNames.label(o)), o == t.picked, dismiss, inLevels: true) { t.body(o) }
+                }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        separator
-        ForEach(t.options, id: \.self) { o in
-            item(Text(verbatim: MenuNames.label(o)), o == t.picked, dismiss) { t.body(o) }
+            .padding(6)
+            .frame(minWidth: 140, alignment: .leading)
         }
     }
 
@@ -131,8 +130,9 @@ struct AgentMenu: View {
         Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1).padding(.horizontal, 10).padding(.vertical, 5)
     }
 
-    private func item(_ title: Text, _ checked: Bool, _ dismiss: @escaping () -> Void, body: @escaping () -> [String: Any]) -> some View {
-        GlassMenuRow(title: title, checked: checked) {
+    /// A row that acts and closes the menu. Hovering a main-card row folds the levels card away.
+    private func item(_ title: Text, _ checked: Bool, _ dismiss: @escaping () -> Void, inLevels: Bool = false, body: @escaping () -> [String: Any]) -> some View {
+        GlassMenuRow(title: title, checked: checked, hovered: { if $0 && !inLevels { levelsShown = false } }) {
             dismiss()
             Task { await supervisor.setDecider(body()) }
         }

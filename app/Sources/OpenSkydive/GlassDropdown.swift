@@ -26,6 +26,9 @@ struct GlassDropdown<Label: View, Rows: View>: View {
     @Binding var isOpen: Bool
     /// True before the card starts to open, false once it has melted back: the HUD panel makes room for it.
     var onRoomNeeded: (Bool) -> Void = { _ in }
+    /// A second card to the right of the open card (a sub-menu shown on hover), its bottom level with the
+    /// card's bottom; nil hides it. Its clicks count as inside the menu.
+    var side: ((_ dismiss: @escaping () -> Void) -> AnyView)? = nil
     @ViewBuilder var label: Label
     /// The card's rows; call `dismiss` after a row acts.
     @ViewBuilder var rows: (_ dismiss: @escaping () -> Void) -> Rows
@@ -35,6 +38,7 @@ struct GlassDropdown<Label: View, Rows: View>: View {
     /// Measured at rest, never per frame: the trigger in window coordinates and the rows' natural size.
     @State private var trigger: CGRect = .zero
     @State private var card: CGSize = .zero
+    @State private var sideSize: CGSize = .zero
     @State private var monitors: [Any] = []
     private let gap = Pill.gap
     private let radius: CGFloat = 18
@@ -54,6 +58,8 @@ struct GlassDropdown<Label: View, Rows: View>: View {
             })
             .background(alignment: .topLeading) { grown }
         }
+        // Outside the GlassMorph, so the side card stays a card of its own instead of melting into the first.
+        .background(alignment: .topLeading) { sideCard }
         // The container renders its glass with its own colour scheme, not each shape's: keep it dark here.
         .environment(\.colorScheme, .dark)
         .onChange(of: isOpen) { _, now in animate(now) }
@@ -83,6 +89,28 @@ struct GlassDropdown<Label: View, Rows: View>: View {
             .offset(y: (trigger.height + gap) * expansion)
             .allowsHitTesting(isOpen)
             .accessibilityHidden(!isOpen)
+    }
+
+    /// Space between the card and the side card.
+    static var sideGap: CGFloat { 8 }
+
+    @ViewBuilder private var sideCard: some View {
+        if let side, isOpen {
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+            side { isOpen = false }
+                .fixedSize()
+                .background(GeometryReader { g in
+                    Color.clear
+                        .onAppear { sideSize = g.size }
+                        .onChange(of: g.size) { _, s in sideSize = s }
+                })
+                .background(Color.black.opacity(0.01))
+                .clipShape(shape)
+                .darkGlass(in: shape)
+                .offset(x: card.width + Self.sideGap, y: trigger.height + gap + max(0, card.height - sideSize.height))
+                .opacity(expansion >= 0.98 ? 1 : 0)
+                .transition(.opacity.animation(.easeOut(duration: 0.12)))
+        }
     }
 
     private func mix(_ closed: CGFloat, _ open: CGFloat) -> CGFloat { closed + (open - closed) * expansion }
@@ -124,6 +152,8 @@ struct GlassDropdown<Label: View, Rows: View>: View {
         guard let content = e.window?.contentView else { return false }
         let p = CGPoint(x: e.locationInWindow.x, y: content.bounds.height - e.locationInWindow.y)
         let open = CGRect(x: trigger.minX, y: trigger.maxY + gap, width: card.width, height: card.height)
-        return trigger.contains(p) || open.contains(p)
+        let beside = CGRect(x: trigger.minX + card.width + Self.sideGap, y: trigger.maxY + gap + max(0, card.height - sideSize.height),
+                            width: sideSize.width, height: sideSize.height)
+        return trigger.contains(p) || open.contains(p) || (side != nil && beside.contains(p))
     }
 }

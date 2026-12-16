@@ -8,6 +8,8 @@ struct GlassMenuRow: View {
     let checked: Bool
     var detail: Text? = nil
     var chevron = false
+    /// Told when the pointer enters (true) or leaves (false) the row.
+    var hovered: (Bool) -> Void = { _ in }
     let action: () -> Void
     @State private var hover = false
 
@@ -27,7 +29,7 @@ struct GlassMenuRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hover = $0 }
+        .onHover { hover = $0; hovered($0) }
     }
 }
 
