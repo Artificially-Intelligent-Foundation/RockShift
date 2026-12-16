@@ -50,3 +50,16 @@ test("the shipped 剪映 skill is a built-in playbook", () => {
   assert.ok(sk && sk.triggers.includes("剪映"));
   assert.ok(sk.body.length < 8000);
 });
+
+test("synced skills load from synced/ and local playbooks with the same name take priority", () => {
+  const dir = mkdtempSync(join(tmpdir(), "osd-pb-sync-"));
+  mkdirSync(join(dir, "synced"));
+  writeFileSync(join(dir, "Film.md"), "---\ntriggers: 昨天的视频\n---\nLOCAL body.\n");
+  writeFileSync(join(dir, "synced", "film.md"), "---\nname: film\ntriggers: 昨天的视频\n---\nSYNCED body.\n");
+  writeFileSync(join(dir, "synced", "morning.md"), "---\nname: morning\ntriggers: 早安, morning brief\n---\nOpen Mail and Calendar.\n");
+  const books = loadPlaybooks(dir);
+  assert.deepEqual(books.map((b) => [b.name, !!b.synced]), [["Film", false], ["morning", true]]);
+  assert.match(withPlaybooks("打开昨天的视频", books), /LOCAL body\./);
+  assert.doesNotMatch(withPlaybooks("打开昨天的视频", books), /SYNCED body\./);
+  assert.match(withPlaybooks("run morning brief", books), /Open Mail and Calendar\./);
+});

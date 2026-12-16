@@ -31,11 +31,12 @@ h1{font-size:1.4rem}@media(prefers-color-scheme:dark){body{color:#f5f5f7;backgro
 </main></body></html>`;
 
 // The browser's return, before the service token check: the state it carries is the credential.
-export async function accountCallback(req, res, url, account) {
+export async function accountCallback(req, res, url, account, cloud) {
   let ok = true;
   let message = "";
   try {
     const s = await account.callback(url.searchParams);
+    if (cloud) await cloud.pullSkills().catch(() => {});
     message = s.email ? `Signed in as ${s.email}.` : "Signed in.";
   } catch (e) { ok = false; message = e.message; }
   res.writeHead(ok ? 200 : 400, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
@@ -53,8 +54,17 @@ export async function accountRoute(req, res, url, { account, cloud }) {
     const body = m === "POST" ? await readJson(req) : {};
     if (path === "/account" && m === "GET") return send(res, 200, account.status());
     if (path === "/account/login" && m === "POST") return send(res, 200, { url: account.login().url });
-    if (path === "/account/refresh" && m === "POST") return send(res, 200, await account.refresh());
-    if (path === "/account/logout" && m === "POST") { cloud.notes = []; return send(res, 200, await account.logout()); }
+    if (path === "/account/refresh" && m === "POST") {
+      await account.refresh();
+      if (account.token) await cloud.pullSkills().catch(() => {});
+      else cloud.clearSkills();
+      return send(res, 200, account.status());
+    }
+    if (path === "/account/logout" && m === "POST") { cloud.notes = []; cloud.clearSkills(); return send(res, 200, await account.logout()); }
+    if (path === "/account/skills/sync" && m === "POST") {
+      const r = await cloud.pullSkills();
+      return send(res, 200, { synced: r.synced, status: account.status() });
+    }
     if (path === "/account/hosted" && m === "POST") return send(res, 200, account.setUseHosted(body.enabled));
     if (path === "/account/plans" && m === "GET") return send(res, 200, await cloud.plans());
     if (path === "/account/checkout" && m === "POST") return send(res, 200, await cloud.checkout(String(body.plan ?? ""), body.currency ?? "USD"));

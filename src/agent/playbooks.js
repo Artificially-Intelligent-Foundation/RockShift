@@ -26,17 +26,27 @@ export function playbookDir(env = process.env) {
   return env.OPENSKYDIVE_PLAYBOOKS || join(dirname(platform.configFile(env)), "playbooks");
 }
 
+export function syncedPlaybookDir(env = process.env) {
+  return join(playbookDir(env), "synced");
+}
+
 // {name, triggers, body} of one playbook file's text.
 export function parsePlaybook(name, text) {
   const m = /^---\s*\n([\s\S]*?)\n---\s*\n?/.exec(text);
   const head = m ? m[1] : "";
+  const nameLine = /^\s*name:\s*(.+)$/m.exec(head);
   const line = /^\s*triggers:\s*(.+)$/m.exec(head);
   const triggers = line ? line[1].split(/[,，、]/).map((t) => t.trim()).filter(Boolean) : [];
   const playbook = /^\s*playbook:\s*true\s*$/m.test(head);
-  return { name, triggers, playbook, body: (m ? text.slice(m[0].length) : text).trim().slice(0, MAX_CHARS) };
+  return {
+    name: nameLine ? nameLine[1].trim() : name,
+    triggers,
+    playbook,
+    body: (m ? text.slice(m[0].length) : text).trim().slice(0, MAX_CHARS),
+  };
 }
 
-export function loadPlaybooks(dir = playbookDir()) {
+function readPlaybooksIn(dir) {
   let files = [];
   try { files = readdirSync(dir).filter((f) => f.endsWith(".md")).sort(); } catch { return []; }
   const out = [];
@@ -44,6 +54,15 @@ export function loadPlaybooks(dir = playbookDir()) {
     try { out.push(parsePlaybook(basename(f, ".md"), readFileSync(join(dir, f), "utf8"))); } catch { /* unreadable: skipped */ }
   }
   return out;
+}
+
+export function loadPlaybooks(dir = playbookDir()) {
+  const local = readPlaybooksIn(dir);
+  const localNames = new Set(local.map((b) => b.name.toLowerCase()));
+  const synced = readPlaybooksIn(join(dir, "synced"))
+    .filter((b) => !localNames.has(b.name.toLowerCase()))
+    .map((b) => ({ ...b, synced: true }));
+  return [...local, ...synced];
 }
 
 // Built-in skills that serve as playbooks: skills/<name>/SKILL.md marked `playbook: true`.

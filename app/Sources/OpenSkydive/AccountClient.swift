@@ -15,6 +15,8 @@ struct AccountStatus: Decodable, Equatable {
     var hostedModel: String?
     var useHosted = true
     var memorySync = false
+    var skillsSynced: Int?
+    var server: String?
 }
 
 struct AccountPlan: Decodable, Identifiable, Equatable {

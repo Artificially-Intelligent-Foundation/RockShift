@@ -350,6 +350,10 @@
 "Long-term memory" = "長期記憶";
 "When on, what you ask for and the tasks the agent finishes are kept in your account and given to the agent on any Mac you sign in to. Delete any line here." = "開啟後，你提出的要求和代理程式完成的任務會保存在帳號中，並在你登入的任何一台 Mac 上提供給代理程式。可以在這裡刪除任一則。";
 "The service did not answer." = "服務沒有回應。";
+"Skills" = "技能";
+"Synced skills" = "已同步技能";
+"Manage skills on the website…" = "在網頁主控台管理技能⋯";
+"Skills from your account sync to this Mac automatically. Local playbooks with the same name take priority." = "帳號裡的技能會自動同步到這台 Mac。本機同名 Playbook 優先。";
 /* What's New */
 "What's New" = "最新動態";
 "What we changed in OpenSkydive, newest first." = "OpenSkydive 最近更新了什麼，最新的在最上面。";

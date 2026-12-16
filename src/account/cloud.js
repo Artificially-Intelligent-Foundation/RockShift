@@ -4,6 +4,7 @@ import { readFileSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { release, platform as osName, arch } from "node:os";
 import { AccountApiError } from "./api.js";
+import { writeSyncedSkills, clearSyncedSkills, countSyncedSkills } from "./skills.js";
 
 // Shown only while the server's plan list cannot be read; the server is the source of truth.
 export const FALLBACK_PLANS = [
@@ -25,8 +26,8 @@ export function redact(text) {
 }
 
 export class Cloud {
-  constructor(account, { logDir, version, doctor = async () => [] }) {
-    Object.assign(this, { account, logDir, version, doctor });
+  constructor(account, { logDir, version, doctor = async () => [], playbookDir } = {}) {
+    Object.assign(this, { account, logDir, version, doctor, playbookDir: playbookDir ?? account.playbookDir });
     this.notes = []; // newest memory notes, for the planner's system prompt
   }
 
@@ -128,4 +129,18 @@ export class Cloud {
   async supportIdentity() {
     return this.account.api.call("GET", "/api/openskydive/support/identity", { token: this.need() });
   }
+
+  // Synced account skills --------------------------------------------------------------------
+
+  async pullSkills() {
+    const token = this.account.token;
+    if (!token) { this.clearSkills(); return { skills: [], synced: 0 }; }
+    const r = await this.account.api.call("GET", "/api/openskydive/skills", { token });
+    const skills = Array.isArray(r.skills) ? r.skills : [];
+    const synced = writeSyncedSkills(skills, this.playbookDir);
+    return { skills, synced };
+  }
+
+  clearSkills() { clearSyncedSkills(this.playbookDir); }
+  syncedSkillCount() { return countSyncedSkills(this.playbookDir); }
 }

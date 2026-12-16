@@ -46,7 +46,14 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
   rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
   rt.cloud = new Cloud(rt.account, { logDir: rt.cfg.logDir, version: VERSION, doctor: () => doctorLines(rt.cfg.executor) });
-  rt.account.refresh().then(() => rt.cloud.pullMemory()).catch((e) => rt.log(`account: not refreshed: ${e.message}`));
+  rt.account.refresh()
+    .then(() => Promise.all([rt.cloud.pullMemory(), rt.cloud.pullSkills()]))
+    .catch((e) => rt.log(`account: not refreshed: ${e.message}`));
+  const skillsPollMs = Math.max(1000, Number(process.env.OPENSKYDIVE_SKILLS_POLL_MS) || 5 * 60_000);
+  const skillsTimer = setInterval(() => {
+    if (rt.account.token) rt.cloud.pullSkills().catch((e) => rt.log(`account: skills sync failed: ${e.message}`));
+  }, skillsPollMs);
+  skillsTimer.unref?.();
   const runs = new RunManager(rt);
   const started = new Date().toISOString();
   const seen = {};
@@ -62,7 +69,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
         models: modelStatus(rt, seen, runs.channel), decider: runs.deciderInfo(), lanes: rt.lanes.detail(), ax_trusted: ax }));
       return;
     }
-    if (url.pathname === "/account/callback" && req.method === "GET") return accountCallback(req, res, url, rt.account);
+    if (url.pathname === "/account/callback" && req.method === "GET") return accountCallback(req, res, url, rt.account, rt.cloud);
     if (token && req.headers.authorization !== `Bearer ${token}`) { res.writeHead(401).end(); return; }
     if (url.pathname === "/account" || url.pathname.startsWith("/account/")) return accountRoute(req, res, url, { account: rt.account, cloud: rt.cloud });
     if (url.pathname === "/events" || url.pathname.startsWith("/agent")) return agentRoute(req, res, url, runs);
@@ -91,7 +98,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   });
 
   http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
-  const stop = async () => { runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
+  const stop = async () => { clearInterval(skillsTimer); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
   return http;
 }

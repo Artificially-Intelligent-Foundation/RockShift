@@ -5,6 +5,8 @@ import { randomBytes, createHash } from "node:crypto";
 import { hostname } from "node:os";
 import { AccountStore } from "./store.js";
 import { AccountApi, AccountApiError } from "./api.js";
+import { countSyncedSkills } from "./skills.js";
+import { playbookDir } from "../agent/playbooks.js";
 
 export const CLOUD_PROVIDER = "openskydive-cloud";
 const STATE_TTL_MS = 10 * 60_000;
@@ -18,6 +20,7 @@ export class Account {
     this.port = port;
     this.log = log;
     this.now = deps.now ?? Date.now;
+    this.playbookDir = deps.playbookDir ?? playbookDir();
     this.store = new AccountStore(cfg.account.file);
     this.api = new AccountApi(cfg.account.api, deps.fetch);
     this.pending = new Map(); // state -> {verifier, redirect, at}
@@ -33,7 +36,7 @@ export class Account {
     return {
       signed_in: !!s.token, email: a.email ?? null, plan: a.plan ?? null, plan_ends_at: a.plan_ends_at ?? null,
       credits: a.credits ?? null, hosted_model: a.gateway ? CLOUD_PROVIDER : null, use_hosted: s.use_hosted !== false,
-      memory_sync: !!s.memory_sync, server: this.cfg.account.api,
+      memory_sync: !!s.memory_sync, skills_synced: s.token ? countSyncedSkills(this.playbookDir) : 0, server: this.cfg.account.api,
     };
   }
 

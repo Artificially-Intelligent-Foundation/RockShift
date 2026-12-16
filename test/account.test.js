@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, statSync } from "node:fs";
+import { mkdtempSync, writeFileSync, statSync, existsSync, readFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
@@ -16,9 +16,10 @@ async function setup({ plan = "pro" } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "osd-account-"));
   writeFileSync(join(dir, "openskydive.log"), "line one\nauthorization: Bearer abcdefghijklmnopqrstuvwxyz\n");
   const cfg = { account: { api: fake.base, file: join(dir, "account.json") }, providers: [{ name: "local-qwen4", baseUrl: "http://127.0.0.1:8130/v1" }], logDir: dir };
-  const account = new Account({ cfg, port: 18790 });
-  const cloud = new Cloud(account, { logDir: dir, version: "test", doctor: async () => ["executor ok"] });
-  return { fake, cfg, account, cloud, dir };
+  const playbooks = join(dir, "playbooks");
+  const account = new Account({ cfg, port: 18790, deps: { playbookDir: playbooks } });
+  const cloud = new Cloud(account, { logDir: dir, version: "test", doctor: async () => ["executor ok"], playbookDir: playbooks });
+  return { fake, cfg, account, cloud, dir, playbooks };
 }
 
 // The browser leg: follow the website's redirect back to the loopback callback.
@@ -159,5 +160,40 @@ test("every hosted model becomes a provider; a picked one wins and thinks at low
   await account.logout();
   assert.equal(cfg.providers.some((x) => isCloud(x.name)), false);
   assert.deepEqual(cloudModels({ model: "m", convention: "pixels" }), [{ id: "m", convention: "pixels" }]);
+  fake.close();
+});
+
+test("account skills sync into playbooks/synced without overwriting local files, and clear on sign-out", async () => {
+  const { fake, account, cloud, playbooks } = await setup();
+  mkdirSync(playbooks, { recursive: true });
+  writeFileSync(join(playbooks, "local.md"), "---\ntriggers: local\n---\nKeep me.\n");
+  fake.state.skills = [
+    { id: "s1", name: "daily", triggers: ["日报", "daily report"], body: "Open Notes and write summary.", enabled: true },
+    { id: "s2", name: "paused", triggers: ["paused"], body: "Should not sync.", enabled: false },
+  ];
+  await signIn(account);
+  const r1 = await cloud.pullSkills();
+  assert.equal(r1.synced, 1);
+  assert.equal(account.status().skills_synced, 1);
+  assert.equal(existsSync(join(playbooks, "synced", "daily.md")), true);
+  assert.equal(existsSync(join(playbooks, "synced", "paused.md")), false);
+  assert.equal(readFileSync(join(playbooks, "local.md"), "utf8"), "---\ntriggers: local\n---\nKeep me.\n");
+
+  // Deleting or disabling removes the stale synced file
+  fake.state.skills = [];
+  const r2 = await cloud.pullSkills();
+  assert.equal(r2.synced, 0);
+  assert.equal(account.status().skills_synced, 0);
+  assert.equal(existsSync(join(playbooks, "synced", "daily.md")), false);
+
+  // Signing out clears synced/ and keeps local files intact
+  fake.state.skills = [{ id: "s1", name: "daily", triggers: ["日报"], body: "Open Notes.", enabled: true }];
+  await cloud.pullSkills();
+  assert.equal(account.status().skills_synced, 1);
+  cloud.clearSkills();
+  await account.logout();
+  assert.equal(account.status().skills_synced, 0);
+  assert.equal(existsSync(join(playbooks, "synced")), false);
+  assert.equal(existsSync(join(playbooks, "local.md")), true);
   fake.close();
 });

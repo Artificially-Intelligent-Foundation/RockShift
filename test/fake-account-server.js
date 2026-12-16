@@ -11,7 +11,7 @@ const b64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g
 export function fakeAccountServer({ plan = "pro" } = {}) {
   const codes = new Map(); // code -> {challenge, redirect}
   const tokens = new Set();
-  const state = { notes: [], logs: [], checkouts: [], plan };
+  const state = { notes: [], logs: [], checkouts: [], skills: [], plan };
   const account = () => ({
     user_id: "u-test", email: "test@example.com", plan: state.plan, plan_ends_at: state.plan ? "2027-01-16T00:00:00Z" : null,
     credits: { used: 10, limit: 1000 },
@@ -63,6 +63,9 @@ export function fakeAccountServer({ plan = "pro" } = {}) {
     if (p.startsWith("/api/openskydive/memory/") && req.method === "DELETE") {
       state.notes = state.notes.filter((n) => n.id !== p.split("/").pop());
       return json(res, 200, { ok: true });
+    }
+    if (p === "/api/openskydive/skills" && req.method === "GET") {
+      return json(res, 200, { skills: state.skills.filter((s) => s.enabled !== false) });
     }
     if (p === "/api/openskydive/support/identity") return json(res, 200, { app_id: "test-app", user_id: "u-test", token: "jwt.test" });
     return json(res, 404, { error: "not_found" });

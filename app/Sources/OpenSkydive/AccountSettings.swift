@@ -106,6 +106,17 @@ struct AccountSettings: View {
         Section("Troubleshooting") {
             Button("Send logs to support…") { showLogs = true }
         }
+        Section {
+            LabeledContent("Synced skills", value: "\(model.status.skillsSynced ?? 0)")
+            if let base = model.status.server, let url = URL(string: "\(base)/openskydive/console/skills") {
+                Button("Manage skills on the website…") { NSWorkspace.shared.open(url) }
+            }
+        } header: {
+            Text("Skills")
+        } footer: {
+            Text("Skills from your account sync to this Mac automatically. Local playbooks with the same name take priority.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
         AccountMemorySection(model: model)
     }
 
