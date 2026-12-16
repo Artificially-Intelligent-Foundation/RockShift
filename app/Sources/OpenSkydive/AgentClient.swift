@@ -26,7 +26,7 @@ struct AgentClient {
         if let thread { body["thread"] = thread }
         do {
             let (status, json) = try await post("agent", body)
-            if status == 404 { return .unavailable(String(localized: "the agent loop is not in this service yet")) }
+            if status == 404 { return .unavailable(String(ui: "the agent loop is not in this service yet")) }
             guard (200..<300).contains(status) else { return .unavailable("HTTP \(status)") }
             return .started((json["run_id"] ?? json["id"]) as? String ?? "run")
         } catch {

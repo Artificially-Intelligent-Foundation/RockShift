@@ -25,9 +25,9 @@ test("change_settings needs no app and passes its arguments on", () => {
 test("arguments become one openskydive://set link; bad ones go back to the model", () => {
   const c = settingsChange({ language: "zh-Hans", show_in_dock: false, speech_language: "en_US" });
   assert.equal(settingsLink(c), "openskydive://set?language=zh-Hans&showInDock=false&speechLanguage=en-US");
-  assert.match(settingsNote(c), /^ok: .*简体中文.*relaunches in the new language/);
+  assert.match(settingsNote(c), /^ok: .*简体中文.*shows the new language now/);
   assert.equal(settingsLink(settingsChange({ speech_language: "auto" })), "openskydive://set?speechLanguage=");
-  assert.doesNotMatch(settingsNote(settingsChange({ keep_focus: true })), /relaunch/);
+  assert.doesNotMatch(settingsNote(settingsChange({ keep_focus: true })), /new language/);
   assert.match(settingsChange({ language: "fr" }).error, /language must be one of system, en, zh-Hans, zh-Hant/);
   assert.match(settingsChange({ show_in_dock: "no" }).error, /true or false/);
   assert.match(settingsChange({ speech_language: "中文" }).error, /locale/);

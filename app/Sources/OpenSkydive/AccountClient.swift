@@ -81,7 +81,7 @@ struct AccountClient {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let msg = (try? decoder.decode(Failure.self, from: data))?.message
-            throw AccountError(message: msg ?? String(localized: "The service did not answer."))
+            throw AccountError(message: msg ?? String(ui: "The service did not answer."))
         }
         return try decoder.decode(T.self, from: data)
     }

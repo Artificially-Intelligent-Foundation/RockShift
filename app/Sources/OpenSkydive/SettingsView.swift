@@ -6,7 +6,9 @@ struct SettingsView: View {
     @ObservedObject var supervisor: ServiceSupervisor
     var onboarding: () -> Void
     @StateObject private var config = ConfigFile()
-    @State private var pane = SettingsPane.initial
+    @State private var pane = SettingsView.shownPane ?? SettingsPane.initial
+    /// The open pane, kept for the rebuild a language change makes (LocalizedRoot), so the window stays on it.
+    private static var shownPane: SettingsPane?
     @State private var query = SettingsPane.initialQuery
 
     var body: some View {
@@ -21,6 +23,7 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .searchable(text: $query, placement: .sidebar, prompt: "Search")
+        .onChange(of: pane) { _, p in Self.shownPane = p }
         .onChange(of: query, initial: true) {
             // The first match opens as you type, as in System Settings.
             if let first = SettingsPane.allCases.first(where: { $0.matches(query) }), !pane.matches(query) { pane = first }

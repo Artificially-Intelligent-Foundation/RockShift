@@ -37,7 +37,7 @@ struct SettingsSidebar: View {
     /// The app in place of System Settings' account row: icon, name, service state. Selecting it opens Service.
     private var appRow: some View {
         HStack(spacing: 10) {
-            Image(nsImage: Self.appIcon).resizable().frame(width: 36, height: 36)
+            AppIconTile(size: 30)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: "OpenSkydive").font(.system(size: 13, weight: .semibold))
                 Text(serviceLine).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
@@ -46,16 +46,13 @@ struct SettingsSidebar: View {
         .padding(.vertical, 3)
     }
 
-    /// The bundle icon; an unbundled debug run would show a generic folder, so it draws the mark instead.
-    private static let appIcon = Bundle.main.bundleIdentifier == nil ? BrandMark.appIcon(size: 128) : NSApp.applicationIconImage!
-
     private var serviceLine: String {
         let version = supervisor.health?.version.map { " · v\($0)" } ?? ""
         switch supervisor.mode {
-        case .probing: return String(localized: "Looking for the service…")
-        case .starting: return String(localized: "Service starting…")
-        case .external, .owned: return String(localized: "Service running") + version
-        case .down: return String(localized: "Service stopped")
+        case .probing: return String(ui: "Looking for the service…")
+        case .starting: return String(ui: "Service starting…")
+        case .external, .owned: return String(ui: "Service running") + version
+        case .down: return String(ui: "Service stopped")
         }
     }
 }

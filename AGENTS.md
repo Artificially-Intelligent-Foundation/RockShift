@@ -28,7 +28,7 @@ reports whether the app is usable. Keep this true: do not make the executor depe
 - The project is public-facing open source. Docs, code comments and commit messages are English.
 - The app UI ships in English, Simplified Chinese and Traditional Chinese (founder 2026-12-16). Write UI text in
   English in the Swift source: SwiftUI literals are looked up by themselves; a string built in code or handed to
-  AppKit goes through `String(localized:)` (a word the service sends, through `localizedLookup`, in Runtime.strings).
+  AppKit goes through `String(ui:)`, never `String(localized:)`, so a language change applies live (a word the service sends, through `localizedLookup`, in Runtime.strings).
   Add every new key to both `app/Resources/zh-Hans.lproj` and `zh-Hant.lproj` (Taiwan wording); `app/build.sh`
   prints `l10n: … missing` for any it lacks. Never test UI logic against displayed text.
 - Original work only. Use Skydive's interaction patterns (permission onboarding with a drag-into-list helper,

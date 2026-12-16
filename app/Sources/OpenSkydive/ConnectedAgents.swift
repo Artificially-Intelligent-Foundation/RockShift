@@ -34,7 +34,7 @@ enum ConnectedAgents {
     static func parse(_ text: String) -> [AgentUsage] {
         var byClient: [String: AgentUsage] = [:]
         var builtInRuns: [String: Bool] = [:] // run id -> finished ok
-        var builtIn = AgentUsage(client: String(localized: "OpenSkydive command bar (built-in agent)"))
+        var builtIn = AgentUsage(client: String(ui: "OpenSkydive command bar (built-in agent)"))
         for line in text.split(separator: "\n") {
             let f = line.split(separator: " ", maxSplits: 6).map(String.init)
             // Built-in agent: "<time> <pid> agent <run id> <event> …"
@@ -45,7 +45,7 @@ enum ConnectedAgents {
                 continue
             }
             guard f.count >= 6, ["observe", "act"].contains(f[3]) else { continue }
-            let client = f[2] == "unknown" ? String(localized: "Unnamed MCP client") : f[2]
+            let client = f[2] == "unknown" ? String(ui: "Unnamed MCP client") : f[2]
             var u = byClient[client] ?? AgentUsage(client: client)
             u.calls += 1
             if line.contains("ok=false") || f[4] == "error" { u.failures += 1 }

@@ -31,6 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(forName: AppSettings.hotkeysChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.registerHotkeys() }
         }
+        NotificationCenter.default.addObserver(forName: AppLanguage.changed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.languageChanged() }
+        }
         if let instruction = launchOption("--run") {
             // Scripted end-to-end check: type an instruction into the command bar and send it.
             hud.show(takeKey: false)
@@ -125,9 +128,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.hud.show()
             })
             if let w = onboarding {
-                w.contentView = NSHostingView(rootView: view)
+                w.contentView = NSHostingView(rootView: LocalizedRoot { view })
             } else {
-                let w = makeWindow(title: String(localized: "Welcome to OpenSkydive"), view: view, size: Onb.size)
+                let w = makeWindow(title: String(ui: "Welcome to OpenSkydive"), view: view, size: Onb.size)
                 w.titleVisibility = .hidden
                 w.isMovableByWindowBackground = true
                 w.backgroundColor = NSColor(white: 0.04, alpha: 1)
@@ -137,10 +140,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         present(onboarding!, activate: activate)
     }
 
+    /// The SwiftUI windows rebuild themselves (LocalizedRoot); AppKit titles and the main menu are set again here.
+    private func languageChanged() {
+        MainMenu.install(target: self)
+        onboarding?.title = String(ui: "Welcome to OpenSkydive")
+        settingsWindow?.title = String(ui: "OpenSkydive Settings")
+        whatsNewWindow?.title = String(ui: "What's New")
+        SupportWindow.shared.languageChanged()
+    }
+
     @objc func showSettings(activate: Bool = true) {
         if settingsWindow == nil {
             let view = SettingsView(supervisor: supervisor, onboarding: { [weak self] in self?.showOnboarding(page: 1) })
-            settingsWindow = makeWindow(title: String(localized: "OpenSkydive Settings"), view: view, size: NSSize(width: 640, height: 600))
+            settingsWindow = makeWindow(title: String(ui: "OpenSkydive Settings"), view: view, size: NSSize(width: 640, height: 600))
         }
         present(settingsWindow!, activate: activate)
     }
@@ -149,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func showWhatsNew(activate: Bool = true) {
         guard let feed = WhatsNewFeed.shared else { return }
         if whatsNewWindow == nil {
-            whatsNewWindow = makeWindow(title: String(localized: "What's New"), view: WhatsNewView(feed: feed), size: WhatsNewView.size)
+            whatsNewWindow = makeWindow(title: String(ui: "What's New"), view: WhatsNewView(feed: feed), size: WhatsNewView.size)
         }
         WhatsNewFeed.markSeen()
         present(whatsNewWindow!, activate: activate)
@@ -168,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         w.title = title
         w.titlebarAppearsTransparent = true
         w.isReleasedWhenClosed = false
-        w.contentView = NSHostingView(rootView: view)
+        w.contentView = NSHostingView(rootView: LocalizedRoot { view })
         w.center()
         return w
     }
@@ -214,15 +226,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.isEnabled = false
         menu.addItem(status)
         menu.addItem(.separator())
-        menu.addItem(item(String(localized: "Open Command Bar  (\(settings.launcherHotkey.display))"), #selector(toggleHUD)))
-        menu.addItem(item(String(localized: "Stop  (\(settings.stopHotkey.display))"), #selector(stopRun)))
+        menu.addItem(item(String(ui: "Open Command Bar  (\(settings.launcherHotkey.display))"), #selector(toggleHUD)))
+        menu.addItem(item(String(ui: "Stop  (\(settings.stopHotkey.display))"), #selector(stopRun)))
         menu.addItem(.separator())
-        menu.addItem(item(String(localized: "Permissions…"), #selector(openOnboarding)))
-        if WhatsNewFeed.shared != nil { menu.addItem(item(String(localized: "What's New"), #selector(openWhatsNew))) }
-        menu.addItem(item(String(localized: "Settings…"), #selector(openSettings), key: ","))
-        menu.addItem(item(String(localized: "Contact Support…"), #selector(contactSupport)))
+        menu.addItem(item(String(ui: "Permissions…"), #selector(openOnboarding)))
+        if WhatsNewFeed.shared != nil { menu.addItem(item(String(ui: "What's New"), #selector(openWhatsNew))) }
+        menu.addItem(item(String(ui: "Settings…"), #selector(openSettings), key: ","))
+        menu.addItem(item(String(ui: "Contact Support…"), #selector(contactSupport)))
         menu.addItem(.separator())
-        menu.addItem(item(String(localized: "Quit OpenSkydive"), #selector(quit), key: "q"))
+        menu.addItem(item(String(ui: "Quit OpenSkydive"), #selector(quit), key: "q"))
     }
 
     private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {

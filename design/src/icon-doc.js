@@ -3,6 +3,7 @@
 // 2026-12-16: no grey frame of our own; white tile by day, black at night, dark ring and pointer on white).
 // It also renders the open document through Icon Composer's ictool into OpenSkydive-open-{light,dark}.png: the
 // app sets those on its Dock tile while the bar is open (DockTile.swift); at rest the system draws the tile.
+// The rest document goes the same way into OpenSkydive-tile-{light,dark}.png, the tile alone for in-app use.
 // Usage: node design/src/icon-doc.js   (needs playwright-core and Chrome, like render.js, and Xcode 26+)
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -97,6 +98,12 @@ for (const [theme, rendition] of [['light', 'Default'], ['dark', 'Dark']]) {
   await page.setContent(`<html><body style="margin:0;background:transparent"><img src="${src}" style="position:absolute;left:100px;top:100px;width:824px;height:824px"></body></html>`);
   await page.screenshot({ path: join(ROOT, 'icon', `OpenSkydive-open-${theme}.png`), omitBackground: true, clip: { x: 0, y: 0, width: 1024, height: 1024 } });
   rmSync(tile);
+}
+// The tile alone per appearance, edge to edge (no Dock margin): the app shows it where it names itself
+// (Settings sidebar, What's New), white by day and black at night like the Dock (AppIconTile in Glass.swift).
+for (const [theme, rendition] of [['light', 'Default'], ['dark', 'Dark']]) {
+  execFileSync(ICTOOL, [join(ROOT, 'icon', 'OpenSkydive.icon'), '--export-image', '--output-file', join(ROOT, 'icon', `OpenSkydive-tile-${theme}.png`),
+    '--platform', 'macOS', '--rendition', rendition, '--width', '256', '--height', '256', '--scale', '1']);
 }
 await browser.close();
 console.log(`wrote ${Object.keys(DOCS).join(', ')} in design/icon`);

@@ -33,16 +33,16 @@ final class ServiceSupervisor: ObservableObject {
     private var restartDelay: Double = 2
 
     /// "Service: running (hosted by the app) · qwen4", for the menu bar menu.
-    var summary: String { String(localized: "Service: \(status)") }
+    var summary: String { String(ui: "Service: \(status)") }
 
     /// The state without the "Service:" label, for places that already say what it is about.
     var status: String {
         switch mode {
-        case .probing: return String(localized: "looking for it on port \(String(port))…")
-        case .starting: return String(localized: "starting…")
-        case .external: return String(localized: "running (managed outside the app) · \(health?.model ?? "")")
-        case .owned: return String(localized: "running (hosted by the app) · \(health?.model ?? "")")
-        case .down(let why): return String(localized: "not running · \(why)")
+        case .probing: return String(ui: "looking for it on port \(String(port))…")
+        case .starting: return String(ui: "starting…")
+        case .external: return String(ui: "running (managed outside the app) · \(health?.model ?? "")")
+        case .owned: return String(ui: "running (hosted by the app) · \(health?.model ?? "")")
+        case .down(let why): return String(ui: "not running · \(why)")
         }
     }
 
@@ -93,7 +93,7 @@ final class ServiceSupervisor: ObservableObject {
     private func spawn() {
         guard child == nil else { return }
         guard let node = Self.nodeBinary(), let script = Self.serviceScript() else {
-            mode = .down(String(localized: "Node.js or the service files were not found"))
+            mode = .down(String(ui: "Node.js or the service files were not found"))
             return
         }
         let p = Process()
@@ -118,17 +118,17 @@ final class ServiceSupervisor: ObservableObject {
                     try? await Task.sleep(nanoseconds: 500_000_000)
                     if let h = await probe() { health = h; mode = .owned; restartDelay = 2; return }
                 }
-                if child != nil { mode = .down(String(localized: "started, but /health does not answer")) }
+                if child != nil { mode = .down(String(ui: "started, but /health does not answer")) }
             }
         } catch {
-            mode = .down(String(localized: "could not start: \(error.localizedDescription)"))
+            mode = .down(String(ui: "could not start: \(error.localizedDescription)"))
         }
     }
 
     private func childExited(status: Int32) {
         child = nil
         guard !stopping else { return }
-        mode = .down(String(localized: "exited with status \(String(status))"))
+        mode = .down(String(ui: "exited with status \(String(status))"))
         // A clean exit is a restart someone asked for (SIGTERM, `openskydive restart`): start again
         // at once. A crash backs off.
         if status == 0 {

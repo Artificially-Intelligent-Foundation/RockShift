@@ -1,8 +1,7 @@
 // change_settings: the deciders' way to change OpenSkydive's own app settings in place, the ones the
 // Settings window holds as switches and pickers: the interface language, the Dock icon, the bar's
 // focus and voice options. The macOS app applies them from openskydive://set (app/, SettingsLink.swift).
-// A new interface language shows once the app relaunches, which it does by itself a few seconds after
-// the task that asked for it ends. The bar's size stays with resize_bar (bar.js).
+// A new interface language shows at once, the command bar included, without a relaunch. The bar's size stays with resize_bar (bar.js).
 import { platform } from "../platform/index.js";
 
 export const LANGUAGES = { system: "the macOS language", en: "English", "zh-Hans": "简体中文", "zh-Hant": "繁體中文" };
@@ -12,7 +11,7 @@ export const APP_SETTINGS_HELP = "Change OpenSkydive's own settings in place, wi
   "(keep the command bar open and focused while it controls apps), listen_on_open (start listening when the bar opens), " +
   "voice_rewrite (fix what the user said before sending) and speech_language (voice input language: a locale such as zh-CN or en-US, or auto). " +
   "Use it when the user asks to change one of these for OpenSkydive, this app or this command bar (\"把 OpenSkydive 的语言换成中文\") and names no other app. " +
-  "Give only the settings the user asked for. A new language shows after OpenSkydive relaunches by itself, a few seconds after this task ends: say so in the reply. " +
+  "Give only the settings the user asked for. A new language shows at once, without a relaunch. " +
   "The command bar's size or text size is resize_bar.";
 
 const BOOL = (what) => ({ type: "boolean", description: what });
@@ -58,10 +57,8 @@ export function settingsChange(a = {}) {
 export const settingsLink = (c) => `openskydive://set?${new URLSearchParams(c.query)}`;
 
 export function settingsNote(c) {
-  const relaunch = "language" in c.query
-    ? "; OpenSkydive relaunches in the new language a few seconds after this task ends (only if the language actually changes)"
-    : "";
-  return `ok: OpenSkydive settings changed (${c.said.join(", ")})${relaunch}`;
+  const live = "language" in c.query ? "; the interface shows the new language now" : "";
+  return `ok: OpenSkydive settings changed (${c.said.join(", ")})${live}`;
 }
 
 // Runs the tool: the result text for the model; throws when the app cannot be reached.

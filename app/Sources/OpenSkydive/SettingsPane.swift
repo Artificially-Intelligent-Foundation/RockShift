@@ -24,28 +24,28 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .account: return String(localized: "Account")
-        case .general: return String(localized: "General")
-        case .shortcuts: return String(localized: "Shortcuts")
-        case .voice: return String(localized: "Voice")
-        case .model: return String(localized: "Model")
-        case .agents: return String(localized: "Connected Agents")
-        case .service: return String(localized: "Service")
-        case .permissions: return String(localized: "Permissions")
+        case .account: return String(ui: "Account")
+        case .general: return String(ui: "General")
+        case .shortcuts: return String(ui: "Shortcuts")
+        case .voice: return String(ui: "Voice")
+        case .model: return String(ui: "Model")
+        case .agents: return String(ui: "Connected Agents")
+        case .service: return String(ui: "Service")
+        case .permissions: return String(ui: "Permissions")
         }
     }
 
     /// One sentence under the page header.
     var summary: String {
         switch self {
-        case .account: return String(localized: "Optional: hosted models, plans, sending logs to support and a long-term memory across Macs.")
-        case .general: return String(localized: "How OpenSkydive appears on your Mac and how it behaves while it controls apps.")
-        case .shortcuts: return String(localized: "The keys that open the command bar, start voice input and stop a running task.")
-        case .voice: return String(localized: "The speech engine, its language, your vocabulary and how what you say is cleaned up.")
-        case .model: return String(localized: "The models that see the screen and plan each step, how the agent decides, and what it remembers.")
-        case .agents: return String(localized: "Agents that have called this Mac's OpenSkydive service over MCP, and how often.")
-        case .service: return String(localized: "The local service that does the work: its status, endpoint, version and log.")
-        case .permissions: return String(localized: "The macOS approvals OpenSkydive needs to see and control apps for you.")
+        case .account: return String(ui: "Optional: hosted models, plans, sending logs to support and a long-term memory across Macs.")
+        case .general: return String(ui: "How OpenSkydive appears on your Mac and how it behaves while it controls apps.")
+        case .shortcuts: return String(ui: "The keys that open the command bar, start voice input and stop a running task.")
+        case .voice: return String(ui: "The speech engine, its language, your vocabulary and how what you say is cleaned up.")
+        case .model: return String(ui: "The models that see the screen and plan each step, how the agent decides, and what it remembers.")
+        case .agents: return String(ui: "Agents that have called this Mac's OpenSkydive service over MCP, and how often.")
+        case .service: return String(ui: "The local service that does the work: its status, endpoint, version and log.")
+        case .permissions: return String(ui: "The macOS approvals OpenSkydive needs to see and control apps for you.")
         }
     }
 

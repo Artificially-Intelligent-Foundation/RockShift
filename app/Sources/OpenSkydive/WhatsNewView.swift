@@ -36,16 +36,13 @@ struct WhatsNewView: View {
 
     private var header: some View {
         VStack(spacing: 8) {
-            Image(nsImage: Self.appIcon).resizable().frame(width: 64, height: 64)
+            AppIconTile(size: 52)
             Text("What's New").font(.system(size: 24, weight: .bold))
             Text("What we changed in OpenSkydive, newest first.")
                 .font(.system(size: 13)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
     }
-
-    /// The bundle icon; an unbundled run would show a generic folder, so it draws the mark instead.
-    private static let appIcon = Bundle.main.bundleIdentifier == nil ? BrandMark.appIcon(size: 128) : NSApp.applicationIconImage!
 }
 
 /// One update: kind and heading, the lead, the details, then its screenshot.
@@ -125,7 +122,7 @@ struct WhatsNewShot: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .onTapGesture { NSWorkspace.shared.open(url) }
                     .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
-                    .help(String(localized: "Open full size"))
+                    .help(String(ui: "Open full size"))
             } else {
                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.quaternary).frame(height: 160)
             }

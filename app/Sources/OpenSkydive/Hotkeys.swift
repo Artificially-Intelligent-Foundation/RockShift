@@ -55,7 +55,7 @@ struct HotkeyRecorder: View {
 
     var body: some View {
         Button(action: toggle) {
-            Text(recording ? String(localized: "Press a shortcut…") : combo.display)
+            Text(recording ? String(ui: "Press a shortcut…") : combo.display)
                 .font(.system(.body, design: .rounded).weight(.medium))
                 .frame(minWidth: 120)
         }

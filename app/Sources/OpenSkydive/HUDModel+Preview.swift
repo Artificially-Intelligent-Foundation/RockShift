@@ -4,13 +4,13 @@ import Foundation
 extension HUDModel {
     func previewListening() {
         isListening = true
-        text = String(localized: "Open Calculator and add 12 and 44")
+        text = String(ui: "Open Calculator and add 12 and 44")
         levels = [0.35, 0.8, 0.55, 0.95, 0.45]
     }
 
     func previewRunning() {
         phase = .running
-        activity = String(localized: "Clicking “+” in Calculator")
+        activity = String(ui: "Clicking “+” in Calculator")
         onStep?("preview-claude", "Claude Code", nil, activity)
     }
 
@@ -27,28 +27,28 @@ extension HUDModel {
 
     /// A failed run (or voice error) with its output card, as the user sees one.
     func previewFailed() {
-        phase = .failed(String(localized: "Doubao voice needs an App ID and Access Token in Settings"))
-        activity = String(localized: "Doubao voice needs an App ID and Access Token in Settings")
+        phase = .failed(String(ui: "Doubao voice needs an App ID and Access Token in Settings"))
+        activity = String(ui: "Doubao voice needs an App ID and Access Token in Settings")
     }
 }
 
 extension HUDModel {
     /// The other bar states for scripted screenshots (`--show typing|steer|stopped|finished|output`).
     func preview(_ state: String) {
-        let task = String(localized: "Open Calculator and add 12 and 44")
+        let task = String(ui: "Open Calculator and add 12 and 44")
         switch state {
         case "typing":
             text = task
         case "steer":
             previewRunning()
-            text = String(localized: "Also add 7")
+            text = String(ui: "Also add 7")
         case "stopped":
-            previewThread(lastRun: "preview-run", transcript: [String(localized: "Planning…"), String(localized: "Stopped")])
+            previewThread(lastRun: "preview-run", transcript: [String(ui: "Planning…"), String(ui: "Stopped")])
         case "finished", "output":
-            previewThread(lastRun: "preview-run", transcript: [String(localized: "Planning…"),
-                String(localized: "Clicking “+” in Calculator"), String(localized: "12 + 44 = 56")])
+            previewThread(lastRun: "preview-run", transcript: [String(ui: "Planning…"),
+                String(ui: "Clicking “+” in Calculator"), String(ui: "12 + 44 = 56")])
             phase = .finished(true)
-            activity = String(localized: "12 + 44 = 56")
+            activity = String(ui: "12 + 44 = 56")
             expanded = state == "output"
         default: break
         }

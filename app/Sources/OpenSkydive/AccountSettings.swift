@@ -63,7 +63,7 @@ struct AccountSettings: View {
             Text("Sign in to use hosted models, send logs to support and keep a long-term memory across Macs. Signing in is optional: everything on this Mac keeps working without it.")
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button(model.waiting ? String(localized: "Waiting for the browser…") : String(localized: "Sign in with the website")) {
+                Button(model.waiting ? String(ui: "Waiting for the browser…") : String(ui: "Sign in with the website")) {
                     Task { await model.signIn() }
                 }
                 .disabled(model.waiting)
@@ -87,7 +87,7 @@ struct AccountSettings: View {
                 }
             }
             HStack {
-                Button(model.status.plan == nil ? String(localized: "Choose a plan") : String(localized: "Change plan")) { showPlans = true }
+                Button(model.status.plan == nil ? String(ui: "Choose a plan") : String(ui: "Change plan")) { showPlans = true }
                 Button("Refresh") { Task { await model.run { try await model.client.refresh() } } }
                 Spacer()
                 Button("Sign out", role: .destructive) { Task { await model.run { try await model.client.logout() } } }
@@ -110,8 +110,8 @@ struct AccountSettings: View {
     }
 
     private var planLabel: String {
-        guard let p = model.status.plan else { return String(localized: "No plan") }
+        guard let p = model.status.plan else { return String(ui: "No plan") }
         guard let end = model.status.planEndsAt?.prefix(10) else { return p.capitalized }
-        return String(localized: "\(p.capitalized), renews \(String(end))")
+        return String(ui: "\(p.capitalized), renews \(String(end))")
     }
 }

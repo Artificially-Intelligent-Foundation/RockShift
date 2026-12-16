@@ -66,8 +66,8 @@ final class DragHelper {
         p.isOpaque = false
         p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        p.contentView = NSHostingView(rootView: DragHelperView(permission: permission ?? .accessibility,
-                                                               onClose: { [weak self] in self?.close() }))
+        p.contentView = NSHostingView(rootView: LocalizedRoot { DragHelperView(permission: permission ?? .accessibility,
+                                                               onClose: { [weak self] in self?.close() }) })
         return p
     }
 }

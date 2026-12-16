@@ -93,6 +93,8 @@ if [[ -d "$DESIGN/icon/OpenSkydive.icon" ]] && xcrun --find actool >/dev/null 2>
   # The open-state tile per appearance, which DockTile sets while the bar is open.
   for t in light dark; do
     cp "$DESIGN/icon/OpenSkydive-open-$t.png" "$OUT/Contents/Resources/AppIconOpen-$t.png"
+    # The tile alone per appearance, for the app's own surfaces (Settings sidebar, What's New).
+    [[ -f "$DESIGN/icon/OpenSkydive-tile-$t.png" ]] && cp "$DESIGN/icon/OpenSkydive-tile-$t.png" "$OUT/Contents/Resources/AppTile-$t.png"
   done
 elif [[ -f "$DESIGN/icon/OpenSkydive.icns" ]]; then
   cp "$DESIGN/icon/OpenSkydive.icns" "$OUT/Contents/Resources/AppIcon.icns"

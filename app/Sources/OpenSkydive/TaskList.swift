@@ -44,7 +44,7 @@ struct TaskRow: View {
                 .shimmer(active)
             Spacer(minLength: 0)
             // A quiet agent reads as done (direct MCP calls send no end event).
-            Text(active ? Self.elapsed(from: item.started, to: now) : String(localized: "Done"))
+            Text(active ? Self.elapsed(from: item.started, to: now) : String(ui: "Done"))
                 .monospacedDigit().foregroundStyle(.secondary)
         }
         .frame(maxWidth: Pill.width - 2 * Pill.inset)

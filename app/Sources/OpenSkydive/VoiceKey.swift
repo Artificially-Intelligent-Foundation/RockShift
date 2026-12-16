@@ -18,21 +18,21 @@ enum VoiceKey: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .leftControl: return String(localized: "Left ⌃ Control")
+        case .leftControl: return String(ui: "Left ⌃ Control")
         case .fn: return "Fn (🌐)"
-        case .rightOption: return String(localized: "Right ⌥ Option")
-        case .rightCommand: return String(localized: "Right ⌘ Command")
-        case .off: return String(localized: "Off")
+        case .rightOption: return String(ui: "Right ⌥ Option")
+        case .rightCommand: return String(ui: "Right ⌘ Command")
+        case .off: return String(ui: "Off")
         }
     }
 
     /// Short form for menus and hints.
     var symbol: String {
         switch self {
-        case .leftControl: return String(localized: "Left ⌃")
+        case .leftControl: return String(ui: "Left ⌃")
         case .fn: return "Fn"
-        case .rightOption: return String(localized: "Right ⌥")
-        case .rightCommand: return String(localized: "Right ⌘")
+        case .rightOption: return String(ui: "Right ⌥")
+        case .rightCommand: return String(ui: "Right ⌘")
         case .off: return ""
         }
     }

@@ -92,7 +92,7 @@ final class ConfigFile: ObservableObject {
             savedAt = Date()
             error = nil
         } catch {
-            self.error = String(localized: "Could not save: \(error.localizedDescription)")
+            self.error = String(ui: "Could not save: \(error.localizedDescription)")
         }
     }
 

@@ -31,11 +31,11 @@ extension HUDModel {
         let shown = label.flatMap { $0.isEmpty || $0.hasPrefix("element ") ? nil : $0 }
         switch (shown, app.map(appName)) {
         case (nil, nil): return verb
-        case (nil, let app?): return String(localized: "\(verb) in \(app)")
-        case (let label?, nil) where action == "type": return String(localized: "Typing “\(label)”")
-        case (let label?, let app?) where action == "type": return String(localized: "Typing “\(label)” in \(app)")
-        case (let label?, nil): return String(localized: "\(verb) “\(label)”")
-        case (let label?, let app?): return String(localized: "\(verb) “\(label)” in \(app)")
+        case (nil, let app?): return String(ui: "\(verb) in \(app)")
+        case (let label?, nil) where action == "type": return String(ui: "Typing “\(label)”")
+        case (let label?, let app?) where action == "type": return String(ui: "Typing “\(label)” in \(app)")
+        case (let label?, nil): return String(ui: "\(verb) “\(label)”")
+        case (let label?, let app?): return String(ui: "\(verb) “\(label)” in \(app)")
         }
     }
 

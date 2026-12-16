@@ -37,7 +37,7 @@ struct PermissionsPage: View {
                 }
                 .padding(.top, 14)
                 Spacer(minLength: 16)
-                OnbPrimaryButton(title: String(localized: "Continue"), wide: true, action: next)
+                OnbPrimaryButton(title: String(ui: "Continue"), wide: true, action: next)
                     .disabled(!status.allGranted)
                 Button(action: next) {
                     Text("Set up later").font(.system(size: 15, weight: .medium)).foregroundStyle(Onb.secondary)

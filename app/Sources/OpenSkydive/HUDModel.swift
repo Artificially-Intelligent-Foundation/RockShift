@@ -89,7 +89,7 @@ final class HUDModel: ObservableObject {
         pointer = nil
         switch mode {
         case .steer:
-            activity = String(localized: "Steering: \(instruction)")
+            activity = String(ui: "Steering: \(instruction)")
             note(activity)
             if let runID {
                 Task { await client.steer(runID, instruction, context: context) }
@@ -97,7 +97,7 @@ final class HUDModel: ObservableObject {
                 pending.append((instruction, context))
             }
         case .continueLast:
-            begin(String(localized: "Continuing: \(instruction)"))
+            begin(String(ui: "Continuing: \(instruction)"))
             let last = lastRunID
             Task {
                 if let id = await client.steer(last, instruction, context: context) { started(id); return }
@@ -107,7 +107,7 @@ final class HUDModel: ObservableObject {
         case .fresh:
             let thread = startFresh ? "new" : nil
             startFresh = false
-            begin(String(localized: "Planning…"))
+            begin(String(ui: "Planning…"))
             Task { await request(instruction, context: context, thread: thread) }
         }
     }
@@ -157,7 +157,7 @@ final class HUDModel: ObservableObject {
             queued.append(instruction)
             pending.removeAll()
             phase = .queued
-            activity = String(localized: "Queued: \(instruction) (\(why))")
+            activity = String(ui: "Queued: \(instruction) (\(why))")
             onRunEnded?(activeAgentID)
             activeAgentID = nil
         }
@@ -192,7 +192,7 @@ final class HUDModel: ObservableObject {
         markEnded(id)
         pending.removeAll()
         phase = .idle
-        activity = String(localized: "Stopped")
+        activity = String(ui: "Stopped")
         note(activity)
         expanded = false
         onRunEnded?(activeAgentID)
@@ -254,7 +254,7 @@ final class HUDModel: ObservableObject {
         case .status(let run, let state, let message):
             guard mine(run), phase == .running else { return }
             if ["stopped", "error", "done"].contains(state) { finish(run, ok: state == "done", text: message ?? state); return }
-            guard !activity.hasPrefix(String(localized: "Steering: \("")")) || message != "steered" else { return }
+            guard !activity.hasPrefix(String(ui: "Steering: \("")")) || message != "steered" else { return }
             let label = localizedLookup(state.capitalized)
             activity = message.map { "\(label) · \($0)" } ?? label
             note(activity)
@@ -281,7 +281,7 @@ final class HUDModel: ObservableObject {
         guard phase == .running else { return }
         markEnded(runID ?? run)
         phase = ok ? .finished(true) : .failed(text)
-        activity = text.isEmpty ? (ok ? String(localized: "Done") : String(localized: "Failed")) : text
+        activity = text.isEmpty ? (ok ? String(ui: "Done") : String(ui: "Failed")) : text
         note(activity)
         onRunEnded?(activeAgentID)
         activeAgentID = nil

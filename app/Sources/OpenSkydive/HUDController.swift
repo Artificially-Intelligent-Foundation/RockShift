@@ -89,7 +89,7 @@ final class HUDController {
             HUDView(model: model, supervisor: supervisor, board: board, openSettings: { [weak self] in self?.onOpenSettings?() })
         }
         .modifier(FlightEffect(state: flight.state))
-        let host = NSHostingView(rootView: view)
+        let host = NSHostingView(rootView: LocalizedRoot { view })
         panel.contentView = host
         panel.onCancel = { [weak self] in self?.escape() }
         panel.onUserClick = { [weak self] in self?.model.focusRequest += 1 }

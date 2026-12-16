@@ -25,7 +25,7 @@ enum SpeechLanguage {
     }
 
     static func displayName(_ locale: Locale) -> String {
-        Locale(identifier: AppLanguage.running).localizedString(forIdentifier: locale.identifier) ?? locale.identifier
+        AppLanguage.locale.localizedString(forIdentifier: locale.identifier) ?? locale.identifier
     }
 
     /// The supported locale closest to a language identifier such as "zh-Hans", "zh-Hans-SG" or "en_SG":

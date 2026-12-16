@@ -33,3 +33,26 @@ struct BrandBadge: View {
             .frame(width: size, height: size)
     }
 }
+
+/// The app's tile as it names itself (Settings sidebar, What's New): white by day and black at night, as the
+/// Dock draws the bundle icon, edge to edge so it lines up with the icons beside it. The tiles are
+/// design/icon/OpenSkydive-tile-{light,dark}.png; a bundle without them shows the bundle icon.
+struct AppIconTile: View {
+    var size: CGFloat
+    @Environment(\.colorScheme) private var scheme
+
+    private static func image(_ name: String) -> NSImage? {
+        Bundle.main.url(forResource: name, withExtension: "png").flatMap(NSImage.init(contentsOf:))
+    }
+    private static let light = image("AppTile-light")
+    private static let dark = image("AppTile-dark") ?? light
+    /// Captured at first use: DockTile swaps NSApp.applicationIconImage while the bar is open.
+    private static let fallback = Bundle.main.bundleIdentifier == nil ? BrandMark.appIcon(size: 128) : NSApp.applicationIconImage!
+
+    var body: some View {
+        Image(nsImage: (scheme == .dark ? Self.dark : Self.light) ?? Self.fallback)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size, height: size)
+    }
+}

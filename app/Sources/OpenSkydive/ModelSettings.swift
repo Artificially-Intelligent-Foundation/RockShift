@@ -86,10 +86,10 @@ struct ModelSettings: View {
     /// Asks the agent loop to forget, then removes its memory file if one exists.
     private func resetMemory() {
         let alert = NSAlert()
-        alert.messageText = String(localized: "Reset what OpenSkydive remembers?")
-        alert.informativeText = String(localized: "Learned preferences and past task notes are deleted. Settings stay.")
-        alert.addButton(withTitle: String(localized: "Reset"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.messageText = String(ui: "Reset what OpenSkydive remembers?")
+        alert.informativeText = String(ui: "Learned preferences and past task notes are deleted. Settings stay.")
+        alert.addButton(withTitle: String(ui: "Reset"))
+        alert.addButton(withTitle: String(ui: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         Task {
             var req = URLRequest(url: supervisor.baseURL.appendingPathComponent("agent/memory/reset"))
@@ -97,7 +97,7 @@ struct ModelSettings: View {
             let status = (try? await URLSession.shared.data(for: req))?.1 as? HTTPURLResponse
             let file = ConnectedAgents.logURL.deletingLastPathComponent().appendingPathComponent("agent-memory.json")
             let removed = (try? FileManager.default.removeItem(at: file)) != nil
-            memoryNote = status?.statusCode == 200 || removed ? String(localized: "Memory cleared") : String(localized: "Nothing to clear yet")
+            memoryNote = status?.statusCode == 200 || removed ? String(ui: "Memory cleared") : String(ui: "Nothing to clear yet")
         }
     }
 }

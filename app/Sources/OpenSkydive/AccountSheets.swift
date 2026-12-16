@@ -46,7 +46,7 @@ struct AccountPlansSheet: View {
             ForEach(p.features ?? [], id: \.self) { Text(verbatim: "· \($0)").font(.caption).foregroundStyle(.secondary) }
             Spacer(minLength: 8)
             let current = model.status.plan == p.id
-            Button(current ? String(localized: "Current plan") : String(localized: "Buy")) { buy(p) }
+            Button(current ? String(ui: "Current plan") : String(ui: "Buy")) { buy(p) }
                 .buttonStyle(.borderedProminent)
                 .disabled(current || busy != nil)
         }
@@ -62,7 +62,7 @@ struct AccountPlansSheet: View {
             defer { busy = nil }
             do {
                 NSWorkspace.shared.open(try await model.client.checkoutURL(plan: p.id, currency: PlanCurrency.code))
-                model.error = String(localized: "Finish paying in the browser, then press Refresh on the Account page.")
+                model.error = String(ui: "Finish paying in the browser, then press Refresh on the Account page.")
             } catch { model.error = error.localizedDescription }
         }
     }
@@ -89,7 +89,7 @@ struct AccountLogsSheet: View {
             HStack {
                 Spacer()
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(sending ? String(localized: "Sending…") : String(localized: "Send")) { send() }
+                Button(sending ? String(ui: "Sending…") : String(ui: "Send")) { send() }
                     .buttonStyle(.borderedProminent).disabled(sending || files.isEmpty || result != nil)
             }
         }
@@ -102,7 +102,7 @@ struct AccountLogsSheet: View {
         sending = true
         Task {
             defer { sending = false }
-            do { result = String(localized: "Sent. Quote ticket \(try await client.sendLogs(note: note)) when you contact support.") }
+            do { result = String(ui: "Sent. Quote ticket \(try await client.sendLogs(note: note)) when you contact support.") }
             catch { result = error.localizedDescription }
         }
     }

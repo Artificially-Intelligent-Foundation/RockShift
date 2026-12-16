@@ -22,9 +22,9 @@ enum WelcomeScene: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .ask: return String(localized: "Ask in your own words, by voice or by typing")
-        case .background: return String(localized: "Works in apps behind your windows")
-        case .yours: return String(localized: "Your pointer and keyboard stay yours")
+        case .ask: return String(ui: "Ask in your own words, by voice or by typing")
+        case .background: return String(ui: "Works in apps behind your windows")
+        case .yours: return String(ui: "Your pointer and keyboard stay yours")
         }
     }
 }
@@ -37,8 +37,8 @@ struct WelcomePage: View {
         TimelineView(.animation) { ctx in
             let t = loopTime(ctx.date, since: start, period: WelcomeScene.period)
             VStack(spacing: 0) {
-                OnbHeader(title: String(localized: "Hand it the busywork"),
-                          subtitle: String(localized: "Say or type a task. OpenSkydive does it in the apps you already use, while you keep working."))
+                OnbHeader(title: String(ui: "Hand it the busywork"),
+                          subtitle: String(ui: "Say or type a task. OpenSkydive does it in the apps you already use, while you keep working."))
                 Spacer(minLength: 20)
                 HStack(alignment: .center, spacing: 44) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -56,7 +56,7 @@ struct WelcomePage: View {
                 Spacer(minLength: 20)
                 HStack {
                     Spacer()
-                    OnbPrimaryButton(title: String(localized: "Next"), action: next)
+                    OnbPrimaryButton(title: String(ui: "Next"), action: next)
                 }
             }
             .padding(.top, 60)
@@ -79,16 +79,16 @@ struct WelcomeDemo: View {
     static let clicks = adds.map { ($0 - 0.1, newItem) }
 
     private var items: [String] {
-        [String(localized: "Bread"), String(localized: "Eggs"), String(localized: "Oat milk"),
-         String(localized: "Lemons"), String(localized: "Basil")]
+        [String(ui: "Bread"), String(ui: "Eggs"), String(ui: "Oat milk"),
+         String(ui: "Lemons"), String(ui: "Basil")]
     }
-    private var task: String { String(localized: "Add oat milk, lemons and basil to my groceries") }
+    private var task: String { String(ui: "Add oat milk, lemons and basil to my groceries") }
     private var reset: Double { 1 - ramp(t, 11.3, 11.8) }
 
     var body: some View {
         DemoStage(size: Self.size) {
-            DemoWindow(title: String(localized: "Groceries"), frame: Self.list) { listContent }
-            DemoWindow(title: String(localized: "Notes"), frame: Self.notes) {
+            DemoWindow(title: String(ui: "Groceries"), frame: Self.list) { listContent }
+            DemoWindow(title: String(ui: "Notes"), frame: Self.notes) {
                 SkeletonLines(widths: [150, 196, 118, 172], grow: ramp(t, 8.6, 10.6) * reset)
                     .padding(.leading, 18).padding(.top, 14)
             }
@@ -131,7 +131,7 @@ struct WelcomeDemo: View {
     @ViewBuilder private var commandBar: some View {
         let shown = ramp(t, 0.1, 0.5) * (1 - ramp(t, 3.0, 3.3))
         let typed = Int((Double(task.count) * ramp(t, 0.6, 2.8)).rounded())
-        DemoBar(text: typed == 0 ? String(localized: "Ask OpenSkydive…") : String(task.prefix(typed)), placeholder: typed == 0)
+        DemoBar(text: typed == 0 ? String(ui: "Ask OpenSkydive…") : String(task.prefix(typed)), placeholder: typed == 0)
             .scaleEffect(0.9 + 0.1 * shown)
             .opacity(shown)
             .position(x: Self.size.width / 2, y: 38)
@@ -143,7 +143,7 @@ struct WelcomeDemo: View {
             } else {
                 Circle().fill(Onb.ember).frame(width: 7, height: 7).opacity(0.5 + 0.5 * sin(t * 6))
             }
-            Text(done ? String(localized: "Done · 3 items added") : String(localized: "Adding to Groceries…"))
+            Text(done ? String(ui: "Done · 3 items added") : String(ui: "Adding to Groceries…"))
         }
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(.white)

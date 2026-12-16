@@ -110,7 +110,7 @@ struct AgentMenu: View {
 
     private var thinking: Thinking? {
         if decider.delegating, claudeAttached, let efforts = decider.claude_efforts, !efforts.isEmpty {
-            return Thinking(target: String(localized: "Claude Code · next start"), options: efforts,
+            return Thinking(target: String(ui: "Claude Code · next start"), options: efforts,
                             picked: decider.claude_effort ?? "") { ["claude_effort": $0] }
         }
         guard !decider.delegating, let p = decider.providers.first(where: { $0.name == decider.provider }),

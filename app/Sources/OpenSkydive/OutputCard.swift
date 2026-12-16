@@ -69,7 +69,7 @@ struct OutputCard: View {
                 Button { withAnimation(.easeOut(duration: 0.18)) { model.expanded.toggle() } } label: {
                     HStack(alignment: .center, spacing: Pill.spacing) {
                         Image(systemName: symbol)
-                        Text(model.expanded ? String(localized: "Output") : model.activity)
+                        Text(model.expanded ? String(ui: "Output") : model.activity)
                             .lineLimit(1).truncationMode(.tail)
                             // Running: light sweeps across the text, left to right (the rainbow is for listening only).
                             .shimmer(model.phase == .running && !model.expanded)

@@ -91,7 +91,7 @@ private final class AgentCursor {
         panel.hidesOnDeactivate = false
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        panel.contentView = NSHostingView(rootView: AgentCursorView(state: state))
+        panel.contentView = NSHostingView(rootView: LocalizedRoot { AgentCursorView(state: state) })
     }
 
     func follow(agent: String, point: CGPoint?, idleTimeout: Double) {

@@ -15,8 +15,8 @@ enum SystemShortcuts {
     /// System shortcuts that macOS enables on a fresh account, with their default key (ASCII, key code,
     /// NSEvent modifier mask). An entry missing from the plist means the default is in force.
     private static let known: [(id: Int, name: String, params: [Int])] = [
-        (60, String(localized: "Select the previous input source"), [32, kVK_Space, 262_144]),
-        (61, String(localized: "Select next source in Input menu"), [32, kVK_Space, 786_432]),
+        (60, String(ui: "Select the previous input source"), [32, kVK_Space, 262_144]),
+        (61, String(ui: "Select next source in Input menu"), [32, kVK_Space, 786_432]),
     ]
 
     /// The enabled macOS shortcut that uses `combo`, if any.
@@ -57,10 +57,10 @@ enum SystemShortcuts {
     static var fnAction: String? {
         let v = CFPreferencesCopyAppValue("AppleFnUsageType" as CFString, "com.apple.HIToolbox" as CFString)
         switch (v as? NSNumber)?.intValue {
-        case 0: return String(localized: "Do Nothing")
-        case 1: return String(localized: "Change Input Source")
-        case 2: return String(localized: "Show Emoji & Symbols")
-        case 3: return String(localized: "Start Dictation")
+        case 0: return String(ui: "Do Nothing")
+        case 1: return String(ui: "Change Input Source")
+        case 2: return String(ui: "Show Emoji & Symbols")
+        case 3: return String(ui: "Start Dictation")
         default: return nil
         }
     }

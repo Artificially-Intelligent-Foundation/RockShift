@@ -35,12 +35,12 @@ enum MenuNames {
     /// Display name of a thinking level or a Claude model id; the service sends ids, never displayed text.
     static func label(_ id: String) -> String {
         switch id {
-        case "off": return String(localized: "Off")
-        case "low": return String(localized: "Low")
-        case "medium": return String(localized: "Medium")
-        case "high": return String(localized: "High")
-        case "xhigh": return String(localized: "Extra high")
-        case "max": return String(localized: "Max")
+        case "off": return String(ui: "Off")
+        case "low": return String(ui: "Low")
+        case "medium": return String(ui: "Medium")
+        case "high": return String(ui: "High")
+        case "xhigh": return String(ui: "Extra high")
+        case "max": return String(ui: "Max")
         default: return id.prefix(1).uppercased() + id.dropFirst()
         }
     }

@@ -74,17 +74,17 @@ struct HUDView: View {
 
     private var caption: String? {
         switch model.mode {
-        case .steer: return String(localized: "Steering the running task")
-        case .continueLast: return String(localized: "Continuing the last task · ⌘N for a new one")
-        case .fresh: return model.startFresh ? (model.phase == .running ? String(localized: "New task · replaces the running one") : String(localized: "New task")) : nil
+        case .steer: return String(ui: "Steering the running task")
+        case .continueLast: return String(ui: "Continuing the last task · ⌘N for a new one")
+        case .fresh: return model.startFresh ? (model.phase == .running ? String(ui: "New task · replaces the running one") : String(ui: "New task")) : nil
         }
     }
 
     private var placeholder: String {
         switch model.mode {
-        case .steer: return String(localized: "Add a correction, or press Esc to stop")
-        case .continueLast: return String(localized: "Follow up on the last task")
-        case .fresh: return String(localized: "Describe a task for your Mac")
+        case .steer: return String(ui: "Add a correction, or press Esc to stop")
+        case .continueLast: return String(ui: "Follow up on the last task")
+        case .fresh: return String(ui: "Describe a task for your Mac")
         }
     }
 
@@ -158,7 +158,7 @@ struct HUDView: View {
             AgentMenu(model: model, supervisor: supervisor, models: models, decider: d)
                 .help("Click to switch the command bar's decision model. Current: \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
         } else {
-            capsule(models.agentSymbol, String(localized: "Agent · \(models.agentLabel)"))
+            capsule(models.agentSymbol, String(ui: "Agent · \(models.agentLabel)"))
                 .help("The command bar's agent plans with \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
         }
     }
@@ -201,7 +201,7 @@ struct HUDView: View {
             return a.count > 72 ? String(a.prefix(71)) + "…" : a
         default:
             guard let h = supervisor.health else { return supervisor.status }
-            return String(localized: "\(h.model ?? "model") · \(h.provider ?? "provider") · ready")
+            return String(ui: "\(h.model ?? "model") · \(h.provider ?? "provider") · ready")
         }
     }
 }

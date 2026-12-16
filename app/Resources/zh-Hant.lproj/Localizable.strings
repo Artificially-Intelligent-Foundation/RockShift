@@ -82,8 +82,6 @@
 "Off: OpenSkydive runs from the menu bar only and leaves the app switcher." = "關閉後：OpenSkydive 只在選單列執行，也不出現在 App 切換器中。";
 "Interface language" = "介面語言";
 "Same as macOS" = "跟隨 macOS";
-"The new language shows after OpenSkydive relaunches." = "重新啟動 OpenSkydive 後顯示新語言。";
-"Relaunch now" = "立即重新啟動";
 "While it works" = "工作期間";
 "Keep the command bar open and focused while it controls apps" = "操控 App 時讓命令列保持開啟並維持焦點";
 "Mouse speed" = "滑鼠速度";

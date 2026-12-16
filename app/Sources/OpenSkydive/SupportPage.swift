@@ -67,7 +67,7 @@ enum SupportPage {
         // The header shows the workspace brand; a text node that is exactly that name becomes the app's label.
         // Message text is never touched: only an exact, whole-node match is replaced. The frame document is
         // same-origin; each new one (the vendor rebuilds its frame) gets its own observer.
-        const brand = \(json(workspaceBrand)), label = \(json(String(localized: "OpenSkydive Support")));
+        const brand = \(json(workspaceBrand)), label = \(json(String(ui: "OpenSkydive Support")));
         const relabel = node => {
           const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
           for (let t = node.nodeType === 3 ? node : walker.nextNode(); t; t = walker.nextNode()) {

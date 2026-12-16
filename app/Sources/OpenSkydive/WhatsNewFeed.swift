@@ -20,9 +20,9 @@ struct WhatsNewFeed: Decodable {
 
         var title: String {
             switch self {
-            case .new: return String(localized: "New")
-            case .improved: return String(localized: "Improved")
-            case .fixed: return String(localized: "Fixed")
+            case .new: return String(ui: "New")
+            case .improved: return String(ui: "Improved")
+            case .fixed: return String(ui: "Fixed")
             }
         }
     }

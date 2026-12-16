@@ -14,9 +14,9 @@ enum ShortcutScene: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .open: return String(localized: "Open or close the command bar from any app")
-        case .voice: return String(localized: "Tap to talk and tap again to send, or hold it while you speak")
-        case .stop: return String(localized: "Stop a running task at once")
+        case .open: return String(ui: "Open or close the command bar from any app")
+        case .voice: return String(ui: "Tap to talk and tap again to send, or hold it while you speak")
+        case .stop: return String(ui: "Stop a running task at once")
         }
     }
 
@@ -47,8 +47,8 @@ struct ShortcutsPage: View {
         TimelineView(.animation) { ctx in
             let t = loopTime(ctx.date, since: start, period: ShortcutScene.period)
             VStack(spacing: 0) {
-                OnbHeader(title: String(localized: "Call it from anywhere"),
-                          subtitle: String(localized: "Change these keys any time in Settings › Shortcuts."))
+                OnbHeader(title: String(ui: "Call it from anywhere"),
+                          subtitle: String(ui: "Change these keys any time in Settings › Shortcuts."))
                 Spacer(minLength: 20)
                 HStack(alignment: .center, spacing: 44) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -66,7 +66,7 @@ struct ShortcutsPage: View {
                 Spacer(minLength: 20)
                 HStack {
                     Spacer()
-                    OnbPrimaryButton(title: String(localized: "Start using OpenSkydive"), action: finish)
+                    OnbPrimaryButton(title: String(ui: "Start using OpenSkydive"), action: finish)
                 }
             }
             .padding(.top, 60)
@@ -101,7 +101,7 @@ struct ShortcutDemo: View {
 
     var body: some View {
         DemoStage(size: Self.size) {
-            DemoWindow(title: String(localized: "Screenshots"), frame: CGRect(x: 40, y: 40, width: 400, height: 190)) {
+            DemoWindow(title: String(ui: "Screenshots"), frame: CGRect(x: 40, y: 40, width: 400, height: 190)) {
                 HStack(spacing: 10) {
                     ForEach(0..<4, id: \.self) { i in
                         VStack(spacing: 6) {
@@ -135,22 +135,22 @@ struct ShortcutDemo: View {
     }
 
     @ViewBuilder private var bar: some View {
-        let speech = String(localized: "Rename these screenshots by date")
+        let speech = String(ui: "Rename these screenshots by date")
         switch scene {
         case .open:
-            DemoBar(text: String(localized: "Ask OpenSkydive…"), placeholder: true, width: 340)
+            DemoBar(text: String(ui: "Ask OpenSkydive…"), placeholder: true, width: 340)
                 .scaleEffect(0.9 + 0.1 * ramp(local, 0.9, 1.2))
                 .opacity(ramp(local, 0.9, 1.2) * (1 - ramp(local, 3.4, 3.8)))
                 .position(x: Self.size.width / 2, y: 150)
         case .voice:
             let typed = Int((Double(speech.count) * ramp(local, 1.2, 2.8)).rounded())
-            DemoBar(text: typed == 0 ? String(localized: "I'm all ears…") : String(speech.prefix(typed)),
+            DemoBar(text: typed == 0 ? String(ui: "I'm all ears…") : String(speech.prefix(typed)),
                     listening: local < 3.1, t: t, width: 340)
                 .opacity(ramp(local, 0.7, 1.0) * (1 - ramp(local, 3.4, 3.8)))
                 .position(x: Self.size.width / 2, y: 150)
         case .stop:
             let stopped = local > 1.9
-            DemoBar(text: stopped ? String(localized: "Stopped") : String(localized: "Renaming screenshots · step 3"), width: 340)
+            DemoBar(text: stopped ? String(ui: "Stopped") : String(ui: "Renaming screenshots · step 3"), width: 340)
                 .opacity(ramp(local, 0, 0.3) * (1 - ramp(local, 3.4, 3.8)))
                 .position(x: Self.size.width / 2, y: 150)
         }

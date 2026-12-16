@@ -17,6 +17,9 @@ final class SupportWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler, W
     private var opening = false
     private var deadline: DispatchWorkItem?
 
+    /// The interface language changed: the title follows (the overlay rebuilds itself, LocalizedRoot).
+    func languageChanged() { window?.title = String(ui: "OpenSkydive Support") }
+
     /// Opens the window; `activate` false orders it front without taking focus (scripted checks).
     func show(activate: Bool = true) {
         guard !opening else { return }
@@ -38,7 +41,7 @@ final class SupportWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler, W
     private func makeWindow() -> NSWindow {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 680),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        w.title = String(localized: "OpenSkydive Support")
+        w.title = String(ui: "OpenSkydive Support")
         w.minSize = NSSize(width: 360, height: 520)
         w.isReleasedWhenClosed = false
         w.delegate = self
@@ -63,7 +66,7 @@ final class SupportWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler, W
         web.uiDelegate = self
         web.setValue(false, forKey: "drawsBackground")
         content.addSubview(web)
-        let overlay = NSHostingView(rootView: SupportStatusView(status: status, retry: { [weak self] in self?.load(identity: self?.identity) }))
+        let overlay = NSHostingView(rootView: LocalizedRoot { SupportStatusView(status: status, retry: { [weak self] in self?.load(identity: self?.identity) }) })
         overlay.frame = content.bounds
         overlay.autoresizingMask = [.width, .height]
         content.addSubview(overlay)
