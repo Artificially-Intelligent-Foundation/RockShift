@@ -1,14 +1,44 @@
 # OpenSkydive homepage
 
 Live at <https://openskydive.bot>. A static page with no build step and no external fonts or libraries:
-`index.html`, `style.css`, `assets/` and `CNAME`. Its own script is the light/dark toggle: the page follows the
-system theme (`prefers-color-scheme`) until the toggle pins one on `<html data-theme>` (saved in `localStorage`).
-The one outside script is the Intercom support launcher (workspace `ehh8276t`, loaded after `load`): it boots
+`index.html`, `style.css`, `assets/` and `CNAME`, in three languages (see Languages). Its own scripts are
+`theme.js`, the light/dark toggle (the page follows the system theme, `prefers-color-scheme`, until the toggle pins
+one on `<html data-theme>`, saved in `localStorage`), and `lang.js`, the language menu.
+The one outside script is the Intercom support launcher (`support.js`; workspace `ehh8276t`, loaded after `load`): it boots
 as a visitor only, takes `--orange` as its colour and follows the theme toggle; the shared workspace brand in its header is swapped for “OpenSkydive Support”
-(exact text match only). Signed-in support is in the app.
+(exact text match only; “OpenSkydive 客服” on the Chinese pages, whose messenger follows `<html lang>`). Signed-in support is in the app.
 It has four parts: the introduction with the drawing demo, the background-mode demo, how it works (with the
 measured numbers and two comparison charts in HTML bars that take their colours from the theme variables), and
 getting started.
+
+## Languages
+
+Every page exists in English (the site root), Simplified Chinese (`zh-CN/`) and Traditional Chinese (`zh-TW/`,
+Taiwan wording), as separate static HTML so crawlers and AI search read each language without script:
+
+| Page | English | 简体中文 | 繁體中文 |
+|---|---|---|---|
+| Home | `index.html` | `zh-CN/index.html` | `zh-TW/index.html` |
+| Context hub | `context-hub.html` | `zh-CN/context-hub.html` | `zh-TW/context-hub.html` |
+| Benchmarks | `benchmarks.html` | `zh-CN/benchmarks.html` | `zh-TW/benchmarks.html` |
+| Pricing | `pricing.html` | `zh-CN/pricing.html` | `zh-TW/pricing.html` |
+
+- A new page ships in all three languages at once, with the same file name in each folder. Chinese wording follows
+  `README.zh-CN.md` and `README.zh-TW.md` (命令栏 / 指令列, 后台 / 背景, 辅助功能 / 輔助使用); do not translate word for word.
+- Each page has `<html lang>` (`en`, `zh-CN`, `zh-TW`), a canonical to itself, `hreflang` links to all three
+  versions plus `x-default` to English, and `og:locale` with the other two as `og:locale:alternate`. Its FAQ and
+  other JSON-LD are in the page's own language.
+- The nav has the language menu (`<details class="lang">`: a globe and the current language, a one-character code on
+  phones) beside the theme toggle; its links point at the same page in each language. `lang.js` stores the choice
+  in `localStorage` (`lang`) and keeps the `#anchor`. The site never redirects by browser language.
+- Pages in `zh-CN/` and `zh-TW/` reference shared files from the root (`/style.css`, `/assets/…`, `/theme.js`);
+  English pages keep relative paths.
+- `pricing.js` defaults to yuan on the Simplified Chinese page (and for a zh-CN browser on the English page), US
+  dollars otherwise, until the visitor picks one.
+- `bench/site.js` regenerates the tool chart and the benchmarks page in every language; its text is in
+  `bench/site-strings.js`. It keeps each benchmarks page's head and footer and rewrites only the description, the
+  Dataset JSON-LD and `<main>`.
+- `sitemap.xml` lists every language version with `xhtml:link` alternates; `llms.txt` lists the Chinese pages.
 
 ## Preview
 
@@ -16,7 +46,7 @@ getting started.
 npx --yes serve site                          # http://localhost:3000
 ```
 
-Check a change at 1440 px and at a 390 px phone viewport (no horizontal scroll), in both themes (Playwright
+Check a change at 1440 px and at a 390 px phone viewport (no horizontal scroll), in both themes and all three languages (Playwright
 `colorScheme: "light" | "dark"`). Colours come from the custom properties at the top of `style.css`; never hardcode one. Headless Chrome's
 `--window-size` cannot go below about 500 px, so use a real mobile viewport (Playwright `viewport` +
 `isMobile`) for the phone check.
@@ -33,7 +63,7 @@ Every claim on the page comes from the repository `README.md`. When one of these
 | Chart "One call per intent vs a model turn per click" | `README.md` "Measured" table, headless Claude row (medians of 4 runs, 2026-12-15); same numbers as `docs/charts/build.js` `LOOP`. Bar length is each value over the step-by-step value |
 | Chart "Same background tasks, three computer-use tools" | `bench/compare/results/tools/<backend>.json` read with `loadTools` from `docs/charts/tools.js` (median `wallMs` of 3 runs, run of 2026-12-16 SGT); bar length is ms / 5000. The table under it is the README tool comparison table (runs passed, fastest of the three, event taps). Re-read the medians with that loader when the results change |
 | Pricing page (`pricing.html`, `pricing.css`, `pricing.js`) | `README.md` "Account and plans"; prices also in `docs/account.md` "Plans" and `src/account/cloud.js` `FALLBACK_PLANS`. The page reads live prices from `GET /api/openskydive/plans` and keeps its own numbers when that fails |
-| Context hub page (`context-hub.html`) | `docs/context-hub.md`; keep its status line true to what ships (today: long-term memory for the command bar only). Its FAQ text is repeated in the page's FAQPage JSON-LD; change both together |
+| Context hub page (`context-hub.html` and its translations) | `docs/context-hub.md`; keep its status line true to what ships (today: long-term memory for the command bar only). Its FAQ text is repeated in the page's FAQPage JSON-LD; change both together, in every language |
 | Get started, client chips | `README.md` "Quick start", "Supported platforms" (only clients marked Verified) |
 
 ## Assets
@@ -54,8 +84,8 @@ Every claim on the page comes from the repository `README.md`. When one of these
 
 ## Search engines
 
-`sitemap.xml` lists every public page and `robots.txt` points at it. Add a `<url>` (with `lastmod`) for each new
-page, and bump `lastmod` when a page's content changes.
+`sitemap.xml` lists every public page and `robots.txt` points at it. Add a `<url>` (with `lastmod` and the three
+`xhtml:link` alternates plus `x-default`) for each language of a new page, and bump `lastmod` when a page's content changes.
 
 `indexnow-15bd2c83dbbbae18cac32530bcfd8136.txt` is the IndexNow key file (the same public key as marsdata.ai):
 maintainers push new and changed sitemap URLs to IndexNow (Bing, Yandex, Naver, Seznam) with it.

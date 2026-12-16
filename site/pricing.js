@@ -1,4 +1,5 @@
-// Pricing page: the currency switch (yuan for a zh-CN browser, else US dollars, remembered), live
+// Pricing page: the currency switch (remembered; else yuan on the zh-CN page or for a zh-CN browser on the
+// English page, US dollars otherwise; the button labels and amounts are in each page's own language), live
 // prices from the account server when it answers (docs/account.md, GET /api/openskydive/plans), and
 // the checkout links, which sign the buyer in on the website first.
 (() => {
@@ -12,7 +13,11 @@
   });
 
   let currency = 'usd';
-  try { currency = localStorage.getItem('currency') || (/^zh-(CN|Hans)/i.test(navigator.language) ? 'cny' : 'usd'); } catch (e) {}
+  const page = root.lang;
+  try {
+    currency = localStorage.getItem('currency')
+      || ((page === 'zh-CN' || (page === 'en' && /^zh-(CN|Hans)/i.test(navigator.language))) ? 'cny' : 'usd');
+  } catch (e) {}
   const fmt = (v) => (Number(v) % 1 ? Number(v).toFixed(1) : String(Number(v)));
 
   function render() {

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>基准测试 · OpenSkydive</title>
+  <meta name="description" content="可复现的 computer use 基准测试：OpenSkydive、ChatGPT 应用运行时和 agent-desktop 执行同样 7 个 macOS 后台任务。公开测试方法、原始数据，一条命令即可复现。">
+  <link rel="canonical" href="https://openskydive.bot/zh-CN/benchmarks.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks.html">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <link rel="icon" type="image/png" href="/assets/favicon-64.png">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive background computer-use benchmark","description":"The same 7 background desktop tasks run through OpenSkydive, ChatGPT app runtime, agent-desktop; pass by independent readback, wall time, pointer, front app and event-tap side effects.","url":"https://openskydive.bot/zh-CN/benchmarks.html","inLanguage":"zh-CN","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-15","isAccessibleForFree":true,"measurementTechnique":"Independent accessibility/AppleScript readback after each task; reproducible with npm run bench","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/scoreboard.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-row">
+      <a class="brand" href="/zh-CN/"><img src="/assets/openskydive-512.png" alt="" width="28" height="28">OpenSkydive</a>
+      <nav>
+        <a href="/zh-CN/#how">工作原理</a>
+        <a href="/zh-CN/#start">快速开始</a>
+        <a href="/zh-CN/benchmarks.html" aria-current="page">基准测试</a>
+        <a href="/zh-CN/pricing.html">价格</a>
+        <details class="lang">
+          <summary aria-label="语言：简体中文" title="语言：简体中文"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span class="lang-name">简体中文</span><span class="lang-code">简</span></summary>
+          <ul>
+            <li><a href="/benchmarks.html" hreflang="en" lang="en">English</a></li>
+            <li><a href="/zh-CN/benchmarks.html" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li>
+            <li><a href="/zh-TW/benchmarks.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <button class="theme-toggle" type="button" aria-label="切换浅色和深色模式" title="浅色或深色">
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <a class="btn btn-small" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-CN.md">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="wrap">
+      <p class="eyebrow">基准测试</p>
+      <h1>每一个数字，以及如何自己测一遍</h1>
+      <p class="lede">同样 7 个后台任务，都在 Apple 自带的应用里完成，每种工具在同一台 Mac 上各跑 3 次。结果由另一个进程独立读取核对，工具自己报告的“成功”不算数。这些是我们自己的测量，不是独立排行榜，所以测试代码、任务和原始数据全部公开。</p>
+      <div class="charts" style="grid-template-columns: 1fr">
+        <figure class="chart">
+          <h3>同一批后台任务，三种 computer use 工具</h3>
+          <p class="chart-sub">每个任务耗时的中位数（毫秒），各跑 3 次，macOS 27，M5 Ultra，2026-12-15。每个结果都经过独立读取核对。越短越快。</p>
+          <ul class="legend">
+            <li class="b-ours"><i></i>OpenSkydive</li>
+            <li class="b-gray"><i></i>ChatGPT 应用运行时</li>
+            <li class="b-light"><i></i>agent-desktop</li>
+          </ul>
+          <ul class="bars">
+            <li><span class="bars-label">计算器：输入算式</span>
+              <span class="bar b-ours" style="--p:0.074"><i></i>371 毫秒</span>
+              <span class="bar b-gray" style="--p:0.085"><i></i>423 毫秒</span>
+              <span class="bar b-light" style="--p:0.255"><i></i>1275 毫秒</span>
+            </li>
+            <li><span class="bars-label">计算器：点击按钮</span>
+              <span class="bar b-ours" style="--p:0.017"><i></i>85 毫秒</span>
+              <span class="bar b-gray" style="--p:0.134"><i></i>668 毫秒</span>
+              <span class="bar b-light" style="--p:0.338"><i></i>1690 毫秒</span>
+            </li>
+            <li><span class="bars-label">文本编辑：输入中文和表情</span>
+              <span class="bar b-ours" style="--p:0.017"><i></i>86 毫秒</span>
+              <span class="bar b-gray" style="--p:0.174"><i></i>869 毫秒</span>
+              <span class="bar b-light" style="--p:0.03"><i></i>149 毫秒</span>
+            </li>
+            <li><span class="bars-label">系统设置：读取一个面板</span>
+              <span class="bar b-ours" style="--p:0.027"><i></i>136 毫秒</span>
+              <span class="bar b-gray" style="--p:0.128"><i></i>641 毫秒</span>
+              <span class="bar b-light" style="--p:0.052"><i></i>259 毫秒</span>
+            </li>
+            <li><span class="bars-label">预览：缩放图片</span>
+              <span class="bar b-ours" style="--p:0.025"><i></i>123 毫秒</span>
+              <span class="bar b-gray" style="--p:0.192"><i></i>960 毫秒</span>
+              <span class="bar b-light" style="--p:0.191"><i></i>955 毫秒</span>
+            </li>
+            <li><span class="bars-label">股市：点击列表项</span>
+              <span class="bar b-ours" style="--p:0.112"><i></i>558 毫秒</span>
+              <span class="bar b-gray" style="--p:0.162"><i></i>811 毫秒</span>
+              <span class="bar b-light" style="--p:0.565"><i></i>2824 毫秒</span>
+            </li>
+            <li><span class="bars-label">访达：滚动长列表</span>
+              <span class="bar b-ours" style="--p:0.188"><i></i>940 毫秒</span>
+              <span class="bar b-gray" style="--p:0.895"><i></i>4474 毫秒，3 次通过 2 次</span>
+              <span class="bar b-light" style="--p:0.064"><i></i>320 毫秒</span>
+            </li>
+          </ul>
+          <table class="chart-table">
+            <thead><tr><th></th><th>OpenSkydive</th><th>ChatGPT 运行时</th><th>agent-desktop</th></tr></thead>
+            <tbody>
+              <tr><th>通过次数</th><td>21/21</td><td>20/21</td><td>21/21</td></tr>
+              <tr><th>3 者中最快</th><td>7 项中 6 项</td><td>0</td><td>7 项中 1 项</td></tr>
+              <tr><th>额外的系统事件监听</th><td>0</td><td>最多 6</td><td>0</td></tr>
+              <tr><th>移动鼠标指针 / 切换前台应用</th><td>0 / 0</td><td>0 / 0</td><td>0 / 0</td></tr>
+            </tbody>
+          </table>
+        </figure>
+      </div>
+      <h2 style="margin-top: 56px">逐项结果</h2>
+          <table class="chart-table"><thead><tr><th>任务（耗时中位数毫秒，通过/运行次数）</th><th>OpenSkydive</th><th>ChatGPT 应用运行时</th><th>agent-desktop</th></tr></thead><tbody>
+          <tr><th>计算器：输入算式</th><td><b>371 (3/3)</b></td><td>423 (3/3)</td><td>1275 (3/3)</td></tr>
+          <tr><th>计算器：点击按钮</th><td><b>85 (3/3)</b></td><td>668 (3/3)</td><td>1690 (3/3)</td></tr>
+          <tr><th>文本编辑：输入中文和表情</th><td><b>86 (3/3)</b></td><td>869 (3/3)</td><td>149 (3/3)</td></tr>
+          <tr><th>系统设置：读取一个面板</th><td><b>136 (3/3)</b></td><td>641 (3/3)</td><td>259 (3/3)</td></tr>
+          <tr><th>预览：缩放图片</th><td><b>123 (3/3)</b></td><td>960 (3/3)</td><td>955 (3/3)</td></tr>
+          <tr><th>股市：点击列表项</th><td><b>558 (3/3)</b></td><td>811 (3/3)</td><td>2824 (3/3)</td></tr>
+          <tr><th>访达：滚动长列表</th><td>940 (3/3)</td><td>4474 (2/3)</td><td><b>320 (3/3)</b></td></tr>
+          </tbody></table>
+      <p class="note">加粗：在该任务每次运行都通过的工具中最快的一个。 测试机器：Mac17,15，Apple M5 Ultra，macOS 27.2.1，未记录代码提交。</p>
+      <h2 style="margin-top: 56px">自己复现</h2>
+      <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
+npm run bench -- --results ~/openskydive-bench</code></pre>
+      <p>结果会写到 <code>~/openskydive-bench/scoreboard.json</code>，格式和<a href="/benchmarks/scoreboard.json">我们的</a>相同。每一列的含义、每种工具的依赖、扩展的 11 项任务和已知限制见
+        <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始数据：<a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，仿照 <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/bench/compare/agent-desktop.js">agent-desktop.js</a> 写一个后端，再把结果发给我们。</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="/assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT 许可证</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-CN.md">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive 是独立的开源项目，与 OpenAI 及本页提到的任何工具都没有隶属、背书或关联关系；这些名称仅用于标明被测量的软件。</p>
+  </footer>
+  <script src="/theme.js"></script>
+  <script src="/lang.js"></script>
+</body>
+</html>

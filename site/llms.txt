@@ -19,6 +19,16 @@ OpenSkydive exposes two MCP tools, `observe` and `act`, at `http://127.0.0.1:187
 - [Context hub](https://openskydive.bot/context-hub.html): one memory and local file index shared with every MCP agent (in development; today long-term memory serves the command bar only); [design](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/context-hub.md)
 - [Pricing](https://openskydive.bot/pricing.html): free to run; optional hosted-model plans
 
+## 中文 / Chinese
+
+- [简体中文首页](https://openskydive.bot/zh-CN/): 让任何 AI agent 都能快速操作电脑，所有操作都在后台进行
+- [上下文中枢（简体）](https://openskydive.bot/zh-CN/context-hub.html): 所有 AI agent 共用一份记忆和本机文件索引
+- [基准测试（简体）](https://openskydive.bot/zh-CN/benchmarks.html) · [价格（简体）](https://openskydive.bot/zh-CN/pricing.html)
+- [繁體中文首頁](https://openskydive.bot/zh-TW/): 讓任何 AI agent 都能快速操作電腦，所有操作都在背景進行
+- [上下文中樞（繁體）](https://openskydive.bot/zh-TW/context-hub.html): 所有 AI agent 共用一份記憶和本機檔案索引
+- [基準測試（繁體）](https://openskydive.bot/zh-TW/benchmarks.html) · [價格（繁體）](https://openskydive.bot/zh-TW/pricing.html)
+- README: [简体中文](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-CN.md), [繁體中文](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md)
+
 ## Optional
 
 - [NOTICE](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/NOTICE.md): independent project, not affiliated with OpenAI

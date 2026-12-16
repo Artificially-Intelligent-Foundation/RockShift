@@ -1,22 +1,20 @@
 #!/usr/bin/env node
-// Publish the scoreboard on openskydive.bot: the tool chart on the homepage, a crawlable
+// Publish the scoreboard on openskydive.bot in every site language: the tool chart on each homepage, a crawlable
 // benchmarks page with every number as plain HTML, and the machine-readable scoreboard.
-//   node bench/site.js   (reads bench/results/scoreboard.json; writes site/index.html's chart block,
-//                         site/benchmarks.html and site/benchmarks/scoreboard.json)
+//   node bench/site.js   (reads bench/results/scoreboard.json; for each locale in bench/site-strings.js writes the
+//                         chart block of site/<dir>index.html and the <main> of site/<dir>benchmarks.html; then
+//                         site/benchmarks/scoreboard.json)
+// Each benchmarks page keeps its own hand-written head (hreflang, language menu) and footer; only its
+// description, Dataset JSON-LD and <main> are regenerated.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { LOCALES } from "./site-strings.js";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const SITE = `${ROOT}site/`;
 const REPO = "https://github.com/Mars-CRM-Agent/OpenSkydive";
-const LABEL = {
-  "calculator-keys": "Calculator: type a formula", "calculator-ax-clicks": "Calculator: click buttons",
-  "textedit-unicode": "TextEdit: type Chinese + emoji", "settings-read-pane": "System Settings: read a pane",
-  "preview-zoom": "Preview: zoom an image", "stocks-catalyst-click": "Stocks: click a list item",
-  "finder-scroll-list": "Finder: scroll a long list",
-};
 const CLASS = { native: "b-ours", chatgpt: "b-gray", "agent-desktop": "b-light" };
-const SHORT = { native: "OpenSkydive", chatgpt: "ChatGPT runtime", "agent-desktop": "agent-desktop" };
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const toolName = (L, sb, b) => esc(L.name[b] ?? sb.tools[b].name);
 
 export function meta(sb) {
   const t = Object.values(sb.tools);
@@ -26,35 +24,34 @@ export function meta(sb) {
 }
 
 // The homepage figure: one bar per tool per task, then the summary table.
-export function figure(sb) {
+export function figure(sb, L = LOCALES.en) {
   const ids = Object.keys(sb.tools);
   const m = meta(sb);
   const max = Math.max(5000, Math.ceil(Math.max(...ids.flatMap((b) => Object.values(sb.tools[b].tasks).map((x) => x.medianMs))) / 1000) * 1000);
   const p = (ms) => Math.max(0.01, Math.round((ms / max) * 1000) / 1000);
-  const rows = sb.tasks.map((task) => `            <li><span class="bars-label">${esc(LABEL[task] ?? task)}</span>\n${ids.map((b) => {
+  const rows = sb.tasks.map((task) => `            <li><span class="bars-label">${esc(L.tasks[task] ?? task)}</span>\n${ids.map((b) => {
     const x = sb.tools[b].tasks[task];
     if (!x) return "";
-    const note = x.passed < x.runs ? `, ${x.passed} of ${x.runs} passed` : "";
-    return `              <span class="bar ${CLASS[b]}" style="--p:${p(x.medianMs)}"><i></i>${x.medianMs} ms${note}</span>\n`;
+    const note = x.passed < x.runs ? L.partial(x.passed, x.runs) : "";
+    return `              <span class="bar ${CLASS[b]}" style="--p:${p(x.medianMs)}"><i></i>${L.ms(x.medianMs)}${note}</span>\n`;
   }).join("")}            </li>`).join("\n");
   const cells = (f) => ids.map((b) => `<td>${f(sb.tools[b])}</td>`).join("");
   return `        <figure class="chart">
-          <h3>Same background tasks, three computer-use tools</h3>
-          <p class="chart-sub">Median wall time per task in milliseconds, ${m.reps} runs each, macOS ${esc(m.macos)}${m.chip ? ` on ${esc(m.chip)}` : ""},
-            ${m.date}. An independent readback checked every result. Shorter is faster.</p>
+          <h3>${L.chartTitle}</h3>
+          <p class="chart-sub">${L.chartSub({ ...m, macos: esc(m.macos), chip: esc(m.chip) })}</p>
           <ul class="legend">
-${ids.map((b) => `            <li class="${CLASS[b]}"><i></i>${esc(sb.tools[b].name)}</li>`).join("\n")}
+${ids.map((b) => `            <li class="${CLASS[b]}"><i></i>${toolName(L, sb, b)}</li>`).join("\n")}
           </ul>
           <ul class="bars">
 ${rows}
           </ul>
           <table class="chart-table">
-            <thead><tr><th></th>${ids.map((b) => `<th>${SHORT[b] ?? esc(b)}</th>`).join("")}</tr></thead>
+            <thead><tr><th></th>${ids.map((b) => `<th>${esc(L.short[b] ?? b)}</th>`).join("")}</tr></thead>
             <tbody>
-              <tr><th>Runs passed</th>${cells((t) => `${t.passed}/${t.runs}`)}</tr>
-              <tr><th>Fastest of the ${ids.length}</th>${cells((t) => (t.fastestOn ? `${t.fastestOn} of ${sb.tasks.length}` : "0"))}</tr>
-              <tr><th>Extra event taps</th>${cells((t) => t.maxExtraEventTaps ? `up to ${t.maxExtraEventTaps}` : "0")}</tr>
-              <tr><th>Pointer moved / app brought to front</th>${cells((t) => `${t.pointerMovedBySoftware} / ${t.frontAppTaken}`)}</tr>
+              <tr><th>${L.runsPassed}</th>${cells((t) => `${t.passed}/${t.runs}`)}</tr>
+              <tr><th>${L.fastestOf(ids.length)}</th>${cells((t) => L.fastestCell(t.fastestOn, sb.tasks.length))}</tr>
+              <tr><th>${L.taps}</th>${cells((t) => L.tapsCell(t.maxExtraEventTaps))}</tr>
+              <tr><th>${L.sideEffects}</th>${cells((t) => `${t.pointerMovedBySoftware} / ${t.frontAppTaken}`)}</tr>
             </tbody>
           </table>
         </figure>`;
@@ -63,67 +60,69 @@ ${rows}
 const BEGIN = "<!-- tools-chart:begin (generated by bench/site.js) -->";
 const END = "<!-- tools-chart:end -->";
 
-function page(sb, fig, head, foot) {
+// The <main> of a benchmarks page.
+function main(sb, fig, L) {
   const m = meta(sb);
   const ids = Object.keys(sb.tools);
-  const dataset = { "@context": "https://schema.org", "@type": "Dataset", name: "OpenSkydive background computer-use benchmark",
-    description: `The same ${sb.tasks.length} background desktop tasks run through ${ids.map((b) => sb.tools[b].name).join(", ")}; pass by independent readback, wall time, pointer, front app and event-tap side effects.`,
-    url: "https://openskydive.bot/benchmarks.html", license: "https://opensource.org/licenses/MIT", dateModified: m.date,
-    isAccessibleForFree: true, measurementTechnique: "Independent accessibility/AppleScript readback after each task; reproducible with npm run bench",
-    distribution: [{ "@type": "DataDownload", encodingFormat: "application/json", contentUrl: "https://openskydive.bot/benchmarks/scoreboard.json" }],
-    creator: { "@type": "Organization", name: "OpenSkydive", url: REPO } };
-  const table = [`<table class="chart-table"><thead><tr><th>Task (median ms, passed/runs)</th>${ids.map((b) => `<th>${esc(sb.tools[b].name)}</th>`).join("")}</tr></thead><tbody>`,
-    ...sb.tasks.map((t) => `<tr><th>${esc(LABEL[t] ?? t)}</th>${ids.map((b) => { const x = sb.tools[b].tasks[t]; return `<td>${x ? `${sb.fastest[t] === b ? "<b>" : ""}${x.medianMs} (${x.passed}/${x.runs})${sb.fastest[t] === b ? "</b>" : ""}` : "—"}</td>`; }).join("")}</tr>`),
+  const table = [`<table class="chart-table"><thead><tr><th>${L.tableHead}</th>${ids.map((b) => `<th>${toolName(L, sb, b)}</th>`).join("")}</tr></thead><tbody>`,
+    ...sb.tasks.map((t) => `<tr><th>${esc(L.tasks[t] ?? t)}</th>${ids.map((b) => { const x = sb.tools[b].tasks[t]; return `<td>${x ? `${sb.fastest[t] === b ? "<b>" : ""}${x.medianMs} (${x.passed}/${x.runs})${sb.fastest[t] === b ? "</b>" : ""}` : "—"}</td>`; }).join("")}</tr>`),
     "</tbody></table>"].join("\n          ");
   const st = Object.values(sb.tools).find((t) => t.stamp)?.stamp;
-  return `${head.replace(/<title>[^<]*<\/title>/, "<title>Benchmarks · OpenSkydive</title>")
-    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="Reproducible computer-use benchmark: OpenSkydive, the ChatGPT app runtime and agent-desktop on the same ${sb.tasks.length} background macOS tasks. Method, raw data and one command to rerun it.">`)
-    .replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="https://openskydive.bot/benchmarks.html">')
-    .replace(/\s*<link rel="stylesheet" href="pricing.css">/, "")
-    .replace(' aria-current="page"', "")
-    .replace('<a href="benchmarks.html">Benchmarks</a>', '<a href="benchmarks.html" aria-current="page">Benchmarks</a>')
-    .replace("</head>", `  <script type="application/ld+json">${JSON.stringify(dataset)}</script>\n</head>`)}
-  <main id="top">
+  const machine = st ? ` ${L.machine({ model: esc(st.machine.model), chip: esc(st.machine.chip), macos: esc(st.macos), commit: st.commit && esc(st.commit) })}` : "";
+  return `  <main id="top">
     <section class="wrap">
-      <p class="eyebrow">Benchmarks</p>
-      <h1>Every number, and how to measure it yourself</h1>
-      <p class="lede">The same ${sb.tasks.length} background tasks in Apple's own apps, run through each tool ${m.reps} times on one Mac. A separate process reads the result back; a tool's own "ok" never counts. These are our measurements, not an independent leaderboard, so the harness, the tasks and the raw rows are public.</p>
+      <p class="eyebrow">${L.eyebrow}</p>
+      <h1>${L.h1}</h1>
+      <p class="lede">${L.lede(sb.tasks.length, m.reps)}</p>
       <div class="charts" style="grid-template-columns: 1fr">
 ${fig}
       </div>
-      <h2 style="margin-top: 56px">Per task</h2>
+      <h2 style="margin-top: 56px">${L.perTask}</h2>
           ${table}
-      <p class="note">Bold: fastest tool among those that passed every run of the task. ${st ? `Machine: ${esc(st.machine.model)}, ${esc(st.machine.chip)}, macOS ${esc(st.macos)}, ${st.commit ? `repository commit <code>${esc(st.commit)}</code>` : "repository commit not recorded"}.` : ""}</p>
-      <h2 style="margin-top: 56px">Rerun it</h2>
+      <p class="note">${L.bold}${machine}</p>
+      <h2 style="margin-top: 56px">${L.rerun}</h2>
       <pre><code>git clone ${REPO} &amp;&amp; cd OpenSkydive &amp;&amp; npm install
 npm run bench -- --results ~/openskydive-bench</code></pre>
-      <p>Your scoreboard is written to <code>~/openskydive-bench/scoreboard.json</code> in the same shape as
-        <a href="benchmarks/scoreboard.json">ours</a>. What each column means, what every tool needs, the extended
-        eleven-task suite and the known limits: <a href="${REPO}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>.
-        Raw rows: <a href="${REPO}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>.
-        To add your own tool, write a backend like <a href="${REPO}/blob/main/bench/compare/agent-desktop.js">agent-desktop.js</a>
-        and send the result.</p>
+      <p>${L.rerunText(REPO)}</p>
     </section>
   </main>
-${foot}`;
+`;
+}
+
+// Replace the description, the Dataset JSON-LD and <main> of an existing benchmarks page.
+function page(html, sb, fig, L, code) {
+  const ids = Object.keys(sb.tools);
+  const dataset = { "@context": "https://schema.org", "@type": "Dataset", name: "OpenSkydive background computer-use benchmark",
+    description: `The same ${sb.tasks.length} background desktop tasks run through ${ids.map((b) => sb.tools[b].name).join(", ")}; pass by independent readback, wall time, pointer, front app and event-tap side effects.`,
+    url: `https://openskydive.bot/${L.dir}benchmarks.html`, inLanguage: code, license: "https://opensource.org/licenses/MIT", dateModified: meta(sb).date,
+    isAccessibleForFree: true, measurementTechnique: "Independent accessibility/AppleScript readback after each task; reproducible with npm run bench",
+    distribution: [{ "@type": "DataDownload", encodingFormat: "application/json", contentUrl: "https://openskydive.bot/benchmarks/scoreboard.json" }],
+    creator: { "@type": "Organization", name: "OpenSkydive", url: REPO } };
+  const a = html.indexOf("  <main"), z = html.indexOf("</main>");
+  if (a < 0 || z < a) throw new Error(`site/${L.dir}benchmarks.html has no <main>`);
+  const head = html.slice(0, a)
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(L.description(sb.tasks.length))}">`)
+    .replace(/<script type="application\/ld\+json">[^<]*<\/script>/, `<script type="application/ld+json">${JSON.stringify(dataset)}</script>`);
+  return `${head}${main(sb, fig, L)}${html.slice(z + "</main>\n".length)}`;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const sb = JSON.parse(readFileSync(`${ROOT}bench/results/scoreboard.json`, "utf8"));
-  const fig = figure(sb);
-  let index = readFileSync(`${SITE}index.html`, "utf8");
-  const a = index.indexOf(BEGIN), z = index.indexOf(END);
-  if (a < 0 || z < a) throw new Error("site/index.html has no tools-chart markers");
-  index = `${index.slice(0, a + BEGIN.length)}\n${fig}\n        ${index.slice(z)}`;
   const nat = sb.tools.native;
-  if (nat) index = index.replace(/<div><dt>\d+\/\d+<\/dt><dd>runs passed in the tool comparison<\/dd><\/div>/, `<div><dt>${nat.passed}/${nat.runs}</dt><dd>runs passed in the tool comparison</dd></div>`);
-  index = index.replace(/tool comparison \d{4}-\d{2}-\d{2}/, `tool comparison ${meta(sb).date}`);
-  writeFileSync(`${SITE}index.html`, index);
-  const pricing = readFileSync(`${SITE}pricing.html`, "utf8");
-  const head = pricing.slice(0, pricing.indexOf("  <main"));
-  const foot = `  <footer class="wrap">\n    <div class="foot-row">\n      <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>\n      <a href="${REPO}">GitHub</a>\n    </div>\n    <p class="fine">OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or\n      connected to OpenAI or any tool named on this page; their names identify the software measured only.</p>\n  </footer>\n  <script src="theme.js"></script>\n</body>\n</html>\n`;
-  writeFileSync(`${SITE}benchmarks.html`, page(sb, fig, head, foot));
+  for (const [code, L] of Object.entries(LOCALES)) {
+    const fig = figure(sb, L);
+    const file = `${SITE}${L.dir}index.html`;
+    let index = readFileSync(file, "utf8");
+    const a = index.indexOf(BEGIN), z = index.indexOf(END);
+    if (a < 0 || z < a) throw new Error(`site/${L.dir}index.html has no tools-chart markers`);
+    index = `${index.slice(0, a + BEGIN.length)}\n${fig}\n        ${index.slice(z)}`;
+    if (nat) index = index.replace(new RegExp(`<div><dt>\\d+/\\d+</dt><dd>${L.stat}</dd></div>`), `<div><dt>${nat.passed}/${nat.runs}</dt><dd>${L.stat}</dd></div>`);
+    index = index.replace(new RegExp(`${L.dateNote}\\d{4}-\\d{2}-\\d{2}`), `${L.dateNote}${meta(sb).date}`);
+    writeFileSync(file, index);
+    const bench = `${SITE}${L.dir}benchmarks.html`;
+    writeFileSync(bench, page(readFileSync(bench, "utf8"), sb, fig, L, code));
+  }
   mkdirSync(`${SITE}benchmarks`, { recursive: true });
   copyFileSync(`${ROOT}bench/results/scoreboard.json`, `${SITE}benchmarks/scoreboard.json`);
-  console.error("site: index.html chart, benchmarks.html, benchmarks/scoreboard.json");
+  console.error(`site: index.html chart and benchmarks.html for ${Object.keys(LOCALES).join(", ")}; benchmarks/scoreboard.json`);
 }
