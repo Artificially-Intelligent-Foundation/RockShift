@@ -42,8 +42,11 @@ export class Cloud {
     catch { return { plans: FALLBACK_PLANS, live: false }; }
   }
 
+  // Opens Stripe Checkout and watches the order it made, so the plan switches on by itself once paid.
   async checkout(plan, currency = "USD") {
-    return this.account.api.call("POST", "/api/openskydive/checkout", { token: this.need(), body: { plan, currency } });
+    const r = await this.account.api.call("POST", "/api/openskydive/checkout", { token: this.need(), body: { plan, currency } });
+    this.account.orders.watch(r.order_no, plan);
+    return r;
   }
 
   // The files a log upload sends, read now; the consent sheet shows their names and sizes first.

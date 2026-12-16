@@ -9,6 +9,7 @@ final class AccountModel: ObservableObject {
     @Published var error: String?
     @Published var waiting = false
     @Published var notes: [MemoryNote] = []
+    @Published var watchingPayment = false
     let client: AccountClient
 
     init(base: URL) { client = AccountClient(base: base) }
@@ -19,6 +20,7 @@ final class AccountModel: ObservableObject {
             if let s = try? await client.refresh() { status = s }
             if status.memorySync { notes = (try? await client.memory()) ?? [] }
         }
+        if status.pendingOrder != nil { await watchPayment() }
     }
 
     func signIn() async {
@@ -32,6 +34,20 @@ final class AccountModel: ObservableObject {
                 if let s = try? await client.status(), s.signedIn { status = s; error = nil; return }
             }
         } catch { self.error = error.localizedDescription }
+    }
+
+    /// After a checkout: the service polls the order and switches the plan on once paid; this follows its status every
+    /// 2 s while an order is pending (65 minutes at most, as long as the service watches), with no Refresh to press.
+    func watchPayment() async {
+        guard !watchingPayment else { return }
+        watchingPayment = true
+        defer { watchingPayment = false }
+        for _ in 0..<1950 {
+            guard let s = try? await client.status() else { break }
+            status = s
+            if s.pendingOrder == nil { return }
+            try? await Task.sleep(for: .seconds(2))
+        }
     }
 
     func run(_ op: () async throws -> AccountStatus) async {
@@ -81,6 +97,16 @@ struct AccountSettings: View {
         Section("Account") {
             LabeledContent("Signed in as", value: model.status.email ?? "—")
             LabeledContent("Plan", value: planLabel)
+            if let o = model.status.pendingOrder {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(String(ui: "Waiting for your \(planName(o.plan)) payment. The plan switches on by itself once it is paid."))
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            } else if let o = model.status.paidOrder {
+                Label(String(ui: "Payment received: \(planName(o.plan)) is active."), systemImage: "checkmark.circle.fill")
+                    .font(.callout).foregroundStyle(.green)
+            }
             if let c = model.status.credits, let used = c.used, let limit = c.limit, limit > 0 {
                 LabeledContent("Usage this month") {
                     ProgressView(value: min(used / limit, 1)).frame(width: 160)
@@ -119,6 +145,8 @@ struct AccountSettings: View {
         }
         AccountMemorySection(model: model)
     }
+
+    private func planName(_ id: String?) -> String { id?.capitalized ?? String(ui: "plan") }
 
     private var planLabel: String {
         guard let p = model.status.plan else { return String(ui: "No plan") }

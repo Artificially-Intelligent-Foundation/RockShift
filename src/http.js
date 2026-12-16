@@ -46,6 +46,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
   rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
   rt.cloud = new Cloud(rt.account, { logDir: rt.cfg.logDir, version: VERSION, doctor: () => doctorLines(rt.cfg.executor) });
+  rt.account.orders.resume(); // a checkout still waiting from before a restart
   rt.account.refresh()
     .then(() => Promise.all([rt.cloud.pullMemory(), rt.cloud.pullSkills()]))
     .catch((e) => rt.log(`account: not refreshed: ${e.message}`));

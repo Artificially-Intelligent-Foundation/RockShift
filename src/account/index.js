@@ -6,6 +6,7 @@ import { hostname } from "node:os";
 import { AccountStore } from "./store.js";
 import { AccountApi, AccountApiError } from "./api.js";
 import { countSyncedSkills } from "./skills.js";
+import { OrderWatch } from "./orders.js";
 import { playbookDir } from "../agent/playbooks.js";
 
 export const CLOUD_PROVIDER = "openskydive-cloud";
@@ -14,7 +15,7 @@ const VISION_TOKENS = 2048;
 const b64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export class Account {
-  // cfg: the service config (cfg.account.{api,file}, cfg.providers); deps (tests): {fetch, now}.
+  // cfg: the service config (cfg.account.{api,file}, cfg.providers); deps (tests): {fetch, now, orders}.
   constructor({ cfg, port = 18790, log = () => {}, deps = {} }) {
     this.cfg = cfg;
     this.port = port;
@@ -24,6 +25,7 @@ export class Account {
     this.store = new AccountStore(cfg.account.file);
     this.api = new AccountApi(cfg.account.api, deps.fetch);
     this.pending = new Map(); // state -> {verifier, redirect, at}
+    this.orders = new OrderWatch(this, deps.orders); // a checkout's order, watched until paid
     this.applyProvider();
   }
 
@@ -37,6 +39,7 @@ export class Account {
       signed_in: !!s.token, email: a.email ?? null, plan: a.plan ?? null, plan_ends_at: a.plan_ends_at ?? null,
       credits: a.credits ?? null, hosted_model: a.gateway ? CLOUD_PROVIDER : null, use_hosted: s.use_hosted !== false,
       memory_sync: !!s.memory_sync, skills_synced: s.token ? countSyncedSkills(this.playbookDir) : 0, server: this.cfg.account.api,
+      ...this.orders.view(),
     };
   }
 
@@ -107,6 +110,7 @@ export class Account {
   }
 
   forget(why) {
+    this.orders.stop();
     this.store.clear();
     this.applyProvider();
     this.log(`account: ${why}`);

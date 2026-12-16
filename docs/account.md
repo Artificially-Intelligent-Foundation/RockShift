@@ -36,7 +36,8 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 | `DELETE /api/openskydive/device/token` | none | `{ok: true}`; revokes this device token |
 | `GET /api/openskydive/me` | none | `{account}` |
 | `GET /api/openskydive/plans` | none (no token needed) | `{plans: [plan]}` |
-| `POST /api/openskydive/checkout` | `{plan, currency}` (`usd` or `cny`, either case) | `{url}`; Stripe Checkout, with Alipay for `cny` |
+| `POST /api/openskydive/checkout` | `{plan, currency}` (`usd` or `cny`, either case) | `{url, order_no}`; Stripe Checkout, with Alipay for `cny` |
+| `GET /api/openskydive/orders/:order_no` | none | `{order: {order_no, plan, currency, amount, status, created_at, paid_at}, account}`; settles a pending order Stripe reports paid first; 404 for another account's order |
 | `POST /api/openskydive/logs` | `{reason, client, files: [{name, text}]}` (at most 4 MB) | `{id}`; a ticket support can read |
 | `GET /api/openskydive/memory` | none | `{notes: [{id, text, created_at}]}` |
 | `POST /api/openskydive/memory` | `{notes: [{text}]}` (at most 50 per call) | `{ids}` |
@@ -102,7 +103,8 @@ default `UTC`); `to` defaults to today and `from` to 29 days before `to`; a rang
 | `POST /api/me/openskydive/keys` | `{name}` (1–64 characters) | `{key, token}`; `token` is the only time the secret is sent; at most 50 unrevoked keys (409 `too_many_keys`) |
 | `DELETE /api/me/openskydive/keys/:id` | none | `{ok: true}`; revokes an API key or signs a device out |
 | `GET /api/me/openskydive/orders` | none | `{orders: [{order_no, plan, currency, amount, status, created_at, paid_at}]}`, newest first; `status` is `paid`, `pending` or `expired` (unpaid after its 60-minute Checkout) |
-| `POST /api/me/openskydive/checkout` | `{plan, currency}` | `{url}` (exists) |
+| `POST /api/me/openskydive/checkout` | `{plan, currency}` | `{url, order_no}` |
+| `GET /api/me/openskydive/orders/:order_no` | none | `{order, account}`, as the device call; the checkout return page polls it |
 | `GET /api/me/openskydive/memory` | none | `{notes: [{id, text, created_at}]}` |
 | `POST /api/me/openskydive/memory` | `{notes: [{text}]}` | `{ids}` |
 | `PATCH /api/me/openskydive/memory/:id` | `{text}` (1–4000 characters) | `{note}` |
@@ -124,11 +126,22 @@ permanent.
 ## Plans
 
 A plan lasts 30 days; buying again extends it and carries unspent credits over. Payment activates the plan
-through the Stripe webhook, so the app polls `GET /api/openskydive/me` (Refresh). `credits` count billed
+through the Stripe webhook or, if that is late, the first order poll that finds the session paid (see Payment below). `credits` count billed
 hosted-model usage, 1 credit = US$0.01: Starter 190, Pro 2,690, Max 10,000. The hosted models are
 `Mars-1.8 Ember` (default), `Mars-2.0 Flare` and `Mars-2.0 Blaze`, all with thinking level `low` unless the user
 picks another. Model ids are these product names: the gateway maps each to the model behind it, and no response
 names the vendor or its model id.
+
+### Payment
+
+As in Mars CRM, the order is polled, not guessed. `POST /account/checkout` answers `{url, order_no}` and the service
+watches that order (`src/account/orders.js`): `GET /api/openskydive/orders/:order_no` every 3 s for 10 minutes, then
+every 15 s, for 65 minutes in all (Checkout lives 60), surviving a restart (`pending_order` in `account.json`). The
+server settles an order whose Stripe session already reads paid on that read, so a late webhook costs nothing. A paid
+answer carries the account, so the plan, its credits and the hosted models switch on at once, with no Refresh. `GET
+/account` reports `pending_order` while it waits and `paid_order` for 10 minutes after; Settings > Account shows both.
+Stripe returns the buyer to `<base>/openskydive/checkout/<order_no>?stripe=success|cancel`, which polls the same order and
+says when the plan is active.
 
 ### Free trial
 

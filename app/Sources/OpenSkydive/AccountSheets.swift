@@ -62,7 +62,8 @@ struct AccountPlansSheet: View {
             defer { busy = nil }
             do {
                 NSWorkspace.shared.open(try await model.client.checkoutURL(plan: p.id, currency: PlanCurrency.code))
-                model.error = String(ui: "Finish paying in the browser, then press Refresh on the Account page.")
+                model.error = nil
+                Task { await model.watchPayment() }
             } catch { model.error = error.localizedDescription }
         }
     }

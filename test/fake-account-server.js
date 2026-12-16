@@ -11,7 +11,7 @@ const b64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g
 export function fakeAccountServer({ plan = "pro" } = {}) {
   const codes = new Map(); // code -> {challenge, redirect}
   const tokens = new Set();
-  const state = { notes: [], logs: [], checkouts: [], skills: [], plan };
+  const state = { notes: [], logs: [], checkouts: [], skills: [], plan, orders: new Map() }; // orders: order_no -> {plan, status}
   const account = () => ({
     user_id: "u-test", email: "test@example.com", plan: state.plan, plan_ends_at: state.plan ? "2027-01-16T00:00:00Z" : null,
     credits: { used: 10, limit: 1000 },
@@ -53,7 +53,18 @@ export function fakeAccountServer({ plan = "pro" } = {}) {
     if (!authed) return json(res, 401, { error: "unauthorized" });
     if (p === "/api/openskydive/device/token" && req.method === "DELETE") { tokens.delete(token); return json(res, 200, { ok: true }); }
     if (p === "/api/openskydive/me") return json(res, 200, { account: account() });
-    if (p === "/api/openskydive/checkout") { state.checkouts.push(body); return json(res, 200, { url: `${server.base}/pay/${body.plan}` }); }
+    if (p === "/api/openskydive/checkout") {
+      state.checkouts.push(body);
+      const orderNo = `OSD${state.checkouts.length}`;
+      state.orders.set(orderNo, { plan: body.plan, status: "pending" });
+      return json(res, 200, { url: `${server.base}/pay/${body.plan}`, order_no: orderNo });
+    }
+    if (p.startsWith("/api/openskydive/orders/")) {
+      const o = state.orders.get(decodeURIComponent(p.split("/").pop()));
+      if (!o) return json(res, 404, { error: "not_found" });
+      if (o.status === "paid") state.plan = o.plan;
+      return json(res, 200, { order: { order_no: p.split("/").pop(), plan: o.plan, status: o.status }, account: account() });
+    }
     if (p === "/api/openskydive/logs") { state.logs.push(body); return json(res, 200, { id: `T-${state.logs.length}` }); }
     if (p === "/api/openskydive/memory" && req.method === "GET") return json(res, 200, { notes: state.notes });
     if (p === "/api/openskydive/memory" && req.method === "POST") {

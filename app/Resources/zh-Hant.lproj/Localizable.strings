@@ -327,6 +327,9 @@
 "%@, renews %@" = "%1$@，%2$@ 續訂";
 "Free trial" = "免費試用";
 "Free trial, ends %@" = "免費試用，%@ 到期";
+"Waiting for your %@ payment. The plan switches on by itself once it is paid." = "正在等待 %@ 付款，付款成功後方案會自動開通。";
+"Payment received: %@ is active." = "已收到付款：%@ 已開通。";
+"plan" = "方案";
 "Usage this month" = "本月用量";
 "Choose a plan" = "選擇方案";
 "Change plan" = "變更方案";
@@ -340,7 +343,6 @@
 "/ month" = "/ 月";
 "Current plan" = "目前方案";
 "Buy" = "購買";
-"Finish paying in the browser, then press Refresh on the Account page." = "請在瀏覽器中完成付款，然後在「帳號」頁按「重新整理」。";
 "Send logs to support" = "傳送記錄檔給客服";
 "These files go to OpenSkydive support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent." = "以下檔案會傳給 OpenSkydive 客服，用來排查問題。金鑰和權杖會先被移除；截圖和螢幕內容不會傳送。";
 "What happened? (optional)" = "發生了什麼事？（選填）";

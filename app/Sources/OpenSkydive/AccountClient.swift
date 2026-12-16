@@ -7,6 +7,8 @@ import Foundation
 
 struct AccountStatus: Decodable, Equatable {
     struct Credits: Decodable, Equatable { let used: Double?; let limit: Double? }
+    /// A checkout the service watches until paid (`pending_order`), or one paid in the last minutes (`paid_order`).
+    struct Order: Decodable, Equatable { let orderNo: String; let plan: String? }
     var signedIn = false
     var email: String?
     var plan: String?
@@ -17,6 +19,8 @@ struct AccountStatus: Decodable, Equatable {
     var memorySync = false
     var skillsSynced: Int?
     var server: String?
+    var pendingOrder: Order?
+    var paidOrder: Order?
 }
 
 struct AccountPlan: Decodable, Identifiable, Equatable {
