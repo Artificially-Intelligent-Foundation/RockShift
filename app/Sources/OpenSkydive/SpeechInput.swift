@@ -98,8 +98,14 @@ final class SpeechInput {
             if let scripted = Self.scripted {
                 // Scripted end-to-end check: each take plays the next recording into the same pipeline instead
                 // of the microphone (OPENSKYDIVE_VOICE_FILE, paths joined by ":"); later takes hear nothing.
+                // The scripted take drives the level meter too, so a recording shows the voice waveform.
+                let metered: (AVAudioPCMBuffer) -> Void = { buffer in
+                    sink(buffer)
+                    let level = Self.rms(buffer)
+                    DispatchQueue.main.async { onLevel(level) }
+                }
                 startSilenceTimer()
-                if take <= scripted.count { Self.feed(file: URL(fileURLWithPath: scripted[take - 1]), into: sink) }
+                if take <= scripted.count { Self.feed(file: URL(fileURLWithPath: scripted[take - 1]), into: metered) }
                 return
             }
             let input = engine.inputNode
