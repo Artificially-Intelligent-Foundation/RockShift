@@ -139,3 +139,16 @@ placeholder text in older references is stale; Windows already uses the new text
 | T3 | Page 3 "Stop a running task at once" does not wrap as on macOS; the backdrop glow core is darker than the macOS white-hot core | WIN·外壳 | onboarding-pages.md §4, app-shell.md §5 |
 | T4 | U6 not visible at b2f9800: the close disc reads about 32 DIP and the gear disc does not show against a light backdrop | WIN·命令栏 | command-bar.md §3-4 |
 | T5 | What's New: cards inset about 10 DIP more on each side than macOS (macOS cards span about 33-645 pt), and the date heading and card detail text are lighter grey than macOS | WIN·外壳 | whats-new.md §8.2-8.3 |
+
+## Round 7 (2026-12-16, main c7fcf37)
+
+Verified fixed by side-by-side: T1 (sidebar in the titlebar band), T2 (value colour, disabled Remove), T3 glow core,
+T4 (40 pt discs, bold cross), T5 (What's New card span and greys). Command bar states empty, typing, listening,
+steer, running and expanded output match by eye; per-edge 1 DIP measurement was not run. Not yet compared on
+Windows: bar sizes 70 % and 160 %, the cursor companion, the Agent card, light mode.
+
+| # | Gap | Owner | Spec |
+|---|---|---|---|
+| T6 | Model pane: the "Agent" section header sits about 19 DIP higher than macOS (gap after the Provider card) | WIN·外壳 | settings-panes.md §5.5 |
+| T7 | Page 3: feature text starts about 22 DIP left of macOS (macOS key-chip lead is a fixed 104 pt column), so "Stop a running task at once" wraps after "at" instead of before it | WIN·外壳 | onboarding-pages.md §4.2 |
+| T8 | What's New: the card detail wraps into 3 lines where macOS uses 4 (measure about 25 DIP wider), lifting the screenshot about 8 DIP | WIN·外壳 | whats-new.md §8.3 |
