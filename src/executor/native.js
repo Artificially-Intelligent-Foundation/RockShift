@@ -13,6 +13,7 @@ import { CdpBridge } from "./cdp.js";
 import { AppNames } from "./native/apps.js";
 import { scaleDown } from "./native/scale.js";
 import { Quits, notRunning } from "./native/quits.js";
+import { replaceStale } from "./native/fresh.js";
 import { platform } from "../platform/index.js";
 
 const READS = new Set(["ax", "frame", "hash", "window", "element"]);
@@ -47,6 +48,8 @@ export class NativeExecutor {
       path: socket,
       log,
       launchWaitMs,
+      // macOS: a helper older than its executable (the app was updated under it) is restarted.
+      verify: deps.verify !== undefined ? deps.verify : (platform.name === "darwin" ? (c) => replaceStale(c, log) : null),
       launch: async () => {
         const app = (deps.findHelper ?? findHelper)(nativeApp);
         if (!app) throw new Error(`${platform.helperName} not found (looked in ${helperCandidates(nativeApp).join(", ")})`);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { NativeExecutor } from "../src/executor/native.js";
 import { fakeHelper, socketPath, NO_REPLY, PNG } from "./native-fake.js";
 
-const make = (path, opts = {}, deps = {}) => new NativeExecutor({ socket: path, timeoutMs: 2000, launchWaitMs: 2000, ...opts }, () => {}, deps);
+const make = (path, opts = {}, deps = {}) => new NativeExecutor({ socket: path, timeoutMs: 2000, launchWaitMs: 2000, ...opts }, () => {}, { verify: null, ...deps });
 
 test("reads: ax, frame (with lastSize), hash, window, element", async () => {
   const path = socketPath();
