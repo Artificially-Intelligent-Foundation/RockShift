@@ -1,0 +1,58 @@
+# Windows parity gaps
+
+Round 1 comparison of the Windows app against the macOS references ([reference-manifest.md](reference-manifest.md)),
+2026-12-16. Windows build from `main` at 8cd5477 (shell) on a 2560 × 1440 display at 100 %, captured per window;
+macOS captures halved to the same logical size. Each gap names the spec section it breaks. Status per screen is in
+[../windows-app-parity.md](../windows-app-parity.md).
+
+## A. Every window (WIN·外壳)
+
+| # | Gap | macOS | Windows now | Spec |
+|---|---|---|---|---|
+| A1 | Visible window size is short | Settings 780 × 648, onboarding 1000 × 688, What's New 680 × 788 (each with its 28 pt titlebar) | 766 × 641, 986 × 653, 666 × 753: the size is set on the window rectangle, which includes the invisible 7 px resize borders, and the caption height is not added | settings.md §1.1, onboarding.md §1, whats-new.md §8.1 |
+| A2 | Maximize button | no zoom (window not resizable) | minimize, maximize and close shown | settings.md §1.1 |
+| A3 | Onboarding shows a white strip along the bottom | stage fills the window | about 25 px white band under the content | onboarding.md §1 |
+
+## B. Settings (WIN·外壳)
+
+| # | Gap | macOS | Windows now | Spec |
+|---|---|---|---|---|
+| B1 | Surface colours | sidebar #333332, page #141414, header card and row groups #181818, neutral grey | sidebar #1A1B1F, page #14161A, cards #22242A, blue-tinted and lighter cards | settings.md §1, colour tolerance ΔE 3 |
+| B2 | Search field | filled rounded field with a magnifier glyph, placeholder "Search", no focus on open | white-bordered box with a blue focus ring, focused on open, no glyph | settings.md §1.3 |
+| B3 | Controls are WinUI defaults | grey switch, popup buttons as value text plus an up-down chevron, values as right-aligned plain text, shortcut fields as grey keycap capsules ("⌃Space"), ticked slider | blue accent toggles and sliders, bordered TextBox and ComboBox controls, white-bordered shortcut boxes | settings-panes.md §5 |
+| B4 | Row geometry | grouped rows about 37 pt tall with inset dividers, 13 pt type, hint text 10 pt under the group | rows about 46 pt, no dividers, hint text inside rows | settings-panes.md §5 |
+| B5 | Copy rewritten | "Shortcuts", "Open or close the command bar", "Stop the current task", "Voice input key", "Restore default shortcuts", General card "How OpenSkydive appears on your Mac and how it behaves while it controls apps." | "Global shortcuts", "Open or close command bar", "Stop running task", "Voice key", "Restore defaults", "How OpenSkydive starts, its language and how it behaves…" | hub §1 copy rule |
+| B6 | Pane name | "Permissions" | "Requirements" | hub §1 copy rule; content may differ on Windows, the name may not without the founder |
+| B7 | Rows missing | Model: "Active provider", "Stream responses", "Add provider" / "Remove"; General: "Mouse speed" with its note | absent | settings-panes.md §5.2, §5.5 |
+| B8 | Truncated label | "Keep the command bar open and focused while it controls apps" fits | cut to "…focused wh" | settings-panes.md §5.2 |
+
+## C. Onboarding (WIN·外壳)
+
+| # | Gap | macOS | Windows now | Spec |
+|---|---|---|---|---|
+| C1 | ASCII backdrop missing | animated 0/1 glyph field in flame-to-cream glow along the bottom, glow centre moves per page | flat dark-red gradient | app-shell.md §5 |
+| C2 | Pager dashes | filled capsules: current 28 × 4 white 0.95, others 18 × 4 white 0.28, 8 pt apart, 18 pt from the top | the current dash is drawn as an outlined capsule, placed at the very top | onboarding.md §6 |
+| C3 | Header | 64 pt badge, 44 pt bold title with the white → cream → peach gradient, tracking −1.4, at top 60 pt | smaller title, placed about 20 pt higher | onboarding.md §2.2 |
+| C4 | Feature rows | 380 pt column, 26 pt glyphs, active row white 0.09 radius 18 with the ember progress bar | wider rows, no progress bar, different glyphs | onboarding.md §2.3 |
+| C5 | Page 1 demo missing | live 480 × 340 demo: command bar typing, Groceries and Notes windows, agent cursor, your pointer | a static card with "Ask OpenSkydive…" and a sentence | onboarding.md §2.4 |
+| C6 | Page 2 layout | demo left (440 pt), title "Give OpenSkydive a hand", approval card with 38 pt icon tiles, "Granted" in green or the peach "Grant access" capsule, wide Continue, "Set up later" as a text link | "Ready on Windows" page with check rows, grey "Re-check" and "Set up later" boxes and a narrow Continue | onboarding-pages.md §3; content is a founder decision (hub §3) |
+| C7 | Page 3 layout | key chips on the left of each feature row, live demo (Screenshots window, command bar, big keycaps) | one card listing the rows with orange chips on the right, no demo | onboarding-pages.md §4 |
+
+## D. What's New (WIN·外壳)
+
+| # | Gap | macOS | Windows now | Spec |
+|---|---|---|---|---|
+| D1 | Date heading | "December 16, 2026 • v0.1.0" (long date in the interface language) | "2026-12-16 • v0.1.0" | whats-new.md §8.2 |
+| D2 | Screenshots missing | each card shows its screenshot under the text (max height 360 pt, radius 8) | no images | whats-new.md §8.5 |
+| D3 | Card colour | #181818-family neutral grey | lighter blue-grey | whats-new.md §8.3 |
+
+## E. Command bar and companion (WIN·外壳 wiring, WIN·命令栏 look)
+
+| # | Gap | Evidence |
+|---|---|---|
+| E1 | `OpenSkydive.exe --show hud` (and every bar state) opens no window in the shell build at 46c67bf: the process runs in session 1 and lists no window. The bar cannot be compared until the shell hosts `CommandBarHost` | ROG capture 2026-12-16; WIN·命令栏 reports its own harness works |
+
+## F. Environment notes (not app gaps)
+
+1. Launched through the desktop bridge the app runs at high integrity, so onboarding reports "Running at high integrity". Acceptance runs use an interactive scheduled task at normal integrity.
+2. A fresh checkout needs `npm ci` before the app can start the bundled service; without it the service log shows `ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk`.

@@ -7,9 +7,10 @@ screen's measured spec is in its own file:
 | Spec | Screens |
 |---|---|
 | [windows-parity/command-bar.md](windows-parity/command-bar.md) | command bar (every state and size), status row, Agent card, output card, task rows, open/close motion, cursor companion |
-| [windows-parity/onboarding.md](windows-parity/onboarding.md) | onboarding pages 1-3, drag helper, taskbar/tray entry points |
-| [windows-parity/settings.md](windows-parity/settings.md) | Settings window and every pane, What's New |
+| [windows-parity/onboarding.md](windows-parity/onboarding.md), [onboarding-pages.md](windows-parity/onboarding-pages.md), [app-shell.md](windows-parity/app-shell.md) | onboarding pages 1-3, backdrop, drag helper, taskbar/tray entry points and menus |
+| [windows-parity/settings.md](windows-parity/settings.md), [settings-panes.md](windows-parity/settings-panes.md), [whats-new.md](windows-parity/whats-new.md) | Settings window and every pane, GlassDropdown, What's New |
 | [windows-parity/reference-manifest.md](windows-parity/reference-manifest.md) | the macOS reference captures: state, launch options, size, checksum |
+| [windows-parity/gaps.md](windows-parity/gaps.md) | the current gap list per screen, with owner and spec section |
 
 Values come from the Swift source (`app/Sources/OpenSkydive/*.swift`, cited `File.swift:line`) and are checked
 against reference captures of the macOS app. Where the source and a capture disagree, the capture wins and the spec
@@ -50,15 +51,19 @@ overlay; the results are recorded in the table below.
 
 | Screen | State | Owner tab | Result | Evidence |
 |---|---|---|---|---|
-| Command bar | empty, typing, listening, running, steer, stopped, finished, output open, failed, tasks, Agent card | WIN·命令栏 | not built | — |
-| Command bar size | 70 %, 100 %, 160 % | WIN·命令栏 | not built | — |
-| Cursor companion | two agents with name tags, light and dark | WIN·命令栏 | not built | — |
+| Command bar | empty, typing, listening, running, steer, stopped, finished, output open, failed, tasks, Agent card | WIN·命令栏 | blocked: no window from the shell build (gaps E1) | [gaps](windows-parity/gaps.md) |
+| Command bar size | 70 %, 100 %, 160 % | WIN·命令栏 | blocked (E1) | [gaps](windows-parity/gaps.md) |
+| Cursor companion | two agents with name tags, light and dark | WIN·命令栏 | blocked (E1) | [gaps](windows-parity/gaps.md) |
 | Taskbar flight | open and close from the taskbar button | WIN·命令栏 | not built | — |
-| Onboarding | pages 1, 2, 3; light and dark | WIN·外壳 | not built | — |
+| Onboarding | pages 1, 2, 3 | WIN·外壳 | fail round 1 (A1, A3, C1-C7) | [gaps](windows-parity/gaps.md) |
 | Drag helper | permissions helper | WIN·外壳 | n/a on Windows (no TCC lists); see onboarding spec | — |
-| Settings | Account, General, Shortcuts, Voice, Model, Connected Agents, Service, Permissions | WIN·外壳 | not built | — |
-| What's New | feed, card, full-size image | WIN·外壳 | not built | — |
+| Settings | Account, General, Shortcuts, Voice, Model, Connected Agents, Service, Permissions | WIN·外壳 | fail round 1 (A1, A2, B1-B8) | [gaps](windows-parity/gaps.md) |
+| What's New | feed, card, full-size image | WIN·外壳 | fail round 1 (A1, D1-D3) | [gaps](windows-parity/gaps.md) |
 | Tray menu | every item, order, separators | WIN·外壳 | not built | — |
+
+Open decision for the founder: onboarding page 2 on Windows. macOS asks for three approvals; Windows needs none of
+them and the shell shows its own environment checks instead. Recommended: keep the macOS page layout, title and row
+style and fill the rows with the Windows checks (native helper, desktop session, normal integrity, microphone).
 
 ## 4. Not OpenSkydive
 
