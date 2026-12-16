@@ -14,6 +14,8 @@ struct OutputCard: View {
     @State private var apart: CGFloat = 0
     /// True from the close press until the output goes: the disc is being swallowed.
     @State private var closing = false
+    /// When the closed card's text started to type in (TypewriterText); reset by each new text.
+    @State private var revealStart = Date()
 
     /// The close disc: the Settings gear's Pill disc, `gap` apart from the card, which is a Pill capsule
     /// while closed. Card and disc together keep the bar's width.
@@ -27,6 +29,18 @@ struct OutputCard: View {
     static let fuse: Double = 0.3
     /// The open transcript's most height; OutputFloat sizes its panel from it.
     static let transcriptHeight: CGFloat = 230
+    /// Above and below the closed text, so one line sits centred in a Pill-high capsule.
+    static let textInset: CGFloat = 10
+    /// The closed card's height for `text`: one Pill row, plus a line for each line it wraps onto. The text's
+    /// width leaves room for the close disc, the insets and the symbol.
+    static func closedHeight(_ text: String) -> CGFloat {
+        let width = Self.width - disc - gap - 2 * Pill.inset - Pill.spacing - 24
+        let font = NSFont.systemFont(ofSize: 16, weight: .semibold)
+        let rect = (text as NSString).boundingRect(with: NSSize(width: width, height: .greatestFiniteMagnitude),
+                                                   options: [.usesLineFragmentOrigin, .usesFontLeading],
+                                                   attributes: [.font: font])
+        return max(Pill.height, ceil(rect.height) + 2 * textInset)
+    }
     /// Without a glass container (before macOS 26) the disc under the card would stack a second material.
     static var morphs: Bool {
         if #available(macOS 26.0, *) { return true }
@@ -63,30 +77,38 @@ struct OutputCard: View {
         // appearance, so the card came out lighter than the bar and its text turned black.
         .environment(\.colorScheme, .dark)
         .frame(maxWidth: Self.width, alignment: .leading)
-        .onAppear { if closable { split() } }
+        .onAppear { revealStart = Date(); if closable { split() } }
         .onChange(of: closable) { _, now in
-            if now { split() } else if !closing { withAnimation(reduceMotion ? nil : Self.join) { apart = 0 } }
+            if now { revealStart = Date(); split() } else if !closing { withAnimation(reduceMotion ? nil : Self.join) { apart = 0 } }
         }
+        .onChange(of: model.activity) { revealStart = Date() }
     }
 
     /// A click on the text opens or closes the transcript. It is a Button: the panel moves by its
     /// background, which swallows plain tap gestures.
     private var card: some View {
-        // Closed it is a Pill capsule as wide as its line (at most the bar's width, then the line truncates);
-        // open, the transcript hangs under that same header row at the full width.
+        // Closed it is a Pill capsule as wide as its line (at most the bar's width, then the text wraps onto
+        // more lines and the card grows down); open, the transcript hangs under a one-line header at the full width.
         let shape = RoundedRectangle(cornerRadius: Pill.height / 2, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: Pill.spacing) {
                 Button { withAnimation(.easeOut(duration: 0.18)) { model.outputOpen.toggle() } } label: {
-                    HStack(alignment: .center, spacing: Pill.spacing) {
+                    HStack(alignment: .firstTextBaseline, spacing: Pill.spacing) {
                         Image(systemName: symbol)
-                        Text(model.outputOpen ? String(ui: "Output") : model.activity)
-                            .lineLimit(1).truncationMode(.tail)
-                            // Running: light sweeps across the text, left to right (the rainbow is for listening only).
-                            .shimmer(model.phase == .running && !model.outputOpen)
+                        Group {
+                            if model.outputOpen {
+                                Text(String(ui: "Output")).lineLimit(1)
+                            } else {
+                                TypewriterText(text: model.activity, start: revealStart)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        // Running: light sweeps across the text, left to right (the rainbow is for listening only).
+                        .shimmer(model.phase == .running && !model.outputOpen)
                         if model.outputOpen { Spacer(minLength: 0) }
                     }
-                    .frame(height: Pill.height)
+                    .padding(.vertical, Self.textInset)
+                    .frame(minHeight: Pill.height)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

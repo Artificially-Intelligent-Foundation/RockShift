@@ -82,6 +82,10 @@ final class OutputFloat {
         model.$outputOpen.removeDuplicates().sink { [weak self] open in
             MainActor.assumeIsolated { self?.resize(open: open) }
         }.store(in: &subs)
+        // A longer or shorter result wraps onto more or fewer lines: the closed card grows or shrinks downward.
+        model.$activity.removeDuplicates().sink { [weak self] text in
+            MainActor.assumeIsolated { self?.resize(text: text) }
+        }.store(in: &subs)
         settings.$hudScale.removeDuplicates().sink { [weak self] s in
             MainActor.assumeIsolated { self?.resize(scale: s) }
         }.store(in: &subs)
@@ -152,8 +156,8 @@ final class OutputFloat {
     }
 
     /// Opening the transcript grows the card downward (upward when the screen ends first); the top stays put.
-    private func resize(open: Bool? = nil, scale: Double? = nil) {
-        let size = size(open: open, scale: scale)
+    private func resize(open: Bool? = nil, scale: Double? = nil, text: String? = nil) {
+        let size = size(open: open, scale: scale, text: text)
         var f = panel.frame
         guard abs(f.height - size.height) > 0.5 || abs(f.width - size.width) > 0.5 else { return }
         f.origin.y = f.maxY - size.height
@@ -162,10 +166,13 @@ final class OutputFloat {
         panel.setFrame(panel.isVisible ? clamped(f, near: NSPoint(x: f.midX, y: f.maxY)) : f, display: true)
     }
 
-    /// The closed card is one Pill row; open, the transcript and its bottom inset hang under it.
-    private func size(open: Bool? = nil, scale: Double? = nil) -> NSSize {
+    /// The closed card is as tall as its wrapped text; open, a one-row header with the transcript and its
+    /// bottom inset under it.
+    private func size(open: Bool? = nil, scale: Double? = nil, text: String? = nil) -> NSSize {
         let s = CGFloat(scale ?? settings.hudScale)
-        let h = Pill.height + 2 * Self.margin + ((open ?? model.outputOpen) ? OutputCard.transcriptHeight + Pill.inset : 0)
+        let card = (open ?? model.outputOpen) ? Pill.height + OutputCard.transcriptHeight + Pill.inset
+            : OutputCard.closedHeight(text ?? model.activity)
+        let h = card + 2 * Self.margin
         return NSSize(width: ((Pill.width + 2 * Self.margin) * s).rounded(), height: (h * s).rounded())
     }
 
