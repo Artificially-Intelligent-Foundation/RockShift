@@ -85,27 +85,28 @@ the built-in planner's provider. The run's `final` text says what changed, in th
   same loop over a Gemini Live session (`src/agent/realtime.js`). It is enabled only with
   `agent.realtime: true`.
 - **Live video (realtime brain only, on by default).** Once a run has read or acted on an app, the
-  window of the newest such app goes into the Live session as video frames (`realtimeInput`, at most
-  1 fps, PNG at most 1024 px wide; `src/agent/video.js`). Each frame is one single-shot capture, sent
-  only when it changed; no capture stream stays open, and the run's end resets the watched apps. The
-  first frame of a newly watched app is sent before the next turn starts, so the model never answers
-  without it. Live takes video into user turns only: the answer to a tool response ignores frames
-  that arrived while the call ran (measured: an invented answer instead of a word shown only in the
-  frame). So when new frames arrived since the last user turn, the tool responses are followed by a
-  short "continue" user turn, which costs about one to two seconds on that turn. That turn waits until
-  the newest frame has had time to reach the session (about 670 ms after a 230 KB frame; sent sooner,
-  the turn held no image). A frame counts as about 60 image tokens on gemini-3.1-flash-live-preview,
-  enough for large text and layout, not for small print. Frames never start
-  or interrupt a turn themselves, and the session gets a sliding context window,
-  since audio-video sessions end after about 2 minutes without one. Pixel coordinates keep referring to
-  the last screenshot an observe or action returned, never to a video frame. Turn it off or tune it per
-  provider with `"video": false` or `"video": { "fps": 1, "maxWidth": 1024 }`. It needs the macOS
-  native executor (frames run beside other requests to the same app) and a Live model; chat
-  providers (local Qwen4 included) take screenshots per request and get no video. The final event
-  carries `video_frames`. Measured 2026-12-17 on gemini-3.1-flash-live-preview (built-in agent, spare-port
-  service): a code word shown only inside an image in TextEdit, observed without a screenshot, was read
-  4/5 with video and 0/5 without (each answered "I cannot see it"); Calculator through `POST /agent`
-  passed 10/10 either way, median 2.6 s with video and 2.0 s without, steer and stop passing on both.
+  window of the newest such app streams into the Live session as video frames (`realtimeInput`, at most
+  1 fps, the Live API's own limit; JPEG at most 1024 px wide; `src/agent/video.js`). The macOS helper holds a
+  ScreenCaptureKit stream of that window for the run (`frame` with `stream: true`, see
+  [native-executor.md](native-executor.md#live-video-stream)): each pull returns the newest frame, or nothing when
+  the window has not changed, so a frame costs an encode instead of a capture and a still window sends no frames.
+  The stream ends a few seconds after the run, and by itself when the service dies. The first frame of a newly
+  watched app is sent before the next turn starts. Live takes video into user turns only: the answer to a tool
+  response ignores frames that arrived while the call ran (measured: an invented answer instead of a word shown
+  only in the frame). So when new frames arrived since the last user turn, the tool responses are followed by a
+  short "continue" user turn that also carries the newest frame inline: streamed frames are not ordered against
+  that turn, and relying on them alone the model used the frame only 3 to 5 times in 10. Frames never start or
+  interrupt a turn themselves, and the session gets a sliding context window, since audio-video sessions end
+  after about 2 minutes without one. Pixel coordinates keep referring to the last screenshot an observe or
+  action returned, never to a video frame. Turn it off or tune it per provider with `"video": false` or
+  `"video": { "fps": 1, "maxWidth": 1024 }`. It needs the macOS native executor (a helper without streams sends
+  single-shot PNG frames instead) and a Live model; chat providers (local Qwen4 included) take screenshots per
+  request and get no video. The final event carries `video_frames` and `video_streamed` (frames that came from
+  the stream). Measured 2026-12-17 on gemini-3.1-flash-live-preview (built-in agent, spare-port service): a code
+  word shown only inside an image in TextEdit, observed without a screenshot, was read 9/10 with the streamed
+  video (5/10 with the earlier single-shot frames, the same day; 0/5 without video); Calculator through
+  `POST /agent` passed 10/10 with video (median 2.6 s) and 9/10 without (median 2.2 s), steer and stop passing on
+  both.
 
 ## Playbooks
 

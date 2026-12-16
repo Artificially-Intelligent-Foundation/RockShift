@@ -54,7 +54,7 @@ app in the background (`NSWorkspace.openApplication`, `activates = false`) when 
 | op | arguments | reply | Meaning |
 |---|---|---|---|
 | `ax` | `app`, `full` | `text` | Accessibility tree of the app's main window plus its menu bar, in the text format below |
-| `frame` | `app`, `ocr?`, `max_width?` | `png` (base64), `width`, `height`, `scale`, `window`, `text?` | `max_width` caps the frame's width (ScreenCaptureKit captures it that small; `scale` drops below the backing scale), and that frame's size is then the pixel space of coordinate input. One window, captured with ScreenCaptureKit (`SCScreenshotManager`, window filter); no stream outlives the call. With `ocr: true`, `text` lists the lines Apple Vision recognizes on the frame (zh-Hans, zh-Hant, en-US, on the Mac) as `{text, x, y, width, height, confidence}` in frame pixels, top-left origin; `observe` asks for it when the AX tree has no content (WeChat 4.x, canvases) |
+| `frame` | `app`, `ocr?`, `max_width?`, `stream?` | `png` (base64), `width`, `height`, `scale`, `window`, `text?` | `max_width` caps the frame's width (ScreenCaptureKit captures it that small; `scale` drops below the backing scale), and that frame's size is then the pixel space of coordinate input. One window, captured with ScreenCaptureKit (`SCScreenshotManager`, window filter); no stream outlives the call. With `ocr: true`, `text` lists the lines Apple Vision recognizes on the frame (zh-Hans, zh-Hant, en-US, on the Mac) as `{text, x, y, width, height, confidence}` in frame pixels, top-left origin; `observe` asks for it when the AX tree has no content (WeChat 4.x, canvases). With `stream: true` the reply is a frame of the window's live video stream instead (below) |
 | `hash` | `app` | `hash` | Cheap change detector of the same window (pixels or AX, the helper's choice) |
 | `click` | `app`, `target`, `button?`, `count?`, `hold_ms?`, `modifiers?`, `window?`, `size?` | | `hold_ms` (default 22, at most 5000) is how long the button stays down (the mouse-up is built after the hold, so its timestamp shows it); `modifiers` (`cmd`, `shift`, `alt`, `ctrl`) ride on the button events; without it, coordinate input into Device Hub carries `cmd`, which its view of a streamed physical iPhone needs to forward the press, and `[]` sends a plain click; `target` is an element index from the last `ax` of this app, or `[x, y]` in the pixel space of a frame: of window `window` (its CGWindowID) at `size` (`{width, height}`) when given, which the client sends from its last `frame`; a gone `window` fails. An element index whose AX action does not apply falls back to a pointer click in the window that element sits in, never in another window in front. A menu bar title (`AXMenuBarItem`) is never opened: the click fails with `invalid-args: menu "File" was not opened: …` and points to the key shortcut, since an open menu keeps a background app in its menu-tracking loop (Apple events wait, a document `open` waits, its old key window keeps the text typed next) |
 | `drag` | `app`, `from`, `to`, `modifiers?`, `window?`, `size?` | | `modifiers` as for `click`. Pixel points of the last frame (or of `window` at `size`, as for `click`) |
@@ -85,6 +85,34 @@ request comes first, so it does not blink off between an agent's requests, and a
 from a client that never resets. If the person stops sharing from the pill, that app stays unmarked until the
 indicators end. The pill covers the window's close, minimize and zoom buttons while it shows, and frames include
 it. `OPENSKYDIVE_INDICATOR=0` in the helper's environment turns it off.
+
+## Live video stream
+
+`frame` with `stream: true` (`native/Sources/OSDNative/StreamPull.swift`) answers from a ScreenCaptureKit
+`SCStream` of the app's main window instead of a fresh capture, for a client that wants the window
+continuously (the built-in agent's live video into Gemini Live, `src/agent/video.js`). Arguments: `max_width`
+(default 1024), `fps` (default 1), `after` (the last `seq` the client has), `format` (`jpeg`, the default,
+or `png`) and `quality` (JPEG, default 0.7). Reply: `{seq, data, mime, width, height, streaming: true}`, or
+`{seq, unchanged: true}` when the newest frame is the one `after` names.
+
+- The first pull upgrades the app's indicator stream (above) to the window's size and frame rate, so the
+  window never has two streams; it answers with the stream's first frame, or, when none arrives within
+  600 ms or the stream cannot run, with one single-shot capture (`streaming: false`, `seq` 0).
+- Later pulls read the frame ScreenCaptureKit last delivered and encode it: no capture per pull. A
+  single-window stream reports a complete frame about every interval even when nothing changed, so the
+  helper hashes each frame's pixels and a new `seq` means a different picture.
+- Every pull counts as a request for the indicator's timers: the stream lives while the client pulls, ends
+  4 s after a `reset` that names the app when no pull follows, and ends after 60 s without a request from
+  a client that died. It also ends when the window closes; the next pull then answers with a single-shot capture
+  or starts a new stream. `ping` reports `liveVideo`, the streams carrying video now.
+- A stream frame never changes the pixel space of coordinate input (only a plain `frame` does). The stream
+  shows the purple pill even with `OPENSKYDIVE_INDICATOR=0`, since macOS draws it for every single-window stream.
+
+Measured 2026-12-17 on Calculator, one pull a second for 30 s, six alternating runs: a pull took 23 to 39 ms
+(median) against 90 to 112 ms for a single-shot `frame`; the static window sent 2 to 4 frames instead of 30; the
+helper used 0.34 to 0.41 s of CPU against 0.52 to 0.60 s; WindowServer's CPU differed by -1.2 to +5.6 s per
+30 s (mean +1.7 s), within the noise of the other work on the host. A JPEG frame of a 1024 px window is about
+50 KB of base64 against 89 KB for the PNG.
 
 ## AX text format
 

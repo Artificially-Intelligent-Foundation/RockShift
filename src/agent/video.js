@@ -1,17 +1,21 @@
 // Live video for a realtime brain: while a run works on an app, its window is sent to the model
 // session as a stream of frames (realtimeInput video, at most 1 fps on Gemini Live), so the model
 // sees what changes on screen between and during its tool calls instead of only the screenshots
-// it asks for. Each frame is one single-shot capture (no capture stream stays open), sent only
-// when it differs from the last one. Frames are taken with the helper's `frame` op directly, so
+// it asks for. The macOS helper holds a ScreenCaptureKit stream of the window for the run (the
+// `frame` op with `stream: true`, StreamPull.swift): each pull returns the newest frame as JPEG
+// with a sequence number, or `unchanged` when the window has not changed since the one we have, so
+// a pull costs an encode, not a capture. A helper without streams answers with a single-shot PNG,
+// sent only when it differs from the last one. Frames are taken with the helper's op directly, so
 // they never replace the frame size that pixel clicks are mapped through (native.js lastSize).
 // Only apps the run has already read or acted on successfully are watched; stop() ends the pump
-// and resets the watched apps, which clears the helper's frame state and share indicator.
+// and resets the watched apps, which ends the helper's stream (after its short linger).
 
 const DEFAULT_FPS = 1;
 const DEFAULT_WIDTH = 1024;
 
 export class VideoPump {
-  // send(base64Png) -> true when the frame went into the session; capture(app, maxWidth) -> base64 PNG.
+  // send(base64, mime) -> true when the frame went into the session; capture(app, maxWidth, after)
+  // -> a base64 PNG string, or {data, mime, seq} / {seq, unchanged: true} from a stream.
   constructor({ send, capture, reset = async () => {}, fps = DEFAULT_FPS, maxWidth = DEFAULT_WIDTH, log = () => {}, timers = globalThis }) {
     Object.assign(this, { send, capture, reset, maxWidth, log, timers });
     this.intervalMs = Math.max(250, Math.round(1000 / Math.min(fps, 4)));
@@ -21,6 +25,8 @@ export class VideoPump {
     this.busy = false;
     this.sent = 0;
     this.failed = 0;
+    this.streamed = 0; // frames that came from the helper's stream
+    this.seq = null;
     this.timer = null;
     this.stopped = false;
   }
@@ -28,7 +34,7 @@ export class VideoPump {
   // Follow `app` from now on: the newest app the run touched is the one on screen for the model.
   watch(app) {
     if (this.stopped || !app) return;
-    if (app !== this.app) this.last = null;
+    if (app !== this.app) { this.last = null; this.seq = null; }
     this.app = app;
     this.apps.add(app);
     if (!this.timer) {
@@ -57,9 +63,13 @@ export class VideoPump {
   async grab() {
     const app = this.app;
     try {
-      const png = await this.capture(app, this.maxWidth);
-      if (this.stopped || app !== this.app || !png || png === this.last) return;
-      if (this.send(png)) { this.last = png; this.sent++; }
+      const r = await this.capture(app, this.maxWidth, this.seq ?? undefined);
+      if (this.stopped || app !== this.app || !r || r.unchanged) return;
+      const { data, mime = "image/png", seq } = typeof r === "string" ? { data: r } : r;
+      // A stream numbers its frames; a single-shot capture (seq 0 or none) is compared by content.
+      const key = seq ? `#${seq}` : data;
+      if (!data || key === this.last) return;
+      if (this.send(data, mime)) { this.last = key; this.seq = seq || null; this.sent++; this.streamed += seq ? 1 : 0; }
     } catch (e) {
       // A window that closed or an app that quit stops the frames until the run touches an app again.
       if (this.failed++ === 0) this.log(`video: frame of ${app} failed: ${e.message}`);
@@ -83,8 +93,11 @@ export function videoFor(brain, rt) {
   const x = rt?.engine?.x;
   if (!cfg || typeof brain.sendFrame !== "function" || !x?.concurrent || typeof x.op !== "function") return null;
   return new VideoPump({
-    send: (png) => brain.sendFrame(png),
-    capture: async (app, maxWidth) => (await x.op("frame", { app, max_width: maxWidth })).png,
+    send: (data, mime) => brain.sendFrame(data, mime),
+    capture: async (app, maxWidth, after) => {
+      const r = await x.op("frame", { app, max_width: maxWidth, stream: true, fps: cfg.fps, ...(after != null && { after }) });
+      return r.data || r.unchanged ? r : r.png; // a helper built before streams ignores stream and returns png
+    },
     reset: (app) => x.reset(app),
     fps: cfg.fps, maxWidth: cfg.maxWidth,
     log: (m) => rt.log?.(m),

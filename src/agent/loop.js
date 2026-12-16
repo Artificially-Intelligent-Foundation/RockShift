@@ -81,7 +81,7 @@ export class AgentRun {
     const ms = Date.now() - this.stats.started;
     this.result = { ok, text, state, ...this.stats, ms };
     this.endMessage = message; // classified into an error code by the usage log, never sent
-    this.emit({ type: "final", ok, text, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent }) });
+    this.emit({ type: "final", ok, text, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent, video_streamed: this.video.streamed }) });
     this.status(state, message);
     return this.result;
   }

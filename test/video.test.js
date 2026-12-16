@@ -163,15 +163,14 @@ function liveWith(reply = "ok") {
 }
 const toolTurn = [{ role: "system", content: "S" }, { role: "user", content: "look" }, { role: "tool", tool_call_id: "c1", content: "ok: state" }];
 
-test("tool responses after new frames are followed by a user turn, after the frame's lead time", async () => {
+test("tool responses after new frames are followed by a user turn that carries the newest frame", async () => {
   const b = liveWith();
-  b.sendFrame("F");
-  const t0 = Date.now();
+  b.sendFrame("F1", "image/jpeg");
+  b.sendFrame("F2", "image/jpeg");
   await b.turn({ messages: toolTurn, tools: [] });
   const kinds = b.out.map((m) => Object.keys(m)[0]);
-  assert.deepEqual(kinds, ["realtimeInput", "toolResponse", "clientContent"]);
-  assert.equal(b.out[2].clientContent.turns[0].parts[0].text, VIDEO_TURN);
-  assert.ok(Date.now() - t0 >= 140, "the user turn waits for the frame to land");
+  assert.deepEqual(kinds, ["realtimeInput", "realtimeInput", "toolResponse", "clientContent"]);
+  assert.deepEqual(b.out[3].clientContent.turns[0].parts, [{ text: VIDEO_TURN }, { inlineData: { mimeType: "image/jpeg", data: "F2" } }]);
   assert.equal(b.frameAt, null);
 });
 
@@ -181,8 +180,32 @@ test("without a new frame, tool responses go alone", async () => {
   assert.deepEqual(b.out.map((m) => Object.keys(m)[0]), ["toolResponse"]);
 });
 
-test("a larger frame waits longer before the user turn that takes it in", async () => {
-  const { frameLead } = await import("../src/agent/realtime.js");
-  assert.equal(frameLead("x".repeat(600)), 151);
-  assert.ok(frameLead("x".repeat(310000)) >= 600, "a 230 KB PNG waits at least 600 ms (500 ms measured 3/3)");
+test("from a helper stream the pump sends each new seq once, skips unchanged and passes the mime", async () => {
+  const replies = [{ seq: 1, data: "J1", mime: "image/jpeg" }, { seq: 1, unchanged: true }, { seq: 2, data: "J2", mime: "image/jpeg" }, { seq: 0, data: "P0" }];
+  const sent = [];
+  const afters = [];
+  const p = new VideoPump({ send: (d, m) => { sent.push([d, m]); return true; }, capture: async (_a, _w, after) => { afters.push(after); return replies.shift(); }, timers: manual() });
+  p.watch("a");
+  await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 3; i++) await p.tick();
+  assert.deepEqual(sent, [["J1", "image/jpeg"], ["J2", "image/jpeg"], ["P0", "image/png"]]);
+  assert.deepEqual(afters, [undefined, 1, 1, 2], "each pull names the last seq it has");
+  assert.equal(p.streamed, 2);
+});
+
+test("videoFor pulls stream frames and falls back to a helper's png", async () => {
+  const calls = [];
+  const x = { concurrent: true, async reset() {}, async op(op, args) { calls.push(args); return calls.length === 1 ? { seq: 3, data: "J", mime: "image/jpeg" } : { png: "P" }; } };
+  const pump = videoFor(new RealtimeBrain({ name: "rt", model: "m" }), { engine: { x }, log() {} });
+  assert.deepEqual(await pump.capture("a", 1024), { seq: 3, data: "J", mime: "image/jpeg" });
+  assert.equal(await pump.capture("a", 1024, 3), "P");
+  assert.deepEqual(calls[1], { app: "a", max_width: 1024, stream: true, fps: 1, after: 3 });
+});
+
+test("sendFrame passes the frame's mime type", () => {
+  const b = new RealtimeBrain({ name: "rt", model: "m" });
+  const out = [];
+  b.ws = { readyState: 1, send: (m) => out.push(JSON.parse(m)) };
+  b.sendFrame("SlBH", "image/jpeg");
+  assert.equal(out[0].realtimeInput.video.mimeType, "image/jpeg");
 });

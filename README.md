@@ -40,6 +40,8 @@ returns once, with timings and the final state.
   keys can be changed in Settings.
 - **A built-in agent.** The command bar runs its own planner on a local or open model. It streams its
   progress; you can steer it with a new message or stop it at any moment.
+- **Live video into Gemini Live.** With a Gemini Live model, the window the agent works on streams into
+  the model session while the run works, so the model sees the app change as it acts.
 - **Safe defaults.** The service listens only on `127.0.0.1`, and its agent endpoints refuse browser
   requests. Browsers, password managers and terminals are never approved for control.
   `OPENSKYDIVE_TOKEN` adds a bearer token.
@@ -60,6 +62,17 @@ forward, launching it if needed, so you can watch every step. The agent never ch
 own: an unrequested switch is refused and the work stays in the background. A new message replans;
 the stop key ends the run. In both modes a cursor companion glides to each step's target with a
 caption, while your real pointer stays where it is.
+
+### Live video (Gemini Live)
+
+With a Gemini Live model as the built-in agent's planner (`agent.realtime`, see
+[docs/built-in-agent.md](docs/built-in-agent.md)), OpenSkydive streams the app window the agent works on
+into the model session for the whole run. The macOS helper holds one ScreenCaptureKit stream of that window
+and sends a frame whenever the picture changed, at most one a second (the Live API's limit), so the model
+sees what happens between and during its actions without asking for screenshots. A frame costs about 25 ms
+instead of about 100 ms for a fresh capture, and a still window sends none. The stream ends with the run. On
+a picture whose text appears only in the image, the agent read it 9 times in 10 with live video and never
+without. Live video needs a Live model: chat models, local Qwen4 included, get a screenshot per request instead.
 
 ### Multi-agent access
 
