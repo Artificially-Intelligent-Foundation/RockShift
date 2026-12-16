@@ -111,7 +111,8 @@ public sealed class WhatsNewWindow : Window
                         Text = body,
                         FontSize = 13,
                         Foreground = new SolidColorBrush(muted),
-                        TextWrapping = TextWrapping.Wrap
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(0, 0, 24, 0)
                     });
 
                 var shotPath = ResolveShotPath(feed.SourceDir, item.Slug);

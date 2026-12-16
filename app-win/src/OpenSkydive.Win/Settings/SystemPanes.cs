@@ -63,7 +63,9 @@ internal static class SystemPanes
             providerBtns
         ]));
 
-        root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Model_AgentSection")));
+        var agentHeader = WindowChrome.MakeSectionLabel(Loc.T("Model_AgentSection"));
+        agentHeader.Margin = new Thickness(14, 29, 0, 4);
+        root.Children.Add(agentHeader);
         var deciderIdx = Math.Max(0, Array.IndexOf(ConfigStore.Deciders, config.Decider));
         var deciderPopup = WindowChrome.MakeMacPopup(ConfigStore.Deciders, deciderIdx, i => deciderIdx = i);
         var agyModelBox = WindowChrome.MakeMacTextField(config.AntigravityModel, Loc.T("Model_AgyDefault"), 220);

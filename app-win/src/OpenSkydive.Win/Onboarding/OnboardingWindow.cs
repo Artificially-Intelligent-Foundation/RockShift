@@ -317,7 +317,7 @@ public sealed class OnboardingWindow : Window
             FontWeight = Microsoft.UI.Text.FontWeights.Medium,
             Foreground = new SolidColorBrush(Secondary),
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 204,
+            MaxWidth = 220,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -432,7 +432,7 @@ public sealed class OnboardingWindow : Window
 
     private static FrameworkElement MakeKeyChip(string combo)
     {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Width = 104, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
         foreach (var raw in combo.Split('+', StringSplitOptions.RemoveEmptyEntries))
         {
             var label = raw switch { "LeftCtrl" => "Left Ctrl", "RightAlt" => "Right Alt", _ => raw };
