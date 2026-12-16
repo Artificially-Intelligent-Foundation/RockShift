@@ -76,6 +76,15 @@ Every claim on the page comes from the repository `README.md`. When one of these
 
 ## Assets
 
+Every demo video ships in two takes, light and dark (founder 2026-12-17: a white sheet in the middle of the dark page
+glares, so dark-theme visitors get a dark take). Record the same flow twice, once with macOS Appearance on Light and
+once on Dark (System Settings › Appearance; Excel, Notes and TextEdit follow it; an app with a fixed dark UI such as
+剪映 still gets its own dark-desktop take), then cut both with the same crop, speed and encoder settings. Name the dark
+files `<name>-dark.mp4` and `<name>-dark.jpg` beside the light ones and mark the `<video>` in every language with
+`data-src-dark` and `data-poster-dark`; `theme.js` plays the take that matches the page's theme (Auto, Dark or Light)
+and swaps it, keeping the play position, when the theme changes. A video without those attributes plays its light take
+in both themes.
+
 | File | Source |
 |---|---|
 | `assets/openskydive-512.png`, `assets/favicon-64.png` | `design/icon/AppIcon.appiconset/` (`icon_256x256@2x`, `icon_32x32@2x`) |
