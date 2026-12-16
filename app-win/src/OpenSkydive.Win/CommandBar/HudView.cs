@@ -180,10 +180,10 @@ public sealed partial class HudView : Grid
             Fill = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
             IsHitTestVisible = false,
         });
-        gearHost.Children.Add(new FontIcon { Glyph = "\uE713", FontSize = 16, Foreground = new SolidColorBrush(Colors.White) });
+        gearHost.Children.Add(new FontIcon { Glyph = "\uE713", FontSize = 18, Foreground = new SolidColorBrush(Colors.White) });
         var gearBtn = ControlPalette.CreateBareButton();
-        gearBtn.Width = 40;
-        gearBtn.Height = 40;
+        gearBtn.Width = gearBtn.MinWidth = 40;
+        gearBtn.Height = gearBtn.MinHeight = 40;
         gearBtn.Content = gearHost;
         gearBtn.Click += (_, _) => this.onOpenSettings();
         HoverTip.Attach(gearBtn, "Settings");

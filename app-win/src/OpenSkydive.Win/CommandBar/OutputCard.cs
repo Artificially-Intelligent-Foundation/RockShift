@@ -109,10 +109,10 @@ public sealed partial class OutputCard : Grid
             Fill = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
             IsHitTestVisible = false,
         });
-        closeHost.Children.Add(new FontIcon { Glyph = "\uE711", FontSize = 14, Foreground = new SolidColorBrush(Colors.White) });
+        closeHost.Children.Add(CreateCloseGlyph());
         closeDisc = ControlPalette.CreateBareButton();
-        closeDisc.Width = 40;
-        closeDisc.Height = 40;
+        closeDisc.Width = closeDisc.MinWidth = 40;
+        closeDisc.Height = closeDisc.MinHeight = 40;
         closeDisc.VerticalAlignment = VerticalAlignment.Top;
         closeDisc.Content = closeHost;
         closeDisc.Click += (_, _) => this.onDismiss();
@@ -197,6 +197,21 @@ public sealed partial class OutputCard : Grid
             Points = [new Point(4.3, 8.0), new Point(6.9, 10.6), new Point(11.4, 5.4)],
         };
         canvas.Children.Add(check);
+        return canvas;
+    }
+
+    static FrameworkElement CreateCloseGlyph()
+    {
+        var canvas = new Canvas { Width = 12, Height = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+        var white = new SolidColorBrush(Colors.White);
+        static Line Stroke(double x1, double y1, double x2, double y2, Brush b) => new()
+        {
+            X1 = x1, Y1 = y1, X2 = x2, Y2 = y2,
+            Stroke = b, StrokeThickness = 2.0,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+        };
+        canvas.Children.Add(Stroke(1, 1, 11, 11, white));
+        canvas.Children.Add(Stroke(11, 1, 1, 11, white));
         return canvas;
     }
 }
