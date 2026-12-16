@@ -96,8 +96,9 @@ p { margin: 14px 0 0; }
 .marquee-track { display: flex; width: max-content; animation: marquee 36s linear infinite; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 .marquee ul { list-style: none; margin: 0; padding: 4px 14px 4px 0; display: flex; gap: 14px; }
-.marquee li { display: flex; align-items: center; height: 60px; padding: 0 26px; white-space: nowrap; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--muted); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; transition: color 0.2s, border-color 0.2s; }
+.marquee li { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 22px 0 14px; white-space: nowrap; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--muted); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; transition: color 0.2s, border-color 0.2s; }
 .marquee li:hover { color: var(--text); border-color: var(--orange); }
+.marquee li img { flex: none; width: 36px; height: 36px; border-radius: 9px; box-shadow: 0 0 0 1px var(--line); }
 @keyframes marquee { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   .marquee { -webkit-mask-image: none; mask-image: none; }
@@ -166,7 +167,8 @@ footer { margin-top: 120px; padding-top: 28px; padding-bottom: 48px; border-top:
   pre { font-size: 12.5px; padding: 18px; }
   .chart { padding: 20px 18px; }
   .clients { padding-top: 64px; }
-  .marquee li { height: 48px; padding: 0 18px; font-size: 16px; }
+  .marquee li { gap: 10px; height: 52px; padding: 0 16px 0 10px; font-size: 16px; }
+  .marquee li img { width: 30px; height: 30px; border-radius: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 

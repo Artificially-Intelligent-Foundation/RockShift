@@ -8,7 +8,7 @@ The one outside script is the Intercom support launcher (`support.js` on the hom
 as a visitor only, takes `--orange` as its colour and follows the theme toggle; the shared workspace brand in its header is swapped for “OpenSkydive Support”
 (exact text match only; “OpenSkydive 客服” on the Chinese pages, whose messenger follows `<html lang>`). Signed-in support is in the app.
 It has five parts: the introduction with the drawing demo, a scrolling wall of the clients checked end to end
-(the list twice in one CSS-animated track; hover pauses it, reduced motion shows one still list), the background-mode demo, how it works (with the
+(each client's icon and name, the list twice in one CSS-animated track; hover pauses it, reduced motion shows one still list), the background-mode demo, how it works (with the
 measured numbers and two comparison charts in HTML bars that take their colours from the theme variables), and
 getting started.
 
@@ -77,6 +77,7 @@ Every claim on the page comes from the repository `README.md`. When one of these
 | `assets/demo/demo-background-calculator.mp4` | the original English background take (5120x2880, not in this repository): crop 2470:1470:820:100 as the GIF, 1760x1048, 30 fps, same encoder settings |
 | `assets/demo/demo-notes-pelican.jpg` | frame at 20.5 s of its MP4 (drawing finished) |
 | `assets/demo/demo-background-calculator.jpg` | last frame of its MP4 |
+| `assets/clients/*` | each client's own mark, shown beside its name on the client wall (36 px, rounded by `style.css`). PNGs are the macOS app icons of WorkBuddy, Doubao, Grok Bot and Cindy (icon area cropped, 96 px) and Hermes Agent (`assets/icon-master.svg` in its repository, 96 px); SVGs are the published marks of Claude, DeepSeek, OpenCode, Oh My Pi and OpenClaw, set on a square tile. A new verified client gets its icon here too |
 
 ## Deploy
 
