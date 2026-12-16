@@ -16,10 +16,6 @@ struct HUDView: View {
             bar
             status
         }
-        // macOS passes clicks on fully transparent pixels to the window below, so the gap between the
-        // bar and the status capsules, and the space beside them, never reached the panel: a triple
-        // click there (HUDPanel opens Settings) did nothing. An invisible fill keeps the block clickable.
-        .background(Color.black.opacity(0.01))
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { focused = true }
@@ -166,7 +162,8 @@ struct HUDView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .frame(maxWidth: 560, alignment: .leading)
-        .glass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .glass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: Color(white: 0.16, opacity: 0.78))
+        .environment(\.colorScheme, .dark)
         .overlay { if model.phase == .running { RunSweep(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) } }
         .contentShape(Rectangle())
         .onTapGesture { withAnimation(.easeOut(duration: 0.18)) { model.expanded.toggle() } }
@@ -182,7 +179,7 @@ struct HUDView: View {
                 .glass(in: Capsule())
         }
         .buttonStyle(.plain)
-        .help("Settings (or click the bar three times)")
+        .help("Settings")
     }
 
     @ViewBuilder private func agentCapsule(_ models: ModelStatus) -> some View {
