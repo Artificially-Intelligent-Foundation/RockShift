@@ -63,7 +63,8 @@ final class AppSettings: ObservableObject {
         mouseSpeed = d.object(forKey: "mouseSpeed") as? Double ?? 1.0
         onboardingDone = d.bool(forKey: "onboardingDone")
         showInDock = d.object(forKey: "showInDock") as? Bool ?? true
-        hudScale = HUDScale.clamp(d.object(forKey: "hudScale") as? Double ?? 1)
+        // double(forKey:) also reads a launch argument (`-hudScale 0.7`), which arrives as a string.
+        hudScale = HUDScale.clamp(d.object(forKey: "hudScale") == nil ? 1 : d.double(forKey: "hudScale"))
     }
 
     /// Regular apps get a Dock tile; accessory apps live in the menu bar only.
