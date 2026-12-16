@@ -56,6 +56,7 @@ public enum GlassRimStyle
     DarkEdge,
     AccentCapsule,
     RightBorderOnly,
+    None,
 }
 
 /// <summary>One glass family's material specification in one appearance.</summary>
@@ -113,8 +114,9 @@ public sealed record GlassSpec(
         (GlassFamily.Draft, false) => Light(6, 1.6f, Hex(0xF3F4F6), GlassShadow.None, topShade: false),
         (GlassFamily.Draft, true) => Dark(6, 1.6f, Hex(0x2C2C2E), GlassShadow.None, sheen: false),
 
-        // OpenSkydive command bar: dark grey liquid glass (#272727 over empty backdrop) in either appearance.
-        (GlassFamily.CommandBar, _) => Dark(16, 1.5f, Rgba(39, 39, 39, 0.88), GlassShadows.CommandBar, sheen: true, composerSheen: true),
+        // OpenSkydive command bar: dark grey glass (#272727 over black, no visible rim stroke).
+        (GlassFamily.CommandBar, _) => new(0, 1.0f, Rgba(39, 39, 39, 0.96), GlassShadows.CommandBar, GlassRimStyle.None,
+            null, null, null, default, default, default, null, null),
 
         _ => throw new ArgumentOutOfRangeException(nameof(family)),
     };

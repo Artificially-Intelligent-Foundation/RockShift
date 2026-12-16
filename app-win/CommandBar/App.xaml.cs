@@ -39,17 +39,13 @@ public partial class App : Application
             hudWindow.SetScale(scale);
 
         var noActivate = cli.Any(a => a.Equals("--no-activate", StringComparison.OrdinalIgnoreCase)) || !string.IsNullOrEmpty(show);
+        if (!string.IsNullOrEmpty(show) && !show.Equals("companion", StringComparison.OrdinalIgnoreCase))
+            hudWindow.ApplyPreviewState(show);
         hudWindow.Show(takeKey: !noActivate);
 
-        if (!string.IsNullOrEmpty(show))
-        {
-            if (show.Equals("companion", StringComparison.OrdinalIgnoreCase)) hudWindow.PreviewCompanions();
-            else hudWindow.ApplyPreviewState(show);
-        }
-        else if (cli.Any(a => a.Equals("--preview-companion", StringComparison.OrdinalIgnoreCase)))
-        {
+        if (string.Equals(show, "companion", StringComparison.OrdinalIgnoreCase)
+            || cli.Any(a => a.Equals("--preview-companion", StringComparison.OrdinalIgnoreCase)))
             hudWindow.PreviewCompanions();
-        }
     }
 
     static string? ReadOption(string[] args, string name)

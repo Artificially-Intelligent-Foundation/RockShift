@@ -66,6 +66,8 @@ public sealed class HudWindow : IDisposable
     nint previousForeground;
     double scale = 1.0;
     bool visible;
+    int placedX, placedY, placedW;
+    bool hasPlaced;
     (bool WasVisible, string Draft)? beforeHold;
 
     public HudModel Model { get; }
@@ -161,7 +163,6 @@ public sealed class HudWindow : IDisposable
         HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, 0, 0, 0, 0,
             HudWin32.SWP_NOMOVE | HudWin32.SWP_NOSIZE | HudWin32.SWP_NOACTIVATE | HudWin32.SWP_SHOWWINDOW);
         visible = true;
-        flight.Launch(view);
     }
 
     public void Hide()
@@ -229,6 +230,10 @@ public sealed class HudWindow : IDisposable
     {
         var (wPx, hPx) = TargetPixelSize();
         var (x, y, _) = HudPlacement.ComputePosition(wPx, hPx);
+        placedX = x;
+        placedY = y;
+        placedW = wPx;
+        hasPlaced = true;
         HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, x, y, wPx, hPx, HudWin32.SWP_NOACTIVATE);
     }
 
@@ -236,10 +241,11 @@ public sealed class HudWindow : IDisposable
     {
         if (!visible) return;
         var (wPx, hPx) = TargetPixelSize();
-        var cur = window.AppWindow.Position;
-        var curSz = window.AppWindow.Size;
-        var newX = curSz.Width > 0 ? cur.X + (curSz.Width - wPx) / 2 : cur.X;
-        HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, newX, cur.Y, wPx, hPx, HudWin32.SWP_NOACTIVATE);
+        if (!hasPlaced) { PositionAndResize(); return; }
+        var newX = placedX + (placedW - wPx) / 2;
+        placedX = newX;
+        placedW = wPx;
+        HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, placedX, placedY, wPx, hPx, HudWin32.SWP_NOACTIVATE);
     }
 
     (int W, int H) TargetPixelSize()
@@ -254,6 +260,9 @@ public sealed class HudWindow : IDisposable
         HudWin32.ReleaseCapture();
         HudWin32.SendMessage(hwnd, 0x00A1 /* WM_NCLBUTTONDOWN */, 2 /* HTCAPTION */, 0);
         var pos = window.AppWindow.Position;
+        placedX = pos.X;
+        placedY = pos.Y;
+        hasPlaced = true;
         HudPlacement.Save(pos.X, pos.Y);
     }
 

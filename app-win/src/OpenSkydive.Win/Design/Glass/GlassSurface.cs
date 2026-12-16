@@ -220,6 +220,9 @@ public sealed partial class GlassSurface : Grid
                 hairline.BorderThickness = new Thickness(0, 0, 1, 0);
                 hairline.BorderBrush = new SolidColorBrush(spec.Hairline);
                 break;
+
+            case GlassRimStyle.None:
+                break;
         }
     }
 

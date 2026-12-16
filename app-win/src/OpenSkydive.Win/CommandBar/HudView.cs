@@ -122,7 +122,7 @@ public sealed partial class HudView : Grid
         levelMeter = new LevelMeter { Visibility = Visibility.Collapsed };
 
         micGlyph = new Grid { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255)) };
-        micGlyph.Children.Add(new FontIcon { Glyph = "\uE720", FontSize = 15, Foreground = new SolidColorBrush(Colors.White) });
+        micGlyph.Children.Add(CreateWaveformGlyph());
 
         stopGlyph = new Grid { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = new SolidColorBrush(Colors.White), Visibility = Visibility.Collapsed };
         stopGlyph.Children.Add(new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromArgb(220, 0, 0, 0)) });
