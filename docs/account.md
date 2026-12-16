@@ -82,28 +82,31 @@ device or key that made the call, so Usage can split by key.
 
 ### Console API
 
-Calls carry the MarsDataAI web session (same origin), not a device token. Errors use the shape above. Dates are
-`YYYY-MM-DD` in the time zone `tz` (an IANA name, default `UTC`); a range is at most 92 days.
+Calls carry the MarsDataAI web session (same origin), not a device token. Errors use the shape above; an `:id` that
+is not the account's own answers 404 `not_found`. Dates are `YYYY-MM-DD` in the time zone `tz` (an IANA name,
+default `UTC`); `to` defaults to today and `from` to 29 days before `to`; a range is at most 92 days (400
+`invalid_range`, also when `from` is after `to`; a bad date or zone is 400 `invalid_query`).
 
 | Call | Body | Answer |
 |---|---|---|
 | `GET /api/me/openskydive/account` | none | `{account}`, as `GET /api/openskydive/me` |
-| `GET /api/me/openskydive/usage?from&to&tz` | none | `{days: [{date, model, key_id, input_tokens, output_tokens, credits}], totals: {input_tokens, output_tokens, credits}}` |
+| `GET /api/me/openskydive/usage?from&to&tz` | none | `{from, to, tz, days: [{date, model, key_id, input_tokens, output_tokens, credits}], totals: {input_tokens, output_tokens, credits}, keys: [key]}`; `keys` holds every `key_id` in `days`, revoked ones too; `key_id` is null once its device row is gone |
 | `GET /api/me/openskydive/keys` | none | `{keys: [key]}`, unrevoked only, newest first |
-| `POST /api/me/openskydive/keys` | `{name}` (1–64 characters) | `{key, token}`; `token` is the only time the secret is sent |
+| `POST /api/me/openskydive/keys` | `{name}` (1–64 characters) | `{key, token}`; `token` is the only time the secret is sent; at most 50 unrevoked keys (409 `too_many_keys`) |
 | `DELETE /api/me/openskydive/keys/:id` | none | `{ok: true}`; revokes an API key or signs a device out |
-| `GET /api/me/openskydive/orders` | none | `{orders: [{order_no, plan, currency, amount, status, created_at, paid_at}]}`, newest first |
+| `GET /api/me/openskydive/orders` | none | `{orders: [{order_no, plan, currency, amount, status, created_at, paid_at}]}`, newest first; `status` is `paid`, `pending` or `expired` (unpaid after its 60-minute Checkout) |
 | `POST /api/me/openskydive/checkout` | `{plan, currency}` | `{url}` (exists) |
 | `GET /api/me/openskydive/memory` | none | `{notes: [{id, text, created_at}]}` |
 | `POST /api/me/openskydive/memory` | `{notes: [{text}]}` | `{ids}` |
-| `PATCH /api/me/openskydive/memory/:id` | `{text}` | `{note}` |
+| `PATCH /api/me/openskydive/memory/:id` | `{text}` (1–4000 characters) | `{note}` |
 | `DELETE /api/me/openskydive/memory/:id` | none | `{ok: true}` |
 | `GET /api/me/openskydive/files` | none | `{uploads: [{id, reason, client, files: [{name, bytes}], bytes, created_at}]}` |
 | `GET /api/me/openskydive/files/:id` | none | `{upload}` with `files: [{name, text}]` |
 | `DELETE /api/me/openskydive/files/:id` | none | `{ok: true}`; support can no longer read it |
 
 `key` is `{id, kind, name, prefix, created_at, last_used_at}`; `kind` is `device` (its `name` is the device name)
-or `api_key`. Deleting a file bundle or a note is permanent.
+or `api_key`; `prefix` is null for a device signed in before API keys existed. In usage `keys` a key also carries
+`revoked_at` (null while it works). Deleting a file bundle or a note is permanent.
 
 ## Plans
 
