@@ -26,7 +26,9 @@ const mon = spawn("macmon", ["pipe", "-i", "500"], { stdio: ["ignore", "pipe", "
 let mb = "";
 mon.stdout.on("data", (d) => { mb += d; const ls = mb.split("\n"); mb = ls.pop(); for (const l of ls) { try { const j = JSON.parse(l); power.push({ t: Date.now(), all: j.all_power, cpu: j.cpu_power, gpu: j.gpu_power }); } catch {} } });
 
-const row = { at: new Date().toISOString(), agent, tool, task: task.name, rep };
+// The requested model, so a run that fails in setup still says which cell it belongs to.
+const wanted = { claude: process.env.CLAUDE_MODEL, codex: process.env.CODEX_MODEL, antigravity: process.env.AGY_MODEL }[agent];
+const row = { at: new Date().toISOString(), agent, tool, task: task.name, rep, ...(wanted && { model: wanted }) };
 let s;
 try {
   s = await task.setup();

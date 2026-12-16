@@ -33,7 +33,8 @@ function cell(rows) {
 }
 
 export function build(rows) {
-  rows = rows.filter((r) => PUBLIC[r.tool] && !String(r.error ?? "").startsWith("skip"));
+  // A row without ms failed in setup (the task app could not be prepared), before any tool ran: it is rerun, not counted.
+  rows = rows.filter((r) => PUBLIC[r.tool] && r.ms != null);
   const key = (r) => r.model || r.agent;
   const models = [...new Set(rows.map(key))];
   const tools = Object.values(PUBLIC).filter((t) => rows.some((r) => PUBLIC[r.tool] === t));
