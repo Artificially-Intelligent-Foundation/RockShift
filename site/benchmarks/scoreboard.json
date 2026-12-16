@@ -1,0 +1,225 @@
+{
+ "schema": 1,
+ "suite": "background-desktop-v1",
+ "tasks": [
+  "calculator-keys",
+  "calculator-ax-clicks",
+  "textedit-unicode",
+  "settings-read-pane",
+  "preview-zoom",
+  "stocks-catalyst-click",
+  "finder-scroll-list"
+ ],
+ "fastest": {
+  "calculator-keys": "native",
+  "calculator-ax-clicks": "native",
+  "textedit-unicode": "native",
+  "settings-read-pane": "native",
+  "preview-zoom": "native",
+  "stocks-catalyst-click": "native",
+  "finder-scroll-list": "agent-desktop"
+ },
+ "tools": {
+  "native": {
+   "name": "OpenSkydive",
+   "at": "2026-12-15T18:21:25.392Z",
+   "reps": 3,
+   "stamp": null,
+   "macos": "27.2.1",
+   "unavailable": null,
+   "passed": 21,
+   "runs": 21,
+   "skipped": 0,
+   "pointerMovedBySoftware": 0,
+   "frontAppTaken": 0,
+   "maxExtraEventTaps": 0,
+   "leftoverProcesses": 0,
+   "tasks": {
+    "calculator-keys": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 371,
+     "minMs": 371,
+     "maxMs": 384
+    },
+    "calculator-ax-clicks": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 85,
+     "minMs": 55,
+     "maxMs": 103
+    },
+    "textedit-unicode": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 86,
+     "minMs": 85,
+     "maxMs": 87
+    },
+    "settings-read-pane": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 136,
+     "minMs": 116,
+     "maxMs": 172
+    },
+    "preview-zoom": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 123,
+     "minMs": 122,
+     "maxMs": 124
+    },
+    "stocks-catalyst-click": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 558,
+     "minMs": 504,
+     "maxMs": 572
+    },
+    "finder-scroll-list": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 940,
+     "minMs": 725,
+     "maxMs": 966
+    }
+   },
+   "fastestOn": 6
+  },
+  "chatgpt": {
+   "name": "ChatGPT app runtime",
+   "at": "2026-12-15T18:24:38.386Z",
+   "reps": 3,
+   "stamp": null,
+   "macos": "27.2.1",
+   "unavailable": null,
+   "passed": 20,
+   "runs": 21,
+   "skipped": 0,
+   "pointerMovedBySoftware": 0,
+   "frontAppTaken": 0,
+   "maxExtraEventTaps": 6,
+   "leftoverProcesses": 0,
+   "tasks": {
+    "calculator-keys": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 423,
+     "minMs": 399,
+     "maxMs": 477
+    },
+    "calculator-ax-clicks": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 668,
+     "minMs": 505,
+     "maxMs": 687
+    },
+    "textedit-unicode": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 869,
+     "minMs": 798,
+     "maxMs": 1002
+    },
+    "settings-read-pane": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 641,
+     "minMs": 562,
+     "maxMs": 730
+    },
+    "preview-zoom": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 960,
+     "minMs": 844,
+     "maxMs": 1131
+    },
+    "stocks-catalyst-click": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 811,
+     "minMs": 716,
+     "maxMs": 1074
+    },
+    "finder-scroll-list": {
+     "passed": 2,
+     "runs": 3,
+     "medianMs": 4474,
+     "minMs": 3558,
+     "maxMs": 6082
+    }
+   },
+   "fastestOn": 0
+  },
+  "agent-desktop": {
+   "name": "agent-desktop",
+   "at": "2026-12-15T18:28:21.215Z",
+   "reps": 3,
+   "stamp": null,
+   "macos": "27.2.1",
+   "unavailable": null,
+   "passed": 21,
+   "runs": 21,
+   "skipped": 0,
+   "pointerMovedBySoftware": 0,
+   "frontAppTaken": 0,
+   "maxExtraEventTaps": 0,
+   "leftoverProcesses": 0,
+   "tasks": {
+    "calculator-keys": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 1275,
+     "minMs": 1101,
+     "maxMs": 1519
+    },
+    "calculator-ax-clicks": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 1690,
+     "minMs": 1593,
+     "maxMs": 1732
+    },
+    "textedit-unicode": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 149,
+     "minMs": 139,
+     "maxMs": 152
+    },
+    "settings-read-pane": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 259,
+     "minMs": 258,
+     "maxMs": 293
+    },
+    "preview-zoom": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 955,
+     "minMs": 929,
+     "maxMs": 966
+    },
+    "stocks-catalyst-click": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 2824,
+     "minMs": 2773,
+     "maxMs": 3131
+    },
+    "finder-scroll-list": {
+     "passed": 3,
+     "runs": 3,
+     "medianMs": 320,
+     "minMs": 319,
+     "maxMs": 342
+    }
+   },
+   "fastestOn": 1
+  }
+ }
+}

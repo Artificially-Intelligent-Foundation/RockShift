@@ -26,7 +26,7 @@
    "tapsDuring": 17,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 545
     }
    ],
@@ -36,8 +36,8 @@
    "hidMouse": 0,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -85,7 +85,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 769
     }
    ],
@@ -95,8 +95,8 @@
    "hidMouse": 0,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -124,7 +124,7 @@
    "tapsDuring": 17,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 1108
     }
    ],
@@ -134,8 +134,8 @@
    "hidMouse": 0,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -163,7 +163,7 @@
    "tapsDuring": 12,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 770
     }
    ],
@@ -173,8 +173,8 @@
    "hidMouse": 0,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -210,7 +210,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 1185
     }
    ],
@@ -220,8 +220,8 @@
    "hidMouse": 0,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -253,7 +253,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 763
     }
    ],
@@ -263,8 +263,8 @@
    "hidMouse": 0,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -296,7 +296,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 4540
     }
    ],
@@ -306,8 +306,8 @@
    "hidMouse": 363,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -339,7 +339,7 @@
    "tapsDuring": 17,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 444
     }
    ],
@@ -349,8 +349,8 @@
    "hidMouse": 151,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -398,7 +398,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 532
     }
    ],
@@ -408,8 +408,8 @@
    "hidMouse": 182,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -437,7 +437,7 @@
    "tapsDuring": 17,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 880
     }
    ],
@@ -447,8 +447,8 @@
    "hidMouse": 135,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -476,7 +476,7 @@
    "tapsDuring": 12,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 651
     }
    ],
@@ -486,8 +486,8 @@
    "hidMouse": 0,
    "hidKeys": 15,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -523,7 +523,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 1058
     }
    ],
@@ -533,8 +533,8 @@
    "hidMouse": 0,
    "hidKeys": 15,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -566,7 +566,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 858
     }
    ],
@@ -576,8 +576,8 @@
    "hidMouse": 627,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -609,7 +609,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "fun.brezza.openskydive.app",
+     "app": "other",
      "ms": 6129
     }
    ],
@@ -619,8 +619,8 @@
    "hidMouse": 778,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "fun.brezza.openskydive.app",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": true,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -652,7 +652,7 @@
    "tapsDuring": 17,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 434
     }
    ],
@@ -662,8 +662,8 @@
    "hidMouse": 82,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -711,7 +711,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 683
     }
    ],
@@ -721,8 +721,8 @@
    "hidMouse": 23,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -750,7 +750,7 @@
    "tapsDuring": 17,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 901
     }
    ],
@@ -760,8 +760,8 @@
    "hidMouse": 64,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -789,7 +789,7 @@
    "tapsDuring": 12,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 749
     }
    ],
@@ -799,8 +799,8 @@
    "hidMouse": 112,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -836,7 +836,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 923
     }
    ],
@@ -846,8 +846,8 @@
    "hidMouse": 217,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -879,7 +879,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.stablyai.orca",
+     "app": "other",
      "ms": 1147
     }
    ],
@@ -889,8 +889,8 @@
    "hidMouse": 824,
    "hidKeys": 2,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.stablyai.orca",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -922,7 +922,7 @@
    "tapsDuring": 16,
    "frontSeen": [
     {
-     "app": "com.tencent.xinWeChat",
+     "app": "other",
      "ms": 3576
     }
    ],
@@ -932,8 +932,8 @@
    "hidMouse": 256,
    "hidKeys": 1,
    "pointerMovedBySoftware": false,
-   "frontBefore": "com.tencent.xinWeChat",
-   "frontAfter": "com.stablyai.orca",
+   "frontBefore": "other",
+   "frontAfter": "other",
    "frontChanged": true,
    "frontToTarget": false,
    "keyWindowChanged": false,
@@ -951,42 +951,6 @@
  },
  "host": {
   "macos": "27.2.1",
-  "log": [
-   "2026-12-15T18:24:38.303Z executor: connected to the ChatGPT computer-use runtime (pid 4257, 160 ms)",
-   "2026-12-15T18:24:40.623Z executor: approved com.apple.calculator for computer use (always)",
-   "2026-12-15T18:24:41.038Z executor: turn ended (81 ms)",
-   "2026-12-15T18:24:41.616Z executor: turn ended (26 ms)",
-   "2026-12-15T18:24:45.690Z executor: turn ended (35 ms)",
-   "2026-12-15T18:24:46.925Z executor: turn ended (54 ms)",
-   "2026-12-15T18:24:52.194Z executor: turn ended (44 ms)",
-   "2026-12-15T18:24:57.695Z executor: turn ended (32 ms)",
-   "2026-12-15T18:25:02.040Z executor: approved com.apple.Preview for computer use (always)",
-   "2026-12-15T18:25:03.368Z executor: turn ended (112 ms)",
-   "2026-12-15T18:25:08.055Z executor: approved com.apple.stocks for computer use (always)",
-   "2026-12-15T18:25:08.773Z executor: turn ended (60 ms)",
-   "2026-12-15T18:25:25.127Z executor: turn ended (47 ms)",
-   "2026-12-15T18:25:36.576Z executor: turn ended (30 ms)",
-   "2026-12-15T18:25:58.536Z executor: turn ended (24 ms)",
-   "2026-12-15T18:25:59.137Z executor: turn ended (25 ms)",
-   "2026-12-15T18:26:02.944Z executor: turn ended (57 ms)",
-   "2026-12-15T18:26:04.186Z executor: turn ended (30 ms)",
-   "2026-12-15T18:26:08.389Z executor: turn ended (27 ms)",
-   "2026-12-15T18:26:13.540Z executor: turn ended (35 ms)",
-   "2026-12-15T18:26:18.704Z executor: turn ended (28 ms)",
-   "2026-12-15T18:26:23.837Z executor: turn ended (36 ms)",
-   "2026-12-15T18:26:40.049Z executor: turn ended (34 ms)",
-   "2026-12-15T18:27:00.325Z executor: turn ended (31 ms)",
-   "2026-12-15T18:27:13.175Z executor: turn ended (35 ms)",
-   "2026-12-15T18:27:13.846Z executor: turn ended (29 ms)",
-   "2026-12-15T18:27:17.840Z executor: turn ended (33 ms)",
-   "2026-12-15T18:27:19.076Z executor: turn ended (57 ms)",
-   "2026-12-15T18:27:24.160Z executor: turn ended (32 ms)",
-   "2026-12-15T18:27:29.425Z executor: turn ended (29 ms)",
-   "2026-12-15T18:27:37.255Z executor: turn ended (33 ms)",
-   "2026-12-15T18:27:43.540Z executor: turn ended (30 ms)",
-   "2026-12-15T18:28:00.269Z executor: turn ended (34 ms)",
-   "2026-12-15T18:28:13.435Z executor: turn ended (38 ms)",
-   "2026-12-15T18:28:19.439Z executor: closed"
-  ]
+  "logLines": 35
  }
 }

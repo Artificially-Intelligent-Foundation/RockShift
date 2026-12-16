@@ -2,7 +2,7 @@
 // Run: node docs/charts/build.js   (writes docs/charts/<chart>.<lang>.svg)
 //
 // Sources (keep in step when they change):
-// - tools: bench/compare/results/tools/<backend>.json (docs/charts/tools.js), run of 2026-12-16.
+// - tools: bench/compare/results/tools/<backend>.json (docs/charts/tools.js); the subtitle is filled from the run.
 // - loop: README "Measured" table, headless Claude A/B of 2026-12-15 (4 runs each, medians):
 //   OpenSkydive one call per intent vs step-by-step screenshot computer use.
 import { writeFileSync } from "node:fs";
@@ -26,7 +26,7 @@ const T = {
       "calculator-keys": "Calculator: type a formula",
     },
     tTitle: "Same background task, three computer-use tools",
-    tSub: "Median wall time per task, 3 runs each, macOS 27 on M5 Ultra (2026-12-16). Shorter is faster.",
+    tSub: "Median wall time per task, {reps} runs each, macOS {macos} on {chip} ({date}). Shorter is faster.",
     tools: { native: "OpenSkydive (own kernel)", chatgpt: "ChatGPT app runtime (behind LCU / cc-computer)", "agent-desktop": "agent-desktop (Vercel Labs)" },
     passed: "passed",
     lTitle: "One call per intent vs a model turn per click",
@@ -43,7 +43,7 @@ const T = {
       "calculator-keys": "计算器：键入算式",
     },
     tTitle: "同一个后台任务，三种 computer use 工具",
-    tSub: "每个任务各跑 3 次取耗时中位数，macOS 27，M5 Ultra（2026-12-16）。越短越快。",
+    tSub: "每个任务各跑 {reps} 次取耗时中位数，macOS {macos}，{chip}（{date}）。越短越快。",
     tools: { native: "OpenSkydive（自研内核）", chatgpt: "ChatGPT 应用运行时（LCU / cc-computer 底层）", "agent-desktop": "agent-desktop（Vercel Labs）" },
     passed: "次通过",
     lTitle: "一个意图一次调用 vs 每次点击一轮模型",
@@ -60,7 +60,7 @@ const T = {
       "calculator-keys": "計算機：鍵入算式",
     },
     tTitle: "同一個背景任務，三種 computer use 工具",
-    tSub: "每個任務各跑 3 次取耗時中位數，macOS 27，M5 Ultra（2026-12-16）。越短越快。",
+    tSub: "每個任務各跑 {reps} 次取耗時中位數，macOS {macos}，{chip}（{date}）。越短越快。",
     tools: { native: "OpenSkydive（自研核心）", chatgpt: "ChatGPT 應用程式執行環境（LCU / cc-computer 底層）", "agent-desktop": "agent-desktop（Vercel Labs）" },
     passed: "次通過",
     lTitle: "一個意圖一次呼叫 vs 每次點擊一輪模型",
@@ -106,9 +106,11 @@ function loopChart(t) {
   return svg(W, top + 96, b);
 }
 
+// The subtitle names the run the bars come from (reps, OS, chip, date of the newest run).
+const fill = (str, m) => str.replace(/\{(\w+)\}/g, (_, k) => m[k] ?? "?");
 const tools = loadTools(new URL("../../bench/compare/results/tools/", import.meta.url));
 for (const [lang, t] of Object.entries(T)) {
-  writeFileSync(join(OUT, `tools-speed.${lang}.svg`), toolsChart(t, tools, { text, bar, legend, svg, C }));
+  writeFileSync(join(OUT, `tools-speed.${lang}.svg`), toolsChart({ ...t, tSub: fill(t.tSub, tools.meta) }, tools, { text, bar, legend, svg, C }));
   writeFileSync(join(OUT, `agent-loop.${lang}.svg`), loopChart(t));
 }
 console.log(`wrote ${Object.keys(T).length * 2} charts to ${OUT}`);

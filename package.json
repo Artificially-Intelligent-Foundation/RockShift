@@ -6,7 +6,7 @@
   "license": "MIT",
   "bin": { "openskydive": "bin/openskydive.js" },
   "engines": { "node": ">=20" },
-  "scripts": { "test": "node test/run.js", "serve": "node bin/openskydive.js serve", "doctor": "node bin/openskydive.js doctor" },
+  "scripts": { "test": "node test/run.js", "bench": "node bench/public.js", "serve": "node bin/openskydive.js serve", "doctor": "node bin/openskydive.js doctor" },
   "dependencies": { "@modelcontextprotocol/sdk": "^1.32.2" },
   "files": ["bin", "src", "skills", "README.md", "LICENSE", "NOTICE.md"]
 }

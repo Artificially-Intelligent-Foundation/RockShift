@@ -1,0 +1,23 @@
+# OpenSkydive
+
+> Open-source (MIT) computer use for any MCP agent on macOS. One MCP call per intent, waits checked on the local machine, and every action in the background: the user's pointer and front app do not move. Vision runs on any OpenAI-compatible model, local or hosted.
+
+OpenSkydive exposes two MCP tools, `observe` and `act`, at `http://127.0.0.1:18790/mcp` (or stdio: `openskydive mcp`). Its macOS executor is its own helper app with Accessibility and Screen Recording grants; it needs no ChatGPT or Codex account. Windows 11 is in preview; Linux is planned.
+
+## Benchmarks
+
+- [Benchmarks page](https://openskydive.bot/benchmarks.html): OpenSkydive, the ChatGPT desktop app's computer-use runtime and agent-desktop on the same seven background macOS tasks, each result checked by an independent readback. Includes the date, machine, number of runs and failures.
+- [Scoreboard JSON](https://openskydive.bot/benchmarks/scoreboard.json): the same numbers, machine-readable.
+- [Method, every metric and limits](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md): these are the project's own measurements on one Mac, not an independent leaderboard; anyone can rerun them with `npm run bench` and compare.
+- [Extended eleven-task results](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/native-executor-results.md), including the tasks where every tool fails (canvas drag, Electron editors).
+
+## Docs
+
+- [README](https://github.com/Mars-CRM-Agent/OpenSkydive#readme): features, supported agents, quick start
+- [Native executor](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/native-executor.md): how background control works and its exceptions
+- [Models](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/models.md): vision and planner model setup
+- [Pricing](https://openskydive.bot/pricing.html): free to run; optional hosted-model plans
+
+## Optional
+
+- [NOTICE](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/NOTICE.md): independent project, not affiliated with OpenAI

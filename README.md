@@ -89,7 +89,7 @@ Mac. On the same task, Claude needed fewer than half the turns and less than hal
 
 Each step is fast as well. The same seven background tasks ran through three tools in one session,
 3 times each, and an independent readback checked every result
-([harness](bench/compare/), [raw results](bench/compare/results/tools/)):
+([harness](bench/compare/), [raw results](bench/compare/results/tools/), [method and how to rerun it](docs/benchmarks.md): `npm run bench`):
 
 - **OpenSkydive**, with its own kernel.
 - **The computer-use runtime inside the ChatGPT desktop app**, which LCU and the cc-computer skill

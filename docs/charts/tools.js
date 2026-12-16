@@ -10,8 +10,10 @@ const median = (a) => { const s = [...a].sort((p, q) => p - q); return s.length 
 // Per backend and task: median wall ms over the runs that ran, passes, runs and side effects.
 export function loadTools(dir) {
   const out = {};
+  const runs = [];
   for (const b of TOOLS) {
     const res = JSON.parse(readFileSync(new URL(`${b}.json`, dir), "utf8"));
+    runs.push(res);
     const by = {};
     for (const r of res.rows.filter((x) => x.status === "pass" || x.status === "fail")) (by[r.task] ??= []).push(r);
     out[b] = Object.fromEntries(Object.entries(by).map(([task, rows]) => [task, {
@@ -23,6 +25,11 @@ export function loadTools(dir) {
       taps: Math.max(...rows.map((r) => (r.tapsDuring ?? r.tapsBefore) - r.tapsBefore)),
     }]));
   }
+  // Not enumerable, so Object.keys(out) stays the list of tools.
+  const newest = runs.map((r) => r.at).sort().at(-1) ?? "";
+  const st = runs.find((r) => r.stamp)?.stamp;
+  Object.defineProperty(out, "meta", { value: { reps: Math.min(...runs.map((r) => r.reps)), date: newest.slice(0, 10),
+    macos: (st?.macos ?? runs[0]?.host?.macos ?? "").split(".")[0], chip: st?.machine?.chip?.replace(/^Apple /, "") ?? "unknown chip" } });
   return out;
 }
 

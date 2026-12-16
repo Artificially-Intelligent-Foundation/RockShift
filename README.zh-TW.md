@@ -70,7 +70,7 @@ agent 就會把它帶到前面（必要時先啟動），讓你看清每一步�
 ### 與其他 computer use 工具比較
 
 每一步本身也更快。同一批 7 個背景任務在同一時段交給三種工具，各跑 3 次，每個結果都用獨立讀取核對
-（[測試程式](bench/compare/)、[原始結果](bench/compare/results/tools/)）：
+（[測試程式](bench/compare/)、[原始結果](bench/compare/results/tools/)、[測試方法與重現步驟](docs/benchmarks.md)：`npm run bench`）：
 
 - **OpenSkydive**，使用自研核心。
 - **ChatGPT 桌面應用程式內建的 computer-use 執行環境**，LCU 和 cc-computer 技能底層用的也是它。
