@@ -179,7 +179,7 @@ export class Engine {
       const n = typeof r === "number" ? r : r.segments;
       return `drew ${n} segment(s) with the real mouse${r.where ? ` (${r.where})` : ""}; ${app} was in front while drawing`;
     }
-    if ("shift" in step) { checkAbort(sig); return shiftStep(this.x, app, { ...step.shift, ...(step.modifiers && { modifiers: modifiersOf(step) }) }, { signal: sig, onStep: hooks.onStep }); }
+    if ("shift" in step) { checkAbort(sig); return shiftStep(this.x, app, { ...step.shift, ...(step.modifiers && { modifiers: modifiersOf(step) }) }, { signal: sig, onStep: hooks.onStep, maxWidth: hooks.maxWidth }); }
     if ("locate_click" in step) {
       let r = located;
       if (!r) {
@@ -268,7 +268,7 @@ export class Engine {
         } else {
           if (needHash) baseline = await this.x.hash(app);
           if (static_layout && "locate_click" in step && pre.length === 0) pre = await this.prelocate(app, all, i, hooks.signal);
-          note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, hooks);
+          note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, { ...hooks, maxWidth: max_width });
         }
         events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note });
       } catch (e) {

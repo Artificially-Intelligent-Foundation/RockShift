@@ -9,7 +9,8 @@
 //   4. click `toggle` again, so the switch is as it was.
 // The readout is the truth when it changes (剪映's totalProgress moves when the clip ends the
 // project); then the measured points-per-unit replaces the given one, and is kept per element for
-// the next shift (resident follow-ups). Otherwise the element's own displacement is used.
+// the next shift (resident follow-ups). Otherwise the element's own displacement is used, read with
+// the given scale, which is then not kept.
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const MIN_DRAG = 12; // points: shorter drags may stay under the app's drag threshold
 const BACKOFF = 24; // points past the target for a short correction
@@ -49,20 +50,22 @@ export function shiftOptions(s) {
 }
 
 // Points per unit: one measured by an earlier shift of this element, else pt_per_unit, else
-// px_per_unit converted from the last screenshot's pixels.
-async function pointsPerUnit(x, app, o) {
+// px_per_unit converted from the last screenshot's pixels. With no frame captured since the service
+// started, the plan's max_width (the width the model's screenshot was taken at) sets that space: a
+// fixed 640 px guess turned 8.8 px/s on a 1600 px screenshot into 35 pt/s instead of 14.
+async function pointsPerUnit(x, app, o, maxWidth) {
   const known = calibration(x, app, o.target);
   if (known) return known;
   if (Number.isFinite(o.pt) && o.pt > 0) return o.pt;
   if (!(Number.isFinite(o.px) && o.px > 0)) throw new Error("shift needs px_per_unit (screenshot pixels per unit) or pt_per_unit");
-  if (!x.lastSize?.(app)) await x.frame(app, { maxWidth: 640 });
+  if (!x.lastSize?.(app)) await x.frame(app, { maxWidth: maxWidth ?? 640 });
   const size = x.lastSize?.(app);
   const win = await x.windowFrame(app);
   if (!size || !win) throw new Error(`no window of ${app} to measure px_per_unit in`);
   return (o.px * win.width) / size.width;
 }
 
-export async function shiftStep(x, app, raw, { signal, onStep } = {}) {
+export async function shiftStep(x, app, raw, { signal, onStep, maxWidth } = {}) {
   const o = shiftOptions(raw);
   if (!x.elementCentre || !x.dragPoints) throw new Error("shift needs the native executor");
   const k = o.axis === "x" ? 0 : 1;
@@ -72,7 +75,7 @@ export async function shiftStep(x, app, raw, { signal, onStep } = {}) {
     return c.point;
   };
   const read = async () => (o.readout ? parseTime(await x.elementLabel(app, o.readout), o.fps) : null);
-  let ptpu = await pointsPerUnit(x, app, o);
+  let ptpu = await pointsPerUnit(x, app, o, maxWidth);
   const start = await where();
   const r0 = await read();
   await onStep?.({ app, action: "drag", point: null, size: null, label: `shift ${o.target} by ${o.by} ${o.unit}` });
@@ -110,7 +113,9 @@ export async function shiftStep(x, app, raw, { signal, onStep } = {}) {
       if (Math.abs(o.by - moved) <= o.tolerance) break;
     }
   } finally { await toggle(); }
-  calibrate(x, app, o.target, ptpu);
+  // Only a readout measures the scale: a displacement read with the given scale would keep a wrong
+  // pt_per_unit for later shifts, even after the model sends a corrected one.
+  if (truth !== "element") calibrate(x, app, o.target, ptpu);
   const off = +(moved - o.by).toFixed(3);
   const ok = Math.abs(off) <= o.tolerance;
   const note = `moved "${o.target}" by ${moved.toFixed(2)} ${o.unit} (wanted ${o.by}, off ${off}, measured by ${truth}, ${drags} drag(s), ${ptpu.toFixed(3)} pt/${o.unit})`;

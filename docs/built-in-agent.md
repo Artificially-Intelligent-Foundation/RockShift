@@ -83,6 +83,24 @@ the built-in planner's provider. The run's `final` text says what changed, in th
   same loop over a Gemini Live session (`src/agent/realtime.js`). It is enabled only with
   `agent.realtime: true`.
 
+## Playbooks
+
+Notes only the user has ("yesterday's film" is this draft, each clip starts at these times) reach every
+decider (Claude Code, Antigravity, the built-in planner) as playbooks: Markdown files in
+`~/.config/openskydive/playbooks/` (beside `config.json`; `OPENSKYDIVE_PLAYBOOKS` overrides the folder).
+A file starts with a header naming its trigger words:
+
+```
+---
+triggers: yesterday's film, 昨天的片子
+---
+The notes, in the words the agent should read.
+```
+
+An instruction that contains a trigger (letter case ignored) gets the playbook's text appended, after the
+user's words (`src/agent/playbooks.js`). Files are read for each instruction, so an edit applies to the
+next one without a restart. A playbook holds at most 8000 characters.
+
 ## Multi-target grounding
 
 With `static_layout`, consecutive `locate_click` steps are grounded on one frame. By default this is
