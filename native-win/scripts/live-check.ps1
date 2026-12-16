@@ -41,7 +41,8 @@ $cabsBefore = [Probe]::Cabinets()
 # A Notepad at normal integrity with Chinese text, started minimized: frame must restore it
 # without activating it, and OCR must read the text.
 $note = Join-Path $Out 'osd-core-notes.txt'
-Set-Content -Encoding utf8 $note "OpenSkydive 原生助手`r`n你好，世界 Hello 123"
+$zh = -join [char[]](0x539F, 0x751F, 0x52A9, 0x624B, 0x000D, 0x000A, 0x4F60, 0x597D, 0xFF0C, 0x4E16, 0x754C)  # Chinese text from code points: PowerShell 5 reads a BOM-less script as ANSI
+Set-Content -Encoding utf8 $note "OpenSkydive $zh Hello 123"
 Start-Process notepad.exe -ArgumentList "`"$note`"" -WindowStyle Minimized
 Start-Sleep -Seconds 2
 $pipe = "openskydive-native-$env:USERNAME"

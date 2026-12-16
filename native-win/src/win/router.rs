@@ -56,7 +56,7 @@ impl Router {
                 ok(json!({ "hash": cap.image.hash() }))
             }
             "window" => {
-                let h = main(&app)?;
+                let h = unminimize(main(&app)?);
                 let r = geom::frame_rect(h);
                 ok(json!({ "x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top, "windowId": geom::hwnd_id(h) }))
             }
@@ -112,13 +112,7 @@ impl Router {
     }
 
     fn capture(&mut self, app: &ResolvedApp) -> Result<Captured, OpError> {
-        let h = main(app)?;
-        if geom::minimized(h) {
-            unsafe {
-                let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
-            }
-            std::thread::sleep(Duration::from_millis(250));
-        }
+        let h = unminimize(main(app)?);
         if self.gpu.is_none() {
             self.gpu = Gpu::new().map_err(|e| session::log(&format!("GPU: {e}"))).ok();
         }
@@ -161,4 +155,16 @@ impl Router {
 
 pub(super) fn main(app: &ResolvedApp) -> Result<HWND, OpError> {
     app.hwnd.ok_or_else(|| OpError::NotFound(format!("no window for {}", app.image)))
+}
+
+/// A minimized window has no frame on screen: restore it without activating it (contract,
+/// "What app names") and give it a moment to lay out.
+fn unminimize(h: HWND) -> HWND {
+    if geom::minimized(h) {
+        unsafe {
+            let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    h
 }
