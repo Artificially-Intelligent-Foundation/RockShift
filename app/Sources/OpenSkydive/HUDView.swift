@@ -156,43 +156,9 @@ struct HUDView: View {
 
     @ViewBuilder private func agentCapsule(_ models: ModelStatus) -> some View {
         if let d = supervisor.health?.decider {
-            Menu {
-                Section("Decider mode") {
-                    deciderItem("Auto (MCP agent if attached)", checked: d.decider == "auto") { ["decider": "auto"] }
-                    deciderItem("MCP agent only", checked: d.decider == "mcp") { ["decider": "mcp"] }
-                    deciderItem("Built-in planner", checked: d.decider == "local") { ["decider": "local"] }
-                }
-                if !d.bridges.isEmpty {
-                    Section("Attached MCP agents") {
-                        ForEach(d.bridges) { b in
-                            deciderItem(b.label, checked: d.delegating && b.active) { ["decider": "auto", "bridge_id": b.id] }
-                        }
-                    }
-                }
-                if !d.providers.isEmpty {
-                    Section("Built-in planner model") {
-                        ForEach(d.providers) { p in
-                            deciderItem("\(p.model) · \(p.kind) (\(p.name))", checked: !d.delegating && d.provider == p.name) {
-                                ["decider": "local", "provider": p.name]
-                            }
-                        }
-                    }
-                }
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: models.agentSymbol).font(.system(size: 12, weight: .semibold))
-                    // The borderless menu sizes to its title, so a long name is shortened here.
-                    Text("Agent · " + Self.agentTitle(models.agentLabel)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                }
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.visible)
-            .fixedSize()
-            // The borderless menu style drops a label's background, so the capsule wraps the menu itself.
-            .padding(.horizontal, 12)
-            .frame(height: 30)
-            .darkGlass(in: Capsule())
-            .help("Click to switch the command bar's decision model. Current: \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
+            // A Liquid Glass card that grows out of the capsule (NSMenu cannot draw Liquid Glass).
+            AgentMenu(model: model, supervisor: supervisor, models: models, decider: d)
+                .help("Click to switch the command bar's decision model. Current: \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
         } else {
             capsule(models.agentSymbol, "Agent · " + models.agentLabel)
                 .help("The command bar's agent plans with \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
@@ -208,14 +174,6 @@ struct HUDView: View {
         guard s.count > limit, limit > 2 else { return s }
         let head = (limit - 1) / 2
         return String(s.prefix(head)) + "…" + String(s.suffix(limit - 1 - head))
-    }
-
-    private func deciderItem(_ title: String, checked: Bool, body: @escaping () -> [String: Any]) -> some View {
-        Button {
-            Task { await supervisor.setDecider(body()) }
-        } label: {
-            if checked { Label(title, systemImage: "checkmark") } else { Text(title) }
-        }
     }
 
     private func capsule(_ symbol: String, _ text: String) -> some View {
