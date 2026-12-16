@@ -117,3 +117,25 @@ test("notes of runs the service handled itself go with the agent's next task, on
   assert.match(sent.at(-1).text, /Done by the command bar without you[\s\S]*- moved the music 5 s later[\s\S]*now make it louder/);
   assert.deepEqual(t.localNotes, []);
 });
+
+test("standby as the string \"false\" (an agent with an older tool schema) does not wait", async () => {
+  const runs = new RunManager(fakeRuntime());
+  attach(runs);
+  const run = runs.start("open Notes");
+  await tick();
+  const res = await runs.channel.call("reply", { run_id: run.id, text: "Open.", standby: "false" });
+  assert.equal(res.content[0].text, "Shown to the user.");
+  assert.equal(runs.channel.standby.waiting, false);
+});
+
+test("a reply for a run lost in a service restart still reaches the command bar as that run's final event", async () => {
+  const runs = new RunManager(fakeRuntime());
+  attach(runs);
+  const out = [];
+  runs.subscribe((e) => out.push(e));
+  const res = await runs.channel.call("reply", { run_id: "lost-run", text: "背景音乐已往后挪 10 秒。", standby: true });
+  assert.equal(res.isError, undefined);
+  assert.match(res.content[0].text, /restarted/);
+  assert.deepEqual(out.filter((e) => e.run_id === "lost-run").map((e) => e.type), ["final", "status"]);
+  assert.equal(runs.channel.standby.waiting, false);
+});

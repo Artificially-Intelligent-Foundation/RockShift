@@ -182,7 +182,8 @@ export class Channel {
     }
     const result = await this.dispatch(name, args);
     this.standby.returned();
-    if (name !== "reply" || !args.standby || unseen || result.isError || result.content?.[0]?.text !== "Shown to the user.") return result;
+    const standby = args.standby === true || args.standby === "true"; // an agent with an older tool schema sends a string
+    if (name !== "reply" || !standby || unseen || result.isError || result.content?.[0]?.text !== "Shown to the user.") return result;
     const next = await this.standby.wait(STANDBY_MS, signal);
     this.standby.returned();
     if (!next) return note(`Shown to the user. Standby ended: no new command-bar words in ${Math.round(STANDBY_MS / 1000)} s. End your turn; the next task arrives as a channel message.`);
@@ -200,8 +201,21 @@ export class Channel {
     if (name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s)) {
       return { content: [{ type: "text", text: "not run: draw needs a command-bar task that asked for a drawing." }], isError: true };
     }
-    if (name === "reply") return { content: [{ type: "text", text: "No such command-bar task; nothing was shown." }], isError: true };
+    if (name === "reply") return this.lostReply(args);
     if (name === "open_app") return this.run({ id: "direct", instruction: "", emit: () => {} }).open(args);
     return this.rt.call(name, args, CLIENT);
+  }
+
+  // A reply for a run this service does not know: the service restarted while the agent worked on it.
+  // The command bar reconnects its event stream within seconds and still waits for that run_id, so
+  // the answer goes out as the run's final event; it is not standby, which needs a known run.
+  lostReply(args) {
+    const id = String(args.run_id ?? "");
+    const answer = String(args.text ?? "");
+    if (!id || !answer) return note("No such command-bar task; nothing was shown.", true);
+    this.runs.publish({ type: "final", run_id: id, ok: true, text: answer, turns: 0, tool_calls: 0, ms: 0, t: Date.now() });
+    this.runs.publish({ type: "status", run_id: id, state: "done", t: Date.now() });
+    this.rt.log?.(`channel reply for unknown run ${id} sent to the command bar (service restarted during it)`);
+    return note("Sent to the command bar. This service restarted during the task, so it was lost here; the command bar shows the answer if it still waits for it.");
   }
 }
