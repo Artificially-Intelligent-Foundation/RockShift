@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Web.WebView2.Core;
 
 namespace OpenSkydive.Win.Shell;
 
@@ -13,11 +15,14 @@ namespace OpenSkydive.Win.Shell;
 public sealed class SupportWindow : Window
 {
     private const string IntercomAppId = "ehh8276t";
+    private const string LoaderUrl = "https://openskydive.bot/support";
     private readonly int _port;
     private readonly TextBlock _statusText;
     private readonly TextBlock _modeText;
     private readonly WebView2 _webView;
     private readonly Border _overlay;
+    private bool _webViewHooked;
+    private string _loaderHtml = string.Empty;
 
     public SupportWindow(int port)
     {
@@ -110,20 +115,34 @@ public sealed class SupportWindow : Window
         try
         {
             await _webView.EnsureCoreWebView2Async();
-            _webView.CoreWebView2.NewWindowRequested += (_, e) =>
+            var core = _webView.CoreWebView2;
+            _loaderHtml = BuildLoaderHtml(identity);
+            if (!_webViewHooked)
             {
-                e.Handled = true;
-                if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http" || u.Scheme == "mailto"))
-                    Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true });
-            };
-            _webView.CoreWebView2.WebMessageReceived += (_, e) =>
-            {
-                var msg = e.TryGetWebMessageAsString();
-                if (msg is "ready" or "ready:timeout") _overlay.Visibility = Visibility.Collapsed;
-                else if (msg == "failed") _statusText.Text = Loc.T("Support_Failed");
-                else if (msg == "hide") Close();
-            };
-            _webView.NavigateToString(BuildLoaderHtml(identity));
+                _webViewHooked = true;
+                core.AddWebResourceRequestedFilter(LoaderUrl, CoreWebView2WebResourceContext.Document);
+                core.WebResourceRequested += (_, e) =>
+                {
+                    if (e.Request.Uri != LoaderUrl) return;
+                    var stream = new MemoryStream(Encoding.UTF8.GetBytes(_loaderHtml)).AsRandomAccessStream();
+                    e.Response = core.Environment.CreateWebResourceResponse(
+                        stream, 200, "OK", "Content-Type: text/html; charset=utf-8");
+                };
+                core.NewWindowRequested += (_, e) =>
+                {
+                    e.Handled = true;
+                    if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http" || u.Scheme == "mailto"))
+                        Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true });
+                };
+                core.WebMessageReceived += (_, e) =>
+                {
+                    var msg = e.TryGetWebMessageAsString();
+                    if (msg is "ready" or "ready:timeout") _overlay.Visibility = Visibility.Collapsed;
+                    else if (msg == "failed") _statusText.Text = Loc.T("Support_Failed");
+                    else if (msg == "hide") Close();
+                };
+            }
+            core.Navigate(LoaderUrl);
         }
         catch
         {
