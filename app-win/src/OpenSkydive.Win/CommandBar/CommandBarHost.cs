@@ -32,7 +32,7 @@ public sealed class CommandBarHost : ICommandBarHost, IDisposable
     {
         var key = surface.Trim().ToLowerInvariant();
         if (key is "gallery" or "design-gallery") { ShowGallery(); return; }
-        if (key == "companion") { hud.Show(takeKey: false); hud.PreviewCompanions(); return; }
+        if (key == "companion") { hud.PreviewCompanions(); return; }
         hud.ApplyPreviewState(key);
         hud.Show(takeKey: false);
     }

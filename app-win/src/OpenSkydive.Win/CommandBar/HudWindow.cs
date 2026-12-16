@@ -56,7 +56,7 @@ public sealed class HudWindow : IDisposable
     readonly Window window;
     readonly nint hwnd;
     readonly HudView view;
-    readonly Grid scaleHost;
+    readonly Canvas scaleHost;
     readonly ScaleTransform scaleTransform = new();
     readonly PanelFlight flight = new();
     readonly HotkeyCenter hotkeys;
@@ -68,6 +68,8 @@ public sealed class HudWindow : IDisposable
     bool visible;
     int placedX, placedY, placedW;
     bool hasPlaced;
+    bool hasUserDragged;
+    bool hasCliScale;
     (bool WasVisible, string Draft)? beforeHold;
 
     public HudModel Model { get; }
@@ -87,10 +89,21 @@ public sealed class HudWindow : IDisposable
         view.DragStarted += BeginWindowDrag;
         view.ScaleRequested += StepScale;
         view.EscapeRequested += HandleEscape;
+        view.RenderTransform = scaleTransform;
+        view.RenderTransformOrigin = new Windows.Foundation.Point(0, 0);
 
-        scaleHost = new Grid { Background = new SolidColorBrush(Colors.Transparent), RenderTransform = scaleTransform };
+        scaleHost = new Canvas { Background = new SolidColorBrush(Colors.Transparent) };
         scaleHost.Children.Add(view);
         window.Content = scaleHost;
+
+        var cli = Environment.GetCommandLineArgs();
+        for (var i = 0; i < cli.Length - 1; i++)
+            if (cli[i].Equals("-hudScale", StringComparison.OrdinalIgnoreCase) && double.TryParse(cli[i + 1], out var s))
+            {
+                scale = HudScale.Clamp(s);
+                scaleTransform.ScaleX = scaleTransform.ScaleY = scale;
+                hasCliScale = true;
+            }
 
         hotkeys = new HotkeyCenter(hwnd);
         hotkeys.RegisterDefaults(onSummon: Toggle, onStop: () => Model.Stop());
@@ -164,9 +177,6 @@ public sealed class HudWindow : IDisposable
             HudWin32.SWP_NOMOVE | HudWin32.SWP_NOSIZE | HudWin32.SWP_NOACTIVATE | HudWin32.SWP_SHOWWINDOW);
         visible = true;
         var cli = Environment.GetCommandLineArgs();
-        for (var i = 0; i < cli.Length - 1; i++)
-            if (cli[i].Equals("-hudScale", StringComparison.OrdinalIgnoreCase) && double.TryParse(cli[i + 1], out var s))
-                SetScale(s);
         if (cli.Any(a => a.Equals("--agent-menu-open", StringComparison.OrdinalIgnoreCase)))
             view.SetAgentMenuOpen(true);
         window.DispatcherQueue.TryEnqueue(() => { view.Refresh(); ResizeForContent(); });
@@ -183,13 +193,16 @@ public sealed class HudWindow : IDisposable
         });
     }
 
-    public void StepScale(int steps) => SetScale(HudScale.Stepped(scale, steps));
+    public void StepScale(int steps) { hasCliScale = false; SetScale(HudScale.Stepped(scale, steps)); }
 
     public void SetScale(double value)
     {
+        if (hasCliScale) return;
         scale = HudScale.Clamp(value);
         scaleTransform.ScaleX = scaleTransform.ScaleY = scale;
-        ResizeForContent();
+        if (!visible) return;
+        if (!hasUserDragged) PositionAndResize();
+        else ResizeForContent();
     }
 
     public void PreviewCompanions() => companion.Preview();
@@ -270,6 +283,7 @@ public sealed class HudWindow : IDisposable
         placedX = pos.X;
         placedY = pos.Y;
         hasPlaced = true;
+        hasUserDragged = true;
         HudPlacement.Save(pos.X, pos.Y);
     }
 

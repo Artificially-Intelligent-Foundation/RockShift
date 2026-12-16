@@ -93,19 +93,19 @@ public sealed partial class AgentMenuCard : Grid
         row.Children.Add(new FontIcon
         {
             Glyph = "\uE73E",
-            FontSize = 11,
+            FontSize = 12,
             FontWeight = Microsoft.UI.Text.FontWeights.Bold,
             Foreground = new SolidColorBrush(Colors.White),
             Opacity = isChecked ? 1.0 : 0.0,
-            Width = 13,
+            Width = 14,
             VerticalAlignment = VerticalAlignment.Center,
         });
         row.Children.Add(new TextBlock
         {
             Text = title,
             FontFamily = new FontFamily("Segoe UI Variable Text"),
-            FontSize = 13,
-            FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+            FontSize = 13.5,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Colors.White),
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 1,

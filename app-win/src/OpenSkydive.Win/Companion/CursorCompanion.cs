@@ -16,7 +16,7 @@ public sealed class CursorCompanion : IDisposable
 
     public CursorCompanion(DispatcherQueue dispatcher) => this.dispatcher = dispatcher;
 
-    public void Follow(string id, string agent, ScreenPoint? pointPx, string? caption)
+    public void Follow(string id, string agent, ScreenPoint? pointPx, string? caption, double idleTimeoutSec = IdleTimeoutSec)
     {
         if (!cursors.TryGetValue(id, out var cursor))
         {
@@ -24,7 +24,7 @@ public sealed class CursorCompanion : IDisposable
             cursor = new AgentCursorWindow(dispatcher, agent, AccentColor(agent), slot, () => cursors.Remove(id));
             cursors[id] = cursor;
         }
-        cursor.Follow(agent, pointPx, caption, IdleTimeoutSec);
+        cursor.Follow(agent, pointPx, caption, idleTimeoutSec);
     }
 
     public void Dismiss(string id, double afterSeconds)
@@ -35,11 +35,11 @@ public sealed class CursorCompanion : IDisposable
 
     public void Preview()
     {
-        HudWin32.GetCursorPos(out var cur);
-        var cx = cur.X > 200 ? cur.X : 960;
-        var cy = cur.Y > 200 ? cur.Y : 420;
-        Follow("preview-claude", "Claude Code", new ScreenPoint(cx - 100, cy), "Click \"5\" in Calculator");
-        Follow("preview-codex", "Codex", new ScreenPoint(cx + 120, cy + 50), "Observe Notepad");
+        var (x, y, _) = HudPlacement.ComputePosition(600, 136);
+        var midX = x + 300;
+        var top = y;
+        Follow("preview-claude", "Claude Code", new ScreenPoint(midX - 60, top + 200), null, idleTimeoutSec: 30.0);
+        Follow("preview-codex", "Codex", new ScreenPoint(midX + 80, top + 240), null, idleTimeoutSec: 30.0);
     }
 
     public static Color AccentColor(string agent)

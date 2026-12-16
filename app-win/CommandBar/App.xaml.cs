@@ -38,13 +38,17 @@ public partial class App : Application
         if (double.TryParse(ReadOption(cli, "-hudScale"), out var scale))
             hudWindow.SetScale(scale);
 
+        if (string.Equals(show, "companion", StringComparison.OrdinalIgnoreCase))
+        {
+            hudWindow.PreviewCompanions();
+            return;
+        }
         var noActivate = cli.Any(a => a.Equals("--no-activate", StringComparison.OrdinalIgnoreCase)) || !string.IsNullOrEmpty(show);
-        if (!string.IsNullOrEmpty(show) && !show.Equals("companion", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(show))
             hudWindow.ApplyPreviewState(show);
         hudWindow.Show(takeKey: !noActivate);
 
-        if (string.Equals(show, "companion", StringComparison.OrdinalIgnoreCase)
-            || cli.Any(a => a.Equals("--preview-companion", StringComparison.OrdinalIgnoreCase)))
+        if (cli.Any(a => a.Equals("--preview-companion", StringComparison.OrdinalIgnoreCase)))
             hudWindow.PreviewCompanions();
     }
 
