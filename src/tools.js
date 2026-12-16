@@ -8,7 +8,7 @@
 // capture stream outlives a request.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "./config.js";
 import { createExecutor } from "./executor/native/backend.js";
@@ -22,7 +22,8 @@ import { holdDesk } from "./desk.js";
 import { listPatterns } from "./sheet.js";
 import { SHEET_STEPS } from "./sheetwrite.js";
 
-export const VERSION = "0.1.0";
+// The package's own version, so a release's version commit (package.json only) reaches /health and MCP.
+export const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 // Named pictures for act {fill} (skills/<name>/pattern.json), listed in its description.
 const PATTERNS = listPatterns().map((p) => p.name).join(", ") || "none";
 

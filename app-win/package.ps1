@@ -103,8 +103,10 @@ try {
 
 $exes = Get-ChildItem $stage -Recurse -Include *.exe | Where-Object { $_.FullName -notlike "*\node_modules\*" } | ForEach-Object FullName
 if ($signing) {
-    Step "Sign $($exes.Count) executables"
-    & (Join-Path $appWin "sign.ps1") @exes
+    # Ours only: node.exe and the Microsoft runtime executables already carry their publishers' signatures.
+    $unsigned = @($exes | Where-Object { (Get-AuthenticodeSignature $_).Status -ne "Valid" })
+    Step "Sign $($unsigned.Count) executables"
+    & (Join-Path $appWin "sign.ps1") @unsigned
     Check-Exit "sign.ps1"
 }
 
