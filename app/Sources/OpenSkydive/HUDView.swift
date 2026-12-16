@@ -16,6 +16,10 @@ struct HUDView: View {
             bar
             status
         }
+        // Liquid Glass is drawn by the compositor, so the panel's own pixels under a glass capsule are
+        // fully transparent, and macOS passes clicks on such pixels to the window below: without this
+        // invisible fill the gear and Agent capsules (and the gaps around them) never get a click.
+        .background(Color.black.opacity(0.01))
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { focused = true }
