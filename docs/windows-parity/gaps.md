@@ -189,3 +189,12 @@ R9-2 withdrawn: the gear's dark 40 pt disc is drawn; my sample point fell on the
 | # | Gap | Owner | Spec |
 |---|---|---|---|
 | R10-1 | Cursor colours follow the old per-agent table (Claude coral 0.85/0.45/0.32, Codex teal). macOS moved to family theme colours with collision fallbacks in 0e2a78b (Codex/GPT purple, DeepSeek blue, WorkBuddy green, Grok rainbow) and its preview now shows six cursors | WIN·命令栏 | command-bar.md §7 (updated) |
+
+## Round 11 (2026-12-17, main 6ae49f3)
+
+R10-1 verified: the companion preview shows the six cursors in the 3 × 2 grid with the macOS family colours (Claude
+coral, DeepSeek blue, Codex purple, WorkBuddy green, Grok rainbow, the second Claude cursor in the teal fallback).
+
+No open gap. Every listed screen matches its macOS reference by eye in side-by-side captures. Not done: per-edge
+1 DIP overlay measurement, light-mode captures, motion recordings side by side, and the onboarding page 2 content,
+which waits for the founder's decision.

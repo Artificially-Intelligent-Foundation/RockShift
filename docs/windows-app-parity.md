@@ -53,7 +53,7 @@ overlay; the results are recorded in the table below.
 |---|---|---|---|---|
 | Command bar | empty, typing, listening, running, steer, stopped, finished, output open, failed, tasks, Agent card | WIN·命令栏 | round 10: every state and both sizes match by eye, no open gap | [gaps](windows-parity/gaps.md) |
 | Command bar size | 70 %, 100 %, 160 % | WIN·命令栏 | blocked (E1) | [gaps](windows-parity/gaps.md) |
-| Cursor companion | two agents with name tags, light and dark | WIN·命令栏 | round 10: pointer shape and name tag match by eye (motion not compared); R10-1 colours follow the old table | [gaps](windows-parity/gaps.md) |
+| Cursor companion | two agents with name tags, light and dark | WIN·命令栏 | round 11: matches by eye (six cursors, family colours, layout); motion not compared | [gaps](windows-parity/gaps.md) |
 | Taskbar flight | open and close from the taskbar button | WIN·命令栏 | not built | — |
 | Onboarding | pages 1, 2, 3 | WIN·外壳 | round 9: matches by eye, no open gap (per-edge 1 DIP measurement not run) | [gaps](windows-parity/gaps.md) |
 | Drag helper | permissions helper | WIN·外壳 | n/a on Windows (no TCC lists); see onboarding spec | — |
