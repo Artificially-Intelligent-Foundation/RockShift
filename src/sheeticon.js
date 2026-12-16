@@ -1,19 +1,24 @@
 // The Excel {icon} step: pictures (product logos, avatars) placed into cells one by one, each centred
 // in its cell as a rounded tile, with the plan's cursor on the cell as it lands.
-// Excel for Mac is sandboxed: it reads a picture only from inside its own container, and
-// `make new picture` is not scriptable there ("Can't make class picture"). So each file is copied
-// into the container first and shown as a rounded-rectangle shape filled with it (`user picture`).
+// Excel for Mac is sandboxed: besides its own container it may read ~/Movies, ~/Music and ~/Pictures
+// (its entitlements), and `make new picture` is not scriptable ("Can't make class picture"). A
+// picture under those folders is used as it is; any other is copied to ~/Pictures/OpenSkydive/icons
+// (the app-hosted service may not write into Excel's container: EPERM). Each is shown as a
+// rounded-rectangle shape filled with it (`user picture`).
 import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
-import { basename, extname, isAbsolute, join } from "node:path";
+import { basename, extname, isAbsolute, join, relative } from "node:path";
 import { colName } from "./sheet.js";
 import { parseCell, script, geoSet, geoExpr, parseGeometry, cursorFor, pause } from "./sheetwrite.js";
 
 const KINDS = [".png", ".jpg", ".jpeg", ".gif"];
 const MAX_FILES = 100;
 const MAX_BYTES = 5 * 1024 * 1024;
-export const CONTAINER = join(homedir(), "Library/Containers/com.microsoft.Excel/Data/Library/Caches/OpenSkydive/icons");
+export const STAGE_DIR = join(homedir(), "Pictures/OpenSkydive/icons");
+// Folders Excel's sandbox may read (com.apple.security.assets.* entitlements).
+export const READABLE = ["Movies", "Music", "Pictures"].map((d) => join(homedir(), d));
+const inside = (file, dir) => { const r = relative(dir, file); return !!r && !r.startsWith("..") && !isAbsolute(r); };
 
 // {icon: {at, files, down?, size?, cell_ms?}} checked: files land in consecutive cells from `at`,
 // down a column (default) or along a row (down: false). size: the tile's side in points (default:
@@ -37,8 +42,9 @@ export function normalizeIcon(spec = {}) {
   return { at, files, down: spec.down !== false, size, cellMs: ms };
 }
 
-// Copies a picture into Excel's container (the only place it may read from), named by content hash.
-export function stage(file, dir = CONTAINER) {
+// A path Excel can read for file: itself under ~/Movies, ~/Music or ~/Pictures, else a copy in dir.
+export function stage(file, dir = STAGE_DIR, readable = READABLE) {
+  if (readable.some((d) => inside(file, d))) return file;
   mkdirSync(dir, { recursive: true });
   const h = createHash("sha1").update(file).update(String(statSync(file).mtimeMs)).digest("hex").slice(0, 10);
   const to = join(dir, `${h}${extname(file).toLowerCase()}`);

@@ -23,11 +23,12 @@ test("normalizeIcon checks files, size and pacing", () => {
   assert.equal(n.size, 28);
 });
 
-test("stage copies a picture into the given container directory once", () => {
-  const box = join(dir, "container");
-  const to = stage(a, box);
+test("stage keeps a picture Excel can read and copies any other once", () => {
+  const box = join(dir, "pictures");
+  assert.equal(stage(a, box, [dir]), a);
+  const to = stage(a, box, []);
   assert.ok(to.startsWith(box) && to.endsWith(".png") && existsSync(to));
-  assert.equal(stage(a, box), to);
+  assert.equal(stage(a, box, []), to);
 });
 
 test("tileLines fills a rounded tile with the picture; a size grows the cell first", () => {

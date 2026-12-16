@@ -28,11 +28,12 @@ meanwhile does not move the cursor off its cell.
 
 ## Pictures in a sandboxed Excel
 
-Excel for Mac is sandboxed: it reads a picture only from inside its own container, and its
-`make new picture` command fails ("Can't make class picture") from AppleScript. The icon step
-copies each file into `~/Library/Containers/com.microsoft.Excel/Data/Library/Caches/OpenSkydive/icons`
-and fills a rounded-rectangle shape with it (`user picture`), outline hidden. A path outside the
-container fails with "Parameter error". Measured: 3 icons at 28 pt in 1.4 s.
+Excel for Mac is sandboxed: besides its own container it may read only `~/Movies`, `~/Music` and
+`~/Pictures` (its `com.apple.security.assets.*` entitlements), and its `make new picture` command fails
+("Can't make class picture") from AppleScript. The icon step uses a file in those folders as it is and
+copies any other to `~/Pictures/OpenSkydive/icons`, then fills a rounded-rectangle shape with it (`user
+picture`), outline hidden. A path Excel may not read fails with "Parameter error"; the app-hosted service
+may not write into Excel's container (EPERM). Measured: 3 icons at 28 pt in 1.4 s.
 
 ## Limits
 
