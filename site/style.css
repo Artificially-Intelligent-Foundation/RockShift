@@ -76,6 +76,7 @@ p { margin: 14px 0 0; }
 
 /* Hero and demos */
 .hero { padding-top: 96px; text-align: center; }
+.hero .subtitle { margin: 18px 0 0; color: var(--eyebrow); font-size: clamp(18px, 2.2vw, 24px); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
 .hero .lede { margin-left: auto; margin-right: auto; }
 .hero .cta { justify-content: center; }
 .demo { margin: 0; }
