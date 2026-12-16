@@ -10,6 +10,7 @@ Reference for the command bar's built-in agent ([README](../README.md#built-in-a
 | `POST /agent/steer` | `{run_id?, text}` | `{run_id}`. A finished run starts a new one. |
 | `POST /agent/stop` | `{run_id?}` | `{run_id, stopped}` |
 | `POST /agent/memory/reset` | `{}` | `{reset: true}` |
+| `POST /agent/task` | `{instruction, apps, …}` | A task from another app: never stops a run, limited apps, approvals ([agent-task.md](agent-task.md)) |
 | `GET /agent/decider` | — | `{decider, provider, claude_model, claude_effort, claude_models, claude_efforts, delegating, bridges, providers}`; each provider carries `levels` (thinking levels it takes) and `level` (the one it runs at, `""` when none) |
 | `POST /agent/decider` | `{decider?, provider?, bridge_id?, claude_model?, claude_effort?, reasoning?}` | Updates the decider live (persisted to `config.json`) and returns the new state. `reasoning` is the thinking level of `provider` (or of the planner provider in use) |
 | `GET /events` | `?run_id=`, `Last-Event-ID` | SSE stream, one JSON object per `data:` line |
@@ -25,6 +26,7 @@ Events carry `type` and `run_id`:
 - `{type: "tool", name, state: "started" | "done" | "failed", ms?, note?}`
 - `{type: "turn", n, ms, first_token_ms, tool_calls}`
 - `{type: "final", ok, text, turns, tool_calls, ms}`
+- `{type: "approval", approval_id, name, args, app, target, secure_field}`: a task's input step waits for its caller ([agent-task.md](agent-task.md)).
 
 A subscriber without `Last-Event-ID` first receives the events of the run in progress, so connecting
 just after `POST /agent` misses nothing. A ping comment is sent every 15 s. Requests that carry an

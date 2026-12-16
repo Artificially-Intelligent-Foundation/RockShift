@@ -27,8 +27,9 @@ const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
   // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
-  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive" }) {
-    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent });
+  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", only = null, gate = null }) {
+    // only: the tool names this run may see; gate(name, args, signal): why a call may not run, or null (tasks.js).
+    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent, only, gate });
     this.thread = thread ?? new Thread();
     this.threadId = this.thread.id;
     this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
@@ -188,7 +189,10 @@ export class AgentRun {
 
   saidMessages() { return this.said.map((content) => ({ role: "user", content })); }
 
-  tools() { return toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing, canQuit: !!this.rt.engine?.x?.canQuit }); }
+  tools() {
+    const all = toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing, canQuit: !!this.rt.engine?.x?.canQuit });
+    return this.only ? all.filter((t) => this.only.has(t.function.name)) : all;
+  }
 
   // Run one tool call; never throws (errors go back to the model as the tool result).
   async exec(call, signal, slot = 0) {
@@ -207,12 +211,15 @@ export class AgentRun {
             : name === "change_settings" && !wantsAppSettings(this.saidMessages())
               ? { error: "the user did not ask to change OpenSkydive's settings" }
               : toPlan(name, args);
+    const denied = p.error || !this.gate ? null : await this.gate(name, args, signal);
+    if (signal.aborted) return { call, text: "cancelled: the user interrupted before this ran" };
     this.emit({ type: "tool", name, args, state: "started" });
     this.status("acting", name);
     const t0 = Date.now();
     let out;
     try {
       if (p.error) out = { text: `error: ${p.error}` };
+      else if (denied) out = { text: `error: ${denied}` };
       else if (p.open) {
         // The front is one for the whole host: bringing an app up waits for any drawing and runs alone.
         await this.rt.run(() => openApp(p.open, { front: p.front }), { ...KEEP, ...(p.front ? { exclusive: true } : { app: p.open }), label: `OpenSkydive ${name} ${p.open}` });

@@ -19,6 +19,7 @@ import { HeldTake, classifyIntent } from "./intent.js";
 import { Resident } from "./resident.js";
 import { reasoningLevels, reasoningLevel, CLAUDE_MODELS, CLAUDE_EFFORTS, DEFAULT_CLAUDE_EFFORT } from "./reasoning.js";
 import { switchRun } from "./switch.js";
+import { Tasks } from "./tasks.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -39,6 +40,7 @@ export class RunManager {
     this.channel = new Channel(rt, this);
     this.heldTake = new HeldTake(); // a voice take left out, which the next one may continue (intent.js)
     this.resident = new Resident(rt, this); // same edit, new amount: no model turn (resident.js)
+    this.tasks = new Tasks(this); // runs another app hands over (tasks.js)
     if (rt && !rt.onStep) rt.onStep = (ev) => this.publish(ev);
   }
 
