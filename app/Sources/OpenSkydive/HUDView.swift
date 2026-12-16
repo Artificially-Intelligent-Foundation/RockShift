@@ -131,11 +131,12 @@ struct HUDView: View {
                 if let models = supervisor.health?.models {
                     // The MCP capsule keeps its full text; the longer Agent name is the one that truncates.
                     capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp).layoutPriority(1)
+                    // The Agent capsule stretches to the gear, so both gaps in the row are Pill.gap.
                     agentCapsule(models)
                 } else {
                     capsule(statusSymbol, statusText)
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
                 settingsCapsule
             }
             .frame(maxWidth: Pill.width)
@@ -158,7 +159,7 @@ struct HUDView: View {
             AgentMenu(model: model, supervisor: supervisor, models: models, decider: d)
                 .help("Click to switch the command bar's decision model. Current: \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
         } else {
-            capsule(models.agentSymbol, String(ui: "Agent · \(models.agentLabel)"))
+            capsule(models.agentSymbol, String(ui: "Agent · \(models.agentLabel)"), fills: true)
                 .help("The command bar's agent plans with \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
         }
     }
@@ -174,10 +175,12 @@ struct HUDView: View {
         return String(s.prefix(head)) + "…" + String(s.suffix(limit - 1 - head))
     }
 
-    private func capsule(_ symbol: String, _ text: String) -> some View {
+    /// `fills`: the capsule takes the row's remaining width, its text left-aligned.
+    private func capsule(_ symbol: String, _ text: String, fills: Bool = false) -> some View {
         HStack(spacing: Pill.spacing) {
             Image(systemName: symbol)
             Text(text).lineLimit(1).truncationMode(.middle)
+                .frame(maxWidth: fills ? .infinity : nil, alignment: .leading)
         }
         .pill()
     }

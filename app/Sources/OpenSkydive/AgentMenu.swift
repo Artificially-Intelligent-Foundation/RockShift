@@ -21,6 +21,8 @@ struct AgentMenu: View {
             HStack(spacing: Pill.spacing) {
                 Image(systemName: models.agentSymbol)
                 Text("Agent · \(HUDView.agentTitle(models.agentLabel))").lineLimit(1)
+                    // Fill the row up to the gear: the chevron sits at the capsule's right end.
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 PillChevron(open: open).animation(.spring(duration: 0.3), value: open)
             }
         } rows: { dismiss in
