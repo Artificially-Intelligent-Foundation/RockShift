@@ -119,6 +119,8 @@ struct SkeletonLines: View {
 }
 
 /// The command bar in small: dark glass capsule with the brand ring, its text and a trailing glyph.
+/// Listening uses the real bar's pieces, the grey LevelMeter and the colour voice glow along the bottom
+/// edge (HUDEffects), fed a simulated voice.
 struct DemoBar: View {
     let text: String
     var placeholder = false
@@ -133,12 +135,7 @@ struct DemoBar: View {
                 .lineLimit(1).truncationMode(.head)
             Spacer(minLength: 4)
             if listening {
-                HStack(spacing: 2.5) {
-                    ForEach(0..<7, id: \.self) { i in
-                        Capsule().fill(Color.white.opacity(0.9))
-                            .frame(width: 2.5, height: 4 + 12 * abs(sin(t * 7 + Double(i) * 0.9)))
-                    }
-                }
+                LevelMeter(levels: levels).scaleEffect(0.72).frame(height: 20)
             } else {
                 Image(systemName: "waveform").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
             }
@@ -146,9 +143,21 @@ struct DemoBar: View {
         .padding(.horizontal, 12)
         .frame(width: width, height: 40)
         .background(Capsule().fill(Color(white: 0.13, opacity: 0.92)))
-        .overlay(Capsule().strokeBorder(listening ? Onb.ember.opacity(0.9) : Color.white.opacity(0.16), lineWidth: listening ? 1.5 : 1))
-        .shadow(color: listening ? Onb.flame.opacity(0.6) : .black.opacity(0.35), radius: listening ? 14 : 10, y: 4)
+        .overlay { if listening { BottomGlow(shape: Capsule(), level: levels.last) } }
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
         .environment(\.colorScheme, .dark)
+    }
+
+    /// A voice's mic levels in SpeechInput's scale (rms × 12, floored at 0.12): syllables that rise and
+    /// fall, with short pauses between words.
+    private var levels: [CGFloat] {
+        (0..<6).map { k in
+            let u = t - Double(5 - k) * 0.05
+            let syllable = abs(sin(u * 9.0)) * (0.6 + 0.4 * sin(u * 2.3))
+            let word = max(0, sin(u * 3.1 + 0.6))
+            return CGFloat(0.12 + 0.88 * min(1, 1.3 * syllable * word))
+        }
     }
 }
 
