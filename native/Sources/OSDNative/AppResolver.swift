@@ -101,9 +101,11 @@ enum AppResolver {
             let names = [app.localizedName ?? "", displayName(for: app, fallback: ""), app.bundleURL?.deletingPathExtension().lastPathComponent ?? ""]
             return names.contains { !$0.isEmpty && $0.lowercased().contains(lower) }
         }
-        let ids = Set(found.map { $0.bundleIdentifier ?? "pid:\($0.processIdentifier)" })
-        guard ids.count == 1, found.contains(where: { $0.activationPolicy == .regular }) else { return [] }
-        return found
+        // Background-only processes carry their host app's name ("ThemeWidgetControlViewService
+        // (剪映专业版)", a Safari helper): they neither make the match ambiguous nor get picked.
+        let apps = found.filter { $0.activationPolicy != .prohibited }
+        guard Set(apps.map { $0.bundleIdentifier ?? "" }).count == 1, apps.contains(where: { $0.activationPolicy == .regular }) else { return [] }
+        return apps
     }
 
     /// Several processes may share a bundle id or name (a main app beside its tray helper and
