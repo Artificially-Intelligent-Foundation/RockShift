@@ -54,9 +54,9 @@ extension HUDModel {
     }
 
     private var languageLine: String {
-        if case .doubao = engine { return "Listening · Doubao (Volcengine)" }
+        if case .doubao = engine { return String(localized: "Listening · Doubao (Volcengine)") }
         let locale = SpeechLanguage.locale(for: settings.speechLanguage)
-        return locale.map { "Listening in \(SpeechLanguage.displayName($0)) · on this Mac" } ?? ""
+        return locale.map { String(localized: "Listening in \(SpeechLanguage.displayName($0)) · on this Mac") } ?? ""
     }
 
     /// Doubao when it is chosen and has credentials; otherwise Apple's recognizer on this Mac, so a
@@ -108,7 +108,7 @@ extension HUDModel {
         isListening = false
         voice.continuous = false
         text = ""
-        if let error { voiceFailed(error) } else if voice.quickEmptyTakes >= 3 { voiceFailed("Voice input keeps stopping") }
+        if let error { voiceFailed(error) } else if voice.quickEmptyTakes >= 3 { voiceFailed(String(localized: "Voice input keeps stopping")) }
     }
 
     /// In voice mode the service first says whether the take is meant for the agent; push-to-talk is
@@ -118,7 +118,7 @@ extension HUDModel {
         let rewrite = settings.voiceRewrite, vocabulary = voice.vocabulary
         guard voice.checksIntent else {
             guard rewrite else { submit(heard); return }
-            listeningLanguage = "Rewriting: \(heard)"
+            listeningLanguage = String(localized: "Rewriting: \(heard)")
             let previous = voice.delivery
             voice.delivery = Task {
                 await previous?.value
@@ -127,7 +127,7 @@ extension HUDModel {
             }
             return
         }
-        listeningLanguage = "Checking: \(heard)"
+        listeningLanguage = String(localized: "Checking: \(heard)")
         let previous = voice.delivery
         voice.delivery = Task {
             await previous?.value
@@ -140,12 +140,12 @@ extension HUDModel {
                 verdict = await client.intent(heard, rewrite: rewrite, vocabulary: vocabulary)
             }
             if verdict?.instruction == false {
-                listeningLanguage = "Not for me: \(heard)"
+                listeningLanguage = String(localized: "Not for me: \(heard)")
                 NSLog("OpenSkydive: voice take left out (\(verdict?.reason ?? ""))")
                 return
             }
             let sent = verdict?.text ?? heard
-            listeningLanguage = "Sent: \(sent)"
+            listeningLanguage = String(localized: "Sent: \(sent)")
             if sent != heard { NSLog("OpenSkydive: voice take rewritten: \(heard) -> \(sent)") }
             submit(sent)
         }

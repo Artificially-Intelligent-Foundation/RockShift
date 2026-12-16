@@ -58,7 +58,7 @@ struct OnboardingView: View {
 
     private var footer: some View {
         HStack {
-            Text(remaining == 0 ? "All set." : "\(remaining) \(remaining == 1 ? "approval" : "approvals") left")
+            Group { remaining == 0 ? Text("All set.") : remaining == 1 ? Text("1 approval left") : Text("\(remaining) approvals left") }
                 .font(.system(size: 12)).foregroundStyle(.secondary)
             Spacer()
             Button(status.allGranted ? "Done" : "Finish later", action: onFinish)
@@ -104,7 +104,7 @@ struct AppTile: View {
     var body: some View {
         HStack(spacing: 8) {
             BrandBadge(size: 28)
-            Text("OpenSkydive").font(.system(size: 13, weight: .semibold))
+            Text(verbatim: "OpenSkydive").font(.system(size: 13, weight: .semibold))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

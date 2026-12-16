@@ -42,8 +42,12 @@ while (( $# )); do
   shift
 done
 
-# 1. Compile.
-BUILD=(swift build -c release --package-path "$APP_DIR")
+# 1. Compile. The compiler also lists every localizable string (String(localized:), SwiftUI literals) for the
+#    l10n check in step 3.
+LOC_KEYS="$APP_DIR/build/localized-strings"
+rm -rf "$LOC_KEYS"; mkdir -p "$LOC_KEYS"
+BUILD=(swift build -c release --package-path "$APP_DIR"
+  -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$LOC_KEYS")
 if command -v cpu-build-gate >/dev/null; then cpu-build-gate run -- "${BUILD[@]}"; else "${BUILD[@]}"; fi
 BIN="$(swift build -c release --package-path "$APP_DIR" --show-bin-path)/OpenSkydive"
 
@@ -59,7 +63,12 @@ sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NO/" "$APP_DIR/Support/I
 xcrun metal -std=metal3.1 -mmacosx-version-min=14.0 -O3 \
   -o "$OUT/Contents/Resources/VoiceGlowKit.metallib" "$APP_DIR/Sources/VoiceGlowKit/VoiceGlowShaders.metal"
 
-# 3. Brand assets from design/ (tab-less companion glyph, menu bar template, app icon); without
+# 3. Interface strings (en, zh-Hans, zh-Hant): app/Resources/<lang>.lproj. l10n.js warns about strings the
+#    code uses that a table lacks; it does not stop the build.
+cp -R "$APP_DIR"/Resources/*.lproj "$OUT/Contents/Resources/"
+node "$APP_DIR/l10n.js" "$LOC_KEYS" || print -u2 "note: the l10n check found a broken table (see above)"
+
+#    Brand assets from design/ (tab-less companion glyph, menu bar template, app icon); without
 #    them the app draws a placeholder itself.
 DESIGN="$ROOT/design"
 for f in glyph/companion-256.png menubar/MenuBarTemplate.png menubar/MenuBarTemplate@2x.png; do

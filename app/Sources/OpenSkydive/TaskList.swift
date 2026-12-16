@@ -42,12 +42,12 @@ struct TaskRow: View {
                 .shimmer(active)
             Spacer(minLength: 0)
             // A quiet agent reads as done (direct MCP calls send no end event).
-            Text(active ? Self.elapsed(from: item.started, to: now) : "Done")
+            Text(active ? Self.elapsed(from: item.started, to: now) : String(localized: "Done"))
                 .monospacedDigit().foregroundStyle(.secondary)
         }
         .frame(maxWidth: Pill.width - 2 * Pill.inset)
         .pill()
-        .help("\(item.agent): \(item.line) · \(item.steps) step\(item.steps == 1 ? "" : "s")")
+        .help(item.steps == 1 ? "\(item.agent): \(item.line) · 1 step" : "\(item.agent): \(item.line) · \(item.steps) steps")
     }
 
     static func elapsed(from a: Date, to b: Date) -> String {

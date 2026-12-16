@@ -24,33 +24,33 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .general: return "General"
-        case .shortcuts: return "Shortcuts"
-        case .voice: return "Voice"
-        case .model: return "Model"
-        case .agents: return "Connected Agents"
-        case .service: return "Service"
-        case .permissions: return "Permissions"
+        case .general: return String(localized: "General")
+        case .shortcuts: return String(localized: "Shortcuts")
+        case .voice: return String(localized: "Voice")
+        case .model: return String(localized: "Model")
+        case .agents: return String(localized: "Connected Agents")
+        case .service: return String(localized: "Service")
+        case .permissions: return String(localized: "Permissions")
         }
     }
 
     /// One sentence under the page header.
     var summary: String {
         switch self {
-        case .general: return "How OpenSkydive appears on your Mac and how it behaves while it controls apps."
-        case .shortcuts: return "The keys that open the command bar, start voice input and stop a running task."
-        case .voice: return "The speech engine, its language, your vocabulary and how what you say is cleaned up."
-        case .model: return "The models that see the screen and plan each step, how the agent decides, and what it remembers."
-        case .agents: return "Agents that have called this Mac's OpenSkydive service over MCP, and how often."
-        case .service: return "The local service that does the work: its status, endpoint, version and log."
-        case .permissions: return "The macOS approvals OpenSkydive needs to see and control apps for you."
+        case .general: return String(localized: "How OpenSkydive appears on your Mac and how it behaves while it controls apps.")
+        case .shortcuts: return String(localized: "The keys that open the command bar, start voice input and stop a running task.")
+        case .voice: return String(localized: "The speech engine, its language, your vocabulary and how what you say is cleaned up.")
+        case .model: return String(localized: "The models that see the screen and plan each step, how the agent decides, and what it remembers.")
+        case .agents: return String(localized: "Agents that have called this Mac's OpenSkydive service over MCP, and how often.")
+        case .service: return String(localized: "The local service that does the work: its status, endpoint, version and log.")
+        case .permissions: return String(localized: "The macOS approvals OpenSkydive needs to see and control apps for you.")
         }
     }
 
     /// Extra words the sidebar search matches, so a setting is found by what it is called inside its page.
     var keywords: [String] {
         switch self {
-        case .general: return ["dock", "menu bar", "focus", "mouse", "speed", "pointer", "app switcher"]
+        case .general: return ["language", "interface", "dock", "menu bar", "focus", "mouse", "speed", "pointer", "app switcher"]
         case .shortcuts: return ["hotkey", "keyboard", "key", "control", "fn", "stop", "command bar", "esc"]
         case .voice: return ["speech", "microphone", "listen", "dictation", "language", "apple", "doubao", "volcengine",
                              "vocabulary", "rewrite", "token"]

@@ -68,7 +68,7 @@ final class SpeechInput {
             var isDoubao = false
             if case .doubao = choice { isDoubao = true }
             guard await Self.authorized(speech: !isDoubao) else {
-                end(error: "Allow Microphone and Speech Recognition in Settings to talk to OpenSkydive")
+                end(error: String(localized: "Allow Microphone and Speech Recognition in Settings to talk to OpenSkydive"))
                 return
             }
             guard take == generation else { return } // stopped while macOS asked for access
@@ -87,7 +87,7 @@ final class SpeechInput {
                                                  onUtterance: utterance, onFinished: finished) {
                     recognizer = legacy
                 } else {
-                    end(error: "Speech recognition is unavailable")
+                    end(error: String(localized: "Speech recognition is unavailable"))
                     return
                 }
             }
@@ -110,7 +110,7 @@ final class SpeechInput {
                 engine.prepare()
                 try engine.start()
             } catch {
-                end(error: "Microphone could not start: \(error.localizedDescription)")
+                end(error: String(localized: "Microphone could not start: \(error.localizedDescription)"))
                 return
             }
             startSilenceTimer()

@@ -18,7 +18,7 @@ struct AgentsSettings: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Text("\(a.calls) \(a.unit)").monospacedDigit()
+                        Text(a.unit == "runs" ? "\(a.calls) runs" : "\(a.calls) calls").monospacedDigit()
                         if a.failures > 0 { Text("· \(a.failures) failed").foregroundStyle(.orange).monospacedDigit() }
                     }
                 }
@@ -47,7 +47,7 @@ struct ServiceSettings: View {
     var body: some View {
         SettingsPage(pane: .service) {
             Section("Service") {
-                LabeledContent("Status", value: supervisor.summary.replacingOccurrences(of: "Service: ", with: ""))
+                LabeledContent("Status", value: supervisor.status)
                 LabeledContent("Endpoint", value: supervisor.baseURL.appendingPathComponent("mcp").absoluteString)
                 LabeledContent("Version", value: supervisor.health?.version ?? "—")
                 LabeledContent("Vision provider", value: supervisor.health?.provider ?? "—")

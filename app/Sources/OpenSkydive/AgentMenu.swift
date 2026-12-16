@@ -14,7 +14,7 @@ struct AgentMenu: View {
         GlassDropdown(isOpen: $open, onRoomNeeded: { model.expanded = $0 }) {
             HStack(spacing: Pill.spacing) {
                 Image(systemName: models.agentSymbol)
-                Text("Agent · " + HUDView.agentTitle(models.agentLabel)).lineLimit(1)
+                Text("Agent · \(HUDView.agentTitle(models.agentLabel))").lineLimit(1)
                 PillChevron(open: open).animation(.spring(duration: 0.3), value: open)
             }
         } rows: { dismiss in

@@ -39,7 +39,7 @@ struct SettingsSidebar: View {
         HStack(spacing: 10) {
             Image(nsImage: Self.appIcon).resizable().frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 1) {
-                Text("OpenSkydive").font(.system(size: 13, weight: .semibold))
+                Text(verbatim: "OpenSkydive").font(.system(size: 13, weight: .semibold))
                 Text(serviceLine).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
         }
@@ -52,10 +52,10 @@ struct SettingsSidebar: View {
     private var serviceLine: String {
         let version = supervisor.health?.version.map { " · v\($0)" } ?? ""
         switch supervisor.mode {
-        case .probing: return "Looking for the service…"
-        case .starting: return "Service starting…"
-        case .external, .owned: return "Service running" + version
-        case .down: return "Service stopped"
+        case .probing: return String(localized: "Looking for the service…")
+        case .starting: return String(localized: "Service starting…")
+        case .external, .owned: return String(localized: "Service running") + version
+        case .down: return String(localized: "Service stopped")
         }
     }
 }

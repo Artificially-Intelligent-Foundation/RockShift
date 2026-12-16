@@ -142,7 +142,7 @@ final class DoubaoASR: @unchecked Sendable {
         if type == 0x0F {
             let size = u32(8)
             let message = b.count >= 12 + size ? String(decoding: b[12..<12 + size], as: UTF8.self) : ""
-            onError("Doubao error \(u32(4)): \(message)")
+            onError(String(localized: "Doubao error \(String(u32(4))): \(message)"))
             return false
         }
         guard type == 0x09 else { return true }

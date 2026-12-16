@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.settings.onboardingDone = true
                 self?.onboarding?.close()
             })
-            onboarding = makeWindow(title: "Welcome to OpenSkydive", view: view, size: NSSize(width: 560, height: 640))
+            onboarding = makeWindow(title: String(localized: "Welcome to OpenSkydive"), view: view, size: NSSize(width: 560, height: 640))
         }
         present(onboarding!, activate: activate)
     }
@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func showSettings(activate: Bool = true) {
         if settingsWindow == nil {
             let view = SettingsView(supervisor: supervisor, onboarding: { [weak self] in self?.showOnboarding() })
-            settingsWindow = makeWindow(title: "OpenSkydive Settings", view: view, size: NSSize(width: 640, height: 600))
+            settingsWindow = makeWindow(title: String(localized: "OpenSkydive Settings"), view: view, size: NSSize(width: 640, height: 600))
         }
         present(settingsWindow!, activate: activate)
     }
@@ -171,13 +171,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.isEnabled = false
         menu.addItem(status)
         menu.addItem(.separator())
-        menu.addItem(item("Open Command Bar  (\(settings.launcherHotkey.display))", #selector(toggleHUD)))
-        menu.addItem(item("Stop  (\(settings.stopHotkey.display))", #selector(stopRun)))
+        menu.addItem(item(String(localized: "Open Command Bar  (\(settings.launcherHotkey.display))"), #selector(toggleHUD)))
+        menu.addItem(item(String(localized: "Stop  (\(settings.stopHotkey.display))"), #selector(stopRun)))
         menu.addItem(.separator())
-        menu.addItem(item("Permissions…", #selector(openOnboarding)))
-        menu.addItem(item("Settings…", #selector(openSettings), key: ","))
+        menu.addItem(item(String(localized: "Permissions…"), #selector(openOnboarding)))
+        menu.addItem(item(String(localized: "Settings…"), #selector(openSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(item("Quit OpenSkydive", #selector(quit), key: "q"))
+        menu.addItem(item(String(localized: "Quit OpenSkydive"), #selector(quit), key: "q"))
     }
 
     private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {

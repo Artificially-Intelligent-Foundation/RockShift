@@ -51,6 +51,7 @@ struct GeneralSettings: View {
                 Toggle("Show OpenSkydive in the Dock", isOn: $settings.showInDock)
                 Text("Off: OpenSkydive runs from the menu bar only and leaves the app switcher.")
                     .font(.caption).foregroundStyle(.secondary)
+                LanguagePicker()
             }
             Section("While it works") {
                 Toggle("Keep the command bar open and focused while it controls apps", isOn: $settings.keepFocusInHUD)

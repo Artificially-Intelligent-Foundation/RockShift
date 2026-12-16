@@ -9,17 +9,17 @@ enum Permission: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .screen: return "Screen Recording"
-        case .accessibility: return "Accessibility"
-        case .microphone: return "Microphone"
+        case .screen: return String(localized: "Screen Recording")
+        case .accessibility: return String(localized: "Accessibility")
+        case .microphone: return String(localized: "Microphone")
         }
     }
 
     var detail: String {
         switch self {
-        case .screen: return "Lets OpenSkydive look at the one window it is working in, even behind other windows."
-        case .accessibility: return "Lets it read buttons and fields and click or type in background apps without moving your pointer."
-        case .microphone: return "Only while you speak a task. Speech is turned into text on this Mac when macOS supports it."
+        case .screen: return String(localized: "Lets OpenSkydive look at the one window it is working in, even behind other windows.")
+        case .accessibility: return String(localized: "Lets it read buttons and fields and click or type in background apps without moving your pointer.")
+        case .microphone: return String(localized: "Only while you speak a task. Speech is turned into text on this Mac when macOS supports it.")
         }
     }
 

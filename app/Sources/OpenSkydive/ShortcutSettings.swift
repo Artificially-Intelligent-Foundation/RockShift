@@ -26,9 +26,9 @@ struct ShortcutSettingsSection: View {
 
     private var hint: String {
         let key = VoiceKey(rawValue: settings.voiceKey) ?? .standard
-        let voice = key == .off ? "The voice key is off; click the waveform in the bar to speak."
-            : "Tap \(key.symbol) on its own, anywhere, to open the bar and start talking; tap again to send. Or hold \(key.symbol) while you talk and let go to send."
-        return "Click a shortcut, then press the new keys (Esc cancels). \(voice) Esc in the bar stops listening, then the task."
+        let voice = key == .off ? String(localized: "The voice key is off; click the waveform in the bar to speak.")
+            : String(localized: "Tap \(key.symbol) on its own, anywhere, to open the bar and start talking; tap again to send. Or hold \(key.symbol) while you talk and let go to send.")
+        return String(localized: "Click a shortcut, then press the new keys (Esc cancels). \(voice) Esc in the bar stops listening, then the task.")
     }
 
     @ViewBuilder private func hotkeyWarnings(_ combo: KeyCombo) -> some View {
@@ -53,10 +53,10 @@ struct ShortcutSettingsSection: View {
     @ViewBuilder private var fnWarning: some View {
         if settings.voiceKey == VoiceKey.fn.rawValue {
             let action = SystemShortcuts.fnAction
-            if action != "Do Nothing" {
+            if action != String(localized: "Do Nothing") {
                 HStack {
-                    Text(action.map { "macOS also runs “\($0)” when you press Fn. Set “Press 🌐 key to” to Do Nothing in Keyboard settings." }
-                         ?? "If macOS also reacts to Fn (emoji picker, input source, dictation), set “Press 🌐 key to” to Do Nothing in Keyboard settings.")
+                    Text(action.map { String(localized: "macOS also runs “\($0)” when you press Fn. Set “Press 🌐 key to” to Do Nothing in Keyboard settings.") }
+                         ?? String(localized: "If macOS also reacts to Fn (emoji picker, input source, dictation), set “Press 🌐 key to” to Do Nothing in Keyboard settings."))
                         .font(.caption).foregroundStyle(action == nil ? Color.secondary : Color.orange)
                     Spacer()
                     Button("Keyboard Settings…") { SystemShortcuts.openKeyboardSettings() }

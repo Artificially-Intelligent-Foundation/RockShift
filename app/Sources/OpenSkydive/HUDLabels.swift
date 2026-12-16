@@ -27,10 +27,16 @@ extension HUDModel {
 
     /// "Click in TextEdit", or the step's own label when it says more than an element index.
     static func describe(action: String?, app: String?, label: String?) -> String {
-        let verb = (action ?? "step").replacingOccurrences(of: "_", with: " ").capitalized
-        let place = app.map { " in \(appName($0))" } ?? ""
-        guard let label, !label.isEmpty, !label.hasPrefix("element ") else { return verb + place }
-        return action == "type" ? "Typing \u{201C}\(label)\u{201D}\(place)" : "\(verb) \u{201C}\(label)\u{201D}\(place)"
+        let verb = localizedLookup((action ?? "step").replacingOccurrences(of: "_", with: " ").capitalized)
+        let shown = label.flatMap { $0.isEmpty || $0.hasPrefix("element ") ? nil : $0 }
+        switch (shown, app.map(appName)) {
+        case (nil, nil): return verb
+        case (nil, let app?): return String(localized: "\(verb) in \(app)")
+        case (let label?, nil) where action == "type": return String(localized: "Typing “\(label)”")
+        case (let label?, let app?) where action == "type": return String(localized: "Typing “\(label)” in \(app)")
+        case (let label?, nil): return String(localized: "\(verb) “\(label)”")
+        case (let label?, let app?): return String(localized: "\(verb) “\(label)” in \(app)")
+        }
     }
 
     private static var appNames: [String: String] = [:]

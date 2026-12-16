@@ -3,6 +3,8 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key><string>OpenSkydive</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string><string>zh-Hant</string></array>
   <key>CFBundleDisplayName</key><string>OpenSkydive</string>
   <key>CFBundleIdentifier</key><string>fun.brezza.openskydive.app</string>
   <key>CFBundleExecutable</key><string>OpenSkydive</string>

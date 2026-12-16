@@ -20,30 +20,30 @@ struct ModelStatus: Decodable, Equatable {
 
     /// "qwen4 · unlimited", "vl-max · 41.2k left · 1k used".
     var mcpLabel: String {
-        let model = mcp?.model ?? mcp?.provider ?? "model"
+        let model = mcp?.model ?? mcp?.provider ?? String(localized: "model")
         let quota: String
         switch mcp?.tokens?.quota?.kind {
-        case "unlimited": quota = "unlimited"
-        case "remaining": quota = "\(Self.short(mcp?.tokens?.quota?.remaining ?? 0)) left"
-        default: quota = "quota unknown"
+        case "unlimited": quota = String(localized: "unlimited")
+        case "remaining": quota = String(localized: "\(Self.short(mcp?.tokens?.quota?.remaining ?? 0)) left")
+        default: quota = String(localized: "quota unknown")
         }
-        let used = mcp?.tokens?.used.map { " · \(Self.short($0)) used" } ?? ""
+        let used = mcp?.tokens?.used.map { String(localized: " · \(Self.short($0)) used") } ?? ""
         return "\(model) · \(quota)\(used)"
     }
 
     var mcpHelp: String {
-        var s = "MCP tools use \(mcp?.model ?? "?") (\(mcp?.provider ?? "?"))."
-        if let c = mcp?.client?.name { s += " Last MCP client: \(c)." }
+        var s = String(localized: "MCP tools use \(mcp?.model ?? "?") (\(mcp?.provider ?? "?")).")
+        if let c = mcp?.client?.name { s += String(localized: " Last MCP client: \(c).") }
         if let q = mcp?.tokens?.quota, q.kind == "remaining", let limit = q.limit {
-            s += " Token quota: \(q.remaining ?? 0) of \(limit) left in the provider's current window."
+            s += String(localized: " Token quota: \(String(q.remaining ?? 0)) of \(String(limit)) left in the provider's current window.")
         } else if mcp?.tokens?.quota?.kind == "unlimited" {
-            s += " Served locally: no token quota."
+            s += String(localized: " Served locally: no token quota.")
         }
         return s
     }
 
     /// "qwen4 · local", "gemini-3.1-flash-live-preview · streaming".
-    var agentLabel: String { "\(agent?.model ?? agent?.provider ?? "model") · \(agent?.kind ?? "local")" }
+    var agentLabel: String { "\(agent?.model ?? agent?.provider ?? String(localized: "model")) · \(localizedLookup(agent?.kind ?? "local"))" }
 
     var agentSymbol: String {
         switch agent?.kind {

@@ -1,0 +1,29 @@
+/* Words the service sends at run time (run states, step actions, model kinds), looked up by
+   localizedLookup(_:). The compiler cannot list these keys, so keep them in step with src/ by hand. */
+"Planning" = "规划中";
+"Running" = "运行中";
+"Acting" = "操作中";
+"Observing" = "观察中";
+"Thinking" = "思考中";
+"Waiting" = "等待中";
+"Error" = "出错";
+"Step" = "步骤";
+"Click" = "点按";
+"Double Click" = "连按两次";
+"Right Click" = "右键点按";
+"Type" = "输入";
+"Key" = "按键";
+"Press Key" = "按键";
+"Scroll" = "滚动";
+"Drag" = "拖移";
+"Strokes" = "绘制笔画";
+"Draw" = "绘制";
+"Locate Click" = "定位点按";
+"Shift" = "平移";
+"Wait" = "等待";
+"Open" = "打开";
+"Observe" = "观察";
+"Act" = "操作";
+"local" = "本地";
+"hosted" = "云端";
+"streaming" = "流式";
