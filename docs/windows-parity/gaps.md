@@ -121,5 +121,21 @@ running and expanded-output states now match the references.
 | U2 | Shortcuts: row pitch about 32 DIP vs 40 pt; keycap capsules darker and smaller than the macOS grey 113 × 18 pt fields; the hint drops the middle sentences ("Tap Left ⌃ on its own, anywhere, to open the bar and start talking; tap again to send. Or hold Left ⌃ while you talk and let go to send.") | WIN·外壳 | settings-panes.md §5.3 |
 | U3 | Text measure: onboarding feature rows wrap at about 277 DIP (macOS about 217 pt: "Ask in your own words, by / voice or by typing"); What's New body wraps wider, its lead should be semibold, and the date and cards now sit about 7 DIP above macOS | WIN·外壳 | onboarding.md §2.3, whats-new.md §8.3 |
 | U4 | Page 1 agent pointer is a dot; macOS draws the AgentPointerShape with the name tag at (24, 24) | WIN·外壳 | command-bar.md §7 |
-| U5 | `--show tasks` regressed: placeholder "Tell OpenSkydive what to do" (macOS "Describe a task for your Mac", swap rule "…your PC"), the MCP and Agent capsules are drawn inside one card holding a stale transcript, and no task rows appear | WIN·命令栏 | command-bar.md §3, §5 |
+| U5 | `--show tasks` regressed: the MCP and Agent capsules are drawn inside one card holding a stale transcript, and no task rows appear. (The placeholder "Tell OpenSkydive what to do" is correct: macOS changed to it in e08319a.) | WIN·命令栏 | command-bar.md §3, §5 |
 | U6 | Close disc about 34 DIP (macOS 40 pt); the gear's 40 pt disc is not visible | WIN·命令栏 | command-bar.md §3-4 |
+
+## Round 6 (2026-12-16, main aba16a7 for the shell, b2f9800 for the bar)
+
+Verified fixed: U1 (no focused field; Model opens at the top), U2 (40 pt Shortcuts rows, full hint), U3 (feature
+rows wrap like macOS on pages 1 and 3, What's New at the right height with a semibold lead), U4 (arrow pointers with
+the name tag). U5: the task rows render (WIN·命令栏 capture at launch); my capture came later than the rows' 20 s
+lifetime. Expanded output matches. The macOS placeholder changed to "Tell OpenSkydive what to do" (e08319a), so the
+placeholder text in older references is stale; Windows already uses the new text.
+
+| # | Gap | Owner | Spec |
+|---|---|---|---|
+| T1 | Settings sidebar (search field and rows) sits about 19 DIP lower than macOS, where the search field shares the titlebar band | WIN·外壳 | settings.md §1.2-1.3 |
+| T2 | Settings values read dimmer than on macOS (macOS draws them in the primary label colour); "Remove" looks enabled while macOS greys it with one provider | WIN·外壳 | settings-panes.md §5.5 |
+| T3 | Page 3 "Stop a running task at once" does not wrap as on macOS; the backdrop glow core is darker than the macOS white-hot core | WIN·外壳 | onboarding-pages.md §4, app-shell.md §5 |
+| T4 | U6 not visible at b2f9800: the close disc reads about 32 DIP and the gear disc does not show against a light backdrop | WIN·命令栏 | command-bar.md §3-4 |
+| T5 | What's New: cards inset about 10 DIP more on each side than macOS (macOS cards span about 33-645 pt), and the date heading and card detail text are lighter grey than macOS | WIN·外壳 | whats-new.md §8.2-8.3 |
