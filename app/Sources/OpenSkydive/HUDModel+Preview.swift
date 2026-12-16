@@ -1,5 +1,5 @@
 // Previews for scripted screenshots: listening and running states with no audio and no service call.
-import Foundation
+import AppKit
 
 extension HUDModel {
     func previewListening() {
@@ -12,6 +12,11 @@ extension HUDModel {
         phase = .running
         activity = String(ui: "Clicking “+” in Calculator")
         onStep?("preview-claude", "Claude Code", nil, activity)
+        // A moment later the agent acts lower right on the screen: the output card follows its cursor there.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            guard let self, let f = NSScreen.screens.first?.frame else { return }
+            self.onStep?("preview-claude", "Claude Code", CGPoint(x: f.midX + 120, y: f.height * 0.55), self.activity)
+        }
     }
 
     /// Two other agents acting on the Mac while the bar is idle: the task list under the status row.
@@ -49,7 +54,7 @@ extension HUDModel {
                 String(ui: "Clicking “+” in Calculator"), String(ui: "12 + 44 = 56")])
             phase = .finished(true)
             activity = String(ui: "12 + 44 = 56")
-            expanded = state == "output"
+            outputOpen = state == "output"
         default: break
         }
     }

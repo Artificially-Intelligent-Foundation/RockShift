@@ -1,5 +1,6 @@
-// The output card under the command bar: what the run is doing or how it ended, as wide as the bar.
-// A capsule while closed, the whole transcript once opened (HUDController grows the panel downward).
+// The output card: what the run is doing or how it ended, as wide as the command bar. It floats on its own
+// (OutputFloat), under the agent's cursor wherever the run acts, not under the bar.
+// A capsule while closed, the whole transcript once opened (OutputFloat grows its panel downward).
 // Once the run is over a glass close disc splits off the card's end and the two melt back together on
 // close: Mars CRM's search capsule and its close disc (`MarsExpandingSearchField`), at the bar's width.
 import AppKit
@@ -7,8 +8,6 @@ import SwiftUI
 
 struct OutputCard: View {
     @ObservedObject var model: HUDModel
-    /// The SF Symbol for the run phase (HUDView.statusSymbol).
-    var symbol: String
 
     @Namespace private var glass
     /// How far the card's end has pulled off the close disc: 0 over it, 1 apart by the gap.
@@ -26,6 +25,8 @@ struct OutputCard: View {
     static let split = Animation.spring(duration: 0.5, bounce: 0.28)
     static let join = Animation.spring(duration: 0.32, bounce: 0).delay(0.02)
     static let fuse: Double = 0.3
+    /// The open transcript's most height; OutputFloat sizes its panel from it.
+    static let transcriptHeight: CGFloat = 230
     /// Without a glass container (before macOS 26) the disc under the card would stack a second material.
     static var morphs: Bool {
         if #available(macOS 26.0, *) { return true }
@@ -35,6 +36,16 @@ struct OutputCard: View {
     /// A finished, failed or queued run has an output to close; a running one does not.
     private var closable: Bool { model.phase != .running && model.phase != .idle }
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    /// The SF Symbol for the run phase.
+    private var symbol: String {
+        switch model.phase {
+        case .running: return "sparkle"
+        case .queued: return "tray.and.arrow.down"
+        case .failed: return "exclamationmark.triangle"
+        default: return "checkmark.circle"
+        }
+    }
 
     /// The transcript, or the activity line alone when nothing was noted (a voice error never starts a run).
     private var lines: [String] { model.transcript.isEmpty ? [model.activity] : model.transcript }
@@ -51,7 +62,7 @@ struct OutputCard: View {
         // The container draws its glass in its own colour scheme: without this it follows a light system
         // appearance, so the card came out lighter than the bar and its text turned black.
         .environment(\.colorScheme, .dark)
-        .frame(maxWidth: Self.width)
+        .frame(maxWidth: Self.width, alignment: .leading)
         .onAppear { if closable { split() } }
         .onChange(of: closable) { _, now in
             if now { split() } else if !closing { withAnimation(reduceMotion ? nil : Self.join) { apart = 0 } }
@@ -61,34 +72,34 @@ struct OutputCard: View {
     /// A click on the text opens or closes the transcript. It is a Button: the panel moves by its
     /// background, which swallows plain tap gestures.
     private var card: some View {
-        // Closed it is a Pill capsule: one line in the pill type, the pill's height and inset; open, the
-        // transcript hangs under that same header row.
+        // Closed it is a Pill capsule as wide as its line (at most the bar's width, then the line truncates);
+        // open, the transcript hangs under that same header row at the full width.
         let shape = RoundedRectangle(cornerRadius: Pill.height / 2, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: Pill.spacing) {
-                Button { withAnimation(.easeOut(duration: 0.18)) { model.expanded.toggle() } } label: {
+                Button { withAnimation(.easeOut(duration: 0.18)) { model.outputOpen.toggle() } } label: {
                     HStack(alignment: .center, spacing: Pill.spacing) {
                         Image(systemName: symbol)
-                        Text(model.expanded ? String(ui: "Output") : model.activity)
+                        Text(model.outputOpen ? String(ui: "Output") : model.activity)
                             .lineLimit(1).truncationMode(.tail)
                             // Running: light sweeps across the text, left to right (the rainbow is for listening only).
-                            .shimmer(model.phase == .running && !model.expanded)
-                        Spacer(minLength: 0)
+                            .shimmer(model.phase == .running && !model.outputOpen)
+                        if model.outputOpen { Spacer(minLength: 0) }
                     }
                     .frame(height: Pill.height)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(model.expanded ? "Collapse the output" : "Expand the output")
+                .help(model.outputOpen ? "Collapse the output" : "Expand the output")
                 if model.phase == .running {
-                    PillChevron(open: model.expanded).foregroundStyle(.secondary)
+                    PillChevron(open: model.outputOpen).foregroundStyle(.secondary)
                 }
             }
-            if model.expanded { transcript.padding(.bottom, Pill.inset) }
+            if model.outputOpen { transcript.padding(.bottom, Pill.inset) }
         }
         .font(Pill.font)
         .padding(.horizontal, Pill.inset)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: model.outputOpen ? .infinity : nil, alignment: .leading)
         .darkGlass(in: shape)
         .glassID("card", in: glass)
     }
@@ -103,7 +114,7 @@ struct OutputCard: View {
                     }
                 }
             }
-            .frame(maxHeight: HUDController.expandedExtra - 70)
+            .frame(maxHeight: Self.transcriptHeight)
             .onChange(of: model.transcript.count) { proxy.scrollTo(model.transcript.count - 1, anchor: .bottom) }
             .onChange(of: model.transcript.last) { proxy.scrollTo(model.transcript.count - 1, anchor: .bottom) }
         }

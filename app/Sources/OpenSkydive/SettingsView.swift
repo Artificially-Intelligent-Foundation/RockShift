@@ -58,7 +58,6 @@ struct GeneralSettings: View {
                 LanguagePicker()
             }
             Section("While it works") {
-                Toggle("Keep the command bar open and focused while it controls apps", isOn: $settings.keepFocusInHUD)
                 LabeledContent("Command bar size") {
                     HStack {
                         Slider(value: $settings.hudScale, in: HUDScale.range, step: HUDScale.step).frame(width: 200)

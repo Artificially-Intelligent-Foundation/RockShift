@@ -56,14 +56,16 @@ final class HUDController {
     private let settings: AppSettings
     private let panel: HUDPanel
     private let flight = PanelFlight()
+    /// The run's result, floating where the run acted rather than under the bar.
+    private var output: OutputFloat!
+    /// While the run goes on with the bar away: our mark and a small status capsule at the top.
+    private var badge: RunBadge!
     private let voiceKey = VoiceKeyMonitor()
     /// The bar's state when a voice-key hold began, kept so an aborted hold can put it back.
     private var beforeHold: (visible: Bool, text: String)?
     /// 14 pt margin, the 56 pt bar, a Pill gap and one Pill row (Pill.swift), 14 pt margin, plus slack for the glass edge.
     static let size = NSSize(width: 600, height: 136)
-    /// Extra panel height while the output card is open; the panel grows downward, its top stays put.
-    static let expandedExtra: CGFloat = 300
-    /// Extra panel height while the Agent menu is open: its chip rows make the card taller than the output card.
+    /// Extra panel height while the Agent menu is open, for its chip rows; the panel grows downward, its top stays put.
     static let menuExtra: CGFloat = 500
     /// Extra panel width on each side while the Agent menu is open, for its levels card to the right of the
     /// card. Both sides grow, so the centred bar does not move.
@@ -98,6 +100,12 @@ final class HUDController {
         panel.onUserClick = { [weak self] in self?.model.focusRequest += 1 }
         panel.onNewTask = { [weak self] in self?.model.newTask() }
         panel.onScale = { [weak self] steps in self?.scale(by: steps) }
+        output = OutputFloat(model: model, settings: settings) { [weak self] in
+            guard let self else { return .zero }
+            return self.panel.isVisible ? self.panel.frame : HUDPlacement.frame(for: self.panelSize())
+        }
+        badge = RunBadge(model: model, settings: settings, openBar: { [weak self] in self?.show() },
+                         barVisible: { [weak self] in self?.panel.isVisible ?? false })
         // Clicking elsewhere closes an idle bar, so it never keeps taking keys in the background.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -128,15 +136,17 @@ final class HUDController {
             // runs is the bar's run (its planner or delegated agent), shown in the output card.
             if self.model.phase == .running, !id.hasPrefix("mcp:") {
                 self.board.remove(id: id)
+                if let point { self.output.follow(point: point) }
             } else {
                 self.board.step(id: id, agent: agent, line: label)
             }
         }
         model.onRunStarted = { [weak self] in
-            // Voice mode keeps the bar up, so its stop button stays in reach.
-            guard let self, !self.settings.keepFocusInHUD, !self.model.isListening else { return }
+            // The bar steps aside for RunBadge; voice mode keeps it up, so its stop button stays in reach.
+            guard let self, !self.model.isListening else { return }
             self.panel.orderOut(nil)
             DockTile.show(open: false)
+            self.badge.sync(running: true)
         }
         model.onRunEnded = { [weak self] id in
             if let id { self?.companion.dismiss(id: id, after: 1.8) }
@@ -163,15 +173,17 @@ final class HUDController {
         if takeKey { panel.makeKey(); model.focusRequest += 1 }
         if let target { flight.launch(panel, to: target) }
         DockTile.show(open: true)
+        badge.sync()
         // Listening also opens during a run, so the user can steer it by voice; scripted opens never listen.
         if takeKey, settings.listenOnOpen, !model.isListening { model.toggleListening() }
     }
 
     /// Closes the bar; one opened from the Dock flies back into the Dock tile.
     func hide() {
-        flight.land(panel) { [panel] in
+        flight.land(panel) { [panel, weak self] in
             panel.orderOut(nil)
             DockTile.show(open: false)
+            self?.badge.sync()
         }
     }
 
@@ -235,10 +247,10 @@ final class HUDController {
         settings.hudScale = steps == 0 ? 1 : HUDScale.stepped(settings.hudScale, by: steps)
     }
 
-    /// The bar, the output card (taller while open) and one row per other task, all times the bar's scale.
+    /// The bar, its status row (taller while the Agent menu is open) and one row per other task, times the bar's scale.
     private func panelSize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) -> NSSize {
         let s = CGFloat(scale ?? settings.hudScale)
-        let h = Self.size.height + ((expanded ?? model.expanded) ? (model.menuOpen ? Self.menuExtra : Self.expandedExtra) : 0) + (rows ?? TaskBoard.height(for: board.items))
+        let h = Self.size.height + ((expanded ?? model.expanded) ? Self.menuExtra : 0) + (rows ?? TaskBoard.height(for: board.items))
         let w = Self.size.width + ((expanded ?? model.expanded) && model.menuOpen ? 2 * Self.menuSide : 0)
         return NSSize(width: (w * s).rounded(), height: (h * s).rounded())
     }

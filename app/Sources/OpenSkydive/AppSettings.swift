@@ -21,7 +21,6 @@ final class AppSettings: ObservableObject {
     @Published var voiceKey: String { didSet { d.set(voiceKey, forKey: "voiceKey"); hotkeysDidChange() } }
     /// Displays of hotkeys that macOS refused to register (another app holds them). Not stored.
     @Published var unavailableHotkeys: Set<String> = []
-    @Published var keepFocusInHUD: Bool { didSet { d.set(keepFocusInHUD, forKey: "keepFocusInHUD") } }
     @Published var listenOnOpen: Bool { didSet { d.set(listenOnOpen, forKey: "listenOnOpen") } }
     /// Voice input language: a locale identifier such as "zh-CN", or "" (SpeechLanguage.automatic).
     @Published var speechLanguage: String { didSet { d.set(speechLanguage, forKey: "speechLanguage") } }
@@ -52,7 +51,6 @@ final class AppSettings: ObservableObject {
         launcherHotkey = Self.load("launcherHotkey") ?? Self.defaultLauncher
         stopHotkey = Self.load("stopHotkey") ?? Self.defaultStop
         voiceKey = d.string(forKey: "voiceKey") ?? VoiceKey.standard.rawValue
-        keepFocusInHUD = d.object(forKey: "keepFocusInHUD") as? Bool ?? true
         listenOnOpen = d.bool(forKey: "listenOnOpen")
         speechLanguage = d.string(forKey: "speechLanguage") ?? SpeechLanguage.automatic
         speechEngine = d.string(forKey: "speechEngine") ?? "apple"

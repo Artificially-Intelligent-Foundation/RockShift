@@ -83,7 +83,6 @@
 "Interface language" = "界面语言";
 "Same as macOS" = "跟随 macOS";
 "While it works" = "工作期间";
-"Keep the command bar open and focused while it controls apps" = "操控 App 时保持命令栏打开并处于焦点";
 "Mouse speed" = "鼠标速度";
 "Reserved: today every click happens in the background and the pointer never moves." = "预留选项：目前所有点按都在后台进行，指针不会移动。";
 "Permissions" = "权限";
@@ -383,3 +382,5 @@
 "Version %@ is the newest release." = "版本 %@ 是目前最新的发布版本。";
 "Could not check for updates" = "无法检查更新";
 "Check your connection and try again." = "请检查网络连接后再试。";
+"Open the command bar" = "打开命令栏";
+"Stop" = "停止";

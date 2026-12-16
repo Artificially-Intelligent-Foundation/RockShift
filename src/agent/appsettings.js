@@ -7,8 +7,8 @@ import { platform } from "../platform/index.js";
 export const LANGUAGES = { system: "the macOS language", en: "English", "zh-Hans": "简体中文", "zh-Hant": "繁體中文" };
 
 export const APP_SETTINGS_HELP = "Change OpenSkydive's own settings in place, without opening the Settings window: " +
-  "language (the interface language; system follows macOS, for 跟随系统, 自适应 or automatic), show_in_dock, keep_focus " +
-  "(keep the command bar open and focused while it controls apps), listen_on_open (start listening when the bar opens), " +
+  "language (the interface language; system follows macOS, for 跟随系统, 自适应 or automatic), show_in_dock, " +
+  "listen_on_open (start listening when the bar opens), " +
   "voice_rewrite (fix what the user said before sending) and speech_language (voice input language: a locale such as zh-CN or en-US, or auto). " +
   "Use it when the user asks to change one of these for OpenSkydive, this app or this command bar (\"把 OpenSkydive 的语言换成中文\") and names no other app. " +
   "Give only the settings the user asked for. A new language shows at once, without a relaunch. " +
@@ -18,14 +18,13 @@ const BOOL = (what) => ({ type: "boolean", description: what });
 export const APP_SETTINGS_PROPERTIES = {
   language: { type: "string", enum: Object.keys(LANGUAGES), description: "interface language; system follows macOS" },
   show_in_dock: BOOL("show OpenSkydive in the Dock and the app switcher"),
-  keep_focus: BOOL("keep the command bar open and focused while it controls apps"),
   listen_on_open: BOOL("start listening when the command bar opens"),
   voice_rewrite: BOOL("rewrite what the user says before sending"),
   speech_language: { type: "string", description: "voice input language: a locale such as zh-CN, en-US, zh-TW, or auto" },
 };
 
 // Tool argument -> link query name.
-const KEYS = { language: "language", show_in_dock: "showInDock", keep_focus: "keepFocusInHUD", listen_on_open: "listenOnOpen", voice_rewrite: "voiceRewrite", speech_language: "speechLanguage" };
+const KEYS = { language: "language", show_in_dock: "showInDock", listen_on_open: "listenOnOpen", voice_rewrite: "voiceRewrite", speech_language: "speechLanguage" };
 const LOCALE = /^[a-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/;
 
 // Tool arguments -> {query: {linkKey: value}, said: [...]} or {error} for the model.

@@ -18,9 +18,11 @@ final class HUDModel: ObservableObject {
     @Published var activity = ""
     /// What the run did, newest last: the output card shows it when expanded. Reset by each new run.
     @Published private(set) var transcript: [String] = []
-    /// The output card is open downward (HUDController grows the panel to match).
+    /// The floating output card shows the whole transcript (OutputFloat grows its panel downward).
+    @Published var outputOpen = false
+    /// The Agent menu's card is open: HUDController grows the bar's panel for it.
     @Published var expanded = false
-    /// Set with `expanded` while the Agent menu's card is open: it needs more room than the output card.
+    /// Set with `expanded` while the Agent menu's card is open.
     var menuOpen = false
     private var streaming = false
     /// Under "I'm all ears…": the language, or what became of the last take (sent or left out).
@@ -118,7 +120,7 @@ final class HUDModel: ObservableObject {
         startFresh = true
         lastRunID = nil
         text = ""
-        if phase != .running && phase != .queued { phase = .idle; activity = ""; expanded = false }
+        if phase != .running && phase != .queued { phase = .idle; activity = ""; outputOpen = false }
         focusRequest += 1
     }
 
@@ -129,7 +131,7 @@ final class HUDModel: ObservableObject {
         queued.removeAll()
         phase = .idle
         activity = ""
-        expanded = false
+        outputOpen = false
         focusRequest += 1
     }
 
@@ -142,7 +144,7 @@ final class HUDModel: ObservableObject {
         activity = line
         transcript = [line]
         streaming = false
-        expanded = false
+        outputOpen = false
         NSLog("OpenSkydive: \(line.prefix(12)) run")
         followEvents()
         onRunStarted?()
@@ -194,7 +196,7 @@ final class HUDModel: ObservableObject {
         phase = .idle
         activity = String(ui: "Stopped")
         note(activity)
-        expanded = false
+        outputOpen = false
         onRunEnded?(activeAgentID)
         activeAgentID = nil
     }

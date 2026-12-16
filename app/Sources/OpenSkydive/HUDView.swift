@@ -1,6 +1,6 @@
 // The command bar: a floating glass capsule with the input, a voice level meter while listening,
-// the mic or a stop control, and under it a small capsule that says which model and service are in use, or
-// what the run is doing. A caption over the input says whether the next message steers the
+// the mic or a stop control, and under it a small capsule that says which model and service are in use.
+// What the run is doing floats on its own, where the run acts (OutputFloat). A caption over the input says whether the next message steers the
 // running task, continues the last one, or starts a new one (⌘N, handled by HUDController).
 import SwiftUI
 
@@ -120,29 +120,23 @@ struct HUDView: View {
         .buttonStyle(.plain)
     }
 
-    /// While a run is going (or just ended) one capsule says what it does; otherwise two say which
-    /// model serves the MCP tools (with its token quota) and which one plans for the command bar.
-    /// Idle: the gear capsule joins the row and opens Settings. With any run (or its result) the gear
-    /// is gone and the output card takes the full bar width.
-    /// Both rows use the one Pill style and span the bar: the gear sits where the output's close disc does.
-    @ViewBuilder private var status: some View {
-        if model.phase == .idle {
-            HStack(spacing: Pill.gap) {
-                if let models = supervisor.health?.models {
-                    // The MCP capsule keeps its full text; the longer Agent name is the one that truncates.
-                    capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp).layoutPriority(1)
-                    // The Agent capsule stretches to the gear, so both gaps in the row are Pill.gap.
-                    agentCapsule(models)
-                } else {
-                    capsule(statusSymbol, statusText)
-                    Spacer(minLength: 0)
-                }
-                settingsCapsule
+    /// Two capsules say which model serves the MCP tools (with its token quota) and which one plans for the
+    /// command bar; the gear capsule opens Settings. The row stays during a run: the output card floats
+    /// apart from the bar (OutputFloat).
+    private var status: some View {
+        HStack(spacing: Pill.gap) {
+            if let models = supervisor.health?.models {
+                // The MCP capsule keeps its full text; the longer Agent name is the one that truncates.
+                capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp).layoutPriority(1)
+                // The Agent capsule stretches to the gear, so both gaps in the row are Pill.gap.
+                agentCapsule(models)
+            } else {
+                capsule(statusSymbol, statusText)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: Pill.width)
-        } else {
-            OutputCard(model: model, symbol: statusSymbol)
+            settingsCapsule
         }
+        .frame(maxWidth: Pill.width)
     }
 
     private var settingsCapsule: some View {
