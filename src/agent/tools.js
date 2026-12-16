@@ -5,6 +5,10 @@
 import { platform } from "../platform/index.js";
 import { penLines } from "../engine.js";
 
+// Shared with the channel tool of the same name (channel.js), so every decider reads one rule.
+export const SETTINGS_HELP = "Open OpenSkydive's own Settings window (models, voice, shortcuts, permissions) in front of the user. " +
+  "Use it when the user asks for OpenSkydive's settings, or for settings without naming another app; System Settings is a different app.";
+
 const APP = { type: "string", description: "App bundle id (com.apple.calculator) or name (Calculator)" };
 const fn = (name, description, properties, required) =>
   ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
@@ -25,6 +29,7 @@ export const AGENT_TOOLS = [
     { app: APP }, ["app"]),
   fn("draw", "Draw on an open drawing canvas with the real mouse (select the pen first). lines: the whole picture as polylines in window screenshot pixels, the coordinates of observe's screenshot, e.g. [[[100, 200], [140, 180], [180, 200]], ...]. The app is in front while drawing; the previous app comes back after.",
     { app: APP, lines: { type: "array", items: { type: "array", items: { type: "array", items: { type: "number" } } } } }, ["app", "lines"]),
+  fn("open_settings", SETTINGS_HELP, {}, []),
 ];
 
 // activate_app moves the user's focus, so it exists only once the user asked for the front in
@@ -35,8 +40,12 @@ export const wantsFront = (messages) => messages.some((m) => m.role === "user" &
 // coordinates: it exists once the user asked for a picture and only for such a planner (canDraw).
 const DRAW = /画|绘|涂鸦|素描|\b(draw|drawing|sketch|paint|doodle)\b/i;
 export const wantsDraw = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && DRAW.test(m.content));
+// open_settings brings a window up, so like activate_app it exists once the user named settings.
+const SETTINGS = /设置|設定|偏好|配置|\b(settings?|preferences|prefs|config(uration)?)\b/i;
+export const wantsSettings = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && SETTINGS.test(m.content));
 export function toolsFor(messages, { canDraw = false, drawing = false } = {}) {
-  const hide = new Set([...(wantsFront(messages) ? [] : ["activate_app"]), ...(canDraw && (drawing || wantsDraw(messages)) ? [] : ["draw"])]);
+  const hide = new Set([...(wantsFront(messages) ? [] : ["activate_app"]), ...(canDraw && (drawing || wantsDraw(messages)) ? [] : ["draw"]),
+    ...(wantsSettings(messages) ? [] : ["open_settings"])]);
   return AGENT_TOOLS.filter((t) => !hide.has(t.function.name));
 }
 
@@ -50,8 +59,9 @@ export function drawNote(canDraw) {
 const str = (v) => typeof v === "string" && v.length > 0;
 const num = (v) => typeof v === "number" && Number.isFinite(v);
 
-// Tool call -> { plan } for the Engine, { observe }, { open }, or { error } for the model.
+// Tool call -> { plan } for the Engine, { observe }, { open }, { settings }, or { error } for the model.
 export function toPlan(name, a = {}) {
+  if (name === "open_settings") return { settings: true };
   if (!str(a.app)) return { error: "app is required" };
   const app = a.app;
   switch (name) {
@@ -85,10 +95,11 @@ export function toPlan(name, a = {}) {
 // Launch in the background, never activating the app; with front, launch or activate it
 // (src/platform/: `open` on macOS, shell activation on Windows).
 export function openApp(app, { front = false } = {}) { return platform.openApp(app, { front }); }
+export function openSettings() { return platform.openSettings(); }
 
 export const SYSTEM_PROMPT = `You operate macOS apps for the user, in the background, through tools.
 Every action runs without moving the user's pointer or changing the front app, except activate_app,
-which brings an app to the front, and draw, which draws with the real mouse. Call activate_app only when the user asks to switch to, show or bring up an app;
+which brings an app to the front, draw, which draws with the real mouse, and open_settings, which shows OpenSkydive's own Settings window. Call activate_app only when the user asks to switch to, show or bring up an app;
 the other tools work on background apps, so never activate an app just to operate it.
 
 How to work:

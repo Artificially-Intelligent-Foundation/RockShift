@@ -7,7 +7,7 @@
 // so runs and MCP clients share its per-app lanes (lanes.js): the tool calls of one turn on
 // different apps run at the same time, those on one app in order, and the turn ends with one
 // reset per app it touched.
-import { SYSTEM_PROMPT, toPlan, openApp, toolsFor, wantsFront } from "./tools.js";
+import { SYSTEM_PROMPT, toPlan, openApp, openSettings, toolsFor, wantsFront, wantsSettings } from "./tools.js";
 import { resolveStep } from "../step.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
 import { RealtimeBrain } from "./realtime.js";
@@ -193,7 +193,9 @@ export class AgentRun {
     try { args = JSON.parse(call.function.arguments || "{}"); } catch { return { call, text: "error: arguments are not valid JSON" }; }
     const p = name === "activate_app" && !wantsFront(this.saidMessages())
       ? { error: "the user did not ask to bring an app to the front; operate it in the background" }
-      : toPlan(name, args);
+      : name === "open_settings" && !wantsSettings(this.saidMessages())
+        ? { error: "the user did not ask for settings" }
+        : toPlan(name, args);
     this.emit({ type: "tool", name, args, state: "started" });
     this.status("acting", name);
     const t0 = Date.now();
@@ -203,6 +205,10 @@ export class AgentRun {
       else if (p.open) {
         await openApp(p.open, { front: p.front });
         out = { text: p.front ? `ok: ${p.open} is now the front app` : `ok: ${p.open} is running in the background` };
+      }
+      else if (p.settings) {
+        await openSettings();
+        out = { text: "ok: OpenSkydive Settings is open in front of the user" };
       }
       else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), { ...KEEP, app: p.observe.app });
       else out = await this.rt.run(() => this.plan(p.plan, signal), { ...KEEP, ...laneOf("act", p.plan) });

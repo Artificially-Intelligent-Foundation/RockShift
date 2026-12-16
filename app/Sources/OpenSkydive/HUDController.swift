@@ -14,6 +14,7 @@ final class HUDPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { onCancel?() }
     var onUserClick: (() -> Void)?
     var onNewTask: (() -> Void)?
+    var onTripleClick: (() -> Void)?
 
     /// ⌘N starts a new task instead of continuing the last one.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -27,7 +28,13 @@ final class HUDPanel: NSPanel {
 
     /// A click in the bar is the user asking to type, also when a scripted open left it unable to
     /// take key: without this the click lands but typing still goes to the frontmost app.
+    /// Three clicks in a row anywhere on the bar open Settings; the third click is not passed on, so
+    /// the field keeps its selection.
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, event.clickCount == 3, let onTripleClick {
+            onTripleClick()
+            return
+        }
         if event.type == .leftMouseDown, !isKeyWindow {
             allowsKey = true
             makeKey()
@@ -41,6 +48,8 @@ final class HUDPanel: NSPanel {
 final class HUDController {
     let model: HUDModel
     let companion = CursorCompanion()
+    /// Set by AppDelegate: a triple click on the bar opens the Settings window.
+    var onOpenSettings: (() -> Void)?
     private let settings: AppSettings
     private let panel: HUDPanel
     private let flight = PanelFlight()
@@ -69,6 +78,7 @@ final class HUDController {
         panel.onCancel = { [weak self] in self?.escape() }
         panel.onUserClick = { [weak self] in self?.model.focusRequest += 1 }
         panel.onNewTask = { [weak self] in self?.model.newTask() }
+        panel.onTripleClick = { [weak self] in self?.onOpenSettings?() }
         // Clicking elsewhere closes an idle bar, so it never keeps taking keys in the background.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {

@@ -19,7 +19,7 @@ import { loadConfig } from "../config.js";
 
 const BIN = resolve(fileURLToPath(new URL("../../bin/openskydive.js", import.meta.url)));
 export const SERVER = "openskydive";
-export const ALLOWED = ["observe", "act", "open_app", "reply"].map((t) => `mcp__${SERVER}__${t}`);
+export const ALLOWED = ["observe", "act", "open_app", "open_settings", "reply"].map((t) => `mcp__${SERVER}__${t}`);
 
 // The value of --<flag> in extra (as "--flag v" or "--flag=v"), or "".
 export function extractFlag(extra = [], flag) {

@@ -64,6 +64,14 @@ function openApp(app, { front = false } = {}, run = execFile) {
   return new Promise((ok, fail) => run("open", args, { timeout: 15000 }, (e) => (e ? fail(new Error(`open ${app}: ${e.message}`)) : ok())));
 }
 
+// OpenSkydive's own Settings window: the app handles openskydive://settings (app/, AppDelegate).
+// `open -b` sends the URL to that bundle even when another copy registered the scheme first.
+export const APP_BUNDLE = "fun.brezza.openskydive.app";
+function openSettings(run = execFile) {
+  return new Promise((ok, fail) => run("/usr/bin/open", ["-b", APP_BUNDLE, "openskydive://settings"], { timeout: 15000 },
+    (e) => (e ? fail(new Error(`could not open OpenSkydive Settings: ${e.message}`)) : ok())));
+}
+
 // Pid listening on a TCP port, or null.
 function listener(port) {
   try {
@@ -102,6 +110,7 @@ export const darwin = {
   socketPresent: (path) => existsSync(path),
   reopenApp,
   openApp,
+  openSettings,
   listener,
   processStart,
   appId,

@@ -12,6 +12,13 @@
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>fun.brezza.openskydive.app</string>
+      <key>CFBundleURLSchemes</key><array><string>openskydive</string></array>
+    </dict>
+  </array>
   <key>NSHumanReadableCopyright</key><string>MIT License. Not affiliated with OpenAI.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>OpenSkydive listens only while you speak a task to it.</string>

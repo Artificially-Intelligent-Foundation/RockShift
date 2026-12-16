@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         hud = HUDController(settings: settings, supervisor: supervisor)
+        hud.onOpenSettings = { [weak self] in self?.showSettings() }
         // SIGTERM (kill, launchd, logout) goes through terminate so an owned service is stopped too.
         signal(SIGTERM, SIG_IGN)
         sigterm.setEventHandler { NSApp.terminate(nil) }
@@ -53,6 +54,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             hud.dockClicked(at: PanelFlight.dockTileCentre() ?? NSEvent.mouseLocation)
         }
         return true
+    }
+
+    /// openskydive://settings (the agents' open_settings tool, a link or `open` in a shell) and
+    /// openskydive://permissions come to the front: the user asked for them. openskydive://bar opens the
+    /// command bar like a scripted open, without taking typing from the front app; a click on it does.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "openskydive" {
+            switch url.host ?? url.path {
+            case "settings": showSettings()
+            case "permissions", "onboarding": showOnboarding()
+            case "bar", "hud": hud.show(takeKey: false)
+            default: NSLog("OpenSkydive: unknown link \(url)")
+            }
+        }
     }
 
     func applicationWillTerminate(_ note: Notification) {

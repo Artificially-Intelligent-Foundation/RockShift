@@ -12,7 +12,7 @@
 // agent carries the thread's memory when the agent may not have it (channel.js taskFor).
 import { withContext } from "./thread.js";
 import { logCall } from "./carry.js";
-import { openApp, wantsDraw } from "./tools.js";
+import { openApp, openSettings, wantsDraw } from "./tools.js";
 import { agentName, resolveStep } from "../step.js";
 
 export const CLIENT = "claude-code-channel"; // log name of calls that come through the bridge
@@ -150,7 +150,7 @@ export class DelegateRun {
     const signal = this.ctl.signal;
     let result;
     try {
-      result = name === "open_app" ? await this.open(args) : await this.rt.call(name, args, CLIENT, { signal, onStep: (s) => this.onStep(s) });
+      result = name === "open_app" ? await this.open(args) : name === "open_settings" ? await this.settings() : await this.rt.call(name, args, CLIENT, { signal, onStep: (s) => this.onStep(s) });
     } catch (e) {
       result = text(`error: ${e.message}`, true);
     } finally { this.ctl = null; }
@@ -179,6 +179,11 @@ export class DelegateRun {
     if (!app) return text("error: app is required", true);
     await openApp(String(app), { front: !!front });
     return text(front ? `ok: ${app} is now the front app` : `ok: ${app} is running in the background`);
+  }
+
+  async settings() {
+    await openSettings();
+    return text("ok: OpenSkydive Settings is open in front of the user");
   }
 
   remember(name, args, note) {
