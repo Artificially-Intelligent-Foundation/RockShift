@@ -126,7 +126,7 @@ final class Router {
                         return [:]
                     }
                     let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
-                    let (win, size) = try windowAndSize(app, req)
+                    let (win, size) = try elementWindow(app.pid, idx) ?? windowAndSize(app, req)
                     let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
                     try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, button: button, count: count, holdMs: holdMs, flags: WindowEventPoster.modifierFlags(mods ?? [], bundleID: app.bundleID))
                     return [:]
@@ -158,7 +158,7 @@ final class Router {
                         return [:]
                     }
                     let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
-                    let (win, size) = try windowAndSize(app, req)
+                    let (win, size) = try elementWindow(app.pid, idx) ?? windowAndSize(app, req)
                     let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
                     try PointerLocator.shared.scroll(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, direction: direction, pages: pages)
                     return [:]
@@ -227,6 +227,11 @@ final class Router {
     private func clearFrameState(pid: pid_t) { stateLock.withLock { lastFrameSize[pid] = nil; lastWindow[pid] = nil }; WindowCache.shared.clear(pid: pid) }
     private func recordFrame(pid: pid_t, size: CGSize, window: WindowInfo) {
         stateLock.withLock { lastFrameSize[pid] = size; lastWindow[pid] = window }
+    }
+
+    // The window an indexed element sits in (AppResolver.elementWindow), for its pointer fallback.
+    private func elementWindow(_ pid: pid_t, _ idx: Int) -> (WindowInfo, CGSize)? {
+        axStore.element(pid: pid, index: idx).flatMap { AppResolver.elementWindow(pid: pid, element: $0) }
     }
 
     // The window the request's pixels were measured on (AppResolver.measuredWindow).

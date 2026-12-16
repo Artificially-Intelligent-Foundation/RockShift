@@ -1,6 +1,9 @@
 import ApplicationServices
 import Foundation
 
+@_silgen_name("_AXUIElementGetWindow")
+private func axGetWindow(_ element: AXUIElement, _ outWindowID: UnsafeMutablePointer<CGWindowID>) -> AXError
+
 enum AXHelpers {
     private static let electronLock = NSLock()
     private static var enabledElectronPIDs: Set<pid_t> = []
@@ -77,6 +80,23 @@ enum AXHelpers {
         guard AXValueGetValue(posVal as! AXValue, .cgPoint, &pos),
               AXValueGetValue(sizeVal as! AXValue, .cgSize, &size) else { return nil }
         return CGRect(origin: pos, size: size)
+    }
+
+    /// CGWindowID of the window `el` sits in (of `el` itself when it is a window), or nil.
+    static func windowID(of el: AXUIElement) -> CGWindowID? {
+        let win = str(el, kAXRoleAttribute) == (kAXWindowRole as String) ? el : attr(el, kAXWindowAttribute).map { $0 as! AXUIElement }
+        var id: CGWindowID = 0
+        guard let win, axGetWindow(win, &id) == .success, id != 0 else { return nil }
+        return id
+    }
+
+    /// CGWindowID of the app's AX main (else focused) window: the window `ax` dumps and typing reaches.
+    /// A short messaging timeout keeps a hung app from stalling every caller.
+    static func mainWindowID(pid: pid_t) -> CGWindowID? {
+        let appEl = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(appEl, 0.25)
+        guard let win = attr(appEl, kAXMainWindowAttribute) ?? attr(appEl, kAXFocusedWindowAttribute) else { return nil }
+        return windowID(of: win as! AXUIElement)
     }
 
     static func mainWindowElement(pid: pid_t) -> AXUIElement? {

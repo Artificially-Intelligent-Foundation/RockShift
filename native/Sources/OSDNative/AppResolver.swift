@@ -147,12 +147,15 @@ enum AppResolver {
         return nil
     }
 
-    /// Frontmost normal window of `pid` in global screen points (CoreGraphics top-left origin).
+    /// The app's window in global screen points (CoreGraphics top-left origin): its AX main window
+    /// (the one `ax` dumps and typing reaches) when that is on screen, else its frontmost normal
+    /// window. Another document in front in the window list must not take frames, keys or clicks.
     static func mainWindow(pid: pid_t) -> WindowInfo? {
         guard let list = CGWindowListCopyWindowInfo([.excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
             return nil
         }
         let screenWidths = Set(NSScreen.screens.map { Int($0.frame.width.rounded()) })
+        let axMain = AXIsProcessTrusted() ? AXHelpers.mainWindowID(pid: pid) : nil
         var onscreen: WindowInfo?
         var fallback: WindowInfo?
 
@@ -166,15 +169,24 @@ enum AppResolver {
             let title = entry[kCGWindowName as String] as? String ?? ""
             let info = WindowInfo(id: CGWindowID(num), frame: rect, title: title)
             let isOn = (entry[kCGWindowIsOnscreen as String] as? Bool) ?? false
+            if isOn, info.id == axMain { return info }
             if isOn, onscreen == nil {
                 onscreen = info
-                break
+                if axMain == nil { break }
             }
             if fallback == nil, !screenWidths.contains(Int(rect.width.rounded())) {
                 fallback = info
             }
         }
         return onscreen ?? fallback
+    }
+
+    /// The window an AX element sits in, with its frame's pixel size: an indexed click or scroll that
+    /// falls back to pointer input lands in the element's own window, never in another one in front.
+    static func elementWindow(pid: pid_t, element: AXUIElement) -> (WindowInfo, CGSize)? {
+        guard let id = AXHelpers.windowID(of: element), let win = window(pid: pid, id: id) else { return nil }
+        let s = scaleFactor(for: win.frame)
+        return (win, CGSize(width: win.frame.width * s, height: win.frame.height * s))
     }
 
     /// Window `id` of `pid`, on or off screen, in global screen points; nil once it is gone.
