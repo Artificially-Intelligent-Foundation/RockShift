@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { RunManager } from "../src/agent/runs.js";
 import { DelegateRun } from "../src/agent/delegate.js";
 import { modelStatus } from "../src/status.js";
-import { claudeArgs, writeConfig, extractModel } from "../src/channel/launch.js";
+import { claudeArgs, writeConfig, extractModel, configuredFull } from "../src/channel/launch.js";
 import { readFileSync } from "node:fs";
 
 // A runtime whose act waits until aborted (or `release` is called), recording each call.
@@ -176,6 +176,24 @@ test("a delegated run fails soon when its agent disconnects for good", async () 
   await held(run.closed);
   assert.match(run.result.text, /disconnected/);
   assert.ok(Date.now() - t0 < 6000);
+});
+
+test("openskydive claude is lean by default: no settings, skills, built-in tools or default prompt", () => {
+  const a = claudeArgs("/x/mcp.json", []);
+  const at = (f) => a[a.indexOf(f) + 1];
+  assert.equal(at("--setting-sources"), "");
+  assert.equal(at("--tools"), "");
+  assert.ok(a.includes("--disable-slash-commands"));
+  assert.match(at("--system-prompt"), /OpenSkydive command-bar decider/);
+  assert.equal(JSON.parse(at("--settings")).skipDangerousModePermissionPrompt, true);
+  assert.equal(a.filter((x) => x === "--system-prompt").length, 1);
+  const own = claudeArgs("/x/mcp.json", ["--system-prompt", "mine"]);
+  assert.deepEqual(own.filter((x) => x === "--system-prompt").length, 1);
+  assert.equal(own.at(-1), "mine");
+  const full = claudeArgs("/x/mcp.json", [], { full: true });
+  assert.ok(!full.includes("--setting-sources") && !full.includes("--tools") && !full.includes("--system-prompt"));
+  assert.equal(configuredFull({ OPENSKYDIVE_CLAUDE_FULL: "1" }), true);
+  assert.equal(configuredFull({ OPENSKYDIVE_CLAUDE_FULL: "0" }), false);
 });
 
 test("openskydive claude --args quotes each flag for a shell", async () => {

@@ -1,6 +1,11 @@
 // `openskydive claude`: start the interactive Claude Code session that decides the command bar's
 // tasks. It loads only this project's channel bridge (no other MCP servers), allows its tools
 // without prompts, and runs in its own folder so no project instructions slow its first turn.
+// Lean by default (SLIM): no user or project settings (so no hooks, plugins, CLAUDE.md, auto
+// memory or advisor), no skills, no built-in tools and a short system prompt. A full Claude Code
+// session on this host sends about 42K tokens before the first task and runs prompt and tool hooks
+// on every step; the lean one sends about 4K. agent.claudeFull: true (or
+// OPENSKYDIVE_CLAUDE_FULL=1) keeps the full session.
 // Claude Code asks once per start to confirm the development channel; answer it in the terminal.
 // `openskydive claude --args` only writes the config and prints the flags, shell-quoted, for a
 // launcher that picks the account itself:
@@ -29,10 +34,29 @@ export function configuredClaudeModel(env = process.env) {
   try { return String(loadConfig(env).agent?.claudeModel ?? "").trim(); } catch { return ""; }
 }
 
-export function claudeArgs(configFile, extra = [], { model } = {}) {
+export const SYSTEM_PROMPT = "You are the OpenSkydive command-bar decider on the user's Mac. The openskydive server's instructions say how to work, and its tools are the only ones you have. Act at once: no preamble and no plan written out; keep text to the final reply.";
+
+export function configuredFull(env = process.env) {
+  if (env.OPENSKYDIVE_CLAUDE_FULL) return env.OPENSKYDIVE_CLAUDE_FULL !== "0";
+  try { return loadConfig(env).agent?.claudeFull === true; } catch { return false; }
+}
+
+// With no user settings, a launcher's --dangerously-skip-permissions would stop at the bypass
+// warning (default "No, exit"), so the lean flags carry that one setting. Claude Code keeps only the
+// last --settings flag: a later one (limit-resume --no-advisor adds one) brings the warning back.
+export const SLIM_SETTINGS = JSON.stringify({ skipDangerousModePermissionPrompt: true, advisorModel: "off" });
+
+// Flags that keep the session lean; a --system-prompt in extra replaces ours.
+export function slimArgs(extra = []) {
+  const own = extra.some((a) => typeof a === "string" && /^--system-prompt(-file)?(=|$)/.test(a));
+  return ["--setting-sources", "", "--settings", SLIM_SETTINGS, "--disable-slash-commands", "--tools", "",
+    ...(own ? [] : ["--system-prompt", SYSTEM_PROMPT])];
+}
+
+export function claudeArgs(configFile, extra = [], { model, full = false } = {}) {
   const m = model && !extractModel(extra) ? ["--model", model] : [];
   return ["--mcp-config", configFile, "--strict-mcp-config", "--dangerously-load-development-channels", `server:${SERVER}`,
-    "--allowedTools", ALLOWED.join(","), ...m, ...extra];
+    "--allowedTools", ALLOWED.join(","), ...(full ? [] : slimArgs(extra)), ...m, ...extra];
 }
 
 export const sessionDir = () => join(process.env.OPENSKYDIVE_LOG_DIR ?? platform.stateDir(), "claude");
@@ -52,17 +76,17 @@ export function writeConfig(dir = sessionDir(), { model } = {}) {
 
 export const shellQuote = (w) => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, "'\\''")}'`);
 
-export function printArgs(extra = [], { dir = sessionDir(), model } = {}) {
+export function printArgs(extra = [], { dir = sessionDir(), model, full = configuredFull() } = {}) {
   const effective = extractModel(extra) || model || configuredClaudeModel();
-  console.log(claudeArgs(writeConfig(dir, { model: effective }), extra, { model: effective }).map(shellQuote).join(" "));
+  console.log(claudeArgs(writeConfig(dir, { model: effective }), extra, { model: effective, full }).map(shellQuote).join(" "));
   return 0;
 }
 
-export function launchClaude(extra = [], { dir = sessionDir(), model } = {}) {
+export function launchClaude(extra = [], { dir = sessionDir(), model, full = configuredFull() } = {}) {
   const effective = extractModel(extra) || model || configuredClaudeModel();
   const config = writeConfig(dir, { model: effective });
   return new Promise((ok) => {
-    const child = spawn(process.env.CLAUDE_BIN ?? "claude", claudeArgs(config, extra, { model: effective }), { cwd: dir, stdio: "inherit" });
+    const child = spawn(process.env.CLAUDE_BIN ?? "claude", claudeArgs(config, extra, { model: effective, full }), { cwd: dir, stdio: "inherit" });
     child.on("error", (e) => { console.error(`openskydive claude: ${e.message}`); ok(1); });
     child.on("exit", (code) => ok(code ?? 0));
   });

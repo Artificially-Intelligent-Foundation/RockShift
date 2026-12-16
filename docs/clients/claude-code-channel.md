@@ -20,17 +20,30 @@ to confirm the development channel (`--dangerously-load-development-channels ser
 choose "I am using this for local development". Keep the session open; the bridge attaches to
 `GET /channel/attach` and `/health` then reports `models.agent.kind: "mcp"`.
 
+The session is lean: `--setting-sources ""` (no user or project settings, so no hooks, plugins,
+CLAUDE.md, auto memory or advisor), `--disable-slash-commands` (no skills), `--tools ""` (no
+built-in tools) and a two-sentence `--system-prompt`; the channel bridge's instructions and its four
+tools are all the model reads before a task. Measured 2026-12-16 on Claude Code 2.1.348 with Sonnet:
+the first request carries about 3.9K tokens instead of 42K, and no hook runs on a prompt, a tool call
+or a stop (a full session here ran about 500 hooks in one afternoon, up to 1 s each). One
+`--settings` flag sets `skipDangerousModePermissionPrompt` and `advisorModel: "off"`: without user
+settings a launcher's `--dangerously-skip-permissions` stops at the bypass warning, whose default is
+"No, exit". Claude Code keeps only the last `--settings` flag, so do not add another one.
+`agent.claudeFull: true` in `config.json` (or `OPENSKYDIVE_CLAUDE_FULL=1`) starts a full session,
+and a `--system-prompt` after `--` replaces the short one.
+
 On this host, an agent starts the session through `limit-resume`, which picks the Claude account
 with quota left; `script-guard` refuses a Claude tab on a hand-picked account. Answer the
 development-channel prompt in that tab:
 
 ```sh
-limit-resume launch --cwd /Volumes/MarsWork/Workspaces/OpenSkydive --title "OSD·决策" --no-advisor \
+limit-resume launch --cwd /Volumes/MarsWork/Workspaces/OpenSkydive --title "OSD·决策" \
   --claude-args "$(openskydive claude --args)" --prompt "You are the OpenSkydive command-bar decider. ..."
 ```
 
 `openskydive claude --args` writes the bridge config and prints the flags only. Orca opens tabs only
-in a workspace it manages, so `--cwd` is the repository.
+in a workspace it manages, so `--cwd` is the repository; the lean flags keep its instructions out.
+Leave out `--no-advisor`: the advisor is already off, and its `--settings` would replace the lean one.
 
 Requirements: Claude Code with channels (checked on 2.1.347), signed in with claude.ai or a Console
 API key. On Team and Enterprise plans an admin may have to enable channels. Channels do not work
