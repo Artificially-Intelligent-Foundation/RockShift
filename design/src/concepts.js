@@ -52,7 +52,7 @@ export const CONCEPTS = [
     note: '创始人参考图的矢量重绘：两段粗环，白、桃、橙渐变，内缘红色光晕；黑色底板，中心为白色圆角指针（展开时 Dock 图标换成白色圆盘与黑色对勾）。',
     mark: splitRingMark, openMark: splitRingCheckMark, menubar: splitRingMenubar, markScale: SPLIT_RING_SCALE,
     // The white ring and pointer need a dark coin behind them on a light desktop.
-    backing: { r: 452, fill: '#141516', rim: '#7a7a7a' } },
+    backing: { r: 452, fill: '#141516' } },
 ];
 
 /** The mark alone, centred on (0,0); `scale` resizes it. Returns { defs, body }. */
@@ -91,7 +91,7 @@ export function iconSvg(c, tileName = c.tile) {
 export function glyphSvg(c, size = 1024) {
   const m = markLayers(c, (size / 1024) * 1.06 * (c.markScale ?? 1), `${c.id}-glyph`);
   const k = (size / 1024) * 1.06 * (c.markScale ?? 1), b = c.backing;
-  const coin = b ? `<circle r="${b.r * k}" fill="${b.fill}" stroke="${b.rim}" stroke-width="${6 * k}"/>` : '';
+  const coin = b ? `<circle r="${b.r * k}" fill="${b.fill}"${b.rim ? ` stroke="${b.rim}" stroke-width="${6 * k}"` : ''}/>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`
     + `<defs>${m.defs}</defs><g transform="translate(${size / 2} ${size / 2})">${coin}${m.body}</g></svg>`;
 }

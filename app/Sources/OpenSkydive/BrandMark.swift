@@ -78,9 +78,7 @@ enum BrandMark {
             enterMark(ctx, center: CGPoint(x: r.midX, y: r.midY), scale: d / 1024 * 1.06 * ringScale)
             ctx.addEllipse(in: CGRect(x: -452, y: -452, width: 904, height: 904))
             ctx.setFillColor(rgb(0x141516))
-            ctx.setStrokeColor(rgb(0x7a7a7a))
-            ctx.setLineWidth(6)
-            ctx.drawPath(using: .fillStroke)
+            ctx.fillPath()
             drawRing(ctx)
         }
     }
