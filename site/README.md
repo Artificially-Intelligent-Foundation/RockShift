@@ -100,9 +100,12 @@ in both themes.
 
 ## Deploy
 
-`.github/workflows/pages.yml` publishes `site/` to GitHub Pages on every push to `main` that touches it.
-`CNAME` holds the custom domain `openskydive.bot`; its DNS points the apex at GitHub Pages
-(`185.199.108-111.153` and the matching AAAA records) and `www` at `mars-crm-agent.github.io`.
+`.github/workflows/site.yml` publishes `site/` on every push to `main` that touches it: it syncs the folder to
+`gs://mars-crm-public-media/openskydive-site` in our GCP project (keyless, through Workload Identity Federation).
+The openskydive.bot edge (our production load balancer, `136.82.3.221`; `www` redirects to the apex) serves those
+files and routes `/console/*`, `/openskydive/connect`, `/openskydive/checkout` and the account API to the MarsDataAI
+web app, so a visitor never leaves openskydive.bot. The pricing page reads plans and links checkout on
+`https://openskydive.bot` (`pricing.js`). `pages.yml` and `CNAME` are left from the GitHub Pages period.
 
 ## Search engines
 

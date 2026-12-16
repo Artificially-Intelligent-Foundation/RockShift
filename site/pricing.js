@@ -5,7 +5,7 @@
 // its card gets the glyph field from pricing-field.js and its table column the accent; phones show one card behind
 // tabs) and the entrance motion.
 (() => {
-  const API = 'https://marsdata.ai';
+  const API = 'https://openskydive.bot';
   const root = document.documentElement;
   let currency = 'usd';
   const page = root.lang;
