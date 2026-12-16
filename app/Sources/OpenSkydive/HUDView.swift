@@ -209,18 +209,3 @@ struct HUDView: View {
         }
     }
 }
-
-/// Five capsules that follow the microphone level while listening.
-struct LevelMeter: View {
-    var levels: [CGFloat]
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(0..<levels.count, id: \.self) { i in
-                Capsule().fill(Color.primary.opacity(0.75)).frame(width: 3, height: 4 + 18 * max(0.1, levels[i]))
-            }
-        }
-        .frame(height: 24)
-        .animation(.easeOut(duration: 0.12), value: levels)
-    }
-}

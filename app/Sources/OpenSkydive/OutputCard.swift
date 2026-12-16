@@ -48,6 +48,9 @@ struct OutputCard: View {
                 card.padding(.trailing, (Self.disc + Self.gap) * apart)
             }
         }
+        // The container draws its glass in its own colour scheme: without this it follows a light system
+        // appearance, so the card came out lighter than the bar and its text turned black.
+        .environment(\.colorScheme, .dark)
         .frame(maxWidth: Self.width)
         .onAppear { if closable { split() } }
         .onChange(of: closable) { _, now in
