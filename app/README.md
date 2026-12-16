@@ -17,6 +17,7 @@ Microphone), hosts the local service and gives you a command bar to hand tasks t
 | Language | English, Simplified Chinese and Traditional Chinese, following macOS. Settings › General › App › Interface language picks one for this app (saved as its own `AppleLanguages`) and offers a relaunch. Tables: `app/Resources/<lang>.lproj` (`Localizable.strings` keyed by the English text, `Runtime.strings` for words the service sends, `InfoPlist.strings`). `build.sh` has the compiler list every key and `app/l10n.js` reports the ones a table lacks; `-AppleLanguages "(zh-Hant)"` launches one language for a check. |
 | Support | Contact Support… (menu bar item and app menu), Settings › General › Help, or `open openskydive://support` opens the Intercom web messenger in an app window. Each open asks the service for `GET /account/support-identity` ([account.md](../docs/account.md)); with a signed identity support sees the account, otherwise (401, 404, no service) it opens as a visitor. The Intercom JWT is signed by the account server, never in the app. Storage is per app session and per identity; links open in the default browser. The workspace is shared with Mars CRM, so its brand name in the messenger header is swapped (exact text match only) for “OpenSkydive Support” in the interface language. |
 | Settings | Open it from the menu bar item (⌘,), with the gear capsule beside the command bar's status row, by asking the command bar ("open settings", "打开设置界面"), or with `open openskydive://settings`. A sidebar like System Settings, with search and drawn pane icons, picks the pane: General, Shortcuts, Voice, Model, Connected Agents, Service and Permissions; each pane opens with a header card saying what it covers. Shortcuts, focus and voice options, model provider, speed and custom instructions (written to `~/.config/openskydive/config.json`, unknown keys kept), reset memory, connected agents (from the service log) and service status. |
+| What's New | One page that says what changed, newest release first, like Mars CRM's 最新动态: a `date • version` heading over one card per update with its kind (New, Improved, Fixed), heading, lead, details and a screenshot in the interface language (a click opens it full size). It opens by itself once per release after onboarding (a new install skips the release it starts on), and from the menu bar item, the app menu or `open openskydive://whats-new`. The updates live in `app/WhatsNew/whats-new.json` (copy in en, zh-Hans and zh-Hant); `openskydive queue -- node app/whats-new-shots.js` writes each update's `<slug>.<lang>.webp` from the launch options in its `shot`, using `app/build/OpenSkydive.app`; `test/whats-new.test.js` checks every update has its copy and pictures. |
 
 ## Build
 
@@ -44,13 +45,14 @@ Node 20 or later for the build.
 | `OPENSKYDIVE_PORT` | Service port (default 18790) |
 | `OPENSKYDIVE_CONFIG` | Config file the settings read and write |
 | `OPENSKYDIVE_HOME` | Use a service checkout instead of the bundled copy |
-| `--show onboarding\|hud\|listening\|running\|failed\|settings\|companion\|draghelper\|support` | Open one surface without activating the app |
+| `--show onboarding\|hud\|listening\|running\|failed\|tasks\|settings\|whatsnew\|companion\|draghelper\|support` | Open one surface without activating the app |
 | `--onboarding-page 0\|1\|2` | With `--show onboarding`, the page to open on (what it does, permissions, shortcuts) |
 | `--settings-tab account\|general\|shortcuts\|voice\|model\|agents\|service\|permissions` | First settings pane |
 | `--settings-search "<text>"` | Open Settings with that sidebar search typed |
 | `--run "<task>"` | Send a task from the command bar (end-to-end checks; the bar does not take the keyboard) |
 | `--voice` | Start voice mode in the command bar; with `OPENSKYDIVE_VOICE_FILE` (audio paths joined by `:`) each take plays the next file instead of the microphone |
-| `--window-list <file>` | Write the app's window numbers, for `screencapture -l` |
+| `--window-list <file>` | Write the app's visible window numbers, for `screencapture -l` |
+| `OPENSKYDIVE_WHATS_NEW` | Read the What's New feed and screenshots from this folder (for example `app/WhatsNew`) instead of the bundle |
 
 ## Agent contract
 

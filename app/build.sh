@@ -70,6 +70,8 @@ xcrun metal -std=metal3.1 -mmacosx-version-min=14.0 -O3 \
 #    code uses that a table lacks; it does not stop the build.
 cp -R "$APP_DIR"/Resources/*.lproj "$OUT/Contents/Resources/"
 node "$APP_DIR/l10n.js" "$LOC_KEYS" || print -u2 "note: the l10n check found a broken table (see above)"
+#    What's New: the update feed and its screenshots (app/WhatsNew, shots from app/whats-new-shots.js).
+[[ -f "$APP_DIR/WhatsNew/whats-new.json" ]] && rsync -a --delete "$APP_DIR/WhatsNew/" "$OUT/Contents/Resources/WhatsNew/"
 
 #    Brand assets from design/ (tab-less companion glyph, menu bar template, app icon); without
 #    them the app draws a placeholder itself.

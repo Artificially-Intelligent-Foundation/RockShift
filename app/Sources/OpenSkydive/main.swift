@@ -3,7 +3,7 @@
 //
 // Launch options (for scripted checks and screenshots; none of them activates the app):
 //   --onboarding-page 0|1|2                                      first onboarding page, with --show onboarding
-//   --show onboarding|hud|listening|running|settings|companion|draghelper   open one surface
+//   --show onboarding|hud|listening|running|tasks|settings|whatsnew|companion|draghelper   open one surface
 //   --settings-tab general|shortcuts|voice|model|agents|service|permissions   first settings pane
 //   --settings-search "<text>"                                   open settings with that sidebar search typed
 //   --run "<instruction>"                                        send an instruction from the command bar

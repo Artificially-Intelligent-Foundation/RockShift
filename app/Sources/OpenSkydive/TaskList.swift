@@ -6,10 +6,12 @@ struct TaskList: View {
     @ObservedObject var board: TaskBoard
 
     var body: some View {
-        let v = board.visible
-        if !v.rows.isEmpty {
-            // Once a second, so a quiet agent turns "done" and the elapsed time moves.
+        if !board.visible.rows.isEmpty {
+            // Once a second, so a quiet agent turns "done" and the elapsed time moves. The rows are read inside
+            // the timeline: a TimelineView keeps the content it built until its next tick, so rows captured
+            // outside it missed an agent that joined after the first.
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                let v = board.visible
                 VStack(spacing: TaskBoard.rowSpacing) {
                     ForEach(v.rows) { TaskRow(item: $0, now: ctx.date) }
                     if v.more > 0 {

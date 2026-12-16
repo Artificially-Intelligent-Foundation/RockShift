@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private var onboarding: NSWindow?
     private var settingsWindow: NSWindow?
+    private var whatsNewWindow: NSWindow?
     private let hotkeys = HotkeyCenter()
     private let sigterm = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 
@@ -24,7 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DockTile.show(open: false)
         MainMenu.install(target: self)
         supervisor.start()
-        LoginItem.apply()
+        // A scripted launch (a screenshot or check, maybe of a copy outside /Applications) leaves the login item alone.
+        if !scripted { LoginItem.apply() }
         registerHotkeys()
         NotificationCenter.default.addObserver(forName: AppSettings.hotkeysChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.registerHotkeys() }
@@ -44,8 +46,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             show(surface: surface)
         } else if !settings.onboardingDone || !Permissions.allGranted {
             showOnboarding(activate: false, page: settings.onboardingDone ? 1 : 0)
+        } else if WhatsNewFeed.hasUnseen {
+            // Once per release, after onboarding: what changed since the last one this user saw.
+            showWhatsNew(activate: false)
         }
     }
+
+    private var scripted: Bool { ["--run", "--voice", "--show"].contains(where: arguments.contains) }
 
     /// A click on the Dock tile toggles the command bar, which flies up out of the tile and back into it.
     /// The anchor is the tile itself; the pointer location stands in when the Dock cannot be read.
@@ -66,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "permissions": showOnboarding(page: 1)
             case "onboarding": showOnboarding()
             case "support": SupportWindow.shared.show()
+            case "whats-new": showWhatsNew()
             case "bar", "hud": if !hud.isVisible { hud.show(takeKey: false) } // an open bar keeps its focus
             default: NSLog("OpenSkydive: unknown link \(url)")
             }
@@ -82,11 +90,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch surface {
         case "onboarding": showOnboarding(activate: false, page: Int(launchOption("--onboarding-page") ?? "") ?? 0)
         case "settings": showSettings(activate: false)
+        case "whatsnew", "whats-new": showWhatsNew(activate: false)
         case "hud": hud.show(takeKey: false)
         case "support": SupportWindow.shared.show(activate: false)
         case "listening": hud.show(takeKey: false); hud.model.previewListening()
         case "running": hud.show(takeKey: false); hud.model.previewRunning()
         case "failed": hud.show(takeKey: false); hud.model.previewFailed()
+        case "tasks": hud.show(takeKey: false); hud.model.previewTasks()
         case "companion": hud.companion.preview()
         case "draghelper":
             NSWorkspace.shared.open(Permission.accessibility.settingsURL, configuration: Self.background)
@@ -101,6 +111,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func showOnboarding(activate: Bool = true, page: Int = 0) {
         if onboarding?.isVisible != true {
             let view = OnboardingView(startPage: page, onFinish: { [weak self] in
+                // A new user learns the current app here, so this release's What's New is not shown to them.
+                if self?.settings.onboardingDone == false { WhatsNewFeed.markSeen() }
                 self?.settings.onboardingDone = true
                 self?.onboarding?.close()
                 self?.hud.show()
@@ -124,6 +136,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settingsWindow = makeWindow(title: String(localized: "OpenSkydive Settings"), view: view, size: NSSize(width: 640, height: 600))
         }
         present(settingsWindow!, activate: activate)
+    }
+
+    /// The updates of the bundled feed (WhatsNewView); opening it records the newest release as seen.
+    @objc func showWhatsNew(activate: Bool = true) {
+        guard let feed = WhatsNewFeed.shared else { return }
+        if whatsNewWindow == nil {
+            whatsNewWindow = makeWindow(title: String(localized: "What's New"), view: WhatsNewView(feed: feed), size: WhatsNewView.size)
+        }
+        WhatsNewFeed.markSeen()
+        present(whatsNewWindow!, activate: activate)
     }
 
     private static var background: NSWorkspace.OpenConfiguration {
@@ -189,6 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item(String(localized: "Stop  (\(settings.stopHotkey.display))"), #selector(stopRun)))
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Permissions…"), #selector(openOnboarding)))
+        if WhatsNewFeed.shared != nil { menu.addItem(item(String(localized: "What's New"), #selector(openWhatsNew))) }
         menu.addItem(item(String(localized: "Settings…"), #selector(openSettings), key: ","))
         menu.addItem(item(String(localized: "Contact Support…"), #selector(contactSupport)))
         menu.addItem(.separator())
@@ -206,6 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func openOnboarding() { showOnboarding(page: 1) }
     @objc func openSettings() { showSettings() }
     @objc func contactSupport() { SupportWindow.shared.show() }
+    @objc func openWhatsNew() { showWhatsNew() }
     @objc private func quit() { NSApp.terminate(nil) }
 
     // MARK: Launch options
@@ -215,11 +239,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return arguments[i + 1]
     }
 
-    /// Writes the window numbers of the app windows (status items excluded) so a script can capture them by id.
+    /// Writes the window numbers of the visible app windows (status items and hidden system windows excluded) so a script can capture them by id.
     private func writeWindowList(surface: String) {
         guard let path = launchOption("--window-list") else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            let lines = NSApp.windows.filter { !(String(describing: type(of: $0)).contains("StatusBar")) }.map { w in
+            let lines = NSApp.windows.filter { $0.isVisible && !(String(describing: type(of: $0)).contains("StatusBar")) }.map { w in
                 "\(surface) \(w.windowNumber) \(type(of: w)) \(Int(w.frame.width))x\(Int(w.frame.height)) key=\(w.isKeyWindow)"
             }
             try? (lines.joined(separator: "\n") + "\n").write(toFile: path, atomically: true, encoding: .utf8)

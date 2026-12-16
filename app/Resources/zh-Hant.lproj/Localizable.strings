@@ -350,3 +350,10 @@
 "Long-term memory" = "長期記憶";
 "When on, what you ask for and the tasks the agent finishes are kept in your account and given to the agent on any Mac you sign in to. Delete any line here." = "開啟後，你提出的要求和代理程式完成的任務會保存在帳號中，並在你登入的任何一台 Mac 上提供給代理程式。可以在這裡刪除任一則。";
 "The service did not answer." = "服務沒有回應。";
+/* What's New */
+"What's New" = "最新動態";
+"What we changed in OpenSkydive, newest first." = "OpenSkydive 最近更新了什麼，最新的在最上面。";
+"New" = "新功能";
+"Improved" = "改進";
+"Fixed" = "修正";
+"Open full size" = "檢視原圖";
