@@ -38,3 +38,13 @@ every 24 h and from **Check for Updates…** (app menu and menu bar menu). A new
 **Update Available (vX.Y.Z)…**, which opens the release page; nothing installs by itself. Drafts and
 pre-releases are never offered. For a scripted check, `OPENSKYDIVE_UPDATE_FEED=file:///path/release.json`
 replaces the feed and `--update-result <path>` writes one check's outcome as JSON.
+
+## Windows (planned)
+
+Decided by the founder (2026-12-17); none of it is built yet. A Windows release is a per-user installer,
+`OpenSkydive-Setup-X.Y.Z.exe` (also as `OpenSkydive-Setup.exe`, the fixed name the home page links for Windows
+visitors), that installs to `%LOCALAPPDATA%\Programs\OpenSkydive` with the app, a Node runtime, the service and
+`openskydive-native.exe`, registers `openskydive://` and start at login, and can update itself later. Every
+executable and the installer are signed with Azure Trusted Signing, once the company's eligibility is confirmed.
+`prepare` gains a Windows step built on a Windows host; `publish` uploads both installers with the macOS assets. The
+Windows app gets the same update check as the macOS app (`UpdateCheck.swift`), with the item in the tray menu.

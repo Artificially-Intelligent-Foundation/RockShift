@@ -52,18 +52,22 @@ overlay; the results are recorded in the table below.
 | Screen | State | Owner tab | Result | Evidence |
 |---|---|---|---|---|
 | Command bar | empty, typing, listening, running, steer, stopped, finished, output open, failed, tasks, Agent card | WIN·命令栏 | round 10: every state and both sizes match by eye, no open gap | [gaps](windows-parity/gaps.md) |
-| Command bar size | 70 %, 100 %, 160 % | WIN·命令栏 | blocked (E1) | [gaps](windows-parity/gaps.md) |
+| Command bar size | 70 %, 100 %, 160 % | WIN·命令栏 | round 9: 70 % and 160 % scale as one transform, centred (S1) | [gaps](windows-parity/gaps.md) |
 | Cursor companion | two agents with name tags, light and dark | WIN·命令栏 | round 11: matches by eye (six cursors, family colours, layout); motion not compared | [gaps](windows-parity/gaps.md) |
 | Taskbar flight | open and close from the taskbar button | WIN·命令栏 | not built | — |
 | Onboarding | pages 1, 2, 3 | WIN·外壳 | round 9: matches by eye, no open gap (per-edge 1 DIP measurement not run) | [gaps](windows-parity/gaps.md) |
 | Drag helper | permissions helper | WIN·外壳 | n/a on Windows (no TCC lists); see onboarding spec | — |
 | Settings | Account, General, Shortcuts, Voice, Model, Connected Agents, Service, Permissions | WIN·外壳 | round 9: matches by eye, no open gap (per-edge 1 DIP measurement not run) | [gaps](windows-parity/gaps.md) |
 | What's New | feed, card, full-size image | WIN·外壳 | round 9: matches by eye, no open gap (per-edge 1 DIP measurement not run)| [gaps](windows-parity/gaps.md) |
-| Tray menu | every item, order, separators | WIN·外壳 | not built | — |
+| Tray menu | every item, order, separators | WIN·外壳 | built (`Shell/TrayIcon.cs`); no Check for Updates item yet | — |
 
-Open decision for the founder: onboarding page 2 on Windows. macOS asks for three approvals; Windows needs none of
-them and the shell shows its own environment checks instead. Recommended: keep the macOS page layout, title and row
-style and fill the rows with the Windows checks (native helper, desktop session, normal integrity, microphone).
+Decided by the founder (2026-12-17):
+
+1. Onboarding page 2 on Windows keeps the macOS page layout, title and row style and fills the rows with the Windows
+   checks (native helper, desktop session, normal integrity). The current shell already does this.
+2. Command bar shortcut on Windows: the default stays Ctrl+Space, the same as macOS. When Windows refuses it (a
+   Chinese input method owns Ctrl+Space), the app registers Ctrl+Alt+Space instead, and onboarding, the tray menu and
+   Settings show the key that is actually registered. A shortcut changed in Settings is the one registered.
 
 ## 4. Not OpenSkydive
 
