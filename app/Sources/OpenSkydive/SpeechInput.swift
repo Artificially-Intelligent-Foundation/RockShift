@@ -3,7 +3,9 @@
 // or Doubao streaming ASR on Volcengine (DoubaoASR, cloud). In continuous mode with AppleASR or Doubao the
 // microphone stays open across utterances, so nothing is lost to a restart. Doubao's server VAD delivers
 // whole utterances. AppleASR finalizes segments at short pauses, even at a comma, so its segments are joined
-// until a 1.2 s pause and then delivered as one utterance (a 0.7 s pause first asks it to finalize).
+// until a 1.2 s pause and then delivered as one utterance (a 0.7 s pause first asks it to finalize). Text that
+// does not end a sentence (no 。？！.?!) waits for a 2.2 s pause instead: a speaker thinking mid-instruction
+// is not cut off, and the service still joins a take that was (intent.js).
 // Otherwise a take ends after a 1.6 s pause. A silent take recycles after 45 s so neither recognizer
 // nor socket times out.
 import AVFoundation
@@ -166,6 +168,12 @@ final class SpeechInput {
         }
     }
 
+    /// How long a pause delivers the joined segments: short after a finished sentence, longer mid-sentence.
+    static func pauseToDeliver(_ text: String) -> TimeInterval {
+        guard let last = text.trimmingCharacters(in: .whitespaces).last else { return 1.2 }
+        return "。？！.?!".contains(last) ? 1.2 : 2.2
+    }
+
     private static let scripted = ProcessInfo.processInfo.environment["OPENSKYDIVE_VOICE_FILE"]?
         .split(separator: ":").map(String.init)
 
@@ -183,7 +191,8 @@ final class SpeechInput {
                         self.recognizer?.cut()
                     }
                     // Finalized by then, or the recognizer never finalized: deliver what is there.
-                    if (quiet > 1.2 && self.segment.isEmpty) || quiet > 2.5 { self.flush() }
+                    let pause = Self.pauseToDeliver(self.latest)
+                    if (quiet > pause && self.segment.isEmpty) || quiet > pause + 1.3 { self.flush() }
                 } else if !self.streamingUtterances, !self.latest.isEmpty, quiet > 1.6 {
                     self.finishNow()
                 }

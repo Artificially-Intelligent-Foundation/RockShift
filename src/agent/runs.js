@@ -15,7 +15,7 @@ import { Channel } from "./channel.js";
 import { wantsDraw, drawNote } from "./tools.js";
 import { isLocal } from "../status.js";
 import { agentName } from "../step.js";
-import { classifyIntent } from "./intent.js";
+import { HeldTake, classifyIntent } from "./intent.js";
 import { Resident } from "./resident.js";
 
 const KEEP_EVENTS = 2000;
@@ -35,6 +35,7 @@ export class RunManager {
     this.memory = new AgentMemory(rt.cfg.logDir);
     this.threads = new Threads(this.memory);
     this.channel = new Channel(rt, this);
+    this.heldTake = new HeldTake(); // a voice take left out, which the next one may continue (intent.js)
     this.resident = new Resident(rt, this); // same edit, new amount: no model turn (resident.js)
     if (rt && !rt.onStep) rt.onStep = (ev) => this.publish(ev);
   }
@@ -167,8 +168,10 @@ export class RunManager {
     const running = a && !a.result ? (a.said ?? [a.instruction]).join(" / ") : null;
     const lastAnswer = a?.result?.text ?? this.memory.load().at(-1)?.answer ?? null;
     const t0 = Date.now();
-    const verdict = await classifyIntent(brain, text, { running, lastAnswer }, options);
-    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by} ${Date.now() - t0}ms${verdict.text !== undefined && verdict.text !== text.trim() ? " (rewritten)" : ""}${verdict.by === "fallback" ? ` (${verdict.reason})` : ""}`);
+    const before = this.heldTake.take();
+    const verdict = await classifyIntent(brain, text, { running, lastAnswer, before }, options);
+    if (!verdict.instruction && verdict.by === "model") this.heldTake.hold(text);
+    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by} ${Date.now() - t0}ms${verdict.text !== undefined && verdict.text !== text.trim() ? " (rewritten)" : ""}${verdict.joined ? " (joined with the take before)" : ""}${verdict.by === "fallback" ? ` (${verdict.reason})` : ""}`);
     return verdict;
   }
 
