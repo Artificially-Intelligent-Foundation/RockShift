@@ -49,7 +49,7 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 | `GET /api/openskydive/support/identity` | none | `{app_id, user_id, token}`; signed Intercom identity |
 | `POST /api/openskydive/v1/chat/completions` | OpenAI Chat Completions, streaming | OpenAI-compatible; metered against the plan |
 
-`account` is `{user_id, email, plan, plan_ends_at, credits: {used, limit}, gateway}`. `plan` is `trial` during the
+`account` is `{user_id, email, plan, plan_ends_at, plan_cancelled_at, credits: {used, limit}, gateway}`. `plan` is `trial` during the
 free trial (below), a plan id while a paid plan runs, and `null` otherwise. `gateway` is `null` until a plan is active, then
 `{base_url, model, convention, context_tokens, models}`. `models` lists every hosted model as
 `{id, convention, reasoning_style, default_reasoning, context_tokens}`, default first: `Mars-1.8 Ember`,
@@ -81,7 +81,7 @@ Settings. Profile, My orders and Appearance are the MarsDataAI settings pages th
 | Profile | `profile` | avatar and name, bind phone, bind email (shown masked, e.g. `b****@example.com`), set or change password, the user ID with a copy button, contact us, sign out. Each step opens under `profile/` (`phone`, `email`, `…/verify`, `…/merge`, `password`) |
 | Usage | `usage` | credits used of the plan's limit, daily credits and tokens for a date range, split by model and by key |
 | API keys | `keys` | API keys (create, name, revoke; the secret is shown once) and the signed-in devices (sign one out) |
-| Billing | `billing` | current plan and its end date, buy or extend a plan (checkout), the order history |
+| Billing | `billing` | a Free card, then the plans: buy or extend one (checkout); the current plan and its end date, with Cancel subscription while a paid plan runs, or the scheduled move to Free and Resume once cancelled (see Cancelling below); the order history |
 | My orders | `orders` | every order by day (paid, pending, expired), searchable by order number; `orders/<order_no>` opens one: a paid order's receipt, a pending order's pay sheet (time left, continue to Stripe Checkout, the page switches by itself once paid), an expired order's notice leading back to Billing |
 | Memory | `memory` | long-term memory notes: add, edit, delete |
 | Skills | `skills` | account skills (list, create, edit, enable/disable, delete) and built-in skills (read-only) |
@@ -120,6 +120,8 @@ default `UTC`); `to` defaults to today and `from` to 29 days before `to`; a rang
 | `DELETE /api/me/openskydive/keys/:id` | none | `{ok: true}`; revokes an API key or signs a device out |
 | `GET /api/me/openskydive/orders` | none | `{orders: [{order_no, plan, currency, amount, status, created_at, paid_at}]}`, newest first; `status` is `paid`, `pending` or `expired` (unpaid after its 60-minute Checkout) |
 | `POST /api/me/openskydive/checkout` | `{plan, currency}` | `{url, order_no}` |
+| `POST /api/me/openskydive/plan/cancel` | none | `{account}`; cancels the running paid plan (see Cancelling); 409 `no_paid_plan` without one (no plan, the trial, or one that ended); cancelling again keeps the first time |
+| `DELETE /api/me/openskydive/plan/cancel` | none | `{account}`; takes the cancellation back; 409 `no_paid_plan` as above |
 | `GET /api/me/openskydive/orders/:order_no` | none | `{order, account}`, as the device call; the checkout return page polls it |
 | `GET /api/me/openskydive/memory` | none | `{notes: [{id, text, created_at}]}` |
 | `POST /api/me/openskydive/memory` | `{notes: [{text}]}` | `{ids}` |
@@ -158,6 +160,15 @@ answer carries the account, so the plan, its credits and the hosted models switc
 /account` reports `pending_order` while it waits and `paid_order` for 10 minutes after; Settings > Account shows both.
 Stripe returns the buyer to `<base>/openskydive/checkout/<order_no>?stripe=success|cancel`, which polls the same order and
 says when the plan is active.
+
+### Cancelling
+
+Billing works like ChatGPT's cancel flow: the catalog opens with a Free card (the app with the user's own model key,
+no hosted models or credits), and while a paid plan runs its button, Switch to Free, and Cancel subscription under
+the current plan open one confirmation. A plan is a one-time 30-day purchase, so nothing renews and cancelling
+refunds nothing: the plan keeps its credits and hosted models until `plan_ends_at`, then the account has no plan.
+`account.plan_cancelled_at` records the choice (null otherwise); Resume clears it, and so does the next paid order.
+The trial cannot be cancelled; it ends by itself.
 
 ### Free trial
 
