@@ -1,6 +1,7 @@
-// While the bar's run goes on and the bar is put away, all that stays at the top of the screen is our mark
-// and a small capsule under it: what the run is thinking or doing, and a stop control. The result then
-// appears where the run acted (OutputFloat). A click on the mark brings the whole bar back, to steer the run.
+// While the bar's run goes on, the bar is put away (in voice mode too) and all that stays at the top of the
+// screen is our mark and a thought bubble under it: what the run is thinking or doing, what the user is saying
+// while voice mode listens, and a stop control. The result then appears where the run acted (OutputFloat).
+// A click on the mark brings the whole bar back, to type a correction.
 import AppKit
 import Combine
 import SwiftUI
@@ -22,8 +23,9 @@ final class RunBadge {
     private let panel: BadgePanel
     private let barVisible: () -> Bool
     private var subs = Set<AnyCancellable>()
-    /// Mark, gap and capsule, with a margin around them for the glass edge.
-    static let size = NSSize(width: 340, height: 96)
+    /// Mark, the bubble's tail and a two-line bubble, with a margin for the glass edge; as tall as the bar's
+    /// panel, so a result card placed under the bar never covers it.
+    static let size = NSSize(width: 360, height: HUDController.size.height)
 
     init(model: HUDModel, settings: AppSettings, openBar: @escaping () -> Void, barVisible: @escaping () -> Bool) {
         self.model = model
@@ -44,11 +46,16 @@ final class RunBadge {
         model.$phase.map { $0 == .running }.removeDuplicates().sink { [weak self] running in
             MainActor.assumeIsolated { self?.sync(running: running) }
         }.store(in: &subs)
+        model.$isListening.removeDuplicates().sink { [weak self] listening in
+            MainActor.assumeIsolated { self?.sync(listening: listening) }
+        }.store(in: &subs)
     }
 
-    /// Shows the badge while the bar's run goes on and the bar is away; call it whenever the bar shows or hides.
-    func sync(running: Bool? = nil) {
-        guard running ?? (model.phase == .running), !barVisible() else { panel.orderOut(nil); return }
+    /// Shows the badge while the bar is away and its run goes on or voice mode still listens; call it whenever
+    /// the bar shows or hides.
+    func sync(running: Bool? = nil, listening: Bool? = nil) {
+        let up = (running ?? (model.phase == .running)) || (listening ?? model.isListening)
+        guard up, !barVisible() else { panel.orderOut(nil); return }
         if !panel.isVisible { place() }
         panel.orderFrontRegardless()
     }
@@ -67,36 +74,84 @@ private struct RunBadgeView: View {
     var openBar: () -> Void
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 3) {
             Button(action: openBar) {
                 Image(nsImage: BrandMark.companionImage(diameter: 96)).resizable().frame(width: 34, height: 34)
                     .background(Circle().fill(Color.black.opacity(0.01)))
             }
             .buttonStyle(.plain)
             .help("Open the command bar")
-            HStack(spacing: 6) {
-                Text(model.activity).font(.system(size: 11, weight: .semibold))
-                    .lineLimit(1).truncationMode(.tail)
-                    .shimmer(true)
-                Button(action: model.stop) {
-                    ZStack {
-                        Circle().fill(.white)
-                        RoundedRectangle(cornerRadius: 1.5).fill(Color.black.opacity(0.85)).frame(width: 6, height: 6)
-                    }
-                    .frame(width: 16, height: 16)
-                }
-                .buttonStyle(.plain)
-                .help("Stop")
-            }
-            .padding(.leading, 10).padding(.trailing, 4)
-            .frame(height: 24)
-            .frame(maxWidth: 300)
-            // The compositor draws the glass; this fill keeps the capsule clickable.
-            .background(Capsule().fill(Color.black.opacity(0.01)))
-            .darkGlass(in: Capsule())
-            .environment(\.colorScheme, .dark)
+            // A thought bubble's tail: the small dot nearest the mark, the larger one by the bubble.
+            dot(5).offset(x: 9)
+            dot(8).offset(x: 5)
+            bubble
         }
         .padding(.top, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func dot(_ d: CGFloat) -> some View {
+        Circle().fill(Color.black.opacity(0.01)).frame(width: d, height: d).darkGlass(in: Circle())
+    }
+
+    private var bubble: some View {
+        HStack(alignment: .center, spacing: 8) {
+            if model.isListening {
+                LevelMeter(levels: model.levels).scaleEffect(0.6).frame(width: 24, height: 16)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(line).font(.system(size: 12, weight: .semibold))
+                    .lineLimit(heard == nil ? 2 : 1).truncationMode(.head)
+                    .shimmer(model.phase == .running)
+                if let heard {
+                    Text(heard).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.head)
+                }
+            }
+            .frame(width: textWidth, alignment: .leading)
+            Button(action: stop) {
+                ZStack {
+                    Circle().fill(.white)
+                    RoundedRectangle(cornerRadius: 1.5).fill(Color.black.opacity(0.85)).frame(width: 7, height: 7)
+                }
+                .frame(width: 18, height: 18)
+            }
+            .buttonStyle(.plain)
+            .help("Stop")
+        }
+        .padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 7)
+        .fixedSize(horizontal: false, vertical: true)
+        // The compositor draws the glass; this fill keeps the bubble clickable.
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black.opacity(0.01)))
+        .darkGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    /// The run's thinking or step while it goes on; with no run, what voice mode heard or did last.
+    private var line: String {
+        if model.phase == .running { return model.activity }
+        return model.text.isEmpty ? model.listeningLanguage : model.text
+    }
+
+    /// The bubble hugs its text: the longer line's one-line width, at most textMax (longer text wraps to two lines).
+    private var textWidth: CGFloat {
+        func width(_ s: String, _ size: CGFloat, _ weight: NSFont.Weight) -> CGFloat {
+            (s as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: weight)]).width
+        }
+        let w = max(width(line, 12, .semibold), heard.map { width($0, 11, .medium) } ?? 0)
+        return min(max(ceil(w) + 2, 40), Self.textMax)
+    }
+
+    private static let textMax: CGFloat = 250
+
+    /// While a run goes on and voice mode hears a correction, that take under the run's line.
+    private var heard: String? {
+        guard model.phase == .running, model.isListening, !model.text.isEmpty else { return nil }
+        return model.text
+    }
+
+    /// Stops the run, keeping voice mode on; with no run, ends voice mode and sends the take in progress.
+    private func stop() {
+        model.phase == .running ? model.stopRun() : model.toggleListening()
     }
 }

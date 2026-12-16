@@ -38,7 +38,7 @@ extension HUDModel {
 }
 
 extension HUDModel {
-    /// The other bar states for scripted screenshots (`--show typing|steer|stopped|finished|output`).
+    /// The other bar states for scripted screenshots (`--show typing|steer|stopped|finished|output|thinking`).
     func preview(_ state: String) {
         let task = String(ui: "Open Calculator and add 12 and 44")
         switch state {
@@ -47,6 +47,12 @@ extension HUDModel {
         case "steer":
             previewRunning()
             text = String(ui: "Also add 7")
+        case "thinking":
+            // Voice mode during a run: the bar steps aside and RunBadge's bubble shows the run and what is heard.
+            previewRunning()
+            previewListening()
+            text = String(ui: "Also add 7")
+            onRunStarted?()
         case "stopped":
             previewThread(lastRun: "preview-run", transcript: [String(ui: "Planning…"), String(ui: "Stopped")])
         case "finished", "output":

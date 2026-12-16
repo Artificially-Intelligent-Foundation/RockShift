@@ -142,8 +142,9 @@ final class HUDController {
             }
         }
         model.onRunStarted = { [weak self] in
-            // The bar steps aside for RunBadge; voice mode keeps it up, so its stop button stays in reach.
-            guard let self, !self.model.isListening else { return }
+            // The bar steps aside for RunBadge (our mark and a thought bubble), in voice mode too: listening goes
+            // on, the bubble shows what is heard, and its stop control stays in reach.
+            guard let self else { return }
             self.panel.orderOut(nil)
             DockTile.show(open: false)
             self.badge.sync(running: true)
@@ -227,6 +228,11 @@ final class HUDController {
 
     /// Brings the bar up (it keeps its place when already open) and starts listening.
     private func startVoice(continuous: Bool = true) {
+        // During a run the bar stays put away: RunBadge's bubble shows what is heard, and a take steers the run.
+        if !isVisible, model.phase == .running {
+            model.startVoice(continuous: continuous)
+            return
+        }
         if !isVisible {
             show()
         } else if !panel.isKeyWindow {
