@@ -17,7 +17,7 @@ const WORDS = {
     settings: "",
     names: "An app is named by its image name (mspaint.exe), its Start menu name or part of it (剪映 is 剪映专业版, 画图 is Paint) or its AppUserModelID.",
     canvas: "open a canvas (Paint, `mspaint.exe`, 画图 on a Chinese system: open_app with front: true, since Paint renders its window only after it has been in front. Paint starts with the brush selected, and its toolbar does not take background clicks: do not click tools, draw on the white canvas)",
-    jy: " on a Mac", pen: "draw uses the real mouse: the app's window comes to the front while it draws, then the pointer and the previous window come back.",
+    jy: " on a Mac", pen: "draw uses the real mouse: the app's window comes to the front while it draws, then the pointer and the previous window come back. draw is for the picture only, never a way to click a menu or button. Keep the same max_width for every screenshot of the canvas you draw from.",
   },
 };
 

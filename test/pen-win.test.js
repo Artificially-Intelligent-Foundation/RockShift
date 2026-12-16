@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { drawFrontWin } from "../src/executor/pen-win.js";
 import { NativeExecutor } from "../src/executor/native.js";
 import { win32 } from "../src/platform/win32.js";
+import { Runtime } from "../src/tools.js";
 
 const WINDOW = { id: 4242, x: 100, y: 50, width: 1200, height: 800 };
 const SIZE = { width: 1200, height: 800 };
@@ -72,4 +73,35 @@ test("on Windows an app name the helper cannot launch is found in the Start menu
   assert.equal(await x.ax("剪映"), "Window: ok");
   assert.equal(await x.ax("剪映"), "Window: ok"); // remembered: no second miss
   assert.deepEqual(sent, ["剪映", "C:\\Apps\\JianyingPro.exe", "JianyingPro.exe"]);
+});
+
+test("on Windows a remembered image that is not running sends the name back to the Start menu; a launcher's elevated moment is waited out", async () => {
+  const sent = [];
+  let running = false;
+  let launches = 0;
+  const x = new NativeExecutor({}, () => {}, {
+    findApp: async (name) => (name === "剪映" ? "C:\\Apps\\JianyingPro.exe" : null),
+    client: { connected: true, call: async (op, args) => {
+      sent.push(args.app);
+      if (args.app === "C:\\Apps\\JianyingPro.exe") { launches++; running = true; throw new Error("permission: elevated (jianyingpro.exe)"); }
+      if (!running || args.app === "剪映") throw new Error(`not-found: no running app or program named ${args.app}`);
+      return { text: "Window: ok" };
+    } },
+  });
+  x.settleMs = 1;
+  x.found.set("剪映", "JianyingPro.exe"); // remembered from an earlier launch; the app has quit since
+  assert.equal(await x.ax("剪映"), "Window: ok");
+  assert.equal(launches, 1);
+  assert.deepEqual(sent, ["JianyingPro.exe", "C:\\Apps\\JianyingPro.exe", "JianyingPro.exe"]);
+});
+
+test("an app's screenshots keep the max_width last asked for it", () => {
+  const keep = Runtime.prototype.keepWidth;
+  const rt = {};
+  assert.deepEqual(keep.call(rt, "act", { app: "mspaint.exe", steps: [] }), { app: "mspaint.exe", steps: [] });
+  keep.call(rt, "observe", { app: "mspaint.exe", screenshot: true, max_width: 1000 });
+  assert.equal(keep.call(rt, "act", { app: "mspaint.exe", steps: [] }).max_width, 1000);
+  assert.equal(keep.call(rt, "observe", { app: "剪映" }).max_width, undefined);
+  assert.equal(keep.call(rt, "act", { app: "mspaint.exe", max_width: 1280 }).max_width, 1280);
+  assert.equal(keep.call(rt, "observe", { app: "mspaint.exe" }).max_width, 1280);
 });

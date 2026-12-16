@@ -106,17 +106,29 @@ export class Runtime {
     await Promise.all(list.map((app) => this.run(async () => {}, { app })));
   }
 
+  // A screenshot keeps the max_width last asked for its app until another one is given, so a later
+  // screenshot (an act's, or one taken when a step fails) never changes the coordinate space a model
+  // is designing in: a drawing planned on a 1000 px screenshot was once mapped onto a 2034 px frame.
+  keepWidth(name, args) {
+    if ((name !== "observe" && name !== "act") || !args?.app) return args;
+    this.widths ??= new Map();
+    if (args.max_width) { this.widths.set(args.app, args.max_width); return args; }
+    const w = this.widths.get(args.app);
+    return w ? { ...args, max_width: w } : args;
+  }
+
   // hooks ({signal, onStep}) reach the plan engine: delegated runs (agent/delegate.js) use them
   // to interrupt an act and to show its steps on the HUD.
   async call(name, args = {}, client = "unknown", hooks = {}) {
     const t0 = Date.now();
+    args = this.keepWidth(name, args);
     try {
       const result = await this.run(async () => {
         if (name === "observe") {
           const { ax, text, png } = await observeApp(this.engine.x, args);
           if (args.app && ax) this.latest.set(args.app, ax);
           const content = [{ type: "text", text }];
-          if (png) content.push(image(png));
+          if (png) content.push(sizeNote(png), image(png));
           return { content };
         }
         if (name === "act") {
@@ -132,7 +144,7 @@ export class Runtime {
           const shift = rest.ok && args.steps?.findLast?.((s) => s && "shift" in s);
           if (shift) this.lastShift = { app: args.app, step: shift, at: Date.now(), client };
           const content = [{ type: "text", text: JSON.stringify(rest, null, 1) }];
-          if (img) content.push(image(img));
+          if (img) content.push(sizeNote(img), image(img));
           return { content, isError: !rest.ok };
         }
         throw new Error(`unknown tool ${name}`);
@@ -173,6 +185,13 @@ function pointerOnly(s) {
   if ("click" in s) return Array.isArray(s.click);
   if ("scroll" in s) return Array.isArray(s.scroll?.target);
   return ["drag", "strokes", "locate_click", "shift", "wait"].some((k) => k in s);
+}
+
+// The pixel size of a screenshot, stated beside it: click, drag and draw coordinates are read in
+// the space of the app's last screenshot, and a model cannot always tell an image's size.
+function sizeNote(buf) {
+  const s = imageSize(buf);
+  return { type: "text", text: s ? `Screenshot: ${s.width}x${s.height} px. Coordinates (click, drag, draw) are pixels of this image.` : "Screenshot attached." };
 }
 
 function image(buf) {

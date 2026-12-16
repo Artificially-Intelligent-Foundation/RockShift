@@ -57,22 +57,13 @@ export class NativeExecutor {
   // actions are not, since the helper may already have performed them.
   async op(op, args = {}, timeoutMs = this.timeoutMs) {
     if (args.app && !NO_LAUNCH.has(op)) await this.notQuit(args.app);
-    if (args.app) args = { ...args, app: this.found.get(args.app) ?? (await this.names.resolve(args.app)) };
+    const name = args.app;
+    if (name) args = { ...args, app: this.found.get(name) ?? (await this.names.resolve(name)) };
     try {
       return await this.client.call(op, args, { timeoutMs });
     } catch (e) {
       // Windows: an app named as people say it ("剪映") is found in the Start menu, then asked again.
-      const find = this.findApp;
-      if (find && args.app && /no running app or program named/.test(e.message)) {
-        const id = await find(args.app);
-        if (id) {
-          // Launched once by its path or AUMID; later calls name the running image (a launcher's
-          // path would start it again).
-          this.found.set(args.app, /\.exe$/i.test(id) ? id.split(/[\\/]/).pop() : id);
-          this.log(`native: ${args.app} is ${id} (Start menu)`);
-          return this.client.call(op, { ...args, app: id }, { timeoutMs: Math.max(timeoutMs, 20000) });
-        }
-      }
+      if (this.findApp && name && !NO_LAUNCH.has(op) && /no running app or program named/.test(e.message)) return this.startMenu(op, args, name, timeoutMs, e);
       if (!(e instanceof ConnectionLost) || !READS.has(op)) throw e;
       this.log(`native: ${op} lost its connection; retrying once`);
       return this.client.call(op, args, { timeoutMs });
@@ -101,6 +92,26 @@ export class NativeExecutor {
       this.dumps.delete(app);
     }
     return { ...r, waited_ms: timeoutMs };
+  }
+
+  // The Start menu entry of `name` (looked up again when the image remembered for it is not
+  // running), launched by its path or AUMID; later calls name the running image, since a launcher's
+  // path would start it again. A launcher that starts an elevated updater first answers
+  // "permission: elevated" for a moment: the image is asked again once it has settled.
+  async startMenu(op, args, name, timeoutMs, err) {
+    this.found.delete(name);
+    const id = await this.findApp(name);
+    if (!id) throw err;
+    const image = /\.exe$/i.test(id) ? id.split(/[\\/]/).pop() : id;
+    this.found.set(name, image);
+    this.log(`native: ${name} is ${id} (Start menu)`);
+    try {
+      return await this.client.call(op, { ...args, app: id }, { timeoutMs: Math.max(timeoutMs, 20000) });
+    } catch (e) {
+      if (image === id || !/permission: elevated|started but showed no window/.test(e.message)) throw e;
+      await new Promise((ok) => setTimeout(ok, this.settleMs ?? 3000));
+      return this.client.call(op, { ...args, app: image }, { timeoutMs });
+    }
   }
 
   async ax(app, full = true) {
