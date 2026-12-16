@@ -34,7 +34,7 @@ Copy by mode (`HUDView.swift:75-89`):
 
 | Mode | Caption | Placeholder |
 |---|---|---|
-| New (no thread) | none | `Describe a task for your Mac` → Windows: `Describe a task for your PC` (see the copy rule in the hub) |
+| New (no thread) | none | `Tell OpenSkydive what to do` (same on Windows: it names the product, not the computer) |
 | New after ⌘N | `New task` (`New task · replaces the running one` while running) | as above |
 | Steer (a run is going) | `Steering the running task` | `Add a correction, or press Esc to stop` |
 | Continue (a run ended) | `Continuing the last task · ⌘N for a new one` → `Ctrl+N` | `Follow up on the last task` |

@@ -214,7 +214,7 @@
 "New task" = "新任務";
 "Add a correction, or press Esc to stop" = "補充修正，或按 Esc 停止";
 "Follow up on the last task" = "接著上一個任務說";
-"Describe a task for your Mac" = "描述要讓 Mac 做的任務";
+"Tell OpenSkydive what to do" = "告訴 OpenSkydive 要做什麼";
 "Stop voice mode (Esc discards what you are saying)" = "停止語音模式（Esc 捨棄正在說的內容）";
 "Stop (Esc)" = "停止（Esc）";
 "Voice mode: keeps listening and runs what is meant for OpenSkydive until you stop it" = "語音模式：持續聆聽，執行說給 OpenSkydive 的內容，直到你停止";

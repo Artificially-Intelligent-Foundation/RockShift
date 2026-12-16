@@ -41,7 +41,7 @@ public sealed partial class HudView
             {
                 HudMode.Steer => "Add a correction, or press Esc to stop",
                 HudMode.ContinueLast => "Follow up on the last task",
-                _ => "Describe a task for your PC",
+                _ => "Tell OpenSkydive what to do",
             };
         }
         else

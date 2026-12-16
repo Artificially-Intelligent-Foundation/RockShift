@@ -74,7 +74,7 @@ public sealed partial class HudView : Grid
         };
         inputBox = new TextBox
         {
-            PlaceholderText = "Describe a task for your PC",
+            PlaceholderText = "Tell OpenSkydive what to do",
             FontFamily = new FontFamily("Segoe UI Variable Text"),
             FontSize = 17,
             FontWeight = Microsoft.UI.Text.FontWeights.Medium,

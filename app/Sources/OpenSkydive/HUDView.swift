@@ -84,7 +84,7 @@ struct HUDView: View {
         switch model.mode {
         case .steer: return String(ui: "Add a correction, or press Esc to stop")
         case .continueLast: return String(ui: "Follow up on the last task")
-        case .fresh: return String(ui: "Describe a task for your Mac")
+        case .fresh: return String(ui: "Tell OpenSkydive what to do")
         }
     }
 
