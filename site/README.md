@@ -2,7 +2,8 @@
 
 Live at <https://openskydive.bot>. A static page with no build step, no external fonts and no scripts:
 `index.html`, `style.css`, `assets/` and `CNAME`. It has four parts: the introduction with the drawing
-demo, the background-mode demo, how it works (with the measured numbers), and getting started.
+demo, the background-mode demo, how it works (with the measured numbers and two comparison charts in
+HTML bars that take their colours from the theme variables), and getting started.
 
 ## Preview
 
@@ -23,6 +24,8 @@ Every claim on the page comes from the repository `README.md`. When one of these
 | Introduction, background mode | `README.md` "Features", "Background mode", "Product interface" |
 | How it works cards | `README.md` "Features", "Our own kernel" |
 | Numbers | `README.md` "Speed against traditional computer use" and its tool comparison table |
+| Chart "One call per intent vs a model turn per click" | `README.md` "Measured" table, headless Claude row (medians of 4 runs, 2026-12-15); same numbers as `docs/charts/build.js` `LOOP`. Bar length is each value over the step-by-step value |
+| Chart "Same background tasks, three computer-use tools" | `bench/compare/results/tools/<backend>.json` read with `loadTools` from `docs/charts/tools.js` (median `wallMs` of 3 runs, run of 2026-12-16 SGT); bar length is ms / 5000. The table under it is the README tool comparison table (runs passed, fastest of the three, event taps). Re-read the medians with that loader when the results change |
 | Get started, client chips | `README.md` "Quick start", "Supported platforms" (only clients marked Verified) |
 
 ## Assets

@@ -77,6 +77,30 @@ p { margin: 14px 0 0; }
 .stats dt span { font-size: 18px; color: var(--muted); font-weight: 500; }
 .stats dd { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 
+/* Comparison charts under the stats: HTML bars, colours from the theme variables.
+   A bar's length is --p (0..1) of the row width left after its value label. */
+.charts { display: grid; grid-template-columns: 5fr 7fr; gap: 16px; margin-top: 32px; align-items: start; }
+.chart { margin: 0; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+.chart-sub { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.b-ours { --bar: var(--accent); }
+.b-gray { --bar: color-mix(in srgb, var(--muted) 78%, transparent); }
+.b-light { --bar: color-mix(in srgb, var(--muted) 38%, transparent); }
+.legend, .bars { list-style: none; padding: 0; margin: 16px 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--bar); }
+.bars li { margin-top: 14px; }
+.bars-label { display: block; font-size: 14px; margin-bottom: 4px; }
+.bar { display: flex; align-items: center; gap: 8px; height: 17px; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bar i { flex: none; width: calc((100% - 12em) * var(--p)); min-width: 3px; height: 11px; border-radius: 0 4px 4px 0; background: var(--bar); }
+.bar.b-ours { color: var(--text); font-weight: 600; }
+.chart-table { width: 100%; margin-top: 22px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.chart-table th, .chart-table td { padding: 7px 4px; border-top: 1px solid var(--line); text-align: right; font-weight: 500; }
+.chart-table th:first-child { text-align: left; color: var(--muted); }
+.chart-table thead th { border-top: 0; color: var(--muted); font-size: 12px; }
+.chart-table tbody td:nth-child(2) { color: var(--text); font-weight: 600; }
+.chart-table td { color: var(--muted); }
+
 /* Get started */
 pre { margin: 32px 0 0; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; font-size: 14px; line-height: 1.7; }
 pre .c { color: #77737a; }
@@ -94,6 +118,7 @@ footer { margin-top: 120px; padding-top: 28px; padding-bottom: 48px; border-top:
 @media (max-width: 900px) {
   .split { grid-template-columns: 1fr; gap: 32px; }
   .cards { grid-template-columns: repeat(2, 1fr); }
+  .charts { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   section { padding-top: 80px; }
@@ -102,5 +127,6 @@ footer { margin-top: 120px; padding-top: 28px; padding-bottom: 48px; border-top:
   .cards, .stats { grid-template-columns: 1fr; }
   .demo-hero::before { inset: -30px -20px; }
   pre { font-size: 12.5px; padding: 18px; }
+  .chart { padding: 20px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
