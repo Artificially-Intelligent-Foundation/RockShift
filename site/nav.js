@@ -20,6 +20,7 @@
     menu: svg('<path d="M4 8h16M4 16h16"/>'),
     close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
     sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+    check: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.2l3.6 3.6 7.6-7.6"/></svg>',
     moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
   };
   const el = (tag, attrs = {}, html = '') => {
@@ -71,13 +72,37 @@
     if (location.hash && !a.hash) a.hash = location.hash;
   });
   if (lang) {
-    lang.querySelectorAll('a[hreflang]').forEach(remember);
-    addEventListener('click', (e) => { if (lang.open && !lang.contains(e.target)) lang.open = false; });
-    addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !lang.open) return;
-      lang.open = false;
-      lang.querySelector('summary').focus();
+    // The <details> stays open so the card can fold in and out (nav.css, after the Mars landing's Sort menu);
+    // data-state on the list is the real open state. Each row gets the check slot and its flag.
+    const summary = lang.querySelector('summary');
+    const list = lang.querySelector('ul');
+    lang.querySelectorAll('a[hreflang]').forEach((a, i) => {
+      remember(a);
+      a.parentElement.style.setProperty('--i', i);
+      const name = el('span', { class: 'lang-name' });
+      name.textContent = a.textContent.trim();
+      const check = el('span', { class: 'lang-check', 'aria-hidden': 'true' }, a.hasAttribute('aria-current')
+        ? ICON.check : '');
+      a.replaceChildren(check, el('img', { class: 'lang-flag', src: `/assets/flags/flag-${a.hreflang.toLowerCase()}.svg`, alt: '', decoding: 'async' }), name);
     });
+    const setLang = (open, focus) => {
+      list.dataset.state = open ? 'open' : 'closed';
+      summary.setAttribute('aria-expanded', String(open));
+      list.inert = !open;
+      if (!open && focus) summary.focus();
+    };
+    lang.classList.add('js');
+    lang.open = true;
+    setLang(false);
+    // Opened from the keyboard (Enter or Space: detail 0), focus moves to the current language, as in the Mars menu.
+    summary.addEventListener('click', (e) => {
+      e.preventDefault();
+      const open = list.dataset.state !== 'open';
+      setLang(open);
+      if (open && e.detail === 0) list.querySelector('a[aria-current]')?.focus();
+    });
+    addEventListener('click', (e) => { if (list.dataset.state === 'open' && !lang.contains(e.target)) setLang(false); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && list.dataset.state === 'open') setLang(false, true); });
   }
 
   // Menu (below 1100px): the header's links, Console and GitHub, then the language and theme rows.
@@ -99,7 +124,7 @@
   if (lang) {
     const row = el('div', { class: 'nav-menu-row' }, `<span>${L.language}</span>`);
     const list = el('div', { class: 'nav-menu-langs' });
-    lang.querySelectorAll('a[hreflang]').forEach((a) => { const copy = a.cloneNode(true); remember(copy); list.append(copy); });
+    lang.querySelectorAll('a[hreflang]').forEach((a) => { const copy = a.cloneNode(true); copy.textContent = a.textContent.trim(); remember(copy); list.append(copy); });
     row.append(list);
     prefs.append(row);
   }

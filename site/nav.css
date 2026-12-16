@@ -49,22 +49,63 @@ html { scroll-padding-top: 88px; }
 .nav-cta:hover { opacity: 0.9; transform: translateY(-1px); }
 .nav-cta:active { transform: scale(0.98); }
 
-/* Language: the current language's short code and a chevron; the list opens below it. */
-.lang { position: relative; }
-.lang summary { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px 0 12px; border-radius: 999px;
-  color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; user-select: none;
-  transition: color 160ms ease, background-color 160ms ease; }
+/* Language: the current language's short code and a chevron; the list opens below it as the Mars landing's glass
+   Sort card (Mars_CRM/web/src/components/library/Sort.css, GlassMaterial.css, measured on marsdata.ai): a 250px card
+   with 28px corners and 8px padding, 42px flag rows, growing out of its top-right corner from 32% with a 2px blur,
+   the rows dropping 6px into place 40ms apart. Without script the <details> still opens and closes the same card. */
+.lang { position: relative; flex-shrink: 0; }
+.lang summary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 10px;
+  border-radius: 16px; color: var(--muted); font-size: 16px; font-weight: 600; cursor: pointer; list-style: none; user-select: none;
+  transition: color 160ms ease; }
 .lang summary::-webkit-details-marker { display: none; }
-.lang summary:hover, .lang[open] summary { color: var(--text); background: var(--chip); }
-.lang summary svg { width: 14px; height: 14px; transition: transform 160ms ease; }
-.lang[open] summary svg { transform: rotate(180deg); }
-.lang ul { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 168px; margin: 0; padding: 6px; list-style: none;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45); }
-.lang li a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 9px;
-  color: var(--muted); font-size: 15px; text-decoration: none; white-space: nowrap; }
-.lang li a:hover { background: var(--chip); color: var(--text); }
-.lang li a[aria-current] { color: var(--text); font-weight: 600; }
-.lang li a[aria-current]::after { content: "✓"; color: var(--orange); }
+.lang summary:hover, .lang summary[aria-expanded="true"], .lang:not(.js)[open] summary { color: var(--text); }
+.lang summary svg { width: 14px; height: 14px; }
+.lang ul { --lm-fill: rgb(26 26 26 / 90%);
+  --lm-sheen: linear-gradient(180deg, rgb(26 26 26 / 17%), transparent 50%, rgb(153 153 153 / 10%));
+  --lm-shadow: 0 8px 48px rgb(0 0 0 / 45%), inset 0 1px 1px rgb(255 255 255 / 17%), inset 0 -1px 1px rgb(255 255 255 / 10%);
+  --lm-rim: linear-gradient(180deg, rgb(255 255 255 / 25%), rgb(166 166 166 / 10%) 35%, rgb(166 166 166 / 10%) 65%, rgb(255 255 255 / 17%));
+  --lm-text: #fff;
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; box-sizing: border-box; display: flex; flex-direction: column;
+  width: 250px; margin: 0; padding: 8px; overflow: hidden; list-style: none; border-radius: 28px; color: var(--lm-text);
+  background: var(--lm-sheen), var(--lm-fill); background-clip: padding-box; box-shadow: var(--lm-shadow);
+  backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); transform-origin: top right; }
+.lang ul::after { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; background: var(--lm-rim);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; pointer-events: none; }
+:root[data-theme="light"] .lang ul { --lm-fill: rgb(255 255 255 / 72%); --lm-sheen: linear-gradient(transparent, transparent); --lm-text: #000;
+  --lm-shadow: 1.25px 0 0 -0.75px rgb(0 0 0 / 18.4%), -1.25px 0 0 -0.75px rgb(0 0 0 / 18.4%), 0 0 0 0.5px rgb(0 0 0 / 9%),
+    inset 0 40px 10px -40px rgb(255 255 255 / 15.7%), inset 0 -40px 10px -40px rgb(255 255 255 / 15.7%),
+    inset 0 40px 30px -40px rgb(0 0 0 / 9.8%), 0 8px 15px rgb(0 0 0 / 2%); }
+:root[data-theme="light"] .lang ul::after { content: none; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .lang ul { --lm-fill: rgb(255 255 255 / 72%); --lm-sheen: linear-gradient(transparent, transparent); --lm-text: #000;
+    --lm-shadow: 1.25px 0 0 -0.75px rgb(0 0 0 / 18.4%), -1.25px 0 0 -0.75px rgb(0 0 0 / 18.4%), 0 0 0 0.5px rgb(0 0 0 / 9%),
+      inset 0 40px 10px -40px rgb(255 255 255 / 15.7%), inset 0 -40px 10px -40px rgb(255 255 255 / 15.7%),
+      inset 0 40px 30px -40px rgb(0 0 0 / 9.8%), 0 8px 15px rgb(0 0 0 / 2%); }
+  :root:not([data-theme="dark"]) .lang ul::after { content: none; }
+}
+.lang li a { box-sizing: border-box; display: flex; align-items: center; gap: 15px; height: 42px; padding: 0 8px 0 21px;
+  color: inherit; font-size: 16px; line-height: 24px; text-decoration: none; white-space: nowrap; }
+.lang li + li a { height: 43px; border-top: 1px solid transparent; }
+.lang li a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 12px; }
+.lang .lang-check, .lang .lang-flag { display: grid; place-items: center; width: 20px; height: 20px; flex: 0 0 auto; }
+.lang .lang-check svg { width: 20px; height: 20px; }
+.lang .lang-name { font-size: 17px; }
+.lang:not(.js) li a[aria-current]::after { content: "✓"; margin-left: auto; }
+/* Motion (nav.js keeps the <details> open and drives data-state): closing folds the card back into the trigger. */
+.lang.js ul { visibility: hidden; opacity: 0; filter: blur(2px); pointer-events: none; transform: scale(0.32);
+  transition: visibility 0s linear 220ms, opacity 140ms ease-in, filter 140ms ease-in, transform 220ms cubic-bezier(0.4, 0, 1, 1);
+  will-change: opacity, transform; }
+.lang.js ul[data-state="open"] { visibility: visible; opacity: 1; filter: none; pointer-events: auto; transform: scale(1);
+  transition: visibility 0s, opacity 160ms ease-out, filter 180ms ease-out, transform 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+.lang.js li { opacity: 0; transform: translateY(-6px); transition: opacity 100ms ease-in, transform 140ms ease-in; }
+.lang.js ul[data-state="open"] li { --d: calc(60ms + var(--i, 0) * 40ms); opacity: 1; transform: translateY(0);
+  animation: lang-row-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) var(--d) both;
+  transition: opacity 180ms ease-out var(--d), transform 240ms cubic-bezier(0.16, 1, 0.3, 1) var(--d); }
+@keyframes lang-row-enter { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 860px) {
+  .lang ul { left: 50%; right: auto; translate: -50% 0; transform-origin: top center; }
+}
 
 /* Theme: system, dark or light, in the footer and in the menu (nav.js adds it). */
 .theme-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
@@ -111,4 +152,7 @@ html { scroll-padding-top: 88px; }
 @media (prefers-reduced-motion: reduce) {
   .nav, .nav::before, .nav-row, .nav-row::before, .brand img, .nav-cta { transition: none; }
   .nav-menu[open] { animation: none; }
+  .lang.js ul, .lang.js ul[data-state], .lang.js ul[data-state] li { transition-duration: 0.01ms; transition-delay: 0ms;
+    animation-duration: 0.01ms; animation-delay: 0ms; }
+  .lang.js ul { filter: none; transform: none; }
 }
