@@ -64,13 +64,13 @@ test("clips split round-robin among at most five named cursors", () => {
 
 const SCHEDULE = normalize({ clips: [{ name: "picture.mp4", at: 0, dur: 6, from: 0 }, { name: "picture.mp4", at: 6, dur: 114, from: 6 }, { name: "voice.wav", at: 0.333, dur: 110 }, { name: "ding.wav", at: 7.6961, dur: 1 }, { name: "ring.wav", at: 17.5, dur: 1 }] });
 
-test("the rebuild is start, build, verify: one cursor cuts the first clip, the others place the rest", () => {
+test("the rebuild is start (place, cut while alone), build (cursors place the rest), verify", () => {
   const calls = rebuildCalls(SCHEDULE, { cursors: 3 });
   assert.deepEqual(calls.map((c) => `${c.phase}:${c.tool}`), ["start:act", "build:act_together", "verify:act"]);
-  assert.deepEqual(calls[0].args.steps.map((s) => Object.keys(s.jianying)[0]), ["place", "snapping", "calibrate"]);
+  assert.deepEqual(calls[0].args.steps.map((s) => Object.keys(s.jianying)[0]), ["place", "snapping", "calibrate", "cut"]);
+  assert.deepEqual(calls[0].args.steps[3].jianying.cut, { clip: "picture.mp4", at: [6] });
   const plans = calls[1].args.plans;
-  assert.deepEqual(plans[0].steps[0].jianying.cut, { clip: "picture.mp4", at: [6] });
-  assert.deepEqual(plans.slice(1).flatMap((p) => p.steps[0].jianying.place.map((e) => e.name)), ["voice.wav", "ring.wav", "ding.wav"]);
+  assert.deepEqual(plans.flatMap((p) => p.steps[0].jianying.place.map((e) => e.name)), ["voice.wav", "ding.wav", "ring.wav"]);
   assert.deepEqual(calls[2].args.steps[0].jianying.verify[0], { clip: "picture.mp4", pieces: 2 });
   assert.match(callsText(SCHEDULE), /^Rebuild of 4 clip\(s\) at 30 fps\. With the draft open in 剪映's editor[\s\S]*\n3\. verify: act \{"app":"剪映"/);
 });
@@ -96,7 +96,7 @@ test("a rebuild through the engine lands every clip on its frame, with one clien
   assert.deepEqual(phases.map((p) => [p.phase, p.ok]), [["start", true], ["build", true], ["verify", true]]);
   assert.deepEqual(rows.map((r) => r.frames), [0, 0, 0, 0]);
   assert.deepEqual(j.clips.get("picture.mp4").cuts, [6]);
-  assert.ok(seen.includes("voice") && seen.includes("picture"), seen.join(","));
+  assert.ok(seen.includes("voice") && seen.includes("ring"), seen.join(","));
   assert.match(report({ schedule: SCHEDULE, phases, rows, app: "剪映" }), /On the target frame: 4\/4[\s\S]*\| ding.wav \| 00:00:07:21 \| 00:00:07:21 \| 0 \| playhead frame \|[\s\S]*picture.mp4: 2 of 2 pieces/);
 });
 
