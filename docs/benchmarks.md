@@ -95,10 +95,14 @@ npm run bench -- --results ~/openskydive-bench            # all three tools, 5 r
 npm run bench -- --backend native --results ~/openskydive-bench   # only the tools you have
 ```
 
-The run takes about 5 to 10 minutes. It does not take your pointer or your front app, but Calculator,
+All three tools at 5 reps take about 20 to 30 minutes; one tool at 1 rep about a minute. It does not take your pointer or your front app, but Calculator,
 TextEdit, Preview, Stocks and Finder windows open behind yours. Your scoreboard lands in
 `~/openskydive-bench/scoreboard.json`, in the same shape as ours, so the two can be diffed. Without
 `--results`, the run replaces our published results and charts in your clone.
+
+A task is skipped, not failed, when it cannot run fairly: Finder tasks while Finder is your front app, and any
+task whose app is already open with its window on another Space. Close those apps or switch to their Space
+first; skipped runs are listed apart in the scoreboard.
 
 Variance to expect: wall times move by tens of milliseconds between runs, more on a busy Mac. Compare medians, and
 compare tools from the same run, not from different machines.
