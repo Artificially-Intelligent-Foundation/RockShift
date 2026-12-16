@@ -56,6 +56,55 @@ The website needs two more things from the server: `GET <base>/openskydive/check
 that signs the buyer in and redirects to Stripe Checkout (the pricing page links there), and CORS on
 `GET /api/openskydive/plans` for `https://openskydive.bot`.
 
+## Web console
+
+A signed-in page on the website where the account holder manages what the app's Settings > Account shows, plus
+API keys. It lives in the MarsDataAI web app, beside the connect and checkout pages, at
+`https://marsdata.ai/openskydive/console/<page>`; `https://openskydive.bot` links to it ("Console"). An anonymous
+visit goes through the website's normal sign-in and comes back. The layout is the MarsDataAI settings shell
+(a grouped sidebar on the left, the page on the right), with its own list of pages:
+
+| Page | Path | Shows |
+|---|---|---|
+| Usage | `usage` | credits used of the plan's limit, daily credits and tokens for a date range, split by model and by key |
+| API keys | `keys` | API keys (create, name, revoke; the secret is shown once) and the signed-in devices (sign one out) |
+| Billing | `billing` | current plan and its end date, buy or extend a plan (checkout), the order history |
+| Memory | `memory` | long-term memory notes: add, edit, delete |
+| Files | `files` | uploaded log bundles: list, open a file's text, delete |
+
+### API keys
+
+An API key is an `osd_…` token like a device token, created in the console instead of by signing in from the app.
+It is stored hashed; the console shows the whole secret once, then only its first 8 characters. A key reaches
+`POST /api/openskydive/v1/chat/completions` and `GET /api/openskydive/me` only (anything else answers 403
+`forbidden`), is metered against the account's plan like the app, and works until revoked. Usage rows record the
+device or key that made the call, so Usage can split by key.
+
+### Console API
+
+Calls carry the MarsDataAI web session (same origin), not a device token. Errors use the shape above. Dates are
+`YYYY-MM-DD` in the time zone `tz` (an IANA name, default `UTC`); a range is at most 92 days.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/me/openskydive/account` | none | `{account}`, as `GET /api/openskydive/me` |
+| `GET /api/me/openskydive/usage?from&to&tz` | none | `{days: [{date, model, key_id, input_tokens, output_tokens, credits}], totals: {input_tokens, output_tokens, credits}}` |
+| `GET /api/me/openskydive/keys` | none | `{keys: [key]}`, unrevoked only, newest first |
+| `POST /api/me/openskydive/keys` | `{name}` (1–64 characters) | `{key, token}`; `token` is the only time the secret is sent |
+| `DELETE /api/me/openskydive/keys/:id` | none | `{ok: true}`; revokes an API key or signs a device out |
+| `GET /api/me/openskydive/orders` | none | `{orders: [{order_no, plan, currency, amount, status, created_at, paid_at}]}`, newest first |
+| `POST /api/me/openskydive/checkout` | `{plan, currency}` | `{url}` (exists) |
+| `GET /api/me/openskydive/memory` | none | `{notes: [{id, text, created_at}]}` |
+| `POST /api/me/openskydive/memory` | `{notes: [{text}]}` | `{ids}` |
+| `PATCH /api/me/openskydive/memory/:id` | `{text}` | `{note}` |
+| `DELETE /api/me/openskydive/memory/:id` | none | `{ok: true}` |
+| `GET /api/me/openskydive/files` | none | `{uploads: [{id, reason, client, files: [{name, bytes}], bytes, created_at}]}` |
+| `GET /api/me/openskydive/files/:id` | none | `{upload}` with `files: [{name, text}]` |
+| `DELETE /api/me/openskydive/files/:id` | none | `{ok: true}`; support can no longer read it |
+
+`key` is `{id, kind, name, prefix, created_at, last_used_at}`; `kind` is `device` (its `name` is the device name)
+or `api_key`. Deleting a file bundle or a note is permanent.
+
 ## Plans
 
 A plan lasts 30 days; buying again extends it and carries unspent credits over. Payment activates the plan
