@@ -70,5 +70,12 @@ and decider in the signed-in session, 2026-12-16:
 | "打开剪映，新建一个草稿；然后打开画图，画一个鹈鹕骑自行车。" | 12 tool calls, 295 s: 剪映 found in the Start menu and started in the background, 开始创作 clicked in the background (a new draft "12月16日" opened in the editor), Paint raised with `open_app` `front: true`, one `draw` step of a pelican on a bicycle (31 s with the real mouse), reply "已在剪映中新建了草稿，并在画图里画好了鹈鹕骑自行车。" |
 
 In that run the decider lost about two minutes on Paint's toolbar (background clicks on XAML answer
-`needs-focus`) and on `locate_click` with no reachable vision model; the Windows instructions now say that
-Paint starts with the brush selected, and `locate_click` names the unreachable model.
+`needs-focus`) and on `locate_click` with no reachable vision model. Two later runs found two more faults, both
+fixed: a name remembered as `JianyingPro.exe` was never looked up again once 剪映 had quit, and a failed act's
+full-size screenshot replaced the 1000 px coordinate space a drawing had been designed in (it landed scaled down
+in a corner). Screenshots now keep the app's last `max_width` and state their pixel size.
+
+Rerun on the pushed code (same task, same model): 9 act and open_app calls, about 5.5 min; new draft "12月16日 (3)"
+in 剪映's editor, a complete pelican on a bicycle centred on Paint's canvas (one 40 s `draw`), reply
+"已在剪映中新建了一个草稿，并在画图里画好了一只骑自行车的鹈鹕。". Open: a background click on 剪映's 开始创作 card did not
+always open the editor; a short background drag on it did.
