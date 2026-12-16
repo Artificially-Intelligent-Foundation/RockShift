@@ -91,7 +91,9 @@ final class PanelFlight: NSObject {
     /// Without an anchor `done` runs at once.
     func land(_ panel: NSPanel, done: @escaping () -> Void) {
         if isLanding { return }
-        guard let anchor else { stop(); done(); landedAt = Date(); return }
+        // A hidden panel's display link never fires, so a landing started on it would never end and
+        // would block every later close.
+        guard let anchor, panel.isVisible else { cancel(); done(); landedAt = Date(); return }
         isLanding = true
         let from = panel.frame.origin, to = Self.origin(panel.frame.size, centredOn: anchor), motion = !reduceMotion
         run(panel, duration: motion ? Self.landDuration : 0.15) { [state] t in
@@ -127,6 +129,22 @@ final class PanelFlight: NSObject {
         let link = panel.displayLink(target: self, selector: #selector(frame(_:)))
         link.add(to: .main, forMode: .common)
         self.link = link
+        // The display link pauses when the panel leaves every screen; finish the flight on time anyway.
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.25) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.link === link else { return }
+                self.frame(link)
+            }
+        }
+    }
+
+    /// Ends any flight at once without running its completion and puts the content back at rest.
+    func cancel() {
+        stop()
+        isLanding = false
+        state.scale = 1
+        state.morph = 1
+        state.opacity = 1
     }
 
     @objc private func frame(_ link: CADisplayLink) {

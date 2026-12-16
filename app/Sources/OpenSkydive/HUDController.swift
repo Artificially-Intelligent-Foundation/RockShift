@@ -155,7 +155,8 @@ final class HUDController {
         model.capturePointer()
         position()
         let target = anchor.map { flight.prepare(panel, from: $0) }
-        if anchor == nil { flight.anchor = nil }
+        // A plain open stops a close still flying, which would otherwise order the reopened bar out.
+        if anchor == nil { flight.cancel(); flight.anchor = nil }
         panel.allowsKey = takeKey
         if !takeKey, panel.isKeyWindow { panel.resignKey() }
         panel.orderFrontRegardless()
