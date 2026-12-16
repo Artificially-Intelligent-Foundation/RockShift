@@ -13,8 +13,9 @@
 # The native executor helper (native/build.sh, OpenSkydiveNative.app) is built with the same identity
 # and nested at Contents/Helpers/OpenSkydiveNative.app, where the service looks for it first;
 # --no-native leaves it out (the native backend then uses OPENSKYDIVE_NATIVE_APP or another installed copy).
-# --install quits a running copy, replaces /Applications/OpenSkydive.app with the build and, with
-# --open, launches that copy (in the background).
+# --install quits a running copy, replaces /Applications/OpenSkydive.app with the build, restarts the
+# native helper when one ran from that copy (so the new build serves at once) and, with --open, launches
+# that copy (in the background).
 set -euo pipefail
 
 APP_DIR=${0:A:h}
@@ -169,10 +170,25 @@ if (( INSTALL )); then
   DEST=/Applications/OpenSkydive.app
   osascript -e 'quit app id "fun.brezza.openskydive.app"' 2>/dev/null || true
   pkill -x OpenSkydive 2>/dev/null || true
+  # The helper is a process of its own: replacing its bundle leaves the old build serving (and its
+  # older op set answering "unknown op") until it restarts. The service restarts a helper older than
+  # its executable (src/executor/native/fresh.js), but only on its first native request, and clients
+  # of the socket that are not the service never check. So stop the helper running from this copy now
+  # and start the new one once the copy is in place.
+  HELPER="$DEST/Contents/Helpers/OpenSkydiveNative.app"
+  HELPER_RAN=0
+  if pkill -TERM -f "^$HELPER/Contents/MacOS/OSDNative" 2>/dev/null; then
+    HELPER_RAN=1
+    for _ in {1..50}; do pgrep -f "^$HELPER/Contents/MacOS/OSDNative" >/dev/null || break; sleep 0.1; done
+  fi
   rm -rf "$DEST"
   ditto "$OUT" "$DEST"
   codesign --verify --deep --strict "$DEST"
   print "installed $DEST"
+  if (( HELPER_RAN )) && [[ -d "$HELPER" ]]; then
+    open -g -j "$HELPER"
+    print "restarted the native helper from the new build"
+  fi
   OUT=$DEST
 fi
 
