@@ -281,4 +281,7 @@
   <data name="Word_local" xml:space="preserve"><value>本機</value></data>
   <data name="Word_hosted" xml:space="preserve"><value>雲端</value></data>
   <data name="Word_streaming" xml:space="preserve"><value>串流</value></data>
+  <data name="Preview_Task" xml:space="preserve"><value>打開計算機，計算 12 加 44</value></data>
+  <data name="Preview_Clicking" xml:space="preserve"><value>在計算機中按一下「+」</value></data>
+  <data name="Preview_Steer" xml:space="preserve"><value>再加 7</value></data>
 </root>

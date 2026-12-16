@@ -1,6 +1,4 @@
-using System.Runtime.InteropServices;
 using Microsoft.UI;
-using Microsoft.UI.Composition;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -10,39 +8,6 @@ using OpenSkydive.Win.Shell;
 using WinRT.Interop;
 
 namespace OpenSkydive.CommandBar;
-
-/// <summary>Transparent system backdrop so the borderless WinUI 3 HUD floats over the desktop.</summary>
-sealed class TransparentBackdrop : SystemBackdrop
-{
-    [StructLayout(LayoutKind.Sequential)]
-    struct DispatcherQueueOptions { public int dwSize, threadType, apartmentType; }
-
-    [DllImport("CoreMessaging.dll")]
-    static extern int CreateDispatcherQueueController(DispatcherQueueOptions options, out nint controller);
-
-    static nint dispatcherQueueController;
-    Windows.UI.Composition.Compositor? winCompositor;
-    Windows.UI.Composition.CompositionColorBrush? brush;
-
-    protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
-    {
-        if (Windows.System.DispatcherQueue.GetForCurrentThread() is null && dispatcherQueueController == 0)
-        {
-            var opts = new DispatcherQueueOptions { dwSize = Marshal.SizeOf<DispatcherQueueOptions>(), threadType = 2, apartmentType = 2 };
-            CreateDispatcherQueueController(opts, out dispatcherQueueController);
-        }
-        winCompositor ??= new Windows.UI.Composition.Compositor();
-        brush = winCompositor.CreateColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
-        connectedTarget.SystemBackdrop = brush;
-    }
-
-    protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop disconnectedTarget)
-    {
-        disconnectedTarget.SystemBackdrop = null;
-        brush?.Dispose();
-        brush = null;
-    }
-}
 
 /// <summary>
 /// Borderless, topmost, transparent command bar window: summoned by the Settings shortcut (Ctrl+Space, or
@@ -56,6 +21,7 @@ public sealed class HudWindow : IDisposable
     const double ExpandedExtra = 300;
 
     readonly Window window;
+    readonly HudBackdrop backdrop = new();
     readonly nint hwnd;
     readonly HudView view;
     readonly Canvas scaleHost;
@@ -80,7 +46,7 @@ public sealed class HudWindow : IDisposable
 
     public HudWindow(string serviceUrl = "http://127.0.0.1:18790", Action? onOpenSettings = null)
     {
-        window = new Window { Title = "OpenSkydive Command Bar", SystemBackdrop = new TransparentBackdrop() };
+        window = new Window { Title = "OpenSkydive Command Bar", SystemBackdrop = backdrop };
         hwnd = WindowNative.GetWindowHandle(window);
         ConfigureBorderlessTopmost();
 
@@ -97,6 +63,7 @@ public sealed class HudWindow : IDisposable
         scaleHost = new Canvas { Background = new SolidColorBrush(Colors.Transparent) };
         scaleHost.Children.Add(view);
         window.Content = scaleHost;
+        scaleHost.LayoutUpdated += (_, _) => UpdateBackdropShapes();
 
         var cli = Environment.GetCommandLineArgs();
         for (var i = 0; i < cli.Length - 1; i++)
@@ -237,6 +204,14 @@ public sealed class HudWindow : IDisposable
         if (view.FocusInput() && HudWin32.GetForegroundWindow() == hwnd) focusPending = false;
     }
 
+    // The blurred desktop shows only inside the glass shapes.
+    void UpdateBackdropShapes()
+    {
+        if (!visible || scaleHost.XamlRoot is not { } root) return;
+        var (wPx, hPx) = TargetPixelSize();
+        backdrop.SetShapes(HudGlass.Shapes(scaleHost, root.RasterizationScale), new System.Numerics.Vector2(wPx, hPx));
+    }
+
     void HandleEscape() { if (Model.IsBusy) Model.Stop(); else Hide(); }
 
     void ConfigureBorderlessTopmost()
@@ -278,6 +253,7 @@ public sealed class HudWindow : IDisposable
         placedW = wPx;
         hasPlaced = true;
         HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, x, y, wPx, hPx, HudWin32.SWP_NOACTIVATE);
+        UpdateBackdropShapes();
     }
 
     void ResizeForContent()
@@ -289,6 +265,7 @@ public sealed class HudWindow : IDisposable
         placedX = newX;
         placedW = wPx;
         HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, placedX, placedY, wPx, hPx, HudWin32.SWP_NOACTIVATE);
+        UpdateBackdropShapes();
     }
 
     (int W, int H) TargetPixelSize()

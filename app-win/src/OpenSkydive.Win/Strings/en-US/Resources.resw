@@ -281,4 +281,7 @@
   <data name="Word_local" xml:space="preserve"><value>local</value></data>
   <data name="Word_hosted" xml:space="preserve"><value>hosted</value></data>
   <data name="Word_streaming" xml:space="preserve"><value>streaming</value></data>
+  <data name="Preview_Task" xml:space="preserve"><value>Open Calculator and add 12 and 44</value></data>
+  <data name="Preview_Clicking" xml:space="preserve"><value>Clicking “+” in Calculator</value></data>
+  <data name="Preview_Steer" xml:space="preserve"><value>Also add 7</value></data>
 </root>

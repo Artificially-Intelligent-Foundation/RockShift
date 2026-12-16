@@ -114,9 +114,10 @@ public sealed record GlassSpec(
         (GlassFamily.Draft, false) => Light(6, 1.6f, Hex(0xF3F4F6), GlassShadow.None, topShade: false),
         (GlassFamily.Draft, true) => Dark(6, 1.6f, Hex(0x2C2C2E), GlassShadow.None, sheen: false),
 
-        // OpenSkydive command bar: opaque #272727 dark glass (no unblurred background bleed, no rim stroke).
-        (GlassFamily.CommandBar, _) => new(0, 1.0f, Hex(0x272727), GlassShadows.CommandBar, GlassRimStyle.None,
-            null, null, null, default, default, default, null, null),
+        // OpenSkydive command bar: macOS darkGlass tint (white 0.16 at 0.78) over the window's blurred desktop
+        // backdrop (CommandBar/HudBackdrop), with the Mars composer's dark rim and sheen. Blur 0 here: the blur
+        // comes from the window backdrop, which XAML's in-window backdrop brush cannot see.
+        (GlassFamily.CommandBar, _) => Dark(0, 1.0f, Rgba(41, 41, 41, 0.78), GlassShadows.CommandBar, sheen: true, composerSheen: true),
 
         _ => throw new ArgumentOutOfRangeException(nameof(family)),
     };

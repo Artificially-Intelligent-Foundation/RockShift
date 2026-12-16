@@ -24,7 +24,7 @@ public sealed partial class AgentMenuCard : Grid
         this.onClose = onClose;
         MinWidth = 250;
         CornerRadius = new CornerRadius(18);
-        Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27));
+        HudGlass.Dress(this, 18);
         Padding = new Thickness(6);
         HorizontalAlignment = HorizontalAlignment.Left;
         VerticalAlignment = VerticalAlignment.Top;

@@ -96,20 +96,16 @@ public sealed partial class OutputCard : Grid
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
         };
+        HudGlass.Dress(cardHost, 20);
         cardHost.Children.Add(bodyStack);
         Grid.SetColumn(cardHost, 0);
         Children.Add(cardHost);
 
         var closeHost = new Grid { Width = 40, Height = 40 };
-        closeHost.Children.Add(new Ellipse
-        {
-            Width = 40,
-            Height = 40,
-            Fill = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
-            IsHitTestVisible = false,
-        });
+        var closeFill = new Ellipse { Width = 40, Height = 40, IsHitTestVisible = false };
+        HudGlass.Dress(closeFill);
+        closeHost.Children.Add(closeFill);
         closeHost.Children.Add(CreateCloseGlyph());
         closeDisc = ControlPalette.CreateBareButton();
         closeDisc.Width = closeDisc.MinWidth = 40;

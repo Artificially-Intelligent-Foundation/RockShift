@@ -63,8 +63,8 @@ public sealed partial class HudView : Grid
             Width = 560,
             Height = 56,
             CornerRadius = new CornerRadius(28),
-            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
         };
+        HudGlass.Register(barHost, 28);
         var barGlass = new GlassSurface
         {
             Family = GlassFamily.CommandBar,
@@ -188,13 +188,9 @@ public sealed partial class HudView : Grid
         // Status row (idle pills + settings gear, or output card)
         idleCapsules = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var gearHost = new Grid { Width = 40, Height = 40 };
-        gearHost.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse
-        {
-            Width = 40,
-            Height = 40,
-            Fill = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
-            IsHitTestVisible = false,
-        });
+        var gearDisc = new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 40, Height = 40, IsHitTestVisible = false };
+        HudGlass.Dress(gearDisc);
+        gearHost.Children.Add(gearDisc);
         gearHost.Children.Add(new FontIcon { Glyph = "\uE713", FontSize = 18, Foreground = new SolidColorBrush(Colors.White) });
         var gearBtn = ControlPalette.CreateBareButton();
         gearBtn.Width = gearBtn.MinWidth = 40;

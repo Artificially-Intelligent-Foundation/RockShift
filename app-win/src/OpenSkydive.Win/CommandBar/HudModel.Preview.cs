@@ -18,7 +18,7 @@ public sealed partial class HudModel
         transcript.Clear();
         board.Clear();
 
-        const string task = "Open Calculator and add 12 and 44";
+        var task = Loc.T("Preview_Task");
         switch (state.Trim().ToLowerInvariant())
         {
             case "typing":
@@ -34,14 +34,14 @@ public sealed partial class HudModel
                 break;
             case "running":
                 Phase = HudPhase.Running;
-                Activity = "Clicking \u201C+\u201D in Calculator";
+                Activity = Loc.T("Preview_Clicking");
                 transcript.Add(Loc.T("Bar_Planning"));
                 transcript.Add(Activity);
                 break;
             case "steer":
                 Phase = HudPhase.Running;
-                Text = "Also add 7";
-                Activity = "Clicking \u201C+\u201D in Calculator";
+                Text = Loc.T("Preview_Steer");
+                Activity = Loc.T("Preview_Clicking");
                 transcript.Add(Loc.T("Bar_Planning"));
                 transcript.Add(Activity);
                 break;
@@ -58,7 +58,7 @@ public sealed partial class HudModel
                 Expanded = state.Equals("output", StringComparison.OrdinalIgnoreCase);
                 Activity = "12 + 44 = 56";
                 transcript.Add(Loc.T("Bar_Planning"));
-                transcript.Add("Clicking \u201C+\u201D in Calculator");
+                transcript.Add(Loc.T("Preview_Clicking"));
                 transcript.Add("12 + 44 = 56");
                 break;
             case "failed":

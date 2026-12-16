@@ -102,8 +102,8 @@ public sealed partial class HudView
             Height = 40,
             MaxWidth = 240,
             CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
         };
+        HudGlass.Dress(host, 20);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(16, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new SolidColorBrush(Colors.White) });
         row.Children.Add(new TextBlock
@@ -152,10 +152,10 @@ public sealed partial class HudView
             Width = 560,
             Height = 40,
             CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
             Padding = new Thickness(16, 0, 16, 0),
             ColumnSpacing = 8,
         };
+        HudGlass.Dress(host, 20);
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -212,8 +212,8 @@ public sealed partial class HudView
             Height = 40,
             MaxWidth = maxWidth,
             CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
         };
+        HudGlass.Dress(host, 20);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(16, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(icon);
         row.Children.Add(new TextBlock
