@@ -121,6 +121,36 @@
           <tr><th>Finder：捲動長列表</th><td>774 (4/4)</td><td>4189 (4/5)</td><td><b>414 (5/5)</b></td></tr>
           </tbody></table>
       <p class="note">粗體：在該任務每次執行都通過的工具中最快的一個。 測試機器：Mac17,15，Apple M5 Ultra，macOS 27.2.1，程式碼提交 <code>6e1c33db1885</code>。</p>
+      <h2 style="margin-top: 56px" id="agents">同樣的模型，三種工具：OpenSkydive 對比星號最多的開源方案</h2>
+      <p>4 個模型各自在自己的 agent 命令列裡，用自然語言接到同樣的 3 個任務，並且只接入一個 computer use MCP 服務：OpenSkydive、工具 A 或工具 B。不能用 shell，也沒有其他工具。每個模型、工具和任務的組合各跑 3 次，每輪輪換工具順序。每個結果都由另一個行程核對，模型自己的回答不單獨算數。</p>
+      <table class="chart-table"><thead><tr><th>全部模型、全部任務</th><th>OpenSkydive</th><th>工具 A</th><th>工具 B</th></tr></thead><tbody>
+          <tr><th>通過次數</th><td>36/36</td><td>36/36</td><td>36/36</td></tr>
+          <tr><th>每個任務耗時中位數</th><td>12.2 秒</td><td>18.9 秒</td><td>38.8 秒</td></tr>
+          <tr><th>每個任務 token 中位數（輸入 + 輸出）</th><td>21,857</td><td>73,378</td><td>228,887</td></tr>
+          <tr><th>未快取輸入 token 中位數</th><td>6,407</td><td>9,820</td><td>30,184</td></tr>
+          <tr><th>每個任務工具呼叫次數中位數</th><td>1</td><td>4</td><td>8</td></tr>
+      </tbody></table>
+      <h3 style="margin-top: 32px">逐個模型</h3>
+      <table class="chart-table"><thead><tr><th>模型：通過 · 耗時中位數 · token 中位數</th><th>OpenSkydive</th><th>工具 A</th><th>工具 B</th></tr></thead><tbody>
+          <tr><th>Claude Opus 5.5 <small>(Claude Code)</small></th><td><b>9/9 · 6.4 秒 · 15,363 token</b></td><td>9/9 · 13.3 秒 · 91,128 token</td><td>9/9 · 27.1 秒 · 270,973 token</td></tr>
+          <tr><th>Claude Sonnet 5.5 <small>(Claude Code)</small></th><td><b>9/9 · 6.5 秒 · 18,087 token</b></td><td>9/9 · 6.6 秒 · 68,885 token</td><td>9/9 · 24.5 秒 · 288,689 token</td></tr>
+          <tr><th>GPT-6.3 Astra <small>(Codex CLI)</small></th><td><b>9/9 · 18.6 秒 · 67,869 token</b></td><td>9/9 · 24.1 秒 · 74,390 token</td><td>9/9 · 25.6 秒 · 78,254 token</td></tr>
+          <tr><th>Gemini 4 Neon <small>(Antigravity CLI)</small></th><td>9/9 · 87.3 秒 · 51,715 token</td><td><b>9/9 · 65.8 秒 · 46,756 token</b></td><td>9/9 · 170.7 秒 · 153,232 token</td></tr>
+      </tbody></table>
+      <h3 style="margin-top: 32px">逐項任務</h3>
+      <table class="chart-table"><thead><tr><th>任務：通過 · 耗時中位數 · token 中位數</th><th>OpenSkydive</th><th>工具 A</th><th>工具 B</th></tr></thead><tbody>
+          <tr><th>計算機：144 × 12 − 15</th><td><b>12/12 · 13.3 秒 · 38,417 token</b></td><td>12/12 · 22.0 秒 · 124,859 token</td><td>12/12 · 60.4 秒 · 313,554 token</td></tr>
+          <tr><th>文字編輯：輸入中文和表情符號</th><td><b>12/12 · 14.2 秒 · 30,910 token</b></td><td>12/12 · 18.5 秒 · 68,890 token</td><td>12/12 · 25.7 秒 · 174,243 token</td></tr>
+          <tr><th>系統設定：讀出版本和晶片</th><td><b>12/12 · 10.1 秒 · 20,873 token</b></td><td>12/12 · 16.9 秒 · 55,526 token</td><td>12/12 · 20.5 秒 · 152,976 token</td></tr>
+      </tbody></table>
+      <p class="note">粗體：該列通過次數最多的工具，並列時取較快的。其他工具勝出的列也按實測結果照登。 測量日期 2026-12-16，測試機器見上方計分板下的說明。</p>
+      <h3 style="margin-top: 32px">工具 A 和工具 B 是誰</h3>
+      <ul>
+        <li><b>工具 A</b>：GitHub 上星號最多的獨立 computer use 命令列工具（2026-12-16 約 2.9 萬星），以它自己的 MCP 服務方式執行，使用預設的無介面模式。</li>
+        <li><b>工具 B</b>：GitHub 上星號第二多的開源桌面 computer use 儲存庫裡的桌面驅動程式（2026-12-16 整個儲存庫約 3.6 萬星），以它自己的 MCP 服務方式執行。</li>
+        <li>星號最多的桌面專案（約 4 萬星）是內建模型的完整 agent 應用程式，不向其他 agent 提供 MCP 服務，同樣的模型無法驅動它，所以沒有列入。只控制瀏覽器的專案也不在內，因為這些任務都在桌面應用程式裡。</li>
+      </ul>
+      <p class="note">token 和耗時取自各 agent 命令列對整個任務的統計。測試方法、測試程式和重現方式見 <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md#agent-level-comparison">docs/benchmarks.md</a>（英文）。</p>
       <h2 style="margin-top: 56px">自己重現</h2>
       <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
 npm run bench -- --results ~/openskydive-bench</code></pre>

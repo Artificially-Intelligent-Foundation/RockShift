@@ -123,6 +123,36 @@
           <tr><th>Finder: scroll a long list</th><td>774 (4/4)</td><td>4189 (4/5)</td><td><b>414 (5/5)</b></td></tr>
           </tbody></table>
       <p class="note">Bold: fastest tool among those that passed every run of the task. Machine: Mac17,15, Apple M5 Ultra, macOS 27.2.1, repository commit <code>6e1c33db1885</code>.</p>
+      <h2 style="margin-top: 56px" id="agents">Same models, three tools: OpenSkydive vs the most-starred open-source tools</h2>
+      <p>4 models, each in its own agent CLI, get the same 3 tasks in plain words and exactly one computer-use MCP server: OpenSkydive, Tool A or Tool B. No shell, no other tool. Each model, tool and task ran 3 times, with the tool order rotated every rep. A separate process checks every result; the model's own answer never counts by itself.</p>
+      <table class="chart-table"><thead><tr><th>All models, all tasks</th><th>OpenSkydive</th><th>Tool A</th><th>Tool B</th></tr></thead><tbody>
+          <tr><th>Runs passed</th><td>36/36</td><td>36/36</td><td>36/36</td></tr>
+          <tr><th>Median time per task</th><td>12.2 s</td><td>18.9 s</td><td>38.8 s</td></tr>
+          <tr><th>Median tokens per task (input + output)</th><td>21,857</td><td>73,378</td><td>228,887</td></tr>
+          <tr><th>Median uncached input tokens</th><td>6,407</td><td>9,820</td><td>30,184</td></tr>
+          <tr><th>Median tool calls per task</th><td>1</td><td>4</td><td>8</td></tr>
+      </tbody></table>
+      <h3 style="margin-top: 32px">Per model</h3>
+      <table class="chart-table"><thead><tr><th>Model: passed · median time · median tokens</th><th>OpenSkydive</th><th>Tool A</th><th>Tool B</th></tr></thead><tbody>
+          <tr><th>Claude Opus 5.5 <small>(Claude Code)</small></th><td><b>9/9 · 6.4 s · 15,363 tok</b></td><td>9/9 · 13.3 s · 91,128 tok</td><td>9/9 · 27.1 s · 270,973 tok</td></tr>
+          <tr><th>Claude Sonnet 5.5 <small>(Claude Code)</small></th><td><b>9/9 · 6.5 s · 18,087 tok</b></td><td>9/9 · 6.6 s · 68,885 tok</td><td>9/9 · 24.5 s · 288,689 tok</td></tr>
+          <tr><th>GPT-6.3 Astra <small>(Codex CLI)</small></th><td><b>9/9 · 18.6 s · 67,869 tok</b></td><td>9/9 · 24.1 s · 74,390 tok</td><td>9/9 · 25.6 s · 78,254 tok</td></tr>
+          <tr><th>Gemini 4 Neon <small>(Antigravity CLI)</small></th><td>9/9 · 87.3 s · 51,715 tok</td><td><b>9/9 · 65.8 s · 46,756 tok</b></td><td>9/9 · 170.7 s · 153,232 tok</td></tr>
+      </tbody></table>
+      <h3 style="margin-top: 32px">Per task</h3>
+      <table class="chart-table"><thead><tr><th>Task: passed · median time · median tokens</th><th>OpenSkydive</th><th>Tool A</th><th>Tool B</th></tr></thead><tbody>
+          <tr><th>Calculator: 144 × 12 − 15</th><td><b>12/12 · 13.3 s · 38,417 tok</b></td><td>12/12 · 22.0 s · 124,859 tok</td><td>12/12 · 60.4 s · 313,554 tok</td></tr>
+          <tr><th>TextEdit: type Chinese + emoji</th><td><b>12/12 · 14.2 s · 30,910 tok</b></td><td>12/12 · 18.5 s · 68,890 tok</td><td>12/12 · 25.7 s · 174,243 tok</td></tr>
+          <tr><th>System Settings: read version and chip</th><td><b>12/12 · 10.1 s · 20,873 tok</b></td><td>12/12 · 16.9 s · 55,526 tok</td><td>12/12 · 20.5 s · 152,976 tok</td></tr>
+      </tbody></table>
+      <p class="note">Bold: the tool that passed most runs in the row, then the fastest. Rows where another tool wins stay as measured. Measured 2026-12-16 on the Mac named under the scoreboard above.</p>
+      <h3 style="margin-top: 32px">Who Tool A and Tool B are</h3>
+      <ul>
+        <li><b>Tool A</b>: the most-starred standalone computer-use command-line tool on GitHub (about 29k stars on 2026-12-16), run as its own MCP server in its default headless mode.</li>
+        <li><b>Tool B</b>: the desktop driver of the second most-starred open-source desktop computer-use repository on GitHub (about 36k stars for the whole repository on 2026-12-16), run as its own MCP server.</li>
+        <li>The most-starred desktop project (about 40k stars) is a complete agent app with its own model and does not offer itself as an MCP server to another agent, so the same models cannot drive it and it has no column. Browser-only projects are left out: these tasks are in desktop apps.</li>
+      </ul>
+      <p class="note">Tokens and time are what each agent CLI reports for the whole task. Method, harness and how to rerun it: <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md#agent-level-comparison">docs/benchmarks.md</a>.</p>
       <h2 style="margin-top: 56px">Rerun it</h2>
       <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
 npm run bench -- --results ~/openskydive-bench</code></pre>

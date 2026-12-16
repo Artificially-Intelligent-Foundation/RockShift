@@ -113,6 +113,12 @@ Each step is fast as well. The same seven background tasks ran through three too
 | Find a target described in words | built in (`locate_click`, any vision model) | no, the agent's model reads the screenshot | no, the agent reads the tree |
 | Needs | its own helper app | the ChatGPT desktop app | the CLI |
 
+With a model in the loop the gap holds. Four models (Claude Opus 5.5, Claude Sonnet 5.5, GPT-6.3 Astra, Gemini 4 Neon)
+each did three everyday tasks 3 times through OpenSkydive and through the two most-starred open-source desktop
+computer-use tools an agent can drive over MCP (Tool A, Tool B). All 108 runs passed the independent check. Median per
+task: OpenSkydive 12.2 s and 21,857 tokens, Tool A 18.9 s and 73,378 tokens, Tool B 38.8 s and 228,887 tokens.
+Tool A was faster with Gemini 4 Neon; every row is on the [benchmarks page](https://openskydive.bot/benchmarks.html#agents).
+
 ## Our own kernel: real background control
 
 OpenSkydive does not drive another product's runtime: its macOS kernel is written in this

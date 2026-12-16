@@ -92,6 +92,11 @@ agent 就会把它带到前面（必要时先启动），让你看清每一步�
 | 按文字描述找目标 | 内置（`locate_click`，任意视觉模型） | 不支持，由 agent 自己的模型看截图 | 不支持，由 agent 自己读界面树 |
 | 依赖 | 自带辅助应用 | ChatGPT 桌面应用 | 命令行工具 |
 
+加入模型之后差距依然存在。4 个模型（Claude Opus 5.5、Claude Sonnet 5.5、GPT-6.3 Astra、Gemini 4 Neon）分别通过 OpenSkydive
+和另外两个可被 agent 通过 MCP 驱动、星标最多的开源桌面 computer use 工具（工具 A、工具 B），把三个日常任务各做 3 次。
+108 次运行全部通过独立核对。每个任务的中位数：OpenSkydive 12.2 秒、21,857 token；工具 A 18.9 秒、73,378 token；
+工具 B 38.8 秒、228,887 token。搭配 Gemini 4 Neon 时工具 A 更快。每一行结果见[基准测试页](https://openskydive.bot/zh-CN/benchmarks.html#agents)。
+
 ## 自研内核：真正的后台控制
 
 OpenSkydive 不借用其他产品的运行时，macOS 内核在本仓库中自主开发（`native/`，Swift）。它以一个小型辅助应用
