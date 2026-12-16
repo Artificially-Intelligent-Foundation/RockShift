@@ -35,7 +35,10 @@ struct HUDView: View {
         .padding(.leading, 22)
         .padding(.trailing, 8)
         .frame(width: 560, height: 56)
-        .glass(in: Capsule())
+        // Dark grey liquid glass; light text on it whatever the system appearance.
+        .glass(in: Capsule(), tint: Color(white: 0.16, opacity: 0.78))
+        .environment(\.colorScheme, .dark)
+        .overlay { if model.isListening { VoiceGlow(shape: Capsule(), levels: model.levels) } }
     }
 
     @ViewBuilder private var input: some View {
@@ -115,7 +118,8 @@ struct HUDView: View {
         if model.phase == .idle {
             HStack(spacing: 8) {
                 if let models = supervisor.health?.models {
-                    capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp)
+                    // The MCP capsule keeps its full text; the longer Agent name is the one that truncates.
+                    capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp).layoutPriority(1)
                     agentCapsule(models)
                 } else {
                     capsule(statusSymbol, statusText)
@@ -163,6 +167,7 @@ struct HUDView: View {
         .padding(.vertical, 8)
         .frame(maxWidth: 560, alignment: .leading)
         .glass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay { if model.phase == .running { RunSweep(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) } }
         .contentShape(Rectangle())
         .onTapGesture { withAnimation(.easeOut(duration: 0.18)) { model.expanded.toggle() } }
         .help(model.expanded ? "Collapse the output" : "Expand the output")
@@ -207,7 +212,8 @@ struct HUDView: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: models.agentSymbol).font(.system(size: 12, weight: .semibold))
-                    Text("Agent · " + models.agentLabel).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    // The borderless menu sizes to its title, so a long name is shortened here.
+                    Text("Agent · " + Self.agentTitle(models.agentLabel)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 }
             }
             .menuStyle(.borderlessButton)
@@ -222,6 +228,17 @@ struct HUDView: View {
             capsule(models.agentSymbol, "Agent · " + models.agentLabel)
                 .help("The command bar's agent plans with \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
         }
+    }
+
+    /// "claude-code/2.1.348 (opus) · mcp" -> "claude-code (opus) · mcp": the client version only crowds the row.
+    static func agentTitle(_ label: String) -> String {
+        middleTruncated(label.replacingOccurrences(of: "/[0-9][0-9.]*", with: "", options: .regularExpression), 26)
+    }
+
+    static func middleTruncated(_ s: String, _ limit: Int) -> String {
+        guard s.count > limit, limit > 2 else { return s }
+        let head = (limit - 1) / 2
+        return String(s.prefix(head)) + "…" + String(s.suffix(limit - 1 - head))
     }
 
     private func deciderItem(_ title: String, checked: Bool, body: @escaping () -> [String: Any]) -> some View {
