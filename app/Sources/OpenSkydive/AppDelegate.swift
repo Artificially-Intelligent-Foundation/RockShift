@@ -66,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// openskydive://settings (the agents' open_settings tool, a link or `open` in a shell) and
     /// openskydive://permissions and openskydive://support come to the front: the user asked for them. openskydive://bar opens the
     /// command bar like a scripted open, without taking typing from the front app; a click on it does.
+    /// openskydive://scale (the agents' resize_bar tool) changes the bar's size in place (HUDScale).
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == "openskydive" {
             switch url.host ?? url.path {
@@ -75,6 +76,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "support": SupportWindow.shared.show()
             case "whats-new": showWhatsNew()
             case "bar", "hud": if !hud.isVisible { hud.show(takeKey: false) } // an open bar keeps its focus
+            case "scale":
+                let s = AppSettings.shared
+                if let target = HUDScale.target(of: url, from: s.hudScale) { s.hudScale = target } else { NSLog("OpenSkydive: unusable link \(url)") }
             default: NSLog("OpenSkydive: unknown link \(url)")
             }
         }

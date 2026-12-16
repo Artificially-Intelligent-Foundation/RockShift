@@ -312,6 +312,10 @@ default, or Ollama, LM Studio, vLLM, llama.cpp or a hosted open-model gateway.
 - **Its own settings on request.** "Open settings" ("打开设置界面") without another app named means
   OpenSkydive's own Settings window: the planner gets `open_settings` once the user mentions settings,
   and an attached Claude Code decider has it too. It opens `openskydive://settings`.
+- **A command bar sized by voice.** "把这个输入框变小一点" or "make the bar bigger" scales the command
+  bar, its answer card and task rows in proportion, text and size together, and keeps the size. The
+  planner gets `resize_bar` once the user speaks about size; it opens `openskydive://scale`. In the bar,
+  ⌘- / ⌘= / ⌘0 do the same, and Settings › General has a slider (70% to 160%).
 - **Front only on request.** `activate_app` brings an app to the front. The model is offered it only
   after the user asks for that in words ("bring Calculator to the front", "把计算器切到前台"); otherwise
   every app stays in the background and an unrequested call is refused.

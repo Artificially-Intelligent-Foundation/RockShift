@@ -38,6 +38,8 @@ final class AppSettings: ObservableObject {
     @Published var onboardingDone: Bool { didSet { d.set(onboardingDone, forKey: "onboardingDone") } }
     /// Show the app in the Dock and the app switcher (default), or run from the menu bar only.
     @Published var showInDock: Bool { didSet { d.set(showInDock, forKey: "showInDock"); applyDockPolicy() } }
+    /// The command bar's size, text and layout together: 1 is the design size (HUDScale.range).
+    @Published var hudScale: Double { didSet { d.set(hudScale, forKey: "hudScale") } }
 
     /// Port of the service. OPENSKYDIVE_PORT wins, then the stored value, then 18790.
     var servicePort: Int {
@@ -61,6 +63,7 @@ final class AppSettings: ObservableObject {
         mouseSpeed = d.object(forKey: "mouseSpeed") as? Double ?? 1.0
         onboardingDone = d.bool(forKey: "onboardingDone")
         showInDock = d.object(forKey: "showInDock") as? Bool ?? true
+        hudScale = HUDScale.clamp(d.object(forKey: "hudScale") as? Double ?? 1)
     }
 
     /// Regular apps get a Dock tile; accessory apps live in the menu bar only.

@@ -72,6 +72,12 @@ function openSettings(run = execFile) {
     (e) => (e ? fail(new Error(`could not open OpenSkydive Settings: ${e.message}`)) : ok())));
 }
 
+// Another openskydive:// link for the app, such as openskydive://scale?change=smaller (resize_bar, bar.js).
+function openAppLink(link, run = execFile) {
+  return new Promise((ok, fail) => run("/usr/bin/open", ["-b", APP_BUNDLE, link], { timeout: 15000 },
+    (e) => (e ? fail(new Error(`could not reach the OpenSkydive app: ${e.message}`)) : ok())));
+}
+
 // Pid listening on a TCP port, or null.
 function listener(port) {
   try {
@@ -111,6 +117,7 @@ export const darwin = {
   reopenApp,
   openApp,
   openSettings,
+  openAppLink,
   listener,
   processStart,
   appId,

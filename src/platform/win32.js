@@ -65,6 +65,7 @@ export function win32Platform({ env = process.env, home = homedir(), user = safe
 
     // The settings window belongs to the macOS app; Windows has no app shell yet.
     openSettings: () => Promise.reject(new Error("the OpenSkydive Settings window exists only in the macOS app")),
+    openAppLink: () => Promise.reject(new Error("the OpenSkydive command bar exists only in the macOS app")),
 
     // Pid listening on a TCP port, from `netstat -ano -p TCP` (a listening row has a 0 port remote).
     listener(port) {

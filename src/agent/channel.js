@@ -4,7 +4,7 @@
 //        {type: task|steer, run_id, thread_id?, text} for the agent. The newest attached bridge
 //        receives; others stay idle. `bridge` is fixed for the life of one bridge process, so a
 //        reattach of the same session keeps what it was told about each thread (sendTask).
-//   GET  /channel/tools   the tools the bridge offers its agent (observe, act, act_together, open_app, open_settings, reply)
+//   GET  /channel/tools   the tools the bridge offers its agent (observe, act, act_together, open_app, open_settings, resize_bar, reply)
 //   POST /channel/call    {name, arguments} -> MCP CallToolResult. reply {standby: true} waits for the
 //        user's next words and returns them (standby.js). Calls are attributed to the
 //        newest delegated run (reply names its run_id). Once that run has ended (stopped by the
@@ -18,6 +18,7 @@ import { statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { TOOLS } from "../tools.js";
 import { SETTINGS_HELP } from "./tools.js";
+import { BAR_HELP, BAR_PROPERTIES } from "./bar.js";
 import { DelegateRun, CLIENT } from "./delegate.js";
 import { TOGETHER_TOOL, togetherPlans, drawsIn, actTogether } from "./together.js";
 import { withContext } from "./thread.js";
@@ -33,6 +34,7 @@ export const CHANNEL_TOOLS = [
     inputSchema: { type: "object", required: ["app"], properties: { app: { type: "string", description: "Bundle id, app name or .app path" }, front: { type: "boolean" } } },
   },
   { name: "open_settings", description: SETTINGS_HELP, inputSchema: { type: "object", properties: {} } },
+  { name: "resize_bar", description: BAR_HELP, inputSchema: { type: "object", properties: BAR_PROPERTIES } },
   {
     name: "reply",
     description: "Answer the command bar user for the task run_id: one or two short sentences in the user's language. Call it once, when the task is done or cannot be done. " +
@@ -239,6 +241,7 @@ export class Channel {
     if (name === "reply") return this.lostReply(args);
     if (name === "open_app") return this.run({ id: "direct", instruction: "", emit: () => {} }).open(args);
     if (name === "open_settings") return this.run({ id: "direct", instruction: "", emit: () => {} }).settings();
+    if (name === "resize_bar") return this.run({ id: "direct", instruction: "", emit: () => {} }).resize(args);
     return this.rt.call(name, args, CLIENT);
   }
 

@@ -7,7 +7,7 @@ import { platform as current } from "../platform/index.js";
 const WORDS = {
   darwin: {
     computer: "this Mac",
-    settings: "\nWhen the user asks for settings without naming another app, they mean OpenSkydive's own Settings window: call open_settings (never System Settings, the menu bar icon or a screenshot hunt).",
+    settings: "\nWhen the user asks for settings without naming another app, they mean OpenSkydive's own Settings window: call open_settings (never System Settings, the menu bar icon or a screenshot hunt).\nWhen the user asks to make the command bar, this input box, this page or its text smaller or larger (\"把这个输入框变小一点\") and names no other app, call resize_bar: it scales OpenSkydive's own bar, text and size together.",
     names: "An app is named by its bundle id, its name or part of its name (剪映 is 剪映专业版, bundle id com.lemon.lvpro).",
     canvas: "open a canvas (in Notes: a new note, then the drawing or Markup button, then the pen)",
     jy: "", pen: "draw uses the real mouse: the app is in front while it draws, then the pointer and the previous app come back. Background drag and strokes steps do not draw on these canvases.",

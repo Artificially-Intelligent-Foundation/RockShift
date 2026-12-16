@@ -56,6 +56,14 @@ struct GeneralSettings: View {
             }
             Section("While it works") {
                 Toggle("Keep the command bar open and focused while it controls apps", isOn: $settings.keepFocusInHUD)
+                LabeledContent("Command bar size") {
+                    HStack {
+                        Slider(value: $settings.hudScale, in: HUDScale.range, step: HUDScale.step).frame(width: 200)
+                        Text(verbatim: "\(Int((settings.hudScale * 100).rounded()))%").monospacedDigit().frame(width: 44, alignment: .trailing)
+                    }
+                }
+                Text("Text and size change together. In the bar: ⌘- smaller, ⌘= larger, ⌘0 default; or say \"make the bar smaller\".")
+                    .font(.caption).foregroundStyle(.secondary)
                 LabeledContent("Mouse speed") {
                     Slider(value: $settings.mouseSpeed, in: 0.5...2).frame(width: 200).disabled(true)
                 }

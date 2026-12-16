@@ -7,6 +7,7 @@
 // so runs and MCP clients share its per-app lanes (lanes.js): the tool calls of one turn on
 // different apps run at the same time, those on one app in order, and the turn ends with one
 // reset per app it touched.
+import { resizeBar, wantsResize } from "./bar.js";
 import { SYSTEM_PROMPT, toPlan, openApp, openSettings, toolsFor, wantsFront, wantsQuit, wantsSettings } from "./tools.js";
 import { resolveStep } from "../step.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
@@ -198,7 +199,9 @@ export class AgentRun {
         ? { error: "the user did not ask for settings" }
         : name === "quit_app" && !wantsQuit(this.saidMessages())
           ? { error: "the user did not ask to close or quit an app" }
-          : toPlan(name, args);
+          : name === "resize_bar" && !wantsResize(this.saidMessages())
+            ? { error: "the user did not ask to resize the command bar" }
+            : toPlan(name, args);
     this.emit({ type: "tool", name, args, state: "started" });
     this.status("acting", name);
     const t0 = Date.now();
@@ -213,6 +216,7 @@ export class AgentRun {
         await openSettings();
         out = { text: "ok: OpenSkydive Settings is open in front of the user" };
       }
+      else if (p.bar) out = { text: await resizeBar(p.bar) };
       else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), { ...KEEP, app: p.observe.app });
       else out = await this.rt.run(() => this.plan(p.plan, signal, slot), { ...KEEP, ...laneOf("act", p.plan) });
     } catch (e) {

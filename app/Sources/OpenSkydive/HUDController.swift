@@ -15,12 +15,19 @@ final class HUDPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { onCancel?() }
     var onUserClick: (() -> Void)?
     var onNewTask: (() -> Void)?
+    /// ⌘= (or ⌘+) and ⌘- scale the bar by one step, ⌘0 back to its design size (0).
+    var onScale: ((Int) -> Void)?
 
     /// ⌘N starts a new task instead of continuing the last one.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if mods == .command, event.charactersIgnoringModifiers?.lowercased() == "n", let onNewTask {
+        let key = event.charactersIgnoringModifiers?.lowercased()
+        if mods == .command, key == "n", let onNewTask {
             onNewTask()
+            return true
+        }
+        if mods.subtracting(.shift) == .command, let onScale, let steps = ["=": 1, "+": 1, "-": -1, "0": 0][key ?? ""] {
+            onScale(steps)
             return true
         }
         return super.performKeyEquivalent(with: event)
@@ -58,6 +65,7 @@ final class HUDController {
     static let expandedExtra: CGFloat = 300
     private var expandSub: AnyCancellable?
     private var boardSub: AnyCancellable?
+    private var scaleSub: AnyCancellable?
     /// Top-left corner the app last placed the bar at; a move away from it, outside a flight, is a user drag.
     private var placedTopLeft: NSPoint?
 
@@ -75,13 +83,16 @@ final class HUDController {
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let view = HUDView(model: model, supervisor: supervisor, board: board, openSettings: { [weak self] in self?.onOpenSettings?() })
-            .modifier(FlightEffect(state: flight.state))
+        let view = ScaledContent(settings: settings) {
+            HUDView(model: model, supervisor: supervisor, board: board, openSettings: { [weak self] in self?.onOpenSettings?() })
+        }
+        .modifier(FlightEffect(state: flight.state))
         let host = NSHostingView(rootView: view)
         panel.contentView = host
         panel.onCancel = { [weak self] in self?.escape() }
         panel.onUserClick = { [weak self] in self?.model.focusRequest += 1 }
         panel.onNewTask = { [weak self] in self?.model.newTask() }
+        panel.onScale = { [weak self] steps in self?.scale(by: steps) }
         // Clicking elsewhere closes an idle bar, so it never keeps taking keys in the background.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -101,6 +112,9 @@ final class HUDController {
         }
         boardSub = board.$items.map(TaskBoard.height(for:)).removeDuplicates().sink { [weak self] rows in
             MainActor.assumeIsolated { self?.resize(rows: rows) }
+        }
+        scaleSub = settings.$hudScale.removeDuplicates().sink { [weak self] s in
+            MainActor.assumeIsolated { self?.resize(scale: s) }
         }
         model.onStep = { [weak self] id, agent, point, label in
             guard let self else { return }
@@ -210,23 +224,38 @@ final class HUDController {
         if model.isBusy { model.stop() } else { hide() }
     }
 
-    /// The bar, the output card (taller while open) and one row per other task.
-    private func panelHeight(expanded: Bool? = nil, rows: CGFloat? = nil) -> CGFloat {
-        Self.size.height + ((expanded ?? model.expanded) ? Self.expandedExtra : 0) + (rows ?? TaskBoard.height(for: board.items))
+    /// ⌘= / ⌘- step the bar's size; 0 (⌘0) puts it back to the design size.
+    func scale(by steps: Int) {
+        settings.hudScale = steps == 0 ? 1 : HUDScale.stepped(settings.hudScale, by: steps)
     }
 
-    private func resize(expanded: Bool? = nil, rows: CGFloat? = nil) {
-        let h = panelHeight(expanded: expanded, rows: rows)
+    /// The bar, the output card (taller while open) and one row per other task, all times the bar's scale.
+    private func panelSize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) -> NSSize {
+        let s = CGFloat(scale ?? settings.hudScale)
+        let h = Self.size.height + ((expanded ?? model.expanded) ? Self.expandedExtra : 0) + (rows ?? TaskBoard.height(for: board.items))
+        return NSSize(width: (Self.size.width * s).rounded(), height: (h * s).rounded())
+    }
+
+    /// The top stays put; a new width (a new scale) keeps the bar's horizontal centre.
+    private func resize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) {
+        let size = panelSize(expanded: expanded, rows: rows, scale: scale)
         var f = panel.frame
-        guard abs(f.height - h) > 0.5 else { return }
-        f.origin.y = f.maxY - h
-        f.size.height = h
+        guard abs(f.height - size.height) > 0.5 || abs(f.width - size.width) > 0.5 else { return }
+        f.origin.x = f.midX - size.width / 2
+        f.origin.y = f.maxY - size.height
+        f.size = size
+        let corner = NSPoint(x: f.minX, y: f.maxY)
+        // A bar the user placed stays centred on its place at the new size, on later opens too.
+        if placedTopLeft != nil, abs(corner.x - (placedTopLeft?.x ?? 0)) > 0.5 {
+            placedTopLeft = corner
+            if HUDPlacement.saved != nil { HUDPlacement.save(topLeft: corner) }
+        }
         panel.setFrame(f, display: true, animate: false)
     }
 
     /// Where the user last dragged the bar, else top centre of the screen under the pointer (HUDPlacement).
     private func position() {
-        let size = NSSize(width: Self.size.width, height: panelHeight())
+        let size = panelSize()
         let f = HUDPlacement.frame(for: size)
         placedTopLeft = NSPoint(x: f.minX, y: f.maxY)
         panel.setFrame(f, display: true)
