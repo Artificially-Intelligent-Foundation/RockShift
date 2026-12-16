@@ -6,7 +6,7 @@ OpenSkydive exposes two MCP tools, `observe` and `act`, at `http://127.0.0.1:187
 
 ## Benchmarks
 
-- [Benchmarks page](https://openskydive.bot/benchmarks.html): OpenSkydive, the ChatGPT desktop app's computer-use runtime and an anonymised open-source tool (Tool A) on the same seven background macOS tasks, plus four models driving OpenSkydive and the two most-starred open-source desktop computer-use tools (Tool A, Tool B) on the same three tasks, each result checked by an independent readback. Includes the date, machine, number of runs and failures.
+- [Benchmarks page](https://openskydive.bot/benchmarks.html): OpenSkydive, the ChatGPT desktop app's computer-use runtime and agent-desktop on the same seven background macOS tasks, plus four models driving OpenSkydive, agent-desktop and Cua Driver on the same three tasks, each result checked by an independent readback. Includes the date, machine, number of runs and failures.
 - [Scoreboard JSON](https://openskydive.bot/benchmarks/scoreboard.json): the same numbers, machine-readable.
 - [Method, every metric and limits](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md): these are the project's own measurements on one Mac, not an independent leaderboard; anyone can rerun them with `npm run bench` and compare.
 - [Extended eleven-task results](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/native-executor-results.md), including the tasks where every tool fails (canvas drag, Electron editors).

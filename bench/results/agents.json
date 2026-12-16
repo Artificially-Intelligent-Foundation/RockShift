@@ -12,11 +12,11 @@
   "openskydive": {
    "name": "OpenSkydive"
   },
-  "tool-a": {
-   "name": "Tool A (20k+ ★)"
+  "agent-desktop": {
+   "name": "agent-desktop (20k+ ★)"
   },
-  "tool-b": {
-   "name": "Tool B (30k+ ★)"
+  "cua-driver": {
+   "name": "Cua Driver (30k+ ★)"
   }
  },
  "models": [
@@ -53,7 +53,7 @@
     "medianToolCalls": 1,
     "medianCostUsd": 0.038
    },
-   "tool-a": {
+   "agent-desktop": {
     "runs": 9,
     "passed": 9,
     "medianSecs": 13.3,
@@ -63,7 +63,7 @@
     "medianToolCalls": 3,
     "medianCostUsd": 0.064
    },
-   "tool-b": {
+   "cua-driver": {
     "runs": 9,
     "passed": 9,
     "medianSecs": 27.1,
@@ -85,7 +85,7 @@
     "medianToolCalls": 1,
     "medianCostUsd": 0.021
    },
-   "tool-a": {
+   "agent-desktop": {
     "runs": 9,
     "passed": 9,
     "medianSecs": 6.6,
@@ -95,7 +95,7 @@
     "medianToolCalls": 2,
     "medianCostUsd": 0.054
    },
-   "tool-b": {
+   "cua-driver": {
     "runs": 9,
     "passed": 9,
     "medianSecs": 24.5,
@@ -117,7 +117,7 @@
     "medianToolCalls": 2,
     "medianCostUsd": null
    },
-   "tool-a": {
+   "agent-desktop": {
     "runs": 9,
     "passed": 9,
     "medianSecs": 24.1,
@@ -127,7 +127,7 @@
     "medianToolCalls": 6,
     "medianCostUsd": null
    },
-   "tool-b": {
+   "cua-driver": {
     "runs": 9,
     "passed": 9,
     "medianSecs": 25.6,
@@ -149,7 +149,7 @@
     "medianToolCalls": 4,
     "medianCostUsd": null
    },
-   "tool-a": {
+   "agent-desktop": {
     "runs": 9,
     "passed": 9,
     "medianSecs": 65.8,
@@ -159,7 +159,7 @@
     "medianToolCalls": 6,
     "medianCostUsd": null
    },
-   "tool-b": {
+   "cua-driver": {
     "runs": 9,
     "passed": 9,
     "medianSecs": 170.7,
@@ -183,7 +183,7 @@
     "medianToolCalls": 1,
     "medianCostUsd": 0.033
    },
-   "tool-a": {
+   "agent-desktop": {
     "runs": 12,
     "passed": 12,
     "medianSecs": 22,
@@ -193,7 +193,7 @@
     "medianToolCalls": 9,
     "medianCostUsd": 0.132
    },
-   "tool-b": {
+   "cua-driver": {
     "runs": 12,
     "passed": 12,
     "medianSecs": 60.4,
@@ -215,7 +215,7 @@
     "medianToolCalls": 2,
     "medianCostUsd": 0.028
    },
-   "tool-a": {
+   "agent-desktop": {
     "runs": 12,
     "passed": 12,
     "medianSecs": 18.5,
@@ -225,7 +225,7 @@
     "medianToolCalls": 3,
     "medianCostUsd": 0.043
    },
-   "tool-b": {
+   "cua-driver": {
     "runs": 12,
     "passed": 12,
     "medianSecs": 25.7,
@@ -247,7 +247,7 @@
     "medianToolCalls": 1,
     "medianCostUsd": 0.035
    },
-   "tool-a": {
+   "agent-desktop": {
     "runs": 12,
     "passed": 12,
     "medianSecs": 16.9,
@@ -257,7 +257,7 @@
     "medianToolCalls": 3,
     "medianCostUsd": 0.054
    },
-   "tool-b": {
+   "cua-driver": {
     "runs": 12,
     "passed": 12,
     "medianSecs": 20.5,
@@ -280,7 +280,7 @@
    "medianToolCalls": 1,
    "medianCostUsd": 0.033
   },
-  "tool-a": {
+  "agent-desktop": {
    "runs": 36,
    "passed": 36,
    "medianSecs": 18.9,
@@ -290,7 +290,7 @@
    "medianToolCalls": 4,
    "medianCostUsd": 0.054
   },
-  "tool-b": {
+  "cua-driver": {
    "runs": 36,
    "passed": 36,
    "medianSecs": 38.8,
@@ -302,7 +302,7 @@
   }
  },
  "stamp": {
-  "commit": "b64ceea8e553",
+  "commit": "0745034e8f5e",
   "dirty": false,
   "machine": {
    "model": "Mac17,15",
@@ -313,7 +313,9 @@
   "macos": "27.2.1",
   "node": "v25.9.0",
   "tools": {
-   "openskydive": "0.1.0"
+   "openskydive": "0.1.0",
+   "agent-desktop": "agent-desktop 1.4.1",
+   "cua-driver": "cua-driver 0.23.2"
   }
  }
 }

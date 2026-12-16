@@ -4,8 +4,7 @@
 //   node bench/site.js   (reads bench/results/scoreboard.json; for each locale in bench/site-strings.js writes the
 //                         chart block of site/<dir>index.html and the <main> of site/<dir>benchmarks.html; then
 //                         site/benchmarks/scoreboard.json)
-// Competing tools appear under neutral labels (L.name; the published scoreboard copy uses PUBLIC_ID), and the
-// agent-level comparison (bench/results/agents.json) is a section of each benchmarks page.
+// The agent-level comparison (bench/results/agents.json) is a section of each benchmarks page.
 // Each benchmarks page keeps its own hand-written head (hreflang, language menu) and footer; only its
 // description, Dataset JSON-LD and <main> are regenerated.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,13 +18,6 @@ const REPO = "https://github.com/Mars-CRM-Agent/OpenSkydive";
 const CLASS = { native: "b-ours", chatgpt: "b-gray", "agent-desktop": "b-light" };
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const toolName = (L, sb, b) => esc(L.name[b] ?? sb.tools[b].name);
-const PUBLIC_ID = { "agent-desktop": "tool-a" };
-// The scoreboard as published on the site: competitor ids and names replaced by their labels.
-export function publicScoreboard(sb) {
-  const id = (b) => PUBLIC_ID[b] ?? b;
-  const tools = Object.fromEntries(Object.entries(sb.tools).map(([b, t]) => [id(b), { ...t, name: LOCALES.en.name[b] ?? t.name, stamp: t.stamp && { ...t.stamp, tools: {} } }]));
-  return { ...sb, tools, fastest: Object.fromEntries(Object.entries(sb.fastest).map(([k, b]) => [k, b && id(b)])) };
-}
 
 export function meta(sb) {
   const t = Object.values(sb.tools);
@@ -137,7 +129,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     writeFileSync(bench, page(readFileSync(bench, "utf8"), sb, fig, L, code, agents));
   }
   mkdirSync(`${SITE}benchmarks`, { recursive: true });
-  writeFileSync(`${SITE}benchmarks/scoreboard.json`, `${JSON.stringify(publicScoreboard(sb), null, 1)}\n`);
+  writeFileSync(`${SITE}benchmarks/scoreboard.json`, `${JSON.stringify(sb, null, 1)}\n`);
   if (agents) writeFileSync(`${SITE}benchmarks/agents.json`, `${JSON.stringify(agents, null, 1)}\n`);
   console.error(`site: index.html chart and benchmarks.html for ${Object.keys(LOCALES).join(", ")}; benchmarks/scoreboard.json`);
 }

@@ -78,11 +78,11 @@ agent 就會把它帶到前面（必要時先啟動），讓你看清每一步�
 
 - **OpenSkydive**，使用自研核心。
 - **ChatGPT 桌面應用程式內建的 computer-use 執行環境**，LCU 和 cc-computer 技能底層用的也是它。
-- **工具 A（GitHub 2 萬+ 星）**，GitHub 上星號最多的獨立開源 computer use 命令列工具，使用無介面模式。比較的開源工具一律以中性代號發布。
+- **[agent-desktop](https://github.com/vercel-labs/agent-desktop)**（GitHub 2 萬+ 星），GitHub 上星號最多的獨立開源 computer use 命令列工具，使用無介面模式。
 
-<p align="center"><img src="docs/charts/tools-speed.zh-TW.svg" width="900" alt="OpenSkydive、ChatGPT 應用程式執行環境和工具 A 各任務耗時"></p>
+<p align="center"><img src="docs/charts/tools-speed.zh-TW.svg" width="900" alt="OpenSkydive、ChatGPT 應用程式執行環境和 agent-desktop 各任務耗時"></p>
 
-| | OpenSkydive | ChatGPT 應用程式執行環境 | 工具 A（2 萬+ 星） |
+| | OpenSkydive | ChatGPT 應用程式執行環境 | agent-desktop（2 萬+ 星） |
 |---|---|---|---|
 | 通過次數 | 34/34（1 次因 Finder 在前景而略過） | 34/35 | 35/35 |
 | 三者中最快的任務數（共 7 個） | 6 | 0 | 1（Finder 捲動） |
@@ -93,9 +93,9 @@ agent 就會把它帶到前面（必要時先啟動），讓你看清每一步�
 | 依賴 | 自帶輔助應用程式 | ChatGPT 桌面應用程式 | 命令列工具 |
 
 加入模型之後差距依然存在。4 個模型（Claude Opus 5.5、Claude Sonnet 5.5、GPT-6.3 Astra、Gemini 4 Neon）分別透過 OpenSkydive
-和另外兩個可被 agent 透過 MCP 驅動、星號最多的開源桌面 computer use 工具（工具 A，GitHub 2 萬+ 星；工具 B，3 萬+ 星），把三個日常任務各做 3 次。
-108 次執行全部通過獨立核對。每個任務的中位數：OpenSkydive 12.2 秒、21,857 token；工具 A 18.9 秒、73,378 token；
-工具 B 38.8 秒、228,887 token。搭配 Gemini 4 Neon 時工具 A 較快。每一列結果見[基準測試頁](https://openskydive.bot/zh-TW/benchmarks.html#agents)。
+和另外兩個可被 agent 透過 MCP 驅動、星號最多的開源桌面 computer use 工具：[agent-desktop](https://github.com/vercel-labs/agent-desktop)（GitHub 2 萬+ 星）和 [Cua Driver](https://github.com/trycua/cua)（3 萬+ 星），把三個日常任務各做 3 次。
+108 次執行全部通過獨立核對。每個任務的中位數：OpenSkydive 12.2 秒、21,857 token；agent-desktop 18.9 秒、73,378 token；
+Cua Driver 38.8 秒、228,887 token。搭配 Gemini 4 Neon 時 agent-desktop 較快。每一列結果見[基準測試頁](https://openskydive.bot/zh-TW/benchmarks.html#agents)。
 
 ## 自研核心：真正的背景控制
 

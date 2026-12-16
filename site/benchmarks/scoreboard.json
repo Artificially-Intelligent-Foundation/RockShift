@@ -17,7 +17,7 @@
   "settings-read-pane": "native",
   "preview-zoom": "native",
   "stocks-catalyst-click": "native",
-  "finder-scroll-list": "tool-a"
+  "finder-scroll-list": "agent-desktop"
  },
  "tools": {
   "native": {
@@ -35,7 +35,11 @@
     },
     "macos": "27.2.1",
     "node": "v25.9.0",
-    "tools": {}
+    "tools": {
+     "native": "0.1.0",
+     "chatgpt": "26.1212.32238",
+     "agent-desktop": "agent-desktop 1.4.1"
+    }
    },
    "macos": "27.2.1",
    "unavailable": null,
@@ -114,7 +118,11 @@
     },
     "macos": "27.2.1",
     "node": "v25.9.0",
-    "tools": {}
+    "tools": {
+     "native": "0.1.0",
+     "chatgpt": "26.1212.32238",
+     "agent-desktop": "agent-desktop 1.4.1"
+    }
    },
    "macos": "27.2.1",
    "unavailable": null,
@@ -178,8 +186,8 @@
    },
    "fastestOn": 0
   },
-  "tool-a": {
-   "name": "Tool A (20k+ ★)",
+  "agent-desktop": {
+   "name": "agent-desktop",
    "at": "2026-12-16T15:56:29.746Z",
    "reps": 5,
    "stamp": {
@@ -193,7 +201,11 @@
     },
     "macos": "27.2.1",
     "node": "v25.9.0",
-    "tools": {}
+    "tools": {
+     "native": "0.1.0",
+     "chatgpt": "26.1212.32238",
+     "agent-desktop": "agent-desktop 1.4.1"
+    }
    },
    "macos": "27.2.1",
    "unavailable": null,
