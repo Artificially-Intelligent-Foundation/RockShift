@@ -2,7 +2,7 @@
 // when given a loose one) and maps to one Engine plan, so every action keeps the engine's
 // background execution, local waits and step events. Invalid arguments come back to the model
 // as a tool error, never reach the executor.
-import { execFile } from "node:child_process";
+import { platform } from "../platform/index.js";
 import { penLines } from "../engine.js";
 
 const APP = { type: "string", description: "App bundle id (com.apple.calculator) or name (Calculator)" };
@@ -82,13 +82,9 @@ export function toPlan(name, a = {}) {
   }
 }
 
-// Launch in the background: `open -g` never activates the app. With front, plain `open` launches
-// or activates it (and reopens a window if it has none); it needs no Apple Events permission.
-export function openApp(app, { front = false } = {}) {
-  const target = /^[\w-]+(\.[\w-]+)+$/.test(app) && !app.endsWith(".app") ? ["-b", app] : ["-a", app];
-  const args = front ? target : ["-g", ...target];
-  return new Promise((ok, fail) => execFile("open", args, { timeout: 15000 }, (e) => (e ? fail(new Error(`open ${app}: ${e.message}`)) : ok())));
-}
+// Launch in the background, never activating the app; with front, launch or activate it
+// (src/platform/: `open` on macOS, shell activation on Windows).
+export function openApp(app, { front = false } = {}) { return platform.openApp(app, { front }); }
 
 export const SYSTEM_PROMPT = `You operate macOS apps for the user, in the background, through tools.
 Every action runs without moving the user's pointer or changing the front app, except activate_app,

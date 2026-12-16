@@ -6,20 +6,21 @@
 //
 // Protocol (any implementation that follows it shares the queue):
 // - A ticket <13-digit ms>-<pid>.json ({pid, start, label, cwd, at}) orders the waiters; `start` is
-//   `LC_ALL=C ps -o lstart= -p <pid>`, trimmed. A ticket whose process died or whose pid was reused is
+//   `LC_ALL=C ps -o lstart= -p <pid>`, trimmed (on Windows the process StartTime in UTC, ISO 8601). A ticket whose process died or whose pid was reused is
 //   removed by whoever sees it, so a crash never blocks the queue.
 // - Tickets only order. The run itself needs holder.lock ({...ticket, ticket: <name>}), created
 //   exclusively with link(2) by the head ticket only. Two processes that stamp their tickets in one
 //   moment may each briefly see themselves at the head; only one of them gets the lock.
 // - A dead holder's lock is moved aside with rename(2), so two reapers never both remove it.
 // - A child of the holder passes straight through: OPENSKYDIVE_QUEUE_HELD holds the ticket name and
-//   TEST_QUEUE_HELD (shared with the host `test-queue` tool) holds ':'-separated <dir>/<ticket> paths.
-import { execFileSync } from "node:child_process";
+//   TEST_QUEUE_HELD (shared with the host `test-queue` tool) holds <dir>/<ticket> paths separated by
+//   ':' (';' on Windows, where paths contain ':').
 import { linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { constants, homedir } from "node:os";
+import { constants } from "node:os";
 import { join } from "node:path";
+import { platform } from "./platform/index.js";
 
-export const QUEUE_DIR = process.env.OPENSKYDIVE_QUEUE_DIR || join(homedir(), ".local/state/openskydive/live-queue");
+export const QUEUE_DIR = process.env.OPENSKYDIVE_QUEUE_DIR || join(platform.stateDir(), "live-queue");
 export const HELD_ENV = "OPENSKYDIVE_QUEUE_HELD";
 export const SHARED_HELD_ENV = "TEST_QUEUE_HELD";
 export const HOLDER = "holder.lock";
@@ -28,9 +29,8 @@ const short = (s) => { const one = String(s ?? "").split(/\s+/).filter(Boolean).
 const readJson = (path) => { try { return JSON.parse(readFileSync(path, "utf8")); } catch { return null; } };
 
 // The process start time guards against pid reuse: a ticket is live only while the same process runs.
-export function startOf(pid) {
-  try { return execFileSync("ps", ["-o", "lstart=", "-p", String(pid)], { env: { ...process.env, LC_ALL: "C" } }).toString().trim() || null; } catch { return null; }
-}
+export function startOf(pid) { return platform.processStart(pid); }
+const SEP = platform.heldSeparator;
 
 function alive(t) {
   try { process.kill(t.pid, 0); } catch (e) { if (e.code !== "EPERM") return false; }
@@ -75,7 +75,7 @@ function heldByAncestor(dir) {
   const h = holderOf(dir);
   if (!h) return false;
   if (process.env[HELD_ENV] === h.ticket) return true;
-  try { return (process.env[SHARED_HELD_ENV] ?? "").split(":").includes(heldEntry(dir, h.ticket)); } catch { return false; }
+  try { return (process.env[SHARED_HELD_ENV] ?? "").split(SEP).includes(heldEntry(dir, h.ticket)); } catch { return false; }
 }
 
 // Waits until this process holds the queue; resolves a release function. Releases on exit, and
@@ -120,7 +120,7 @@ export async function enterLiveQueue(label, { dir = QUEUE_DIR, pollMs = 500, log
   }
   if (shown) log(`openskydive queue: running "${short(label)}" after ${Math.round((Date.now() - t0) / 1000)} s`);
   process.env[HELD_ENV] = name;
-  process.env[SHARED_HELD_ENV] = [shared, heldEntry(dir, name)].filter(Boolean).join(":");
+  process.env[SHARED_HELD_ENV] = [shared, heldEntry(dir, name)].filter(Boolean).join(SEP);
   return release;
 }
 

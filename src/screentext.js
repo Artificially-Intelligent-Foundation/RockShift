@@ -2,19 +2,27 @@
 // the window's own buttons and the menu bar, so `observe` adds the window's text, recognized on the
 // Mac (Apple Vision in the native helper), with the pixel each line sits at. An app that is hidden
 // or has its main window closed has nothing to read: it is reopened in the background first.
-import { execFile } from "node:child_process";
+import { platform } from "./platform/index.js";
+import { openArgs } from "./platform/darwin.js";
 
-// Window chrome every app has; anything else in the window counts as content.
-const CHROME = /^\d+ (standard window|window|close button|full screen button|minimize button|zoom button|container|group|toolbar|menu button Window sharing)\b/;
+// Window chrome every app has; anything else in the window counts as content. Windows (UIA) adds
+// panes and the title bar, whose buttons carry display-language names, so everything under a title
+// bar is chrome too.
+const CHROME = /^\d+ (standard window|window|close button|full screen button|minimize button|zoom button|container|group|toolbar|menu button Window sharing|pane|title bar)\b/;
+const TITLE_BAR = /^\d+ title bar\b/;
+const depth = (raw) => raw.length - raw.replace(/^\t+/, "").length;
 
 // True when the window part of an AX dump (before the menu bar) holds nothing but chrome.
 export function axIsThin(ax) {
   if (!ax) return true;
   const lines = String(ax).split("\n").slice(1);
   let content = 0;
+  let under = -1; // depth of the title bar being skipped, or -1
   for (const raw of lines) {
     const line = raw.trim();
     if (/^\d+ menu bar$/.test(line)) break;
+    if (under >= 0 && depth(raw) > under) continue;
+    under = TITLE_BAR.test(line) ? depth(raw) : -1;
     if (line && !CHROME.test(line)) content++;
   }
   return content === 0;
@@ -58,29 +66,18 @@ export function splitPanes(items, width, gap = 24) {
 
 export const NO_WINDOW = /no (accessible )?window/;
 
-// `open -g` shows a hidden app and reopens its main window without activating it (the front app,
-// focus and pointer stay where they are).
-export function openArgs(app) {
-  const a = String(app);
-  if (a.startsWith("/") || a.endsWith(".app")) return ["-g", a];
-  if (/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+){2,}$/.test(a)) return ["-g", "-b", a];
-  return ["-g", "-a", a];
-}
-
-export function reopenInBackground(app, run = execFile) {
-  return new Promise((resolve, reject) => {
-    run("/usr/bin/open", openArgs(app), { timeout: 10000 }, (err, _out, stderr) =>
-      err ? reject(new Error(`could not reopen ${app}: ${(stderr || err.message).toString().trim()}`)) : resolve());
-  });
-}
+// On macOS `open -g` shows a hidden app and reopens its main window without activating it (the
+// front app, focus and pointer stay where they are); on Windows the helper restores it itself.
+export { openArgs };
+export function reopenInBackground(app, run, os = platform) { return run ? os.reopenApp(app, run) : os.reopenApp(app); }
 
 // ax(app), reopening the app in the background once when it has no window. Returns {ax, reopened}.
-export async function axWithReopen(x, app, { run, waitMs = 3000, sleep = delay } = {}) {
+export async function axWithReopen(x, app, { run, waitMs = 3000, sleep = delay, os = platform } = {}) {
   try {
     return { ax: await x.ax(app), reopened: false };
   } catch (e) {
     if (!NO_WINDOW.test(e.message)) throw e;
-    await reopenInBackground(app, run);
+    await reopenInBackground(app, run, os);
     const until = Date.now() + waitMs;
     for (;;) {
       await sleep(250);

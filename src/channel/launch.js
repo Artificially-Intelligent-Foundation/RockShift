@@ -8,9 +8,10 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { platform } from "../platform/index.js";
 
-const BIN = resolve(new URL("../../bin/openskydive.js", import.meta.url).pathname);
+const BIN = resolve(fileURLToPath(new URL("../../bin/openskydive.js", import.meta.url)));
 export const SERVER = "openskydive";
 export const ALLOWED = ["observe", "act", "open_app", "reply"].map((t) => `mcp__${SERVER}__${t}`);
 
@@ -19,7 +20,7 @@ export function claudeArgs(configFile, extra = []) {
     "--allowedTools", ALLOWED.join(","), ...extra];
 }
 
-export const sessionDir = () => join(process.env.OPENSKYDIVE_LOG_DIR ?? join(homedir(), ".local/state/openskydive"), "claude");
+export const sessionDir = () => join(process.env.OPENSKYDIVE_LOG_DIR ?? platform.stateDir(), "claude");
 
 // Writes <dir>/mcp.json (the bridge only) and returns its path.
 export function writeConfig(dir = sessionDir()) {

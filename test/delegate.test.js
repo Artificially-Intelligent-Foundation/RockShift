@@ -38,6 +38,9 @@ function attach(runs) {
 
 const events = (runs) => { const out = []; runs.subscribe((e) => out.push(e)); return out; };
 const tick = () => new Promise((ok) => setTimeout(ok, 5));
+// The channel's waits use unref'd timers; Node 20's test runner cancels a test whose only pending
+// work is such a timer, so a run's end is awaited with a ref'd timer alive.
+const held = async (p) => { const t = setInterval(() => {}, 1000); try { return await p; } finally { clearInterval(t); } };
 
 test("with an attached agent, the command bar's words go to it and its reply ends the run", async () => {
   const rt = fakeRuntime();
@@ -55,7 +58,7 @@ test("with an attached agent, the command bar's words go to it and its reply end
   assert.equal(rt.calls[0].client, "claude-code-channel");
   const r = await runs.channel.call("reply", { run_id: run.id, text: "Calculator is open." });
   assert.equal(r.isError, undefined);
-  await run.closed;
+  await held(run.closed);
   const final = ev.find((e) => e.type === "final");
   assert.deepEqual([final.ok, final.text, final.run_id], [true, "Calculator is open.", run.id]);
   assert.ok(ev.some((e) => e.type === "tool" && e.name === "observe" && e.state === "done"));
@@ -113,7 +116,7 @@ test("decider: auto without an agent and local use the built-in planner; mcp wit
   const strict = new RunManager(fakeRuntime({ decider: "mcp" }));
   const run = strict.start("anything");
   assert.ok(run instanceof DelegateRun);
-  await run.closed;
+  await held(run.closed);
   assert.match(run.result.text, /No MCP agent is attached/);
 });
 
@@ -169,7 +172,7 @@ test("a delegated run fails soon when its agent disconnects for good", async () 
   await tick();
   const t0 = Date.now();
   close();
-  await run.closed;
+  await held(run.closed);
   assert.match(run.result.text, /disconnected/);
   assert.ok(Date.now() - t0 < 6000);
 });

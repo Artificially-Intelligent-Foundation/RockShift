@@ -135,7 +135,7 @@ test("absent socket: the helper is launched once, then the call goes through", a
 
 test("absent socket and no helper app: the error names where it looked", async () => {
   const x = make(socketPath(), { nativeApp: "/nowhere/OpenSkydiveNative.app" });
-  await assert.rejects(x.ax("A"), /OpenSkydiveNative\.app not found \(looked in \/nowhere\/OpenSkydiveNative\.app\)/);
+  await assert.rejects(x.ax("A"), /(OpenSkydiveNative\.app|openskydive-native\.exe) not found \(looked in \/nowhere\/OpenSkydiveNative\.app\)/);
 });
 
 test("a helper that never opens its socket fails after launchWaitMs", async () => {

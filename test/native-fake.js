@@ -1,7 +1,8 @@
-// A fake native helper for unit tests: a Unix socket server speaking the JSON-lines protocol of
-// docs/native-executor.md. `handlers[op](req, conn)` returns the reply fields, throws to answer
+// A fake native helper for unit tests: a Unix socket server (a named pipe on Windows) speaking the
+// JSON-lines protocol of docs/native-executor.md. `handlers[op](req, conn)` returns the reply fields, throws to answer
 // {ok:false, error}, or returns NO_REPLY to stay silent. Every request is recorded in `seen`.
 import { createServer } from "node:net";
+import { randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +10,7 @@ import { join } from "node:path";
 export const NO_REPLY = Symbol("no reply");
 
 export function socketPath() {
+  if (process.platform === "win32") return `\\\\.\\pipe\\osdn-${process.pid}-${randomBytes(6).toString("hex")}`;
   return join(mkdtempSync(join(tmpdir(), "osdn-")), "n.sock");
 }
 

@@ -1,10 +1,10 @@
-// Configuration: a JSON file (OPENSKYDIVE_CONFIG, default ~/.config/openskydive/config.json)
-// plus environment overrides for the active vision provider. Any OpenAI-compatible endpoint
-// works: a local server, an open-model gateway, or a hosted API.
+// Configuration: a JSON file (OPENSKYDIVE_CONFIG, default ~/.config/openskydive/config.json on macOS,
+// %APPDATA%\OpenSkydive\config.json on Windows; src/platform/) plus environment overrides for the
+// active vision provider. Any OpenAI-compatible endpoint works: a local server, an open-model
+// gateway, or a hosted API.
 import { readFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { platform } from "./platform/index.js";
 import { CONVENTIONS } from "./vision/grounding.js";
 
 // Default: Qwen4 served locally by oMLX with reasoning off (fast grounding).
@@ -18,7 +18,7 @@ export const DEFAULT_PROVIDER = {
 };
 
 export function loadConfig(env = process.env) {
-  const file = env.OPENSKYDIVE_CONFIG || join(homedir(), ".config/openskydive/config.json");
+  const file = platform.configFile(env);
   const fromFile = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   const providers = fromFile.providers ?? [DEFAULT_PROVIDER];
   const wanted = env.OPENSKYDIVE_PROVIDER ?? fromFile.provider ?? providers[0].name;
@@ -45,7 +45,7 @@ export function loadConfig(env = process.env) {
     // ChatGPT desktop app's computer-use runtime, at `app`); see src/executor/native/backend.js.
     executor: executorConfig(env, fromFile),
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
-    logDir: env.OPENSKYDIVE_LOG_DIR || join(homedir(), ".local/state/openskydive"),
+    logDir: env.OPENSKYDIVE_LOG_DIR || platform.stateDir(),
   };
 }
 

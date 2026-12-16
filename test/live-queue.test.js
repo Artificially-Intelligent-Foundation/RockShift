@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { platform } from "../src/platform/index.js";
 import { HELD_ENV, HOLDER, SHARED_HELD_ENV, enterLiveQueue, holderOf, listQueue, queueCommand, startOf } from "../src/live-queue.js";
 
 const scratch = () => mkdtempSync(join(tmpdir(), "osd-queue-"));
@@ -51,7 +52,7 @@ test("holders run one at a time, in arrival order", async () => {
 test("a waiter whose holder dies moves up", async () => {
   const dir = scratch();
   mkdirSync(dir, { recursive: true });
-  const sleeper = spawn("sleep", ["30"]);
+  const sleeper = spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"]);
   await new Promise((ok) => setTimeout(ok, 100));
   writeFileSync(join(dir, "0000000000001-1.json"), JSON.stringify({ pid: sleeper.pid, start: startOf(sleeper.pid), label: "crashes" }));
   assert.equal(listQueue(dir).length, 1);
@@ -107,7 +108,7 @@ test("a TEST_QUEUE_HELD entry from the host tool passes through", async () => {
   const release = await enterLiveQueue("outer", { dir, ...quiet });
   const name = holderOf(dir).ticket;
   delete process.env[HELD_ENV];
-  process.env[SHARED_HELD_ENV] = `/elsewhere/x.json:${realpathSync(dir)}/${name}`;
+  process.env[SHARED_HELD_ENV] = [`/elsewhere/x.json`, `${realpathSync(dir)}/${name}`].join(platform.heldSeparator);
   const inner = await enterLiveQueue("inner", { dir, ...quiet });
   assert.equal(listQueue(dir).length, 1, "no second ticket");
   inner();

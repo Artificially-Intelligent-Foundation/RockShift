@@ -1,20 +1,21 @@
 // `openskydive restart`: restart the service on the port, whoever hosts it. OpenSkydive.app hosts it
 // (under the app's Accessibility and Screen Recording grants) and starts it again when its node
 // process exits cleanly, so a SIGTERM to the listener is a restart. Waits until /health answers
-// from a new process.
-import { execFileSync } from "node:child_process";
+// from a new process. Windows has no app hosting the service yet (wave 1), and a signal there is a
+// hard kill, so restart refuses with what to do instead.
+import { platform } from "./platform/index.js";
 
 const health = (port) => fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(1500) }).then((r) => r.json()).catch(() => null);
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-export function listener(port) {
-  try {
-    return Number(execFileSync("lsof", ["-nP", "-t", `-iTCP:${port}`, "-sTCP:LISTEN"]).toString().trim().split("\n")[0]) || null;
-  } catch { return null; }
-}
+export function listener(port, os = platform) { return os.listener(port); }
 
-export async function restart(port = 18790, { waitMs = 30000 } = {}) {
-  const pid = listener(port);
+export async function restart(port = 18790, { waitMs = 30000, os = platform } = {}) {
+  const pid = listener(port, os);
+  if (!os.restartHost) {
+    console.error(`openskydive restart: no app hosts the service on this platform yet, so nothing would start it again${pid ? ` (pid ${pid} serves ${port})` : ""}; stop it and run \`openskydive serve\``);
+    return 1;
+  }
   if (!pid) {
     console.error(`openskydive restart: nothing listens on ${port}; open OpenSkydive.app to start the service`);
     return 1;

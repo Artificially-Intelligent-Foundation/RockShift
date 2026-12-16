@@ -8,6 +8,8 @@ import { findHelper, helperCandidates, launchHelper } from "../src/executor/nati
 import { doctorLines } from "../src/executor/native/doctor.js";
 import { Engine } from "../src/engine.js";
 import { fakeHelper, socketPath } from "./native-fake.js";
+import { darwin } from "../src/platform/darwin.js";
+import { win32Platform } from "../src/platform/win32.js";
 
 test("executor config: chatgpt by default, native from the file or OPENSKYDIVE_EXECUTOR", () => {
   assert.deepEqual(executorConfig({}), { backend: "native", app: "/Applications/ChatGPT.app" });
@@ -21,22 +23,26 @@ test("executor config: chatgpt by default, native from the file or OPENSKYDIVE_E
 
 test("createExecutor picks the backend", () => {
   assert.ok(createExecutor({ backend: "native", socket: "/nope.sock" }) instanceof NativeExecutor);
-  assert.ok(createExecutor({ backend: "chatgpt", app: "/Applications/ChatGPT.app" }) instanceof OpenSkydiveExecutor);
-  assert.ok(createExecutor({}) instanceof OpenSkydiveExecutor);
+  assert.ok(createExecutor({ backend: "chatgpt", app: "/Applications/ChatGPT.app" }, undefined, darwin) instanceof OpenSkydiveExecutor);
+  assert.ok(createExecutor({}, undefined, darwin) instanceof OpenSkydiveExecutor);
   assert.throws(() => createExecutor({ backend: "x" }), /one of chatgpt, native/);
+  const win = win32Platform({ env: {}, home: "C:\\Users\\u", user: "u" });
+  assert.ok(createExecutor({}, undefined, win) instanceof NativeExecutor, "Windows has only the native backend");
+  assert.throws(() => createExecutor({ backend: "chatgpt" }, undefined, win), /not available on Windows; use the native backend/);
 });
 
 test("helper lookup: explicit path only, else bundled, /Applications, repo build; launched hidden", async () => {
-  assert.deepEqual(helperCandidates("/E.app"), ["/E.app"]);
-  assert.equal(findHelper("/E.app", () => false), null);
-  const list = helperCandidates();
+  assert.deepEqual(helperCandidates("/E.app", darwin), ["/E.app"]);
+  assert.equal(findHelper("/E.app", () => false, darwin), null);
+  const list = helperCandidates(undefined, darwin);
   assert.deepEqual(list.slice(-3, -1), ["/Applications/OpenSkydive.app/Contents/Helpers/OpenSkydiveNative.app", "/Applications/OpenSkydiveNative.app"]);
   assert.match(list.at(-1), /native\/build\/OpenSkydiveNative\.app$/);
-  assert.equal(findHelper(undefined, (p) => p === list.at(-1)), list.at(-1));
+  assert.equal(findHelper(undefined, (p) => p === list.at(-1), darwin), list.at(-1));
   const calls = [];
-  await launchHelper("/H.app", (cmd, args, opts, cb) => { calls.push([cmd, ...args]); cb(null, "", ""); });
+  const os = { os: darwin };
+  await launchHelper("/H.app", (cmd, args, opts, cb) => { calls.push([cmd, ...args]); cb(null, "", ""); }, os);
   assert.deepEqual(calls, [["/usr/bin/open", "-g", "-j", "-a", "/H.app"]]);
-  await assert.rejects(launchHelper("/H.app", (c, a, o, cb) => cb(new Error("x"), "", "LSOpen failed")), /could not launch \/H\.app: LSOpen failed/);
+  await assert.rejects(launchHelper("/H.app", (c, a, o, cb) => cb(new Error("x"), "", "LSOpen failed"), os), /could not launch \/H\.app: LSOpen failed/);
 });
 
 test("the plan engine runs on the native backend: click, type, wait for AX text", async () => {
@@ -65,7 +71,7 @@ test("doctor reports both backends and the helper's grants", async () => {
   const h = await fakeHelper(path, { hash: () => { throw new Error("permission: screen-recording"); } });
   try {
     const lines = await doctorLines({ backend: "native", app: "/nope/ChatGPT.app", socket: path }, {
-      validate: () => { throw new Error("no runtime"); }, findHelper: () => "/H.app",
+      validate: () => { throw new Error("no runtime"); }, findHelper: () => "/H.app", platform: darwin,
     });
     assert.equal(lines[0], "executor[chatgpt]  NOT READY: no runtime");
     assert.match(lines.join("\n"), /executor\[native, active\]  helper answers/);
@@ -74,7 +80,7 @@ test("doctor reports both backends and the helper's grants", async () => {
   } finally {
     await h.close();
   }
-  const none = await doctorLines({ socket: "/nope.sock" }, { validate: () => ({ app: "/A" }), findHelper: () => null, exists: () => false });
+  const none = await doctorLines({ socket: "/nope.sock" }, { validate: () => ({ app: "/A" }), findHelper: () => null, exists: () => false, platform: darwin });
   assert.equal(none[0], "executor[chatgpt, active]  computer-use runtime found in /A");
   assert.match(none[1], /executor\[native\]  NOT READY: OpenSkydiveNative\.app not found/);
 });

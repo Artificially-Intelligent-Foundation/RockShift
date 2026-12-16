@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { axIsThin, formatScreenText, openArgs, axWithReopen, observeApp } from "../src/screentext.js";
+import { darwin } from "../src/platform/darwin.js";
 
 // WeChat 4.2 as the native helper dumps it: window chrome and a menu bar, no content.
 const WECHAT = [
@@ -65,10 +66,10 @@ test("a hidden app is reopened in the background once, then read", async () => {
   const ran = [];
   const x = { ax: async () => { if (calls++ < 2) throw new Error("not-found: no accessible window for WeChat"); return WECHAT; } };
   const run = (cmd, args, _o, cb) => { ran.push([cmd, ...args]); cb(null, "", ""); };
-  const r = await axWithReopen(x, "com.tencent.xinWeChat", { run, sleep: async () => {} });
+  const r = await axWithReopen(x, "com.tencent.xinWeChat", { run, sleep: async () => {}, os: darwin });
   assert.equal(r.reopened, true);
   assert.deepEqual(ran, [["/usr/bin/open", "-g", "-b", "com.tencent.xinWeChat"]]);
-  await assert.rejects(axWithReopen({ ax: async () => { throw new Error("permission: accessibility"); } }, "X", { run }), /permission/);
+  await assert.rejects(axWithReopen({ ax: async () => { throw new Error("permission: accessibility"); } }, "X", { run, os: darwin }), /permission/);
   assert.equal(ran.length, 1);
 });
 

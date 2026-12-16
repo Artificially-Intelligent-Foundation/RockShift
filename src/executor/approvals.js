@@ -1,16 +1,16 @@
 // The Computer Use app approvals file the runtime reads before it controls an app, and the answer
 // to the runtime's approval request when a task names an app that is not approved yet, so the
 // user is never sent to a terminal. High-risk apps (browsers, password managers, terminals,
-// iPhone Mirroring) are never added: they stay behind the runtime's own owner approval.
+// iPhone Mirroring) are never added: they stay behind the runtime's own owner approval. On Windows
+// the list lives in the state dir and keys apps by lower-case image name or AppUserModelID.
 // A write keeps other keys, replaces the file with an atomic rename, and re-reads it before the
 // rename because the runtime writes the same file without a shared lock.
 import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { platform } from "../platform/index.js";
 
 const KEY = "approvedBundleIdentifiers";
-export const APPROVALS_PATH = join(homedir(),
-  "Library/Group Containers/2DC432GLL2.com.openai.sky.CUAService/Library/Application Support/Software/ComputerUseAppApprovals.json");
+export const APPROVALS_PATH = platform.approvalsPath();
 
 export const HIGH_RISK = new Set([
   "com.apple.Safari", "com.google.Chrome", "app.zen-browser.zen", "org.mozilla.firefox", "com.microsoft.edgemac",
@@ -18,6 +18,13 @@ export const HIGH_RISK = new Set([
   "org.chromium.Chromium", "com.apple.Passwords", "com.apple.keychainaccess", "com.1password.1password",
   "com.bitwarden.desktop", "com.apple.Terminal", "com.googlecode.iterm2", "com.apple.ScreenContinuity",
   "com.openai.codex", "com.apple.UserNotificationCenter",
+  // Windows: browsers, password managers, terminals, consent and logon UI, remote desktop.
+  "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "iexplore.exe", "arc.exe", "zen.exe",
+  "chromium.exe", "1password.exe", "bitwarden.exe", "keepass.exe", "keepassxc.exe", "dashlane.exe", "cmd.exe",
+  "powershell.exe", "pwsh.exe", "windowsterminal.exe", "wt.exe", "conhost.exe", "openconsole.exe", "mintty.exe",
+  "wsl.exe", "bash.exe", "consent.exe", "logonui.exe", "credentialuibroker.exe", "lockapp.exe", "mstsc.exe",
+  "msrdc.exe", "anydesk.exe", "teamviewer.exe", "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App",
+  "Microsoft.MicrosoftEdge.Stable_8wekyb3d8bbwe!App",
 ].map((id) => id.toLowerCase()));
 
 // The runtime's approval request for an app it may not control yet (an MCP form elicitation).

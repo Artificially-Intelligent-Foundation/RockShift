@@ -1,11 +1,12 @@
-// OpenSkydive's own macOS executor: the OpenSkydiveNative.app helper (native/), reached over a
-// Unix socket with JSON lines (docs/native-executor.md). Same methods as OpenSkydiveExecutor, so
-// the engine, the agent and the HUD do not know which backend runs. The helper captures one app
-// window and acts on it in the background; it never takes focus or moves the pointer, and answers
-// `needs-focus: ...` or `permission: ...` instead. Every request ends with reset().
+// OpenSkydive's own executor: the native helper (native/ on macOS, native-win/ on Windows), reached
+// over a Unix socket or a named pipe with JSON lines (docs/native-executor.md, docs/windows-executor.md).
+// Same methods as OpenSkydiveExecutor, so the engine, the agent and the HUD do not know which backend
+// runs. The helper captures one app window and acts on it in the background; it never takes focus
+// or moves the pointer, and answers `needs-focus: ...` or `permission: ...` instead. Every request ends with reset().
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
+import { platform } from "../platform/index.js";
 
 const READS = new Set(["ax", "frame", "hash", "window", "element"]);
 
@@ -13,6 +14,7 @@ export class NativeExecutor {
   constructor({ socket = DEFAULT_SOCKET, nativeApp, timeoutMs = 30000, launchWaitMs = 15000 } = {}, log = () => {}, deps = {}) {
     this.log = log;
     this.timeoutMs = timeoutMs;
+    this.canDraw = deps.draw ?? platform.draw;
     this.sizes = new Map();
     this.windows = new Map(); // app -> window of the last frame captured ({x, y, width, height, id})
     this.client = deps.client ?? new NativeClient({
@@ -21,9 +23,9 @@ export class NativeExecutor {
       launchWaitMs,
       launch: async () => {
         const app = (deps.findHelper ?? findHelper)(nativeApp);
-        if (!app) throw new Error(`OpenSkydiveNative.app not found (looked in ${helperCandidates(nativeApp).join(", ")})`);
+        if (!app) throw new Error(`${platform.helperName} not found (looked in ${helperCandidates(nativeApp).join(", ")})`);
         this.log(`native: launching ${app}`);
-        await (deps.launchHelper ?? launchHelper)(app);
+        await (deps.launchHelper ?? ((p) => launchHelper(p, undefined, { socket })))(app);
       },
     });
   }
@@ -118,6 +120,7 @@ export class NativeExecutor {
   // Drawing on a PencilKit canvas needs real mouse input in the foreground, which the helper never
   // does: pen.js draws (the one place that takes the front), in pixels of the last frame captured.
   async drawFront(app, lines, signal) {
+    if (!this.canDraw) throw new Error("drawing is not available on this platform yet (Windows wave 1); nothing was drawn");
     if (!this.lastSize(app)) await this.frame(app);
     const size = this.lastSize(app);
     if (!size) throw new Error(`no window of ${app} to draw in`);
