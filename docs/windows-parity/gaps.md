@@ -152,3 +152,18 @@ Windows: bar sizes 70 % and 160 %, the cursor companion, the Agent card, light m
 | T6 | Model pane: the "Agent" section header sits about 19 DIP higher than macOS (gap after the Provider card) | WIN·外壳 | settings-panes.md §5.5 |
 | T7 | Page 3: feature text starts about 22 DIP left of macOS (macOS key-chip lead is a fixed 104 pt column), so "Stop a running task at once" wraps after "at" instead of before it | WIN·外壳 | onboarding-pages.md §4.2 |
 | T8 | What's New: the card detail wraps into 3 lines where macOS uses 4 (measure about 25 DIP wider), lifting the screenshot about 8 DIP | WIN·外壳 | whats-new.md §8.3 |
+
+## Round 8 (2026-12-16, main d5abfc5, includes a0e8376)
+
+Verified fixed: T6 (Model "Agent" header), T8 (What's New detail wraps to 4 lines), T7 position (text column starts
+where macOS does). The Agent card (`--agent-menu-open`) matches in shape, size and sections by eye.
+
+| # | Gap | Owner | Spec |
+|---|---|---|---|
+| S1 | `-hudScale 0.7` / `1.6`: the panel is not re-centred and the content is not scaled as one transform (70 %: only part of the bar is drawn, no status row; 160 %: panel shifted about 320 DIP right) | WIN·命令栏 | command-bar.md §1 |
+| S2 | `--show companion` opens the command bar; macOS shows only the two agent cursors. The cursor look itself is not yet verified: cursors hide 3.5 s after their step, before my capture lands | WIN·命令栏 | command-bar.md §7 |
+| S3 | Page 3 voice row copy reads "…or hold while speaking"; macOS "Tap to talk and tap again to send, or hold it while you speak"; the rows still wrap wider than macOS (about 170 pt measure) | WIN·外壳 | onboarding-pages.md §4.2, hub copy rule |
+| S4 | Agent card rows are lighter and smaller than macOS (13 pt medium, white) | WIN·命令栏 | command-bar.md §3 |
+
+macOS note (not a Windows gap): in the macOS reference at 160 % the Agent capsule's card background shows under the
+gear disc in the idle bar; at 70 % and 100 % it does not.

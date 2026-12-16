@@ -51,14 +51,14 @@ overlay; the results are recorded in the table below.
 
 | Screen | State | Owner tab | Result | Evidence |
 |---|---|---|---|---|
-| Command bar | empty, typing, listening, running, steer, stopped, finished, output open, failed, tasks, Agent card | WIN·命令栏 | round 7: listed states match by eye; sizes 70/160 %, companion and Agent card not yet compared | [gaps](windows-parity/gaps.md) |
+| Command bar | empty, typing, listening, running, steer, stopped, finished, output open, failed, tasks, Agent card | WIN·命令栏 | round 8: states match by eye; S1 sizes, S2 companion, S4 Agent card rows open | [gaps](windows-parity/gaps.md) |
 | Command bar size | 70 %, 100 %, 160 % | WIN·命令栏 | blocked (E1) | [gaps](windows-parity/gaps.md) |
 | Cursor companion | two agents with name tags, light and dark | WIN·命令栏 | blocked (E1) | [gaps](windows-parity/gaps.md) |
 | Taskbar flight | open and close from the taskbar button | WIN·命令栏 | not built | — |
-| Onboarding | pages 1, 2, 3 | WIN·外壳 | round 7: matches by eye; T6-T8 residual offsets open | [gaps](windows-parity/gaps.md) |
+| Onboarding | pages 1, 2, 3 | WIN·外壳 | round 8: matches by eye; S3 page 3 copy and measure open | [gaps](windows-parity/gaps.md) |
 | Drag helper | permissions helper | WIN·外壳 | n/a on Windows (no TCC lists); see onboarding spec | — |
-| Settings | Account, General, Shortcuts, Voice, Model, Connected Agents, Service, Permissions | WIN·外壳 | round 7: matches by eye; T6-T8 residual offsets open | [gaps](windows-parity/gaps.md) |
-| What's New | feed, card, full-size image | WIN·外壳 | round 7: matches by eye; T8 text measure open| [gaps](windows-parity/gaps.md) |
+| Settings | Account, General, Shortcuts, Voice, Model, Connected Agents, Service, Permissions | WIN·外壳 | round 8: matches by eye; S3 page 3 copy and measure open | [gaps](windows-parity/gaps.md) |
+| What's New | feed, card, full-size image | WIN·外壳 | round 8: matches by eye, no open gap (per-edge 1 DIP measurement not run)| [gaps](windows-parity/gaps.md) |
 | Tray menu | every item, order, separators | WIN·外壳 | not built | — |
 
 Open decision for the founder: onboarding page 2 on Windows. macOS asks for three approvals; Windows needs none of
