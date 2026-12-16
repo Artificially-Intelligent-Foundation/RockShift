@@ -2,20 +2,21 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using OpenSkydive.Design.Controls;
-using OpenSkydive.Design.Glass;
+using Windows.Foundation;
 using Windows.UI;
 
 namespace OpenSkydive.CommandBar;
 
 /// <summary>
-/// Output card below the command bar: shows the running step or final result as a dark glass capsule,
-/// expands downward to reveal the scrollable transcript, and shows a circular close disc once finished.
+/// Output card below the command bar: full 560 DIP dark glass capsule while closed, expanding
+/// downward to fill the +300 DIP panel when open, with a 40 DIP circular close disc once finished.
 /// </summary>
 public sealed partial class OutputCard : Grid
 {
-    readonly GlassSurface cardGlass;
-    readonly FontIcon statusIcon;
+    readonly Grid cardHost;
+    readonly Grid iconHost;
     readonly TextBlock headerText;
     readonly FontIcon chevron;
     readonly ScrollViewer transcriptScroll;
@@ -28,20 +29,14 @@ public sealed partial class OutputCard : Grid
     {
         this.onToggleExpand = onToggleExpand;
         this.onDismiss = onDismiss;
-        MaxWidth = 560;
+        Width = 560;
+        HorizontalAlignment = HorizontalAlignment.Center;
+        VerticalAlignment = VerticalAlignment.Top;
         ColumnSpacing = 8;
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        cardGlass = new GlassSurface
-        {
-            Family = GlassFamily.CommandBar,
-            UseHostBackdrop = true,
-            CornerRadius = new CornerRadius(20),
-            IsHitTestVisible = false,
-        };
-
-        statusIcon = new FontIcon { FontSize = 16, Foreground = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center };
+        iconHost = new Grid { Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Center };
         headerText = new TextBlock
         {
             FontFamily = new FontFamily("Segoe UI Variable Text"),
@@ -60,49 +55,60 @@ public sealed partial class OutputCard : Grid
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        var headerRow = new Grid { Height = 40, ColumnSpacing = 8, Padding = new Thickness(16, 0, 16, 0) };
+        var headerRow = new Grid
+        {
+            Height = 40,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            ColumnSpacing = 8,
+            Padding = new Thickness(16, 0, 16, 0),
+        };
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(statusIcon, 0);
+        Grid.SetColumn(iconHost, 0);
         Grid.SetColumn(headerText, 1);
         Grid.SetColumn(chevron, 2);
-        headerRow.Children.Add(statusIcon);
+        headerRow.Children.Add(iconHost);
         headerRow.Children.Add(headerText);
         headerRow.Children.Add(chevron);
 
         var headerBtn = ControlPalette.CreateBareButton();
+        headerBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+        headerBtn.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         headerBtn.Content = headerRow;
         headerBtn.Click += (_, _) => this.onToggleExpand();
 
         transcriptList = new StackPanel { Spacing = 4, Padding = new Thickness(16, 0, 16, 16) };
         transcriptScroll = new ScrollViewer
         {
-            MaxHeight = 230,
+            MaxHeight = 280,
             Visibility = Visibility.Collapsed,
             Content = transcriptList,
         };
         AutoHideScrollBar.Attach(transcriptScroll);
 
-        var bodyStack = new StackPanel();
+        var bodyStack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Stretch };
         bodyStack.Children.Add(headerBtn);
         bodyStack.Children.Add(transcriptScroll);
 
-        var cardHost = new Grid();
-        cardHost.Children.Add(cardGlass);
+        cardHost = new Grid
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            CornerRadius = new CornerRadius(20),
+            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+        };
         cardHost.Children.Add(bodyStack);
         Grid.SetColumn(cardHost, 0);
         Children.Add(cardHost);
 
-        var closeHost = new Grid { Width = 40, Height = 40 };
-        closeHost.Children.Add(new GlassSurface
+        var closeHost = new Grid
         {
-            Family = GlassFamily.CommandBar,
-            UseHostBackdrop = true,
+            Width = 40,
+            Height = 40,
             CornerRadius = new CornerRadius(20),
-            IsHitTestVisible = false,
-        });
-        closeHost.Children.Add(new FontIcon { Glyph = "\uE711", FontSize = 13, Foreground = new SolidColorBrush(Colors.White) });
+            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+        };
+        closeHost.Children.Add(new FontIcon { Glyph = "\uE711", FontSize = 14, Foreground = new SolidColorBrush(Colors.White) });
         closeDisc = ControlPalette.CreateBareButton();
         closeDisc.Width = 40;
         closeDisc.Height = 40;
@@ -115,19 +121,24 @@ public sealed partial class OutputCard : Grid
 
     public void Update(HudModel model)
     {
-        statusIcon.Glyph = model.Phase switch
+        iconHost.Children.Clear();
+        iconHost.Children.Add(model.Phase switch
         {
-            HudPhase.Running => "\uE734",  // Sparkle / star
-            HudPhase.Queued => "\uE823",   // Clock
-            HudPhase.Failed => "\uE7BA",   // Warning
-            HudPhase.Finished => "\uE73E", // Checkmark
-            _ => "\uE950",
-        };
+            HudPhase.Running => CreateSparkleGlyph(),
+            HudPhase.Finished => CreateCheckCircleGlyph(),
+            HudPhase.Queued => new FontIcon { Glyph = "\uE823", FontSize = 16, Foreground = new SolidColorBrush(Colors.White) },
+            HudPhase.Failed => new FontIcon { Glyph = "\uE7BA", FontSize = 16, Foreground = new SolidColorBrush(Colors.White) },
+            _ => new FontIcon { Glyph = "\uE950", FontSize = 16, Foreground = new SolidColorBrush(Colors.White) },
+        });
+
         headerText.Text = model.Expanded ? "Output" : model.Activity;
         chevron.Glyph = model.Expanded ? "\uE70E" : "\uE70D";
+        chevron.Visibility = model.Phase == HudPhase.Running ? Visibility.Visible : Visibility.Collapsed;
+
         var closable = model.Phase is not (HudPhase.Running or HudPhase.Idle);
         closeDisc.Visibility = closable ? Visibility.Visible : Visibility.Collapsed;
         transcriptScroll.Visibility = model.Expanded ? Visibility.Visible : Visibility.Collapsed;
+        cardHost.MinHeight = model.Expanded ? 340 : 40;
 
         if (model.Expanded)
         {
@@ -147,5 +158,44 @@ public sealed partial class OutputCard : Grid
             }
             transcriptScroll.ChangeView(null, transcriptScroll.ScrollableHeight, null, disableAnimation: true);
         }
+    }
+
+    internal static FrameworkElement CreateSparkleGlyph()
+    {
+        // Filled 4-point sparkle matching SF Symbol `sparkle`.
+        var fig = new PathFigure { StartPoint = new Point(8, 0.5), IsClosed = true, IsFilled = true };
+        fig.Segments.Add(new QuadraticBezierSegment { Point1 = new Point(8.8, 7.2), Point2 = new Point(15.5, 8) });
+        fig.Segments.Add(new QuadraticBezierSegment { Point1 = new Point(8.8, 8.8), Point2 = new Point(8, 15.5) });
+        fig.Segments.Add(new QuadraticBezierSegment { Point1 = new Point(7.2, 8.8), Point2 = new Point(0.5, 8) });
+        fig.Segments.Add(new QuadraticBezierSegment { Point1 = new Point(7.2, 7.2), Point2 = new Point(8, 0.5) });
+        var geo = new PathGeometry();
+        geo.Figures.Add(fig);
+        return new Microsoft.UI.Xaml.Shapes.Path
+        {
+            Width = 16,
+            Height = 16,
+            Fill = new SolidColorBrush(Colors.White),
+            Data = geo,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+    }
+
+    internal static FrameworkElement CreateCheckCircleGlyph()
+    {
+        var canvas = new Canvas { Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center };
+        var white = new SolidColorBrush(Colors.White);
+        canvas.Children.Add(new Ellipse { Width = 15, Height = 15, Stroke = white, StrokeThickness = 1.4 });
+        var check = new Polyline
+        {
+            Stroke = white,
+            StrokeThickness = 1.5,
+            StrokeLineJoin = PenLineJoin.Round,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            Points = [new Point(4.3, 8.0), new Point(6.9, 10.6), new Point(11.4, 5.4)],
+        };
+        canvas.Children.Add(check);
+        return canvas;
     }
 }

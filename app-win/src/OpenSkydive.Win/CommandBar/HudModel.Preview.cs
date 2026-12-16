@@ -1,7 +1,8 @@
 namespace OpenSkydive.CommandBar;
 
 /// <summary>
-/// Scripted preview states for parity capture (<c>--show hud|typing|listening|running|steer|stopped|finished|output|failed|tasks</c>).
+/// Scripted preview states for parity capture (<c>--show hud|typing|listening|running|steer|stopped|finished|output|failed|tasks</c>),
+/// matching the macOS app's <c>HUDModel+Preview.swift</c> copy word for word.
 /// </summary>
 public sealed partial class HudModel
 {
@@ -13,73 +14,66 @@ public sealed partial class HudModel
         Text = "";
         Activity = "";
         transcript.Clear();
+        board.Clear();
 
+        const string task = "Open Calculator and add 12 and 44";
         switch (state.Trim().ToLowerInvariant())
         {
             case "typing":
                 Phase = HudPhase.Idle;
-                Text = "Calculate 128 × 64 in Calculator";
+                Text = task;
                 break;
             case "listening":
                 Phase = HudPhase.Idle;
                 IsListening = true;
-                Text = "Open Calculator and compute 42 times 7";
+                Text = task;
                 ListeningStatus = "Listening in English (United States) · on this PC";
-                levels[0] = 0.25; levels[1] = 0.62; levels[2] = 0.88; levels[3] = 0.74; levels[4] = 0.48;
+                levels[0] = 0.35; levels[1] = 0.80; levels[2] = 0.55; levels[3] = 0.95; levels[4] = 0.45;
                 break;
             case "running":
                 Phase = HudPhase.Running;
-                Activity = "Click \"5\" in Calculator";
-                transcript.Add("Planning…");
-                transcript.Add("Observe Calculator");
-                transcript.Add("Click \"5\" in Calculator");
+                Activity = "Clicking \u201C+\u201D in Calculator";
+                transcript.Add("Planning\u2026");
+                transcript.Add(Activity);
                 break;
             case "steer":
                 Phase = HudPhase.Running;
-                Text = "Multiply by 8 instead";
-                Activity = "Click \"5\" in Calculator";
-                transcript.Add("Planning…");
-                transcript.Add("Click \"5\" in Calculator");
+                Text = "Also add 7";
+                Activity = "Clicking \u201C+\u201D in Calculator";
+                transcript.Add("Planning\u2026");
+                transcript.Add(Activity);
                 break;
             case "stopped":
                 Phase = HudPhase.Idle;
                 LastRunId = "preview-run";
-                Activity = "Stopped";
+                transcript.Add("Planning\u2026");
+                transcript.Add("Stopped");
                 break;
             case "finished":
-                Phase = HudPhase.Finished;
-                LastRunId = "preview-run";
-                Activity = "Done · Calculator displays 8,192";
-                transcript.Add("Planning…");
-                transcript.Add("Click \"1\" in Calculator");
-                transcript.Add("Done · Calculator displays 8,192");
-                break;
             case "output":
                 Phase = HudPhase.Finished;
                 LastRunId = "preview-run";
-                Expanded = true;
-                Activity = "Done · Calculator displays 8,192";
-                transcript.Add("Planning…");
-                transcript.Add("Observe Calculator");
-                transcript.Add("Click \"128\" in Calculator");
-                transcript.Add("Click \"×\" in Calculator");
-                transcript.Add("Click \"64\" in Calculator");
-                transcript.Add("Done · Calculator displays 8,192");
+                Expanded = state.Equals("output", StringComparison.OrdinalIgnoreCase);
+                Activity = "12 + 44 = 56";
+                transcript.Add("Planning\u2026");
+                transcript.Add("Clicking \u201C+\u201D in Calculator");
+                transcript.Add("12 + 44 = 56");
                 break;
             case "failed":
                 Phase = HudPhase.Failed;
-                Activity = "Calculator window is unavailable";
-                transcript.Add("Calculator window is unavailable");
+                Activity = "Doubao voice needs an App ID and Access Token in Settings";
+                transcript.Add(Activity);
                 break;
             case "tasks":
                 Phase = HudPhase.Idle;
-                board.Step("mcp:claude", "Claude Code", "Click \"Equals\" in Calculator");
-                board.Step("mcp:codex", "Codex", "Typing \"Hello\" in Notepad");
+                board.Step("mcp:claude-code", "Claude Code", "Typing \u201CMilk, eggs, oats\u201D in Notes");
+                board.Step("mcp:codex", "Codex", "Click \u201C+\u201D in Calculator");
                 break;
             default:
                 Phase = HudPhase.Idle;
                 break;
         }
         Notify();
+        LevelsChanged?.Invoke();
     }
 }

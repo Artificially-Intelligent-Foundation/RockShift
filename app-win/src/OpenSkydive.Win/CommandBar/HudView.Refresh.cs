@@ -3,8 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
-using OpenSkydive.Design.Controls;
-using OpenSkydive.Design.Glass;
+using Windows.UI;
 
 namespace OpenSkydive.CommandBar;
 
@@ -18,6 +17,11 @@ public sealed partial class HudView
         levelMeter.Visibility = model.IsListening ? Visibility.Visible : Visibility.Collapsed;
         levelMeter.SetAnimating(model.IsListening);
         voiceGlow.Visibility = model.IsListening ? Visibility.Visible : Visibility.Collapsed;
+        if (model.IsListening)
+        {
+            levelMeter.UpdateLevels(model.Levels);
+            voiceGlow.UpdateLevel(model.Levels[^1]);
+        }
 
         micGlyph.Visibility = model.IsBusy ? Visibility.Collapsed : Visibility.Visible;
         stopGlyph.Visibility = model.IsBusy ? Visibility.Visible : Visibility.Collapsed;
@@ -42,7 +46,11 @@ public sealed partial class HudView
         }
         else
         {
-            listenText.Text = string.IsNullOrEmpty(model.Text) ? model.ListeningStatus : model.Text;
+            var hasTake = !string.IsNullOrEmpty(model.Text);
+            listenText.Text = hasTake ? model.Text : model.ListeningStatus;
+            listenText.HorizontalAlignment = hasTake ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+            listenText.FontSize = hasTake ? 16 : 15;
+            listenText.Foreground = new SolidColorBrush(hasTake ? Colors.White : Color.FromArgb(190, 255, 255, 255));
         }
 
         var isIdle = model.Phase == HudPhase.Idle;
@@ -72,11 +80,74 @@ public sealed partial class HudView
     {
         taskRows.Children.Clear();
         var items = board.Items;
+        taskRows.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var now = DateTime.UtcNow;
         var show = Math.Min(items.Count, TaskBoard.MaxRows);
         for (var i = 0; i < show; i++)
-            taskRows.Children.Add(MakePill("\uE950", $"{items[i].Agent} · {items[i].Line}", maxWidth: 560));
+            taskRows.Children.Add(MakeTaskRow(items[i], now));
         if (items.Count > TaskBoard.MaxRows)
-            taskRows.Children.Add(MakePill("\uE712", $"+{items.Count - TaskBoard.MaxRows} more", maxWidth: 140));
+            taskRows.Children.Add(MakePill("\uE712", $"+{items.Count - TaskBoard.MaxRows} more running", maxWidth: 560));
+    }
+
+    static Grid MakeTaskRow(TaskBoard.Item item, DateTime now)
+    {
+        var active = item.IsActive(now);
+        var secs = Math.Max(1, (int)(now - item.Updated).TotalSeconds);
+        var elapsed = active ? (secs >= 60 ? $"{secs / 60}m {secs % 60}s" : $"{secs}s") : "Done";
+
+        var host = new Grid
+        {
+            Width = 560,
+            Height = 40,
+            CornerRadius = new CornerRadius(20),
+            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+            Padding = new Thickness(16, 0, 16, 0),
+            ColumnSpacing = 8,
+        };
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var icon = active ? OutputCard.CreateSparkleGlyph() : OutputCard.CreateCheckCircleGlyph();
+        var agent = new TextBlock
+        {
+            Text = item.Agent,
+            FontFamily = new FontFamily("Segoe UI Variable Text"),
+            FontSize = 16,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Colors.White),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var line = new TextBlock
+        {
+            Text = item.Line,
+            FontFamily = new FontFamily("Segoe UI Variable Text"),
+            FontSize = 16,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxLines = 1,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var time = new TextBlock
+        {
+            Text = elapsed,
+            FontFamily = new FontFamily("Segoe UI Variable Text"),
+            FontSize = 14,
+            FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+            Foreground = new SolidColorBrush(Color.FromArgb(170, 255, 255, 255)),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(icon, 0);
+        Grid.SetColumn(agent, 1);
+        Grid.SetColumn(line, 2);
+        Grid.SetColumn(time, 3);
+        host.Children.Add(icon);
+        host.Children.Add(agent);
+        host.Children.Add(line);
+        host.Children.Add(time);
+        return host;
     }
 
     static Grid MakePill(string glyph, string text, double maxWidth = 280) =>
@@ -84,8 +155,13 @@ public sealed partial class HudView
 
     static Grid MakePill(UIElement icon, string text, double maxWidth = 280)
     {
-        var host = new Grid { Height = 40, MaxWidth = maxWidth };
-        host.Children.Add(new GlassSurface { Family = GlassFamily.CommandBar, CornerRadius = new CornerRadius(20), IsHitTestVisible = false });
+        var host = new Grid
+        {
+            Height = 40,
+            MaxWidth = maxWidth,
+            CornerRadius = new CornerRadius(20),
+            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+        };
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(16, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(icon);
         row.Children.Add(new TextBlock

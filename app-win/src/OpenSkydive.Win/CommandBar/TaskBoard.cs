@@ -56,6 +56,15 @@ public sealed class TaskBoard
         if (items.RemoveAll(i => i.Id == id) > 0) Changed?.Invoke();
     }
 
+    public void Clear()
+    {
+        if (items.Count == 0) return;
+        items.Clear();
+        timer?.Stop();
+        timer = null;
+        Changed?.Invoke();
+    }
+
     public double HeightForItems()
     {
         var rows = Math.Min(items.Count, MaxRows) + (items.Count > MaxRows ? 1 : 0);

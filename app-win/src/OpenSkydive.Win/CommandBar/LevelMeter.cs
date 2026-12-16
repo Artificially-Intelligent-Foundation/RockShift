@@ -49,10 +49,12 @@ public sealed partial class LevelMeter : StackPanel
         if (next.Count == 0) return;
         if (levels.Length != next.Count) levels = new double[next.Count];
         for (var i = 0; i < next.Count; i++) levels[i] = next[i];
+        RenderFrame();
     }
 
     public void SetAnimating(bool active)
     {
+        if (active) RenderFrame();
         if (active && !hooked && IsLoaded)
         {
             CompositionTarget.Rendering += OnRender;
@@ -65,7 +67,9 @@ public sealed partial class LevelMeter : StackPanel
         }
     }
 
-    void OnRender(object? sender, object e)
+    void OnRender(object? sender, object e) => RenderFrame();
+
+    void RenderFrame()
     {
         var t = (DateTime.UtcNow - origin).TotalSeconds;
         for (var i = 0; i < bars.Length; i++)

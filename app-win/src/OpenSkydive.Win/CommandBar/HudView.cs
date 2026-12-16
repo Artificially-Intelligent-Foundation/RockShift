@@ -166,9 +166,14 @@ public sealed partial class HudView : Grid
 
         // Status row (idle pills + settings gear, or output card)
         idleCapsules = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var gearHost = new Grid { Width = 40, Height = 40 };
-        gearHost.Children.Add(new GlassSurface { Family = GlassFamily.CommandBar, UseHostBackdrop = true, CornerRadius = new CornerRadius(20), IsHitTestVisible = false });
-        gearHost.Children.Add(new FontIcon { Glyph = "\uE713", FontSize = 15, Foreground = new SolidColorBrush(Colors.White) });
+        var gearHost = new Grid
+        {
+            Width = 40,
+            Height = 40,
+            CornerRadius = new CornerRadius(20),
+            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+        };
+        gearHost.Children.Add(new FontIcon { Glyph = "\uE713", FontSize = 16, Foreground = new SolidColorBrush(Colors.White) });
         var gearBtn = ControlPalette.CreateBareButton();
         gearBtn.Width = 40;
         gearBtn.Height = 40;
