@@ -1,0 +1,164 @@
+//! Op dispatch, mirroring native/Sources/OSDNative/Router.swift. Input ops are in router_input.rs.
+
+use super::apps::{self, ResolvedApp};
+use super::args::{int_of, str_of, Req};
+use super::capture::{self, Captured, Gpu};
+use super::ocr::Ocr;
+use super::uia::{self, Uia};
+use super::{geom, session};
+use crate::error::{OpError, OpResult};
+use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+use std::time::Duration;
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
+
+pub struct Router {
+    pub(super) uia: Option<Uia>,
+    gpu: Option<Gpu>,
+    ocr: Ocr,
+    /// Pixel size of the last frame per window, for input in frame pixels.
+    pub(super) frames: HashMap<isize, (f64, f64)>,
+}
+
+fn ok(pairs: Value) -> OpResult {
+    match pairs {
+        Value::Object(m) => Ok(m),
+        _ => Ok(Map::new()),
+    }
+}
+
+impl Router {
+    pub fn new() -> Router {
+        Router { uia: Uia::new().map_err(|e| session::log(&format!("UIA: {e}"))).ok(), gpu: None, ocr: Ocr::new(), frames: HashMap::new() }
+    }
+
+    pub fn handle(&mut self, req: &Req) -> OpResult {
+        let op = str_of(req, "op").ok_or_else(|| OpError::InvalidArgs("missing op".into()))?;
+        match op {
+            "ping" | "health" => return self.health(),
+            "reset" => return self.reset(),
+            _ => {}
+        }
+        if !session::interactive() {
+            return Err(OpError::Permission("no-desktop".into()));
+        }
+        let app = apps::resolve(str_of(req, "app").unwrap_or(""))?;
+        let mut out = match op {
+            "ax" => {
+                self.check_integrity(&app)?;
+                let text = self.uia()?.dump(&app)?;
+                ok(json!({ "text": text }))
+            }
+            "frame" => self.frame(&app, req),
+            "hash" => {
+                let cap = self.capture(&app)?;
+                ok(json!({ "hash": cap.image.hash() }))
+            }
+            "window" => {
+                let h = main(&app)?;
+                let r = geom::frame_rect(h);
+                ok(json!({ "x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top, "windowId": geom::hwnd_id(h) }))
+            }
+            "element" => self.element(&app, req),
+            "click" | "drag" | "scroll" | "type" | "key" => {
+                self.check_integrity(&app)?;
+                self.input(op, &app, req)
+            }
+            _ => Err(OpError::InvalidArgs(format!("unknown op: {op}"))),
+        }?;
+        if app.focus_taken {
+            out.insert("focusTaken".into(), Value::Bool(true));
+        }
+        Ok(out)
+    }
+
+    fn health(&self) -> OpResult {
+        let own = session::own_integrity();
+        ok(json!({
+            "pid": std::process::id(),
+            "platform": "win32",
+            "interactive": session::interactive(),
+            "session": session::session_id(),
+            "integrity": session::integrity_name(own),
+            "uia": self.uia.is_some(),
+            "version": env!("CARGO_PKG_VERSION"),
+        }))
+    }
+
+    fn reset(&mut self) -> OpResult {
+        crate::input::reset();
+        self.frames.clear();
+        let alive: std::collections::HashSet<u32> = apps::processes().into_iter().map(|(p, _)| p).collect();
+        if let Some(u) = self.uia.as_mut() {
+            u.prune(|pid| alive.contains(&pid));
+        }
+        Ok(Map::new())
+    }
+
+    pub(super) fn uia(&mut self) -> Result<&mut Uia, OpError> {
+        if self.uia.is_none() {
+            self.uia = Some(Uia::new()?);
+        }
+        Ok(self.uia.as_mut().unwrap())
+    }
+
+    /// UIPI: a medium-integrity helper cannot drive an elevated window.
+    fn check_integrity(&self, app: &ResolvedApp) -> Result<(), OpError> {
+        match session::integrity_of(app.pid) {
+            Some(r) if r <= session::own_integrity() => Ok(()),
+            _ => Err(OpError::Permission(format!("elevated ({})", app.image))),
+        }
+    }
+
+    fn capture(&mut self, app: &ResolvedApp) -> Result<Captured, OpError> {
+        let h = main(app)?;
+        if geom::minimized(h) {
+            unsafe {
+                let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        if self.gpu.is_none() {
+            self.gpu = Gpu::new().map_err(|e| session::log(&format!("GPU: {e}"))).ok();
+        }
+        capture::capture(self.gpu.as_ref(), h)
+    }
+
+    fn frame(&mut self, app: &ResolvedApp, req: &Req) -> OpResult {
+        let h = main(app)?;
+        let cap = self.capture(app)?;
+        let (w, hgt) = (cap.image.width, cap.image.height);
+        self.frames.insert(h.0 as isize, (w as f64, hgt as f64));
+        let r = cap.frame;
+        let mut out = ok(json!({
+            "png": cap.image.png_base64()?,
+            "width": w,
+            "height": hgt,
+            "scale": geom::dpi_scale(h),
+            "capture": cap.method,
+            "window": { "x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top, "id": geom::hwnd_id(h) },
+        }))?;
+        if req.get("ocr").and_then(Value::as_bool) == Some(true) {
+            out.insert("text".into(), Value::Array(self.ocr.recognize(&cap.image)?));
+        }
+        Ok(out)
+    }
+
+    fn element(&mut self, app: &ResolvedApp, req: &Req) -> OpResult {
+        let uia = self.uia()?;
+        let el = if let Some(i) = int_of(req, "index") {
+            uia.element(app.pid, i)?
+        } else if let Some(w) = req.get("want").and_then(Value::as_object) {
+            uia.find(app.pid, w.get("id").and_then(Value::as_str), w.get("text").and_then(Value::as_str))?
+        } else {
+            return Err(OpError::InvalidArgs("element requires index or want".into()));
+        };
+        let (x, y, label) = uia::centre(&el)?;
+        ok(json!({ "x": x, "y": y, "label": label }))
+    }
+}
+
+pub(super) fn main(app: &ResolvedApp) -> Result<HWND, OpError> {
+    app.hwnd.ok_or_else(|| OpError::NotFound(format!("no window for {}", app.image)))
+}
