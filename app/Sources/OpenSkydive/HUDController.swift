@@ -72,7 +72,8 @@ final class HUDController {
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let view = HUDView(model: model, supervisor: supervisor).modifier(FlightEffect(state: flight.state))
+        let view = HUDView(model: model, supervisor: supervisor, openSettings: { [weak self] in self?.onOpenSettings?() })
+            .modifier(FlightEffect(state: flight.state))
         let host = NSHostingView(rootView: view)
         panel.contentView = host
         panel.onCancel = { [weak self] in self?.escape() }

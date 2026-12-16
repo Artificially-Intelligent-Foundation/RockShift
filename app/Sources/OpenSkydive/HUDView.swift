@@ -7,6 +7,8 @@ import SwiftUI
 struct HUDView: View {
     @ObservedObject var model: HUDModel
     @ObservedObject var supervisor: ServiceSupervisor
+    /// Opens the Settings window (the gear capsule in the status row).
+    var openSettings: () -> Void = {}
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -106,16 +108,30 @@ struct HUDView: View {
 
     /// While a run is going (or just ended) one capsule says what it does; otherwise two say which
     /// model serves the MCP tools (with its token quota) and which one plans for the command bar.
-    @ViewBuilder private var status: some View {
-        if let models = supervisor.health?.models, model.phase == .idle {
-            HStack(spacing: 8) {
+    /// A gear capsule at the end of the row opens Settings in every state.
+    private var status: some View {
+        HStack(spacing: 8) {
+            if let models = supervisor.health?.models, model.phase == .idle {
                 capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp)
                 agentCapsule(models)
+            } else {
+                capsule(statusSymbol, statusText)
             }
-            .frame(maxWidth: 560)
-        } else {
-            capsule(statusSymbol, statusText)
+            settingsCapsule
         }
+        .frame(maxWidth: 560)
+    }
+
+    private var settingsCapsule: some View {
+        Button(action: openSettings) {
+            Image(systemName: "gearshape")
+                .font(.system(size: 13, weight: .semibold))
+                .frame(width: 30, height: 30)
+                .contentShape(Capsule())
+                .glass(in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .help("Settings (or click the bar three times)")
     }
 
     @ViewBuilder private func agentCapsule(_ models: ModelStatus) -> some View {
@@ -146,14 +162,15 @@ struct HUDView: View {
                 HStack(spacing: 7) {
                     Image(systemName: models.agentSymbol).font(.system(size: 12, weight: .semibold))
                     Text("Agent · " + models.agentLabel).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 12)
-                .frame(height: 30)
-                .glass(in: Capsule())
             }
             .menuStyle(.borderlessButton)
+            .menuIndicator(.visible)
             .fixedSize()
+            // The borderless menu style drops a label's background, so the capsule wraps the menu itself.
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .glass(in: Capsule())
             .help("Click to switch the command bar's decision model. Current: \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
         } else {
             capsule(models.agentSymbol, "Agent · " + models.agentLabel)
