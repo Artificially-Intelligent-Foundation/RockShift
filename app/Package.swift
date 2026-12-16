@@ -7,8 +7,16 @@ let package = Package(
     name: "OpenSkydive",
     platforms: [.macOS(.v14)],
     targets: [
+        // The command bar's voice glow, vendored from Libraries.dev (MIT; see its README.md).
+        // build.sh compiles its .metal file into the app's VoiceGlowKit.metallib.
+        .target(
+            name: "VoiceGlowKit",
+            path: "Sources/VoiceGlowKit",
+            exclude: ["VoiceGlowShaders.metal", "LICENSE", "README.md"]
+        ),
         .executableTarget(
             name: "OpenSkydive",
+            dependencies: ["VoiceGlowKit"],
             path: "Sources/OpenSkydive",
             linkerSettings: [
                 .linkedFramework("Carbon"),

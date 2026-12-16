@@ -1,59 +1,48 @@
-// The command bar's light: a soft rainbow mound that breathes along the bottom edge, with a thin
-// rainbow line on the rim. Listening drives it with the mic level; a running task breathes it gently.
+// The command bar's light: VoiceGlowKit's voice glow (Libraries.dev, vendored in Sources/VoiceGlowKit)
+// along the bottom edge, with the configuration tuned in the Libraries.dev Studio kept exactly:
+// type .standard, cornerRadius 20, the dark theme's palette. Listening drives it with the mic level;
+// a running task shows its idle breath.
 import SwiftUI
-
-private let glowColors: [Color] = [
-    Color(red: 0.36, green: 0.34, blue: 0.95), Color(red: 0.20, green: 0.62, blue: 0.95),
-    Color(red: 0.25, green: 0.85, blue: 0.55), Color(red: 0.98, green: 0.80, blue: 0.30),
-    Color(red: 0.98, green: 0.45, blue: 0.45), Color(red: 0.95, green: 0.35, blue: 0.75),
-]
+import VoiceGlowKit
 
 struct BottomGlow<S: Shape>: View {
+    /// The host's outline. The Studio's cornerRadius 20 stays as tuned; the glow is clipped to this shape
+    /// so its square-ish corners never spill past the 56 pt capsule (radius 28).
     var shape: S
-    /// 0...1 loudness, or nil for the gentle idle breath of a running task.
+    /// 0...1 loudness from SpeechInput (rms × 12, floored at 0.12), or nil for a running task.
     var level: CGFloat?
 
     var body: some View {
-        TimelineView(.animation) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            let breath = 0.5 + 0.5 * sin(t * 2.4)
-            let energy = level.map { Double($0) } ?? (0.35 + 0.25 * breath)
-            GeometryReader { geo in
-                let w = geo.size.width, h = geo.size.height, n = glowColors.count
-                ZStack(alignment: .bottom) {
-                    ForEach(0..<n, id: \.self) { i in
-                        let x = (Double(i) + 0.5) / Double(n)
-                        let bell = exp(-pow((x - 0.5) / 0.28, 2))
-                        let wobble = 0.55 + 0.45 * sin(t * 2.2 + Double(i) * 1.4)
-                        let height = h * (0.18 + 0.9 * bell * (0.3 + 0.7 * energy * wobble))
-                        Ellipse().fill(glowColors[i])
-                            .frame(width: w * 0.34, height: height * 1.6)
-                            .position(x: w * (x + 0.04 * sin(t * 0.9 + Double(i))), y: h - height * 0.25 + h * 0.35)
-                    }
-                }
-                .frame(width: w, height: h)
-                .blur(radius: 13)
-                .opacity(0.55 + 0.4 * (level == nil ? breath : energy))
-            }
-            .mask(shape.fill(Color.white))
-            .overlay(
-                shape.stroke(LinearGradient(colors: glowColors, startPoint: .leading, endPoint: .trailing), lineWidth: 1.6)
-                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0.6), .init(color: .white, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .opacity(0.45 + 0.5 * (level == nil ? breath : energy))
-            )
+        let level = Self.glowLevel(level)
+        VoiceGlowKit.VoiceGlow(
+            type: .standard,
+            levelProvider: { level },
+            cornerRadius: 20
+        ) {
+            Color.clear
         }
+        // The bar is dark grey glass in either system appearance, so the glow uses its dark theme,
+        // the look the Studio preview was tuned in.
+        .environment(\.colorScheme, .dark)
+        .clipShape(shape)
         .allowsHitTesting(false)
+    }
+
+    /// VoiceGlowKit's own meter feeds it rms × 15.5 (base gain 5 × sensitivity 3.1); SpeechInput gives
+    /// rms × 12 with a 0.12 floor for the level bars. Undo the floor (silence reads 0) and match the gain.
+    static func glowLevel(_ level: CGFloat?) -> Double {
+        guard let level, level > 0.121 else { return 0 }
+        return min(1, Double(level) * 15.5 / 12)
     }
 }
 
-/// The light of a running task (used by the output card): the same mound, breathing gently.
+/// The light of a running task (used by the output card): the glow at rest, breathing.
 struct RunSweep<S: Shape>: View {
     var shape: S
     var body: some View { BottomGlow(shape: shape, level: nil) }
 }
 
-/// Listening: the mound follows the mic level.
+/// Listening: the glow follows the mic level.
 struct VoiceGlow<S: Shape>: View {
     var shape: S
     var levels: [CGFloat]

@@ -54,6 +54,10 @@ rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources/service"
 cp "$BIN" "$OUT/Contents/MacOS/OpenSkydive"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NO/" "$APP_DIR/Support/Info.plist" > "$OUT/Contents/Info.plist"
+# The voice glow's layer shader (vendored VoiceGlowKit). swift build does not compile .metal files,
+# so compile it here; without it the glow draws only its band.
+xcrun metal -std=metal3.1 -mmacosx-version-min=14.0 -O3 \
+  -o "$OUT/Contents/Resources/VoiceGlowKit.metallib" "$APP_DIR/Sources/VoiceGlowKit/VoiceGlowShaders.metal"
 
 # 3. Brand assets from design/ (tab-less companion glyph, menu bar template, app icon); without
 #    them the app draws a placeholder itself.

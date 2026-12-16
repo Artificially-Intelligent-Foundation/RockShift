@@ -10,3 +10,8 @@ installed on your machine. OpenSkydive starts that runtime in place, with the ap
 talks to it over MCP; it adds one module of its own (`src/executor/trusted/sky-service.mjs`) that
 forwards to the app's service and ends each turn. That runtime and its instructions stay under
 OpenAI's terms; this repository does not include, modify or redistribute any part of it.
+
+## Third-party code
+
+The command bar's voice glow is VoiceGlowKit from [Libraries.dev](https://github.com/Jakubantalik/Libraries.dev)
+by Jakub Antalik, under the MIT License. Its copy and license are in `app/Sources/VoiceGlowKit/`.
