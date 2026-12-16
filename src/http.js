@@ -12,6 +12,10 @@ import { agentRoute } from "./agent/http.js";
 import { platform } from "./platform/index.js";
 import { mcpLine } from "./mcplog.js";
 import { modelStatus, noteClient } from "./status.js";
+import { Account } from "./account/index.js";
+import { Cloud } from "./account/cloud.js";
+import { accountRoute, accountCallback } from "./account/routes.js";
+import { doctorLines } from "./executor/native/doctor.js";
 
 const GENERIC_UA = /^(node|undici|curl|python|axios|got|fetch|mozilla)/i;
 
@@ -39,6 +43,10 @@ export function resolveHttpClient(req, url, body, sessions, seen) {
 
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
   const rt = new Runtime();
+  // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
+  rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
+  rt.cloud = new Cloud(rt.account, { logDir: rt.cfg.logDir, version: VERSION, doctor: () => doctorLines(rt.cfg.executor) });
+  rt.account.refresh().then(() => rt.cloud.pullMemory()).catch((e) => rt.log(`account: not refreshed: ${e.message}`));
   const runs = new RunManager(rt);
   const started = new Date().toISOString();
   const seen = {};
@@ -54,7 +62,9 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
         models: modelStatus(rt, seen, runs.channel), decider: runs.deciderInfo(), ax_trusted: ax }));
       return;
     }
+    if (url.pathname === "/account/callback" && req.method === "GET") return accountCallback(req, res, url, rt.account);
     if (token && req.headers.authorization !== `Bearer ${token}`) { res.writeHead(401).end(); return; }
+    if (url.pathname === "/account" || url.pathname.startsWith("/account/")) return accountRoute(req, res, url, { account: rt.account, cloud: rt.cloud });
     if (url.pathname === "/events" || url.pathname.startsWith("/agent")) return agentRoute(req, res, url, runs);
     if (url.pathname.startsWith("/channel/")) return runs.channel.route(req, res, url);
     if (url.pathname !== "/mcp") { res.writeHead(404).end(); return; }

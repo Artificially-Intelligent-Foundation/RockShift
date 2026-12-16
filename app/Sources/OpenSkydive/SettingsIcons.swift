@@ -34,6 +34,13 @@ struct SettingsIcon: View {
             ctx.stroke(p, with: white, style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
         }
         switch pane {
+        case .account:
+            ctx.fill(circle(0.5, 0.38, 0.14), with: white)
+            ctx.fill(Path { p in
+                p.move(to: CGPoint(x: 0.24, y: 0.78))
+                p.addCurve(to: CGPoint(x: 0.76, y: 0.78), control1: CGPoint(x: 0.26, y: 0.52), control2: CGPoint(x: 0.74, y: 0.52))
+                p.closeSubpath()
+            }, with: white)
         case .general:
             ctx.fill(gear(teeth: 8, outer: 0.34, root: 0.265), with: white)
             cut(circle(0.5, 0.5, 0.115))

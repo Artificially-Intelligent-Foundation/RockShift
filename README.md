@@ -260,6 +260,22 @@ Set `OPENSKYDIVE_TOKEN` to require `Authorization: Bearer <token>` on the HTTP e
 Any OpenAI-compatible endpoint with image input works: local Qwen4 on oMLX (measured), Ollama,
 OpenRouter and others. Configuration, coordinate conventions and examples: [docs/models.md](docs/models.md).
 
+## Account and plans (optional)
+
+OpenSkydive needs no account. Signing in (Settings > Account > "Sign in with the website") adds:
+
+| Feature | What it does |
+|---|---|
+| Hosted model | A monthly plan runs the agent on our hosted vision model: no API key, no local model |
+| Log upload | Sends the service log, the `doctor` report and versions to support, after a sheet that lists every file; keys and tokens are removed and screenshots are never sent |
+| Long-term memory | Off until turned on: your requests and finished tasks are kept in your account and given to the agent on every Mac you sign in to |
+| Support chat | Ask support from the app |
+
+You sign in with a MarsDataAI account in your browser; the app keeps only a device token, which signing out
+revokes. Plans are monthly: Starter US$1.9 (¥12.9), Pro US$26.9 (¥179) and Max US$100 (¥669), with more
+hosted-model usage on higher plans; see <https://openskydive.bot/pricing.html>. The sign-in flow and server
+API are in [docs/account.md](docs/account.md).
+
 ## Tools
 
 - `observe {app, screenshot?, ocr?}`: full accessibility tree, with element indices for `act`. When the tree

@@ -25,7 +25,9 @@ OpenSkydive device token that can do the calls below and nothing else, and that 
 
 Base URL `https://marsdata.ai` (override with `OPENSKYDIVE_ACCOUNT_API` or the config's `account.api`).
 Every call after the exchange sends `Authorization: Bearer <device token>`. Errors are
-`{ "error": "<code>", "message": "<text>" }` with a 4xx or 5xx status.
+`{ "error": "<code>", "message": "<text>" }` with a 4xx or 5xx status. Codes: `invalid_grant` (a bad, expired or
+used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing or revoked token), `invalid_body`,
+`payload_too_large`, `unknown_plan`, `not_found`; the model proxy answers 402 `plan_required` or `credits_exhausted`.
 
 | Call | Body | Answer |
 |---|---|---|
@@ -33,7 +35,7 @@ Every call after the exchange sends `Authorization: Bearer <device token>`. Erro
 | `DELETE /api/openskydive/device/token` | none | `{ok: true}`; revokes this device token |
 | `GET /api/openskydive/me` | none | `{account}` |
 | `GET /api/openskydive/plans` | none (no token needed) | `{plans: [plan]}` |
-| `POST /api/openskydive/checkout` | `{plan, currency}` | `{url}`; a Stripe or Alipay checkout page |
+| `POST /api/openskydive/checkout` | `{plan, currency}` (`usd` or `cny`, either case) | `{url}`; Stripe Checkout, with Alipay for `cny` |
 | `POST /api/openskydive/logs` | `{reason, client, files: [{name, text}]}` (at most 4 MB) | `{id}`; a ticket support can read |
 | `GET /api/openskydive/memory` | none | `{notes: [{id, text, created_at}]}` |
 | `POST /api/openskydive/memory` | `{notes: [{text}]}` (at most 50 per call) | `{ids}` |
@@ -48,6 +50,10 @@ with the device token as its API key. `convention` is how the model writes coord
 ([models.md](models.md)).
 
 A plan is `{id, name, usd, cny, period, credits, features: [text]}`.
+
+The website needs two more things from the server: `GET <base>/openskydive/checkout?plan=<id>&currency=usd|cny`, a page
+that signs the buyer in and redirects to Stripe Checkout (the pricing page links there), and CORS on
+`GET /api/openskydive/plans` for `https://openskydive.bot`.
 
 ## Plans
 

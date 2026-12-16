@@ -2,11 +2,11 @@
 import SwiftUI
 
 enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
-    case general, shortcuts, voice, model, agents, service, permissions
+    case account, general, shortcuts, voice, model, agents, service, permissions
     var id: String { rawValue }
 
     /// Sidebar groups, separated by a gap as in System Settings.
-    static let groups: [[SettingsPane]] = [[.general, .shortcuts, .voice], [.model, .agents, .service], [.permissions]]
+    static let groups: [[SettingsPane]] = [[.account], [.general, .shortcuts, .voice], [.model, .agents, .service], [.permissions]]
 
     /// `--settings-tab <pane>` picks the first pane (for scripted screenshots); unknown names open General.
     static var initial: SettingsPane {
@@ -24,6 +24,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
+        case .account: return String(localized: "Account")
         case .general: return String(localized: "General")
         case .shortcuts: return String(localized: "Shortcuts")
         case .voice: return String(localized: "Voice")
@@ -37,6 +38,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     /// One sentence under the page header.
     var summary: String {
         switch self {
+        case .account: return String(localized: "Optional: hosted models, plans, sending logs to support and a long-term memory across Macs.")
         case .general: return String(localized: "How OpenSkydive appears on your Mac and how it behaves while it controls apps.")
         case .shortcuts: return String(localized: "The keys that open the command bar, start voice input and stop a running task.")
         case .voice: return String(localized: "The speech engine, its language, your vocabulary and how what you say is cleaned up.")
@@ -50,6 +52,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     /// Extra words the sidebar search matches, so a setting is found by what it is called inside its page.
     var keywords: [String] {
         switch self {
+        case .account: return ["sign in", "login", "plan", "price", "buy", "subscription", "logs", "support", "memory", "hosted", "token", "登录", "套餐", "日志", "记忆"]
         case .general: return ["language", "interface", "dock", "menu bar", "focus", "mouse", "speed", "pointer", "app switcher"]
         case .shortcuts: return ["hotkey", "keyboard", "key", "control", "fn", "stop", "command bar", "esc"]
         case .voice: return ["speech", "microphone", "listen", "dictation", "language", "apple", "doubao", "volcengine",
@@ -70,6 +73,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     /// Tile gradient, top then bottom.
     var tint: (top: Color, bottom: Color) {
         switch self {
+        case .account: return (Self.hex(0x7FB2FF), Self.hex(0x3D5BD9))
         case .general: return (Self.hex(0xA3A3AA), Self.hex(0x6B6B73))
         case .shortcuts: return (Self.hex(0x8187F5), Self.hex(0x4D54D9))
         case .voice: return (Self.hex(0xFF7070), Self.hex(0xE3304A))

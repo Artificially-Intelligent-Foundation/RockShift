@@ -4,6 +4,7 @@
 // gateway, or a hosted API.
 import { readFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 import { platform } from "./platform/index.js";
 import { CONVENTIONS } from "./vision/grounding.js";
 
@@ -46,6 +47,11 @@ export function loadConfig(env = process.env) {
     executor: executorConfig(env, fromFile),
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
     logDir: env.OPENSKYDIVE_LOG_DIR || platform.stateDir(),
+    // Optional MarsDataAI account (docs/account.md): its server and where the device token is kept.
+    account: {
+      api: String(env.OPENSKYDIVE_ACCOUNT_API || fromFile.account?.api || "https://marsdata.ai").replace(/\/+$/, ""),
+      file: env.OPENSKYDIVE_ACCOUNT_FILE || join(platform.stateDir(), "account.json"),
+    },
   };
 }
 

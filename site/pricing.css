@@ -1,0 +1,31 @@
+/* Pricing page (pricing.html), on top of style.css: the same tokens, nothing hardcoded. */
+.price-hero { padding-top: 96px; }
+.currency { display: inline-flex; gap: 4px; margin-top: 32px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; }
+.currency button { padding: 7px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.currency button[aria-pressed="true"] { background: var(--chip-hover); color: var(--text); }
+.plans-section { padding-top: 48px; }
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+.plan { position: relative; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+.plan.featured { border-color: transparent; box-shadow: 0 0 0 1.5px var(--orange), 0 24px 60px -24px var(--glow); }
+.plan .badge { position: absolute; top: -12px; left: 28px; margin: 0; padding: 2px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+.plan h3 { font-size: 20px; }
+.plan .who { color: var(--muted); font-size: 15px; margin-top: 6px; min-height: 48px; }
+.plan .price { display: flex; align-items: baseline; gap: 6px; margin: 18px 0 24px; }
+.plan .amount { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.plan .per { color: var(--muted); font-size: 15px; }
+.plan .buy { margin-top: auto; text-align: center; }
+.includes { grid-template-columns: repeat(4, 1fr); }
+.faq details { max-width: 760px; border-bottom: 1px solid var(--line); padding: 18px 0; }
+.faq details:first-of-type { margin-top: 32px; border-top: 1px solid var(--line); }
+.faq summary { cursor: pointer; font-weight: 600; }
+.faq details p { color: var(--muted); }
+.nav nav a[aria-current="page"] { color: var(--text); }
+@media (max-width: 900px) {
+  .plans { grid-template-columns: 1fr; max-width: 460px; }
+  .includes { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .price-hero { padding-top: 56px; }
+  .includes { grid-template-columns: 1fr; }
+  .plan .who { min-height: 0; }
+}

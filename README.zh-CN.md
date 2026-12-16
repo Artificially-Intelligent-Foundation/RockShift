@@ -196,6 +196,12 @@ node test/e2e-win.js                          # 在计算器上做端到端检�
 
 设置 `OPENSKYDIVE_TOKEN` 后，HTTP 接口要求 `Authorization: Bearer <token>`。
 
+## 账户与套餐（可选）
+
+OpenSkydive 不需要账户。登录后（设置 > 账户 >“前往官网登录”）可以使用：托管模型（按月套餐，智能体在我们的托管视觉模型上运行，不需要 API key，也不需要本地模型）、日志上传（先列出全部文件再发给客服，密钥和令牌会被删除，从不发送截图）、长期记忆（默认关闭，打开后你的要求和完成的任务保存在账户里，在你登录的每台 Mac 上提供给智能体），以及在应用内联系客服。
+
+你在浏览器里用 MarsDataAI 账户登录，应用只保存一个设备令牌，退出登录时吊销。套餐按月：Starter ¥12.9（US$1.9）、Pro ¥179（US$26.9）、Max ¥669（US$100），套餐越高托管模型用量越多，见 <https://openskydive.bot/pricing.html>。登录流程和服务端接口见 [docs/account.md](docs/account.md)。
+
 ## 更多文档
 
 模型配置见 [docs/models.md](docs/models.md)，工具参数见英文版 [README.md](README.md#tools)；内置 agent 的 HTTP API、事件、agent 设置和多目标定位见

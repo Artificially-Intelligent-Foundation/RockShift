@@ -57,7 +57,7 @@ export class RunManager {
 
   provider(name, settings = {}) {
     const cfg = this.rt.cfg;
-    const wanted = name ?? settings.provider ?? cfg.agent?.provider ?? cfg.provider.name;
+    const wanted = name ?? this.rt.account?.hostedProvider() ?? settings.provider ?? cfg.agent?.provider ?? cfg.provider.name;
     const p = cfg.providers.find((x) => x.name === wanted);
     if (!p) throw new Error(`unknown provider "${wanted}"`);
     return p;
@@ -104,7 +104,7 @@ export class RunManager {
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name),
       maxTurns: maxTurns ?? settings.maxTurns,
-      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (drawing ? drawNote(canDraw) : ""),
+      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (this.rt.cloud?.memoryBlock() ?? "") + (drawing ? drawNote(canDraw) : ""),
     });
     run.provider = p.name;
     run.closed = run.start(prev?.closed).then(() => this.afterRun(run, settings, p, limits));
@@ -141,6 +141,8 @@ export class RunManager {
       t.compact();
       scheduleObservation(t, this.memoryBrain(settings, p), limits, log);
     } catch (e) { log(`agent: observation not started: ${e.message}`); }
+    // Long-term memory (docs/account.md), when the user turned it on: in the background, never failing a run.
+    this.rt.cloud?.pushObservations(t.observations).catch(() => {});
     run.release();
   }
 

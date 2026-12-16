@@ -31,6 +31,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var page: some View {
         switch pane {
+        case .account: AccountSettings(supervisor: supervisor)
         case .general: GeneralSettings()
         case .shortcuts: SettingsPage(pane: .shortcuts) { ShortcutSettingsSection(settings: AppSettings.shared) }
         case .voice: SettingsPage(pane: .voice) { VoiceSettingsSection(settings: AppSettings.shared) }

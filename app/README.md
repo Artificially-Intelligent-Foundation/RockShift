@@ -46,7 +46,7 @@ Node 20 or later for the build.
 | `OPENSKYDIVE_HOME` | Use a service checkout instead of the bundled copy |
 | `--show onboarding\|hud\|listening\|running\|failed\|settings\|companion\|draghelper\|support` | Open one surface without activating the app |
 | `--onboarding-page 0\|1\|2` | With `--show onboarding`, the page to open on (what it does, permissions, shortcuts) |
-| `--settings-tab general\|shortcuts\|voice\|model\|agents\|service\|permissions` | First settings pane |
+| `--settings-tab account\|general\|shortcuts\|voice\|model\|agents\|service\|permissions` | First settings pane |
 | `--settings-search "<text>"` | Open Settings with that sidebar search typed |
 | `--run "<task>"` | Send a task from the command bar (end-to-end checks; the bar does not take the keyboard) |
 | `--voice` | Start voice mode in the command bar; with `OPENSKYDIVE_VOICE_FILE` (audio paths joined by `:`) each take plays the next file instead of the microphone |

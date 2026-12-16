@@ -1,0 +1,117 @@
+// Settings > Account: the optional MarsDataAI account (docs/account.md). Sign-in happens on the
+// website in the default browser; this page waits for the service to report it, then shows the
+// plan, the hosted-model switch, log upload and long-term memory. Signed out, nothing else changes.
+import SwiftUI
+
+@MainActor
+final class AccountModel: ObservableObject {
+    @Published var status = AccountStatus()
+    @Published var error: String?
+    @Published var waiting = false
+    @Published var notes: [MemoryNote] = []
+    let client: AccountClient
+
+    init(base: URL) { client = AccountClient(base: base) }
+
+    func load() async {
+        do { status = try await client.status(); error = nil } catch { self.error = error.localizedDescription }
+        if status.signedIn {
+            if let s = try? await client.refresh() { status = s }
+            if status.memorySync { notes = (try? await client.memory()) ?? [] }
+        }
+    }
+
+    func signIn() async {
+        do {
+            NSWorkspace.shared.open(try await client.loginURL())
+            waiting = true
+            defer { waiting = false }
+            // The browser returns to the service; poll until it reports the account (10 minutes at most).
+            for _ in 0..<300 where waiting {
+                try await Task.sleep(for: .seconds(2))
+                if let s = try? await client.status(), s.signedIn { status = s; error = nil; return }
+            }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    func run(_ op: () async throws -> AccountStatus) async {
+        do { status = try await op(); error = nil } catch { self.error = error.localizedDescription }
+    }
+}
+
+struct AccountSettings: View {
+    @StateObject private var model: AccountModel
+    @State private var showPlans = false
+    @State private var showLogs = false
+
+    init(supervisor: ServiceSupervisor) { _model = StateObject(wrappedValue: AccountModel(base: supervisor.baseURL)) }
+
+    var body: some View {
+        SettingsPage(pane: .account) {
+            if model.status.signedIn { signedIn } else { signedOut }
+            if let e = model.error {
+                Section { Text(e).foregroundStyle(.orange).font(.caption) }
+            }
+        }
+        .task { await model.load() }
+        .sheet(isPresented: $showPlans) { AccountPlansSheet(model: model) }
+        .sheet(isPresented: $showLogs) { AccountLogsSheet(client: model.client) }
+    }
+
+    @ViewBuilder private var signedOut: some View {
+        Section {
+            Text("Sign in to use hosted models, send logs to support and keep a long-term memory across Macs. Signing in is optional: everything on this Mac keeps working without it.")
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button(model.waiting ? String(localized: "Waiting for the browser…") : String(localized: "Sign in with the website")) {
+                    Task { await model.signIn() }
+                }
+                .disabled(model.waiting)
+                if model.waiting { Button("Cancel") { model.waiting = false } }
+                Spacer()
+                Button("See plans") { showPlans = true }
+            }
+        } footer: {
+            Text("Uses your MarsDataAI account. OpenSkydive keeps only a device token, which signing out revokes.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var signedIn: some View {
+        Section("Account") {
+            LabeledContent("Signed in as", value: model.status.email ?? "—")
+            LabeledContent("Plan", value: planLabel)
+            if let c = model.status.credits, let used = c.used, let limit = c.limit, limit > 0 {
+                LabeledContent("Usage this month") {
+                    ProgressView(value: min(used / limit, 1)).frame(width: 160)
+                }
+            }
+            HStack {
+                Button(model.status.plan == nil ? String(localized: "Choose a plan") : String(localized: "Change plan")) { showPlans = true }
+                Button("Refresh") { Task { await model.run { try await model.client.refresh() } } }
+                Spacer()
+                Button("Sign out", role: .destructive) { Task { await model.run { try await model.client.logout() } } }
+            }
+        }
+        if model.status.hostedModel != nil {
+            Section {
+                Toggle("Use the hosted model for the agent", isOn: Binding(
+                    get: { model.status.useHosted },
+                    set: { on in Task { await model.run { try await model.client.useHosted(on) } } }))
+            } footer: {
+                Text("On: tasks run on OpenSkydive's hosted model and count against your plan. Off: the planner set in Model is used.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        Section("Troubleshooting") {
+            Button("Send logs to support…") { showLogs = true }
+        }
+        AccountMemorySection(model: model)
+    }
+
+    private var planLabel: String {
+        guard let p = model.status.plan else { return String(localized: "No plan") }
+        guard let end = model.status.planEndsAt?.prefix(10) else { return p.capitalized }
+        return String(localized: "\(p.capitalized), renews \(String(end))")
+    }
+}
