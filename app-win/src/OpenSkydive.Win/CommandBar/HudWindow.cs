@@ -155,9 +155,11 @@ public sealed class HudWindow : IDisposable
         }
         else
         {
-            HudWin32.ShowWindow(hwnd, HudWin32.SW_SHOWNOACTIVATE);
-            HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, 0, 0, 0, 0, HudWin32.SWP_NOMOVE | HudWin32.SWP_NOSIZE | HudWin32.SWP_NOACTIVATE);
+            window.AppWindow.Show(activateWindow: false);
         }
+        if (window.AppWindow.Presenter is OverlappedPresenter p) p.IsAlwaysOnTop = true;
+        HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, 0, 0, 0, 0,
+            HudWin32.SWP_NOMOVE | HudWin32.SWP_NOSIZE | HudWin32.SWP_NOACTIVATE | HudWin32.SWP_SHOWWINDOW);
         visible = true;
         flight.Launch(view);
     }
@@ -234,7 +236,10 @@ public sealed class HudWindow : IDisposable
     {
         if (!visible) return;
         var (wPx, hPx) = TargetPixelSize();
-        HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, 0, 0, wPx, hPx, HudWin32.SWP_NOMOVE | HudWin32.SWP_NOACTIVATE);
+        var cur = window.AppWindow.Position;
+        var curSz = window.AppWindow.Size;
+        var newX = curSz.Width > 0 ? cur.X + (curSz.Width - wPx) / 2 : cur.X;
+        HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, newX, cur.Y, wPx, hPx, HudWin32.SWP_NOACTIVATE);
     }
 
     (int W, int H) TargetPixelSize()

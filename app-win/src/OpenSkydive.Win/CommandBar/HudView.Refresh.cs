@@ -65,12 +65,6 @@ public sealed partial class HudView
             var text = model.Health is { Ok: true } h ? $"{h.Model ?? "model"} · ready" : "Service offline · tasks will queue";
             idleCapsules.Children.Add(MakePill(model.Health is { Ok: true } ? "\uE950" : "\uE7BA", text));
         }
-        if (!string.IsNullOrEmpty(ImeWarning))
-        {
-            var warn = MakePill("\uE7BA", "IME", maxWidth: 86);
-            HoverTip.Attach(warn, ImeWarning);
-            idleCapsules.Children.Add(warn);
-        }
     }
 
     void RefreshTasks()
