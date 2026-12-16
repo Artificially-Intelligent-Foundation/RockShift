@@ -63,7 +63,15 @@ Any MCP client connects over HTTP (`http://127.0.0.1:18790/mcp`) or stdio (`open
 Nine clients have been connected and checked end to end; see [Supported platforms](#supported-platforms).
 Several agents can work at the same time:
 
-- One shared request queue runs one UI action at a time, so agents never fight over a window.
+- One queue orders every agent's requests, with a lane per app. Requests on different apps run at
+  the same time. On one app, pointer-only plans share the lane, and typing, keys or element indices
+  get the app to themselves.
+- Foreground actions (`draw` with the real mouse, bringing an app or Settings to the front) run one at a
+  time across the whole host. Background work waits while one runs, then continues in its lanes.
+- A plan that clicks element indices another agent's read has since renumbered is refused before it
+  runs, with a request to observe again.
+- `openskydive mcp` forwards every call to the service while the service runs, so stdio agents
+  share the same queue. `openskydive queue` shows who runs and who waits.
 - Each agent gets its own on-screen cursor with its name.
 - Settings → Connected agents lists every client with its calls, failures and last call.
 - The command bar can hand its decisions to an attached agent, such as a Claude Code session
@@ -191,7 +199,7 @@ agents (Claude Code, Codex, Grok, Antigravity, DeepSeek Harness, any MCP client)
    ▼
 HUD (macOS app) ── POST /agent, /agent/steer, /agent/stop · GET /events (SSE)
    ▼
-OpenSkydive app service ── request queue (one UI at a time) ── js_reset after every request
+OpenSkydive app service ── per-app lanes + host-wide desk for the front ── js_reset after every request
    ├─ Agent: planner loop on any tool-calling chat model; streams, interrupts, steers
    ├─ Engine: plans, local waits (ax_contains / ax_absent / screen_changed / vision)
    ├─ Executor: background capture and input (macOS today)

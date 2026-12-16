@@ -2,8 +2,10 @@
 // One Runtime serves every connected agent. Requests on different apps run at the same time when
 // the executor allows it (lanes.js), and so do pointer-only plans on one app (two agents dragging
 // in one window), so several agents and their cursors work side by side. A request that types,
-// presses keys or names AX element indices has its app to itself. Each request ends by dropping
-// that app's bindings, so no capture stream outlives a request.
+// presses keys or names AX element indices has its app to itself. A foreground request (draw with
+// the real mouse, an app brought to the front) runs alone, and also holds the host-wide desk
+// (desk.js) against other processes. Each request ends by dropping that app's bindings, so no
+// capture stream outlives a request.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { appendFileSync, mkdirSync } from "node:fs";
@@ -16,6 +18,7 @@ import { imageSize } from "./vision/grounding.js";
 import { agentName, resolveStep } from "./step.js";
 import { observeApp } from "./screentext.js";
 import { Lanes } from "./lanes.js";
+import { holdDesk } from "./desk.js";
 import { listPatterns } from "./sheet.js";
 
 export const VERSION = "0.1.0";
@@ -68,7 +71,9 @@ export const TOOLS = [
 ];
 
 export class Runtime {
-  // deps (tests): {executor, vision, log} replace the configured ones.
+  // deps (tests): {executor, vision, log} replace the configured ones. deps.desk: "front" (the app
+  // service: foreground requests hold the host-wide desk), "all" (a stand-alone stdio Runtime: every
+  // request runs alone and holds the desk) or unset (tests); deps.deskDir moves the desk.
   constructor(cfg = loadConfig(), deps = {}) {
     this.cfg = cfg;
     if (!deps.log) mkdirSync(cfg.logDir, { recursive: true });
@@ -76,25 +81,44 @@ export class Runtime {
     this.executor = deps.executor ?? createExecutor(cfg.executor, this.log);
     this.engine = new Engine(this.executor, deps.vision ?? new Vision(cfg.provider), { pollMs: cfg.pollMs });
     this.lanes = new Lanes();
+    this.desk = deps.desk ?? null;
+    this.deskDir = deps.deskDir;
     this.keying = Promise.resolve(); // lane keys resolve in arrival order, so lanes keep that order
+    this.owners = new Map(); // app key -> {owner, label} of the request that last read or changed it
     this.latest = new Map(); // app -> newest AX text, for naming element targets in MCP step events
     this.onStep = null; // optional sink wired by RunManager to publish direct MCP steps to /events
   }
 
   // Run one request in its app's lane and drop that app's bindings afterwards. Without an app,
-  // with exclusive (drawing with the real mouse), or on an executor whose calls cannot overlap
+  // with exclusive (a foreground action), or on an executor whose calls cannot overlap
   // (executor.concurrent unset), it runs alone. The built-in agent passes reset: false for the tool
-  // calls inside one model turn and ends the turn with endTurn(apps).
-  async run(fn, { reset = true, app = null, exclusive = false, shared = false } = {}) {
-    const key = await this.laneKey(app, exclusive);
-    return this.lanes.run(key, async () => {
-      try { return await fn(); } finally { if (reset) await this.executor.reset(...(key === null ? [] : [app])); }
-    }, { shared });
+  // calls inside one model turn and ends the turn with endTurn(apps). label names the request in
+  // /health; signal (its client's) drops it while it still waits; owner (the agent session) with
+  // indexed (the plan clicks AX element indices) refuses indices another agent's read renumbered.
+  async run(fn, { reset = true, app = null, exclusive = false, shared = false, label = null, signal = null, owner = null, indexed = false } = {}) {
+    const appKey = app && (this.executor.concurrent || owner) ? await this.appKey(app) : null;
+    const key = exclusive || this.desk === "all" || !this.executor.concurrent ? null : appKey;
+    // The desk comes before the lanes: while another process holds the front, this process's
+    // background requests keep running; the lanes then wait only for this process's own work.
+    const desk = this.desk === "all" || (this.desk === "front" && exclusive) ? await holdDesk(label ?? "openskydive request", { dir: this.deskDir, signal }) : null;
+    if (desk?.behind) this.log(`desk: ${label} waited ${desk.waitedMs} ms behind ${desk.behind}`);
+    try {
+      return await this.lanes.run(key, async ({ waitedMs }) => {
+        if (waitedMs > 1000) this.log(`queue: ${label ?? app ?? "request"} waited ${waitedMs} ms for its lane`);
+        const prev = indexed && owner && appKey ? this.owners.get(appKey) : null;
+        if (prev && prev.owner !== owner) throw renumbered(app, prev);
+        try { return await fn(); } finally {
+          if (owner && appKey) this.owners.set(appKey, { owner, label });
+          if (reset) await this.executor.reset(...(key === null ? [] : [app]));
+        }
+      }, { shared, label, signal });
+    } finally { desk?.release(); }
   }
 
-  laneKey(app, exclusive = false) {
-    if (exclusive || !app || !this.executor.concurrent) return Promise.resolve(null);
-    const k = this.keying.then(() => (this.executor.laneKey ? this.executor.laneKey(app) : String(app)));
+  // The key of an app: its process when the executor knows it, so a name, a bundle id and a path of
+  // one app share a lane. Keys resolve in arrival order, so lanes keep that order.
+  appKey(app) {
+    const k = this.keying.then(() => (this.executor.laneKey ? this.executor.laneKey(app) : String(app).toLowerCase()));
     this.keying = k.catch(() => {});
     return k.catch(() => String(app).toLowerCase());
   }
@@ -119,9 +143,13 @@ export class Runtime {
 
   // hooks ({signal, onStep}) reach the plan engine: delegated runs (agent/delegate.js) use them
   // to interrupt an act and to show its steps on the HUD.
-  async call(name, args = {}, client = "unknown", hooks = {}) {
+  // hooks.owner (default the client's name) is the agent session that owns element indices it read;
+  // hooks.queued (the MCP request's signal) drops the call while it waits for its lane.
+  async call(name, args = {}, client = "unknown", { owner, queued = null, ...hooks } = {}) {
     const t0 = Date.now();
     args = this.keepWidth(name, args);
+    const lane = laneOf(name, args);
+    const label = `${client} ${name}${lane.app ? ` ${lane.app}` : ""}${lane.exclusive ? " (foreground)" : ""}`;
     try {
       const result = await this.run(async () => {
         if (name === "observe") {
@@ -148,7 +176,7 @@ export class Runtime {
           return { content, isError: !rest.ok };
         }
         throw new Error(`unknown tool ${name}`);
-      }, laneOf(name, args));
+      }, { ...lane, label, signal: queued, owner: owner ?? `client:${client}` });
       this.log(`${client} ${name} ${args.app} ok=${!result.isError} ${Date.now() - t0}ms`);
       return result;
     } catch (e) {
@@ -158,13 +186,14 @@ export class Runtime {
   }
 
   // A fresh MCP Server bound to this runtime (one per stdio process or HTTP request).
-  // `clientHint` carries the HTTP client name recovered from mcp-session-id, header or User-Agent.
-  server(clientHint) {
+  // `clientHint` carries the HTTP client name recovered from mcp-session-id, header or User-Agent;
+  // `owner` the MCP session, so two tabs of one client keep their own element indices apart.
+  server(clientHint, owner) {
     const s = new Server({ name: "openskydive", version: VERSION }, { capabilities: { tools: {} } });
     s.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
-    s.setRequestHandler(CallToolRequestSchema, async (req) => {
+    s.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
       const client = s.getClientVersion()?.name ?? clientHint ?? "unknown";
-      return this.call(req.params.name, req.params.arguments, client);
+      return this.call(req.params.name, req.params.arguments, client, { owner: owner ?? undefined, queued: extra?.signal ?? null });
     });
     return s;
   }
@@ -173,12 +202,14 @@ export class Runtime {
 // The lane of one observe or act: its app; alone on the whole desktop when a step draws with the
 // real mouse; shared with other plans on the app when every step is pointer-only (coordinates,
 // drags, vision clicks, shifts by AX text, waits). Typing and keys go to the app's focused
-// element, and element indices change with any AX dump of the app, so those plans run alone on it.
+// element, and element indices change with any AX dump of the app, so those plans run alone on it
+// (indexed: the indices must come from this agent's own last read of the app).
 export function laneOf(name, args = {}) {
   const steps = name === "act" && Array.isArray(args.steps) ? args.steps.filter((s) => s && typeof s === "object") : [];
   const exclusive = steps.some((s) => "draw" in s);
   const shared = name === "act" && !exclusive && steps.length > 0 && steps.every(pointerOnly);
-  return { app: typeof args.app === "string" && args.app ? args.app : null, exclusive, shared };
+  const indexed = steps.some((s) => ("click" in s && !Array.isArray(s.click)) || ("scroll" in s && !Array.isArray(s.scroll?.target)));
+  return { app: typeof args.app === "string" && args.app ? args.app : null, exclusive, shared, indexed };
 }
 
 function pointerOnly(s) {
@@ -192,6 +223,11 @@ function pointerOnly(s) {
 function sizeNote(buf) {
   const s = imageSize(buf);
   return { type: "text", text: s ? `Screenshot: ${s.width}x${s.height} px. Coordinates (click, drag, draw) are pixels of this image.` : "Screenshot attached." };
+}
+
+// Another agent read or changed the app since this one did: its element indices may point elsewhere now.
+function renumbered(app, prev) {
+  return new Error(`${app}'s element indices may have changed: another agent (${prev.label}) read or changed it after you last did, so nothing ran. Observe ${app} again and use the new indices, or click by [x, y] or locate_click.`);
 }
 
 function image(buf) {

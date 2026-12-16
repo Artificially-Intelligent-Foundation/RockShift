@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // openskydive CLI
 //   openskydive serve [--port 18790]   run the app service (MCP over HTTP for every agent)
-//   openskydive mcp                   stdio MCP server (for agents without HTTP MCP support)
+//   openskydive mcp                   stdio MCP server (for agents without HTTP MCP support); a client
+//                                     of the service while it runs, so all agents share its queue
 //   openskydive restart [--port 18790] restart the service (OpenSkydive.app starts it again) and wait;
 //                                     waits first for a live test in the queue to finish
 //   openskydive queue [--app <bundle id>]... [-- <command>]
@@ -26,13 +27,12 @@ if (cmd === "serve") {
   const { serve } = await import("../src/http.js");
   serve({ port: Number(flag("port", process.env.OPENSKYDIVE_PORT || 18790)) });
 } else if (cmd === "mcp") {
-  const { Runtime } = await import("../src/tools.js");
-  const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/stdio.js");
-  const rt = new Runtime();
-  const stop = async () => { await rt.executor.close(); process.exit(0); };
+  const { runStdio } = await import("../src/stdio.js");
+  const port = process.env.OPENSKYDIVE_PORT || 18790;
+  const s = await runStdio({ base: `http://127.0.0.1:${port}`, log: (m) => process.stderr.write(`openskydive mcp: ${m}\n`) });
+  const stop = async () => { await s.stop(); process.exit(0); };
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
   process.stdin.on("close", stop);
-  await rt.server().connect(new StdioServerTransport());
 } else if (cmd === "restart") {
   const { restart } = await import("../src/restart.js");
   const { enterLiveQueue } = await import("../src/live-queue.js");
@@ -66,6 +66,10 @@ if (cmd === "serve") {
 } else if (cmd === "queue") {
   const { queueCommand } = await import("../src/live-queue.js");
   process.exitCode = await queueCommand(rest);
+  if (!rest.length) {
+    const { printWork } = await import("../src/queue-view.js");
+    await printWork(Number(process.env.OPENSKYDIVE_PORT || 18790));
+  }
 } else if (cmd === "trust") {
   const { trust } = await import("../src/trust.js");
   process.exitCode = trust(rest);

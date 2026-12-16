@@ -64,7 +64,7 @@ export function holderOf(dir = QUEUE_DIR) {
   return null;
 }
 
-function tryHold(dir, name, ticket) {
+export function tryHold(dir, name, ticket) {
   const tmp = join(dir, `.hold-${name}`);
   writeFileSync(tmp, JSON.stringify({ ...ticket, ticket: name }));
   try { linkSync(tmp, join(dir, HOLDER)); return true; } catch (e) { if (e.code !== "EEXIST") throw e; return false; } finally { try { unlinkSync(tmp); } catch { /* gone */ } }

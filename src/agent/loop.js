@@ -20,6 +20,8 @@ import { observeApp } from "../screentext.js";
 import { laneOf } from "../tools.js";
 
 const KEEP = { reset: false };
+// The built-in agent is one owner of the element indices it reads (tools.js Runtime.run).
+const OWNER = "openskydive:agent";
 const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
@@ -209,16 +211,17 @@ export class AgentRun {
     try {
       if (p.error) out = { text: `error: ${p.error}` };
       else if (p.open) {
-        await openApp(p.open, { front: p.front });
+        // The front is one for the whole host: bringing an app up waits for any drawing and runs alone.
+        await this.rt.run(() => openApp(p.open, { front: p.front }), { ...KEEP, ...(p.front ? { exclusive: true } : { app: p.open }), label: `OpenSkydive ${name} ${p.open}` });
         out = { text: p.front ? `ok: ${p.open} is now the front app` : `ok: ${p.open} is running in the background` };
       }
       else if (p.settings) {
-        await openSettings();
+        await this.rt.run(() => openSettings(), { ...KEEP, exclusive: true, label: "OpenSkydive open_settings" });
         out = { text: "ok: OpenSkydive Settings is open in front of the user" };
       }
       else if (p.bar) out = { text: await resizeBar(p.bar) };
-      else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), { ...KEEP, app: p.observe.app });
-      else out = await this.rt.run(() => this.plan(p.plan, signal, slot), { ...KEEP, ...laneOf("act", p.plan) });
+      else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), { ...KEEP, app: p.observe.app, owner: OWNER, label: `OpenSkydive observe ${p.observe.app}` });
+      else out = await this.rt.run(() => this.plan(p.plan, signal, slot), { ...KEEP, ...laneOf("act", p.plan), owner: OWNER, label: `OpenSkydive ${name} ${p.plan.app}` });
     } catch (e) {
       out = { text: `error: ${e.message}` };
     }

@@ -42,7 +42,7 @@ export function resolveHttpClient(req, url, body, sessions, seen) {
 }
 
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
-  const rt = new Runtime();
+  const rt = new Runtime(undefined, { desk: "front" }); // foreground requests hold the host-wide desk (desk.js)
   // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
   rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
   rt.cloud = new Cloud(rt.account, { logDir: rt.cfg.logDir, version: VERSION, doctor: () => doctorLines(rt.cfg.executor) });
@@ -59,7 +59,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ name: "openskydive", version: VERSION, started, provider: rt.cfg.provider.name, model: rt.cfg.provider.model,
         agent: { provider: rt.cfg.agent?.provider ?? rt.cfg.provider.name, active_run: runs.active && !runs.active.result ? runs.active.id : null },
-        models: modelStatus(rt, seen, runs.channel), decider: runs.deciderInfo(), ax_trusted: ax }));
+        models: modelStatus(rt, seen, runs.channel), decider: runs.deciderInfo(), lanes: rt.lanes.detail(), ax_trusted: ax }));
       return;
     }
     if (url.pathname === "/account/callback" && req.method === "GET") return accountCallback(req, res, url, rt.account);
@@ -76,7 +76,9 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       noteClient(seen, body);
       const { client, sessionId } = resolveHttpClient(req, url, body, sessions, seen);
       if (sessionId) res.setHeader("mcp-session-id", sessionId);
-      const server = rt.server(client);
+      // The MCP session owns the element indices it read; without one, the client name does.
+      const sid = req.headers["mcp-session-id"];
+      const server = rt.server(client, typeof sid === "string" && sid ? `session:${sid}` : sessionId ? `session:${sessionId}` : null);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => { transport.close(); server.close(); });
       await server.connect(transport);

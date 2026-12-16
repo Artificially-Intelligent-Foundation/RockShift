@@ -191,19 +191,25 @@ export class DelegateRun {
     return text("Shown to the user.");
   }
 
+  // Bringing an app to the front is a foreground request: it waits for any drawing and runs alone
+  // (lanes.js, desk.js); a background launch waits only for its app.
   async open({ app, front = false }) {
     if (!app) return text("error: app is required", true);
     const x = this.rt.engine?.x;
-    let raised = false;
-    if (front && x?.raise) { try { raised = await x.raise(String(app)); } catch (e) { this.rt.log?.(`open_app: raise ${app}: ${e.message}`); } }
-    if (!raised) await openApp(String(app), { front: !!front });
+    await this.queued(async () => {
+      let raised = false;
+      if (front && x?.raise) { try { raised = await x.raise(String(app)); } catch (e) { this.rt.log?.(`open_app: raise ${app}: ${e.message}`); } }
+      if (!raised) await openApp(String(app), { front: !!front });
+    }, { reset: false, ...(front ? { exclusive: true } : { app: String(app) }), label: `${CLIENT} open_app ${app}${front ? " (foreground)" : ""}` });
     return text(front ? `ok: ${app} is now the front app` : `ok: ${app} is running in the background`);
   }
 
   async settings() {
-    await openSettings();
+    await this.queued(() => openSettings(), { reset: false, exclusive: true, label: `${CLIENT} open_settings (foreground)` });
     return text("ok: OpenSkydive Settings is open in front of the user");
   }
+
+  queued(fn, opts) { return this.rt.run ? this.rt.run(fn, opts) : fn(); }
 
   async resize(args) {
     const note = await resizeBar(args);
