@@ -43,7 +43,7 @@ struct DemoWindow<Content: View>: View {
 }
 
 /// A pointer whose tip sits on `at`, drawn exactly as on screen: yours is the system arrow (NSCursor.arrow);
-/// the agent's is the companion's own glyph (AgentCursorGlyph) in the system appearance, with its name tag.
+/// the agent's is the companion's own glyph (AgentCursorGlyph) in its tag colour, with its name tag.
 struct DemoPointer: View {
     enum Kind { case agent, you }
     let kind: Kind

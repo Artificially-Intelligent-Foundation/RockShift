@@ -1,5 +1,5 @@
 // The agent cursor's look, shared by the on-screen companion (CursorCompanion) and the onboarding demo:
-// a small rounded pointer in the system appearance's colours with the agent's name on an accent capsule.
+// a small rounded pointer filled with the agent's accent colour, with the agent's name on a capsule of the same colour.
 // The pointer tip sits 9 points right of and below the view's top-left corner.
 import SwiftUI
 
@@ -22,17 +22,16 @@ struct AgentPointerShape: Shape {
     }
 }
 
-/// Pointer colours per system appearance: white by day (light mode), near-black by night (dark mode).
-/// Each keeps a contrasting hairline so it stays visible on content of its own colour.
+/// Pointer edge and shadow per system appearance; the fill is the agent's accent, matching its name tag.
+/// A light hairline keeps the coloured pointer visible on content of a similar colour.
 struct PointerStyle {
-    let fill: Color
     let edge: Color
     let shadow: Color
 
     static func forScheme(_ scheme: ColorScheme) -> PointerStyle {
         scheme == .dark
-            ? PointerStyle(fill: Color(white: 0.09), edge: .white.opacity(0.62), shadow: .black.opacity(0.45))
-            : PointerStyle(fill: .white, edge: .black.opacity(0.22), shadow: .black.opacity(0.32))
+            ? PointerStyle(edge: .white.opacity(0.62), shadow: .black.opacity(0.45))
+            : PointerStyle(edge: .white.opacity(0.85), shadow: .black.opacity(0.32))
     }
 }
 
@@ -46,7 +45,7 @@ struct AgentCursorGlyph: View {
         let style = PointerStyle.forScheme(scheme)
         ZStack(alignment: .topLeading) {
             AgentPointerShape()
-                .fill(style.fill)
+                .fill(accent)
                 .overlay(AgentPointerShape().stroke(style.edge, lineWidth: 0.75))
                 .frame(width: 22, height: 23)
                 .shadow(color: style.shadow, radius: 2.5, x: 0, y: 1.5)
