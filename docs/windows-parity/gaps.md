@@ -108,3 +108,18 @@ bar's empty, typing, listening, steer and running states now match within tolera
 | V7 | Glass shows unblurred, legible text from the window behind (output card, close disc, gear disc); the close and gear discs read as transparent instead of #272727 glass | WIN·命令栏 | hub §1 glass rule |
 | V8 | `--show tasks` still shows no task rows 4 s after launch (W15) | WIN·命令栏 | command-bar.md §5 |
 | V9 | What's New: the date heading and cards sit about 10 DIP lower than on macOS and the card body wraps at a wider measure | WIN·外壳 | whats-new.md §8.2-8.3 |
+
+## Round 5 (2026-12-16, main d00b922 for the shell, af4697c for the bar)
+
+Verified fixed: V2 (Settings row pitch and button height), V3 keycaps and "Left Ctrl", V4 backdrop tiling, most of
+V5, V6 (expanded output height), V7 (opaque #272727, no text bleed). The bar's empty, typing, listening, steer,
+running and expanded-output states now match the references.
+
+| # | Gap | Owner | Spec |
+|---|---|---|---|
+| U1 | Model pane still opens with a focused TextBox: now "Custom instructions", white, with the page scrolled down to it; values sit a few DIP above their labels' baseline | WIN·外壳 | settings-panes.md §5.5 |
+| U2 | Shortcuts: row pitch about 32 DIP vs 40 pt; keycap capsules darker and smaller than the macOS grey 113 × 18 pt fields; the hint drops the middle sentences ("Tap Left ⌃ on its own, anywhere, to open the bar and start talking; tap again to send. Or hold Left ⌃ while you talk and let go to send.") | WIN·外壳 | settings-panes.md §5.3 |
+| U3 | Text measure: onboarding feature rows wrap at about 277 DIP (macOS about 217 pt: "Ask in your own words, by / voice or by typing"); What's New body wraps wider, its lead should be semibold, and the date and cards now sit about 7 DIP above macOS | WIN·外壳 | onboarding.md §2.3, whats-new.md §8.3 |
+| U4 | Page 1 agent pointer is a dot; macOS draws the AgentPointerShape with the name tag at (24, 24) | WIN·外壳 | command-bar.md §7 |
+| U5 | `--show tasks` regressed: placeholder "Tell OpenSkydive what to do" (macOS "Describe a task for your Mac", swap rule "…your PC"), the MCP and Agent capsules are drawn inside one card holding a stale transcript, and no task rows appear | WIN·命令栏 | command-bar.md §3, §5 |
+| U6 | Close disc about 34 DIP (macOS 40 pt); the gear's 40 pt disc is not visible | WIN·命令栏 | command-bar.md §3-4 |
