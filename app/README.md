@@ -14,7 +14,7 @@ Microphone), hosts the local service and gives you a command bar to hand tasks t
 | Command bar | ⌃Space opens or closes it (Settings warns when macOS's own ⌃Space "Select the previous input source" is on and can turn it off). Type a task and press Return, or click the waveform and speak. The voice key (Left ⌃ by default; Fn, Right ⌥, Right ⌘ or off in Settings; many external keyboards never send Fn to the Mac) works anywhere: a tap opens the bar and starts listening and a second tap sends, or hold it while you talk and let go to send; a key pressed during the hold (a slow ⌃C) discards the take (Speech framework, on this Mac when supported); while listening the waveform turns into a stop button that sends what you said, and Esc discards it. While a task runs, typing again steers it; Esc, the stop button or ⌃⌥Esc stops it. Without a reachable agent loop the task is queued and sent once the service answers. |
 | Cursor companion | A click-through glass mark that glides to the screen point of each agent step (`GET /events`, `type: "step"`), with a caption. The real pointer never moves. |
 | Dock | The app shows a Dock tile and a menu bar item. Clicking the tile toggles the command bar: the cursor (the white pointer) flies up out of the tile and opens into the bar while the tile switches to the check; closing folds the bar back into the cursor, which flies down into the tile, and the tile shows the pointer again. Settings › General › App can hide the tile (menu bar only). |
-| Settings | Open it from the menu bar item (⌘,), with the gear capsule beside the command bar's status row, by asking the command bar ("open settings", "打开设置界面"), or with `open openskydive://settings`. Shortcuts, focus and voice options, model provider, speed and custom instructions (written to `~/.config/openskydive/config.json`, unknown keys kept), reset memory, connected agents (from the service log) and service status. |
+| Settings | Open it from the menu bar item (⌘,), with the gear capsule beside the command bar's status row, by asking the command bar ("open settings", "打开设置界面"), or with `open openskydive://settings`. A sidebar like System Settings, with search and drawn pane icons, picks the pane: General, Shortcuts, Voice, Model, Connected Agents, Service and Permissions; each pane opens with a header card saying what it covers. Shortcuts, focus and voice options, model provider, speed and custom instructions (written to `~/.config/openskydive/config.json`, unknown keys kept), reset memory, connected agents (from the service log) and service status. |
 
 ## Build
 
@@ -43,7 +43,8 @@ Node 20 or later for the build.
 | `OPENSKYDIVE_CONFIG` | Config file the settings read and write |
 | `OPENSKYDIVE_HOME` | Use a service checkout instead of the bundled copy |
 | `--show onboarding\|hud\|listening\|running\|failed\|settings\|companion\|draghelper` | Open one surface without activating the app |
-| `--settings-tab general\|model\|agents\|service` | First settings tab |
+| `--settings-tab general\|shortcuts\|voice\|model\|agents\|service\|permissions` | First settings pane |
+| `--settings-search "<text>"` | Open Settings with that sidebar search typed |
 | `--run "<task>"` | Send a task from the command bar (end-to-end checks; the bar does not take the keyboard) |
 | `--voice` | Start voice mode in the command bar; with `OPENSKYDIVE_VOICE_FILE` (audio paths joined by `:`) each take plays the next file instead of the microphone |
 | `--window-list <file>` | Write the app's window numbers, for `screencapture -l` |

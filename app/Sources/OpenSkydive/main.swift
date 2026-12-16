@@ -3,7 +3,8 @@
 //
 // Launch options (for scripted checks and screenshots; none of them activates the app):
 //   --show onboarding|hud|listening|running|settings|companion|draghelper   open one surface
-//   --settings-tab general|model|agents|service                   first settings tab
+//   --settings-tab general|shortcuts|voice|model|agents|service|permissions   first settings pane
+//   --settings-search "<text>"                                   open settings with that sidebar search typed
 //   --run "<instruction>"                                        send an instruction from the command bar
 //   --render-iconset <dir>                                       write a placeholder AppIcon.iconset
 //   --window-list <file>                                         write "<surface> <windowNumber>" lines

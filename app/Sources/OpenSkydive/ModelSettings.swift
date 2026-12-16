@@ -8,7 +8,7 @@ struct ModelSettings: View {
     @State private var memoryNote = ""
 
     var body: some View {
-        Form {
+        SettingsPage(pane: .model) {
             Section("Provider") {
                 Picker("Active provider", selection: $config.active) {
                     ForEach(config.providers) { Text($0.name).tag($0.name) }
@@ -81,7 +81,6 @@ struct ModelSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .formStyle(.grouped)
     }
 
     /// Asks the agent loop to forget, then removes its memory file if one exists.
