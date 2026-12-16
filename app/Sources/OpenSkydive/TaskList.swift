@@ -14,12 +14,12 @@ struct TaskList: View {
                     ForEach(v.rows) { TaskRow(item: $0, now: ctx.date) }
                     if v.more > 0 {
                         Text("+\(v.more) more running")
-                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, minHeight: TaskBoard.rowHeight)
-                            .darkGlass(in: Capsule())
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                            .pill()
                     }
                 }
-                .frame(width: 560)
+                .frame(width: Pill.width)
             }
             .transition(.opacity)
         }
@@ -32,23 +32,21 @@ struct TaskRow: View {
 
     var body: some View {
         let active = item.isActive(at: now)
-        HStack(spacing: 8) {
+        HStack(spacing: Pill.spacing) {
             Image(systemName: active ? "sparkle" : "checkmark.circle")
-                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(active ? Color.primary : Color.secondary)
-            Text(item.agent).font(.system(size: 13, weight: .bold)).lineLimit(1).fixedSize()
+            Text(item.agent).lineLimit(1).fixedSize()
             Text(item.line)
-                .font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.tail)
+                .lineLimit(1).truncationMode(.tail)
                 .foregroundStyle(active ? Color.primary : Color.secondary)
                 .shimmer(active)
             Spacer(minLength: 0)
             // A quiet agent reads as done (direct MCP calls send no end event).
             Text(active ? Self.elapsed(from: item.started, to: now) : "Done")
-                .font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.secondary)
+                .monospacedDigit().foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: 560, minHeight: TaskBoard.rowHeight, maxHeight: TaskBoard.rowHeight)
-        .darkGlass(in: Capsule())
+        .frame(maxWidth: Pill.width - 2 * Pill.inset)
+        .pill()
         .help("\(item.agent): \(item.line) · \(item.steps) step\(item.steps == 1 ? "" : "s")")
     }
 

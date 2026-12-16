@@ -23,7 +23,7 @@ final class TaskBoard: ObservableObject {
     static let dropAfter: TimeInterval = 20
     /// Rows shown under the bar; the rest are counted in a last "+N more" row.
     nonisolated static let maxRows = 4
-    /// One row of TaskList and the gap above it.
+    /// One row of TaskList and the gap above it: Pill.height and Pill.gap (kept literal: these are nonisolated).
     nonisolated static let rowHeight: CGFloat = 40
     nonisolated static let rowSpacing: CGFloat = 8
 

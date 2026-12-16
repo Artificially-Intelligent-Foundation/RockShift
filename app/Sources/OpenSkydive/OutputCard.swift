@@ -16,11 +16,11 @@ struct OutputCard: View {
     /// True from the close press until the output goes: the disc is being swallowed.
     @State private var closing = false
 
-    /// The close disc: a glass circle as tall as the closed card, `gap` apart from it, like the Settings
-    /// gear beside the status capsules. Card and disc together keep the bar's 560 pt.
-    static let disc: CGFloat = 44
-    static let gap: CGFloat = 8
-    static let width: CGFloat = 560
+    /// The close disc: the Settings gear's Pill disc, `gap` apart from the card, which is a Pill capsule
+    /// while closed. Card and disc together keep the bar's width.
+    static let disc = Pill.height
+    static let gap = Pill.gap
+    static let width = Pill.width
     /// `MarsExpandingSearchField`: the end pulls off the disc on the island spring and swallows it on a
     /// critically damped one; the output goes `fuse` after the press, once the two are one body.
     static let split = Animation.spring(duration: 0.5, bounce: 0.28)
@@ -61,34 +61,33 @@ struct OutputCard: View {
     /// A click on the text opens or closes the transcript. It is a Button: the panel moves by its
     /// background, which swallows plain tap gestures.
     private var card: some View {
-        let shape = RoundedRectangle(cornerRadius: model.expanded ? 20 : 22, style: .continuous)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 8) {
+        // Closed it is a Pill capsule: one line in the pill type, the pill's height and inset; open, the
+        // transcript hangs under that same header row.
+        let shape = RoundedRectangle(cornerRadius: Pill.height / 2, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: Pill.spacing) {
                 Button { withAnimation(.easeOut(duration: 0.18)) { model.expanded.toggle() } } label: {
-                    HStack(alignment: .center, spacing: 8) {
-                        Image(systemName: symbol).font(.system(size: 12, weight: .semibold))
+                    HStack(alignment: .center, spacing: Pill.spacing) {
+                        Image(systemName: symbol)
                         Text(model.expanded ? "Output" : model.activity)
-                            .font(.system(size: 13, weight: .semibold)).lineLimit(2).truncationMode(.tail)
-                            .multilineTextAlignment(.leading)
+                            .lineLimit(1).truncationMode(.tail)
                             // Running: light sweeps across the text, left to right (the rainbow is for listening only).
                             .shimmer(model.phase == .running && !model.expanded)
                         Spacer(minLength: 0)
                     }
-                    .frame(minHeight: 28)
+                    .frame(height: Pill.height)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help(model.expanded ? "Collapse the output" : "Expand the output")
                 if model.phase == .running {
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(model.expanded ? 180 : 0))
+                    PillChevron(open: model.expanded).foregroundStyle(.secondary)
                 }
             }
-            if model.expanded { transcript }
+            if model.expanded { transcript.padding(.bottom, Pill.inset) }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 14)
-        .padding(.vertical, 8)
+        .font(Pill.font)
+        .padding(.horizontal, Pill.inset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .darkGlass(in: shape)
         .glassID("card", in: glass)
@@ -116,13 +115,10 @@ struct OutputCard: View {
     private var closeDisc: some View {
         Button(action: close) {
             Image(systemName: "xmark")
-                .font(.system(size: 15, weight: .semibold))
                 .scaleEffect(0.5 + 0.5 * glyph)
                 .opacity(glyph)
                 .animation(closing ? .easeOut(duration: 0.12) : nil, value: closing)
-                .frame(width: Self.disc, height: Self.disc)
-                .contentShape(Circle())
-                .darkGlass(in: Circle())
+                .pillDisc()
                 .glassID("close", in: glass)
         }
         .buttonStyle(.plain)

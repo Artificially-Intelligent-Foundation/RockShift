@@ -52,7 +52,8 @@ final class HUDController {
     private let voiceKey = VoiceKeyMonitor()
     /// The bar's state when a voice-key hold began, kept so an aborted hold can put it back.
     private var beforeHold: (visible: Bool, text: String)?
-    static let size = NSSize(width: 600, height: 130)
+    /// 14 pt margin, the 56 pt bar, a Pill gap and one Pill row (Pill.swift), 14 pt margin, plus slack for the glass edge.
+    static let size = NSSize(width: 600, height: 136)
     /// Extra panel height while the output card is open; the panel grows downward, its top stays put.
     static let expandedExtra: CGFloat = 300
     private var expandSub: AnyCancellable?

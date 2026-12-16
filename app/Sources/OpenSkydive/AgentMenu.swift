@@ -12,13 +12,10 @@ struct AgentMenu: View {
     var body: some View {
         // The panel grows by HUDController.expandedExtra while `expanded` is set: the card needs that room.
         GlassDropdown(isOpen: $open, onRoomNeeded: { model.expanded = $0 }) {
-            HStack(spacing: 7) {
-                Image(systemName: models.agentSymbol).font(.system(size: 12, weight: .semibold))
-                Text("Agent · " + HUDView.agentTitle(models.agentLabel)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .bold))
-                    .rotationEffect(.degrees(open ? 180 : 0))
-                    .animation(.spring(duration: 0.3), value: open)
+            HStack(spacing: Pill.spacing) {
+                Image(systemName: models.agentSymbol)
+                Text("Agent · " + HUDView.agentTitle(models.agentLabel)).lineLimit(1)
+                PillChevron(open: open).animation(.spring(duration: 0.3), value: open)
             }
         } rows: { dismiss in
             VStack(alignment: .leading, spacing: 0) {

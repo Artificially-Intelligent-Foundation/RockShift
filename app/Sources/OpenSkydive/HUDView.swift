@@ -124,9 +124,10 @@ struct HUDView: View {
     /// model serves the MCP tools (with its token quota) and which one plans for the command bar.
     /// Idle: the gear capsule joins the row and opens Settings. With any run (or its result) the gear
     /// is gone and the output card takes the full bar width.
+    /// Both rows use the one Pill style and span the bar: the gear sits where the output's close disc does.
     @ViewBuilder private var status: some View {
         if model.phase == .idle {
-            HStack(spacing: 8) {
+            HStack(spacing: Pill.gap) {
                 if let models = supervisor.health?.models {
                     // The MCP capsule keeps its full text; the longer Agent name is the one that truncates.
                     capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp).layoutPriority(1)
@@ -134,9 +135,10 @@ struct HUDView: View {
                 } else {
                     capsule(statusSymbol, statusText)
                 }
+                Spacer(minLength: 0)
                 settingsCapsule
             }
-            .frame(maxWidth: 560)
+            .frame(maxWidth: Pill.width)
         } else {
             OutputCard(model: model, symbol: statusSymbol)
         }
@@ -144,11 +146,7 @@ struct HUDView: View {
 
     private var settingsCapsule: some View {
         Button(action: openSettings) {
-            Image(systemName: "gearshape")
-                .font(.system(size: 13, weight: .semibold))
-                .frame(width: 30, height: 30)
-                .contentShape(Capsule())
-                .darkGlass(in: Capsule())
+            Image(systemName: "gearshape").pillDisc()
         }
         .buttonStyle(.plain)
         .help("Settings")
@@ -177,13 +175,11 @@ struct HUDView: View {
     }
 
     private func capsule(_ symbol: String, _ text: String) -> some View {
-        HStack(spacing: 7) {
-            Image(systemName: symbol).font(.system(size: 12, weight: .semibold))
-            Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+        HStack(spacing: Pill.spacing) {
+            Image(systemName: symbol)
+            Text(text).lineLimit(1).truncationMode(.middle)
         }
-        .padding(.horizontal, 12)
-        .frame(height: 30)
-        .darkGlass(in: Capsule())
+        .pill()
     }
 
     private var statusSymbol: String {

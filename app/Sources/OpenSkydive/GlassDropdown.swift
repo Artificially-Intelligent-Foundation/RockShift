@@ -36,13 +36,13 @@ struct GlassDropdown<Label: View, Rows: View>: View {
     @State private var trigger: CGRect = .zero
     @State private var card: CGSize = .zero
     @State private var monitors: [Any] = []
-    private let gap: CGFloat = 8
+    private let gap = Pill.gap
     private let radius: CGFloat = 18
 
     var body: some View {
         GlassMorph(spacing: gap + 6) {
             Button { isOpen.toggle() } label: {
-                label.padding(.horizontal, 12).frame(height: 30).contentShape(Capsule())
+                label.font(Pill.font).padding(.horizontal, Pill.inset).frame(height: Pill.height).contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .darkGlass(in: Capsule())
