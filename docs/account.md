@@ -41,6 +41,7 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 | `GET /api/openskydive/memory` | none | `{notes: [{id, text, created_at}]}` |
 | `POST /api/openskydive/memory` | `{notes: [{text}]}` (at most 50 per call) | `{ids}` |
 | `DELETE /api/openskydive/memory/:id` | none | `{ok: true}` |
+| `GET /api/openskydive/skills` | none | `{skills: [skill]}`; enabled skills only, newest updated first |
 | `GET /api/openskydive/support/identity` | none | `{app_id, user_id, token}`; signed Intercom identity |
 | `POST /api/openskydive/v1/chat/completions` | OpenAI Chat Completions, streaming | OpenAI-compatible; metered against the plan |
 
@@ -75,6 +76,7 @@ visit goes through the website's normal sign-in and comes back. The layout is th
 | API keys | `keys` | API keys (create, name, revoke; the secret is shown once) and the signed-in devices (sign one out) |
 | Billing | `billing` | current plan and its end date, buy or extend a plan (checkout), the order history |
 | Memory | `memory` | long-term memory notes: add, edit, delete |
+| Skills | `skills` | account skills (list, create, edit, enable/disable, delete) and built-in skills (read-only) |
 | Files | `files` | uploaded log bundles: list, open a file's text, delete |
 
 ### API keys
@@ -105,6 +107,10 @@ default `UTC`); `to` defaults to today and `from` to 29 days before `to`; a rang
 | `POST /api/me/openskydive/memory` | `{notes: [{text}]}` | `{ids}` |
 | `PATCH /api/me/openskydive/memory/:id` | `{text}` (1–4000 characters) | `{note}` |
 | `DELETE /api/me/openskydive/memory/:id` | none | `{ok: true}` |
+| `GET /api/me/openskydive/skills` | none | `{skills: [skill]}`, newest updated first |
+| `POST /api/me/openskydive/skills` | `{name, triggers, body, enabled?}` (`enabled` defaults to `true`) | `{skill}`; at most 100 skills (409 `too_many_skills`), unique name per account (409 `duplicate_name`) |
+| `PATCH /api/me/openskydive/skills/:id` | `{name?, triggers?, body?, enabled?}` | `{skill}`; unique name per account (409 `duplicate_name`) |
+| `DELETE /api/me/openskydive/skills/:id` | none | `{ok: true}` |
 | `GET /api/me/openskydive/files` | none | `{uploads: [{id, reason, client, files: [{name, bytes}], bytes, created_at}]}` |
 | `GET /api/me/openskydive/files/:id` | none | `{upload}` with `files: [{name, text}]` |
 | `DELETE /api/me/openskydive/files/:id` | none | `{ok: true}`; support can no longer read it |
@@ -146,3 +152,27 @@ Off until the user turns it on. When on, the agent's 🔴 (user requests and pre
 tasks) observations ([built-in-agent.md](built-in-agent.md)) are added to the account's memory, and the
 newest notes are given to the planner at the start of each run. Settings > Account lists the notes and
 deletes any of them.
+
+## Skills
+
+A skill is a user playbook (`src/agent/playbooks.js`) managed in the web console (`/openskydive/console/skills`)
+and synced to every signed-in Mac.
+
+`skill` is `{id, name, triggers, body, enabled, created_at, updated_at}`:
+
+- `name`: 1–64 characters (trimmed), unique per account (case-insensitive; 409 `duplicate_name`).
+- `triggers`: 1–20 non-empty strings, each 1–64 characters (words that bring the skill into an instruction).
+- `body`: 1–8000 characters of Markdown instructions.
+- `enabled`: boolean; disabled skills stay in the console but are excluded from `GET /api/openskydive/skills`.
+
+Device sync:
+
+- While signed in, the local service pulls `GET /api/openskydive/skills` on startup, on sign-in, on Refresh,
+  and periodically every 5 minutes (override with `OPENSKYDIVE_SKILLS_POLL_MS`).
+- Synced skills are written as Markdown files (`---\ntriggers: ...\n---\n<body>`) into `<playbooks dir>/synced/`,
+  never touching the user's own files in `<playbooks dir>/*.md`. Disabled or deleted skills are removed from
+  `synced/`; signing out clears `synced/`.
+- When matching playbooks, a local file in `<playbooks dir>/*.md` takes precedence over a synced skill with the
+  same name (case-insensitive). Built-in skills (`skills/<name>/SKILL.md` with `playbook: true`) are read-only in
+  the console and apply only when no user playbook (local or synced) matches.
+- `GET /account` reports `skills_synced` (the number of synced skills on disk), shown in Settings > Account.
