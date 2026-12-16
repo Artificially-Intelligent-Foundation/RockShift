@@ -285,8 +285,9 @@ OpenSkydive needs no account. Signing in (Settings > Account > "Sign in with the
 | Support chat | Ask support from the app |
 
 You sign in with a MarsDataAI account in your browser; the app keeps only a device token, which signing out
-revokes. Plans are monthly: Starter US$1.9 (¥12.9), Pro US$26.9 (¥179) and Max US$100 (¥669), with more
-hosted-model usage on higher plans; see <https://openskydive.bot/pricing.html>. The sign-in flow and server
+revokes. Plans are monthly: Starter US$1.9 (¥12.9), Pro US$26.9 (¥179) and Max US$100 (¥669). Every plan has the
+same features and differs only in usage: 190, 2,690 and 10,000 hosted-model credits a month (1 credit = US$0.01)
+and 1 GB, 20 GB and 100 GB of cloud storage for memory, skills and support logs; see <https://openskydive.bot/pricing.html>. The sign-in flow and server
 API are in [docs/account.md](docs/account.md).
 
 ## Tools
