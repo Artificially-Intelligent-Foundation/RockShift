@@ -63,11 +63,30 @@
         <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-CN.md">在 GitHub 上查看</a>
         <a class="btn btn-ghost" href="#start">快速开始</a>
       </div>
-      <figure class="demo demo-hero">
-        <video src="/assets/demo/demo-notes-pelican.mp4" poster="/assets/demo/demo-notes-pelican.jpg"
-          autoplay muted loop playsinline preload="metadata" width="720" height="582"
-          aria-label="在命令栏输入请求后，OpenSkydive 新建一条备忘录，一笔一笔画出一只骑自行车的鹈鹕"></video>
-        <figcaption>在命令栏输入 “Open Notes and draw a pelican riding a bicycle”（打开备忘录，画一只骑自行车的鹈鹕）。真实录屏，已加速。</figcaption>
+      <figure class="demo demo-hero showcase">
+        <div class="show-tabs" role="tablist" aria-label="演示">
+          <button type="button" role="tab" id="show-tab-jianying" aria-controls="show-jianying" aria-selected="true">剪映 · 五个鼠标</button>
+          <button type="button" role="tab" id="show-tab-excel" aria-controls="show-excel" aria-selected="false" tabindex="-1">Excel · 五个鼠标</button>
+          <button type="button" role="tab" id="show-tab-notes" aria-controls="show-notes" aria-selected="false" tabindex="-1">备忘录 · 画画</button>
+        </div>
+        <div class="show-slide" id="show-jianying" role="tabpanel" aria-labelledby="show-tab-jianying">
+          <video src="/assets/demo/demo-jianying-five-cursors.mp4" poster="/assets/demo/demo-jianying-five-cursors.jpg"
+            autoplay muted playsinline preload="auto" width="1600" height="900"
+            aria-label="五个带名字的指针把素材放上剪映时间线，镜头推近到五个指针同时拖动片段，再拉回全景"></video>
+          <p class="show-cap">对命令栏说：“请你用五个鼠标，帮我把昨天的视频在剪映里重新剪辑一次”。五个指针（人声、音乐、音效、转场音、点缀音）把素材放上时间线；推近的特写是五个指针同时拖动片段，原速播放。真实录屏，取自两次运行，前半段已加速。</p>
+        </div>
+        <div class="show-slide" id="show-excel" role="tabpanel" aria-labelledby="show-tab-excel" hidden>
+          <video src="/assets/demo/demo-excel-five-cursors.mp4" poster="/assets/demo/demo-excel-five-cursors.jpg"
+            muted playsinline preload="none" width="1600" height="852"
+            aria-label="五个指针同时在一张 Excel 表里填入产品、数据、亮点和图标，最后出现图表"></video>
+          <p class="show-cap">五个指针同时填一张 Excel 表：产品、数据、亮点、图标和汇总，最后生成图表。五个 MCP 客户端，各管一个指针。真实录屏，2.2 倍速。</p>
+        </div>
+        <div class="show-slide" id="show-notes" role="tabpanel" aria-labelledby="show-tab-notes" hidden>
+          <video src="/assets/demo/demo-notes-pelican.mp4" poster="/assets/demo/demo-notes-pelican.jpg"
+            muted playsinline preload="none" width="720" height="582"
+            aria-label="在命令栏输入请求后，OpenSkydive 新建一条备忘录，一笔一笔画出一只骑自行车的鹈鹕"></video>
+          <p class="show-cap">在命令栏输入 “Open Notes and draw a pelican riding a bicycle”（打开备忘录，画一只骑自行车的鹈鹕）。真实录屏，已加速。</p>
+        </div>
       </figure>
     </section>
 
@@ -239,5 +258,6 @@ claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code></p
   <script src="/theme.js"></script>
   <script src="/support.js"></script>
   <script src="/lang.js"></script>
+  <script src="/showcase.js"></script>
 </body>
 </html>

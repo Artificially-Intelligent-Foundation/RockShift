@@ -2,6 +2,10 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b></p>
 
+<p align="center"><img src="docs/images/demo-jianying-five-cursors.gif" width="720" alt="五個帶名字的指標把素材放上剪映時間軸，特寫裡五個指標同時拖動片段"><br><sub>對指令列說：「請你用五個滑鼠，幫我把昨天的影片在剪映裡重新剪輯一次」。五個指標同時處理一條時間軸，特寫為原速。真實錄影，取自兩次執行，前半段已加速。</sub></p>
+
+<p align="center"><img src="docs/images/demo-excel-five-cursors.gif" width="720" alt="五個指標同時在一張 Excel 表裡填入產品、數據、亮點和圖示，最後出現圖表"><br><sub>五個指標同時填一張 Excel 表，每個 MCP 用戶端管一個指標。真實錄影，2.2 倍速。</sub></p>
+
 <p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="在指令列輸入「打開備忘錄，畫一隻騎腳踏車的鵜鶘」，OpenSkydive 新增一則備忘錄並一筆一筆畫出圖案"><br><sub>在指令列輸入 “Open Notes and draw a pelican riding a bicycle”（打開備忘錄，畫一隻騎腳踏車的鵜鶘）。真實錄影，已加速。</sub></p>
 
 # OpenSkydive

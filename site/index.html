@@ -64,11 +64,30 @@
         <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive">View on GitHub</a>
         <a class="btn btn-ghost" href="#start">Get started</a>
       </div>
-      <figure class="demo demo-hero">
-        <video src="assets/demo/demo-notes-pelican.mp4" poster="assets/demo/demo-notes-pelican.jpg"
-          autoplay muted loop playsinline preload="metadata" width="720" height="582"
-          aria-label="The command bar takes a typed request, then OpenSkydive opens a note and draws a pelican riding a bicycle stroke by stroke"></video>
-        <figcaption>Typed into the command bar: “Open Notes and draw a pelican riding a bicycle”. A real recording, sped up.</figcaption>
+      <figure class="demo demo-hero showcase">
+        <div class="show-tabs" role="tablist" aria-label="Demos">
+          <button type="button" role="tab" id="show-tab-jianying" aria-controls="show-jianying" aria-selected="true">剪映 · five cursors</button>
+          <button type="button" role="tab" id="show-tab-excel" aria-controls="show-excel" aria-selected="false" tabindex="-1">Excel · five cursors</button>
+          <button type="button" role="tab" id="show-tab-notes" aria-controls="show-notes" aria-selected="false" tabindex="-1">Notes · drawing</button>
+        </div>
+        <div class="show-slide" id="show-jianying" role="tabpanel" aria-labelledby="show-tab-jianying">
+          <video src="assets/demo/demo-jianying-five-cursors.mp4" poster="assets/demo/demo-jianying-five-cursors.jpg"
+            autoplay muted playsinline preload="auto" width="1600" height="900"
+            aria-label="Five named cursors place clips on the 剪映 timeline; the view pushes in on all five dragging clips at once, then pulls back"></video>
+          <p class="show-cap">Spoken to the command bar: “Use five mouse cursors to re-edit yesterday’s video in 剪映”. Five cursors (voice, music, sound effects, transitions, accents) put the clips on the timeline; the close-up shows all five dragging at once, at real speed. A real recording from two runs; the first part is sped up.</p>
+        </div>
+        <div class="show-slide" id="show-excel" role="tabpanel" aria-labelledby="show-tab-excel" hidden>
+          <video src="assets/demo/demo-excel-five-cursors.mp4" poster="assets/demo/demo-excel-five-cursors.jpg"
+            muted playsinline preload="none" width="1600" height="852"
+            aria-label="Five cursors fill one Excel sheet at once with products, figures, highlights and icons, then a chart appears"></video>
+          <p class="show-cap">Five cursors fill one Excel sheet at the same time: products, figures, highlights, icons and the total, then a chart. Five MCP clients, one cursor each. A real recording at 2.2× speed.</p>
+        </div>
+        <div class="show-slide" id="show-notes" role="tabpanel" aria-labelledby="show-tab-notes" hidden>
+          <video src="assets/demo/demo-notes-pelican.mp4" poster="assets/demo/demo-notes-pelican.jpg"
+            muted playsinline preload="none" width="720" height="582"
+            aria-label="The command bar takes a typed request, then OpenSkydive opens a note and draws a pelican riding a bicycle stroke by stroke"></video>
+          <p class="show-cap">Typed into the command bar: “Open Notes and draw a pelican riding a bicycle”. A real recording, sped up.</p>
+        </div>
       </figure>
     </section>
 
@@ -247,5 +266,6 @@ claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code></p
   <script src="theme.js"></script>
   <script src="support.js"></script>
   <script src="lang.js"></script>
+  <script src="showcase.js"></script>
 </body>
 </html>

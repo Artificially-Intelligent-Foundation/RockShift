@@ -3,11 +3,11 @@
 Live at <https://openskydive.bot>. A static page with no build step and no external fonts or libraries:
 `index.html`, `style.css`, `assets/` and `CNAME`, in three languages (see Languages). Its own scripts are
 `theme.js`, the light/dark toggle (the page follows the system theme, `prefers-color-scheme`, until the toggle pins
-one on `<html data-theme>`, saved in `localStorage`), and `lang.js`, the language menu.
+one on `<html data-theme>`, saved in `localStorage`), `lang.js`, the language menu, and `showcase.js`, the hero showcase (home pages only).
 The one outside script is the Intercom support launcher (`support.js` on the home and pricing pages; workspace `ehh8276t`, loaded after `load`): it boots
 as a visitor only, takes `--orange` as its colour and follows the theme toggle; the shared workspace brand in its header is swapped for “OpenSkydive Support”
 (exact text match only; “OpenSkydive 客服” on the Chinese pages, whose messenger follows `<html lang>`). Signed-in support is in the app.
-It has five parts: the introduction with the drawing demo, a scrolling wall of the clients checked end to end
+It has five parts: the introduction with the showcase (three demos behind tabs, 剪映 five cursors, Excel five cursors and the Notes drawing; each plays once and hands over to the next, the active tab's underline fills as it plays, playback pauses off screen, and reduced motion shows posters with controls instead), a scrolling wall of the clients checked end to end
 (each client's icon and name, the list twice in one CSS-animated track; hover pauses it, reduced motion shows one still list), the background-mode demo, how it works (with the
 measured numbers and two comparison charts in HTML bars that take their colours from the theme variables), and
 getting started.
@@ -75,6 +75,9 @@ Every claim on the page comes from the repository `README.md`. When one of these
 | `assets/openskydive-512.png`, `assets/favicon-64.png` | `design/icon/AppIcon.appiconset/` (`icon_256x256@2x`, `icon_32x32@2x`) |
 | `assets/demo/demo-notes-pelican.mp4` | the original English Notes take (4096x2304, 120 fps screen recording, not in this repository): same crop and speed-ups as `docs/images/demo-notes-pelican.gif` (crop 2030:1640:720:60), 1440x1164, 30 fps, `h264_videotoolbox -q:v 62` |
 | `assets/demo/demo-background-calculator.mp4` | the original English background take (5120x2880, not in this repository): crop 2470:1470:820:100 as the GIF, 1760x1048, 30 fps, same encoder settings |
+| `assets/demo/demo-jianying-five-cursors.mp4` | Mars_studio `projects/202612-multicursor-talk/build/seg-demo-jianying/0-6.mov` (the 剪映 window of the 2026-12-17 multi-cursor talk: clean command-bar take, take3 placing sped up, take4 five-cursor drag at real speed), with the film's push-in redone in ffmpeg on segment 5: 2x on the cursor row, pan right over 6.4 s, pull back over 1.6 s (`make-film-json.mjs` d1 timings); 1600x900, 30 fps, `h264_videotoolbox` 1.7 Mb/s. `docs/images/demo-jianying-five-cursors.gif` is the same video at 640 px, 8 fps |
+| `assets/demo/demo-excel-five-cursors.mp4` | Mars_studio `projects/202612-multicursor-talk/film/assets/demo-excel.mp4` (take `Excel五光标-Agent增长榜-0130.mov` at 2.2x, data checked against agent-board), crop 1710:910:210:170, 1600x852, `h264_videotoolbox` 2.4 Mb/s. Its GIF in `docs/images/` is 760 px, 10 fps |
+| `assets/demo/demo-jianying-five-cursors.jpg`, `assets/demo/demo-excel-five-cursors.jpg` | frame at 18 s (pushed in on the five cursors) and the last frame of their MP4s |
 | `assets/demo/demo-notes-pelican.jpg` | frame at 20.5 s of its MP4 (drawing finished) |
 | `assets/demo/demo-background-calculator.jpg` | last frame of its MP4 |
 | `assets/clients/*` | each client's own mark, shown beside its name on the client wall (36 px, rounded by `style.css`). PNGs are the macOS app icons of WorkBuddy, Doubao, Grok Bot and Cindy (icon area cropped, 96 px) and Hermes Agent (`assets/icon-master.svg` in its repository, 96 px); SVGs are the published marks of Claude, DeepSeek, OpenCode, Oh My Pi and OpenClaw, set on a square tile. A new verified client gets its icon here too |

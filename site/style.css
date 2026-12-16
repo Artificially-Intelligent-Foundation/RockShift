@@ -83,6 +83,15 @@ p { margin: 14px 0 0; }
 .demo figcaption { color: var(--muted); font-size: 14px; margin-top: 12px; }
 .demo-hero { max-width: 760px; margin: 64px auto 0; position: relative; }
 .demo-hero::before { content: ""; position: absolute; inset: -60px -80px; z-index: -1; background: radial-gradient(closest-side, var(--glow), rgba(255, 122, 47, 0.06) 60%, transparent); }
+/* Hero showcase: tabs over one 16:9 stage; each tab's underline fills as its demo plays (showcase.js sets --p). */
+.showcase { max-width: 1040px; margin-top: 56px; }
+.show-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.show-tabs button { position: relative; overflow: hidden; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+.show-tabs button:hover { color: var(--text); }
+.show-tabs button[aria-selected="true"] { color: var(--text); border-color: var(--orange); }
+.show-tabs button::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p, 0) * 100%); background: var(--orange); }
+.showcase video { aspect-ratio: 16 / 9; object-fit: contain; }
+.show-cap { color: var(--muted); font-size: 14px; margin: 12px auto 0; max-width: 820px; }
 .split { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; }
 .split-text p:not(.eyebrow) { color: var(--muted); }
 .ticks { list-style: none; padding: 0; margin: 22px 0 0; }
