@@ -21,7 +21,7 @@ public sealed class SettingsWindow : Window
     private readonly Action<double> _applyScale;
 
     private readonly StackPanel _navStack = new() { Spacing = 2 };
-    private readonly StackPanel _detailHost = new() { Spacing = 10, Padding = new Thickness(20, 32, 20, 24) };
+    private readonly StackPanel _detailHost = new() { Spacing = 10, Padding = new Thickness(20, 46, 20, 24) };
     private readonly TextBlock _sidebarStatus;
     private SettingsPaneId _selected;
     private string _query;
@@ -56,7 +56,7 @@ public sealed class SettingsWindow : Window
             Background = new SolidColorBrush(WindowChrome.BgSidebar),
             BorderBrush = new SolidColorBrush(WindowChrome.BorderSubtle),
             BorderThickness = new Thickness(0, 0, 1, 0),
-            Padding = new Thickness(10, 34, 10, 14)
+            Padding = new Thickness(10, 44, 10, 14)
         };
         sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -142,7 +142,9 @@ public sealed class SettingsWindow : Window
             Margin = new Thickness(0, 0, 0, 8),
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(0),
-            Background = new SolidColorBrush(Colors.Transparent)
+            Background = new SolidColorBrush(Colors.Transparent),
+            UseSystemFocusVisuals = false,
+            IsTabStop = false
         };
         appBtn.Click += (_, _) => SelectPane(SettingsPaneId.Service);
         Grid.SetRow(appBtn, 1);
@@ -159,6 +161,7 @@ public sealed class SettingsWindow : Window
         Grid.SetColumn(detailScroll, 1);
         root.Children.Add(detailScroll);
 
+        WindowChrome.AttachFixedCaption(this, root);
         Content = root;
 
         _supervisor.StateChanged += OnServiceStateChanged;
@@ -226,6 +229,8 @@ public sealed class SettingsWindow : Window
                     Padding = new Thickness(8, 5, 8, 5),
                     CornerRadius = new CornerRadius(8),
                     BorderThickness = new Thickness(0),
+                    UseSystemFocusVisuals = false,
+                    IsTabStop = false,
                     Background = new SolidColorBrush(isSelected
                         ? Color.FromArgb(32, 255, 255, 255)
                         : Colors.Transparent)

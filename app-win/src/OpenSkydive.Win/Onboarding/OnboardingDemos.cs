@@ -33,10 +33,7 @@ internal sealed class WelcomeDemoView
         {
             Width = 480,
             Height = 340,
-            CornerRadius = new CornerRadius(18),
-            Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
-            BorderThickness = new Thickness(1),
+            Background = new SolidColorBrush(Colors.Transparent),
             Child = _canvas
         };
 
@@ -211,10 +208,7 @@ internal sealed class ShortcutsDemoView
         {
             Width = 480,
             Height = 340,
-            CornerRadius = new CornerRadius(18),
-            Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
-            BorderThickness = new Thickness(1),
+            Background = new SolidColorBrush(Colors.Transparent),
             Child = canvas
         };
         Update(0, AppPrefs.Shared);

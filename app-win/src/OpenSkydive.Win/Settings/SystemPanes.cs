@@ -19,18 +19,15 @@ internal static class SystemPanes
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Model_ProviderSection")));
 
         var active = config.GetActive();
-        var providerCombo = new ComboBox { Width = 220 };
-        foreach (var p in config.Providers) providerCombo.Items.Add(p.Name);
-        providerCombo.SelectedIndex = Math.Max(0, config.Providers.FindIndex(p => p.Name == config.ActiveProvider));
-
-        var nameBox = new TextBox { Text = active?.Name ?? "", Width = 220 };
-        var urlBox = new TextBox { Text = active?.BaseUrl ?? "", Width = 250 };
-        var modelBox = new TextBox { Text = active?.Model ?? "", Width = 220 };
-        var convCombo = new ComboBox { Width = 170 };
-        foreach (var c in ConfigStore.Conventions) convCombo.Items.Add(c);
-        convCombo.SelectedIndex = Math.Max(0, Array.IndexOf(ConfigStore.Conventions, active?.Convention ?? "norm1000"));
-        var streamToggle = new TogglePillSwitch(active?.Stream ?? true, on => { if (active != null) active.Stream = on; });
-        var apiKeyBox = new TextBox { Text = active?.ApiKeyEnv ?? "", PlaceholderText = Loc.T("Model_ApiKeyPlaceholder"), Width = 220 };
+        var providerNames = config.Providers.Select(p => p.Name).ToArray();
+        var nameBox = WindowChrome.MakeMacTextField(active?.Name ?? "", "", 220);
+        var urlBox = WindowChrome.MakeMacTextField(active?.BaseUrl ?? "", "", 250);
+        var modelBox = WindowChrome.MakeMacTextField(active?.Model ?? "", "", 220);
+        var convIdx = Math.Max(0, Array.IndexOf(ConfigStore.Conventions, active?.Convention ?? "norm1000"));
+        var convPopup = WindowChrome.MakeMacPopup(ConfigStore.Conventions, convIdx, i => { convIdx = i; if (config.GetActive() is { } c) c.Convention = ConfigStore.Conventions[i]; });
+        var streamVal = active?.Stream ?? true;
+        var streamSwitch = WindowChrome.MakeMacSwitch(streamVal, on => { streamVal = on; if (config.GetActive() is { } c) c.Stream = on; });
+        var apiKeyBox = WindowChrome.MakeMacTextField(active?.ApiKeyEnv ?? "", Loc.T("Model_ApiKeyPlaceholder"), 220);
 
         void SyncProviderFields()
         {
@@ -39,60 +36,40 @@ internal static class SystemPanes
             nameBox.Text = cur.Name;
             urlBox.Text = cur.BaseUrl;
             modelBox.Text = cur.Model;
-            convCombo.SelectedIndex = Math.Max(0, Array.IndexOf(ConfigStore.Conventions, cur.Convention));
-            streamToggle.IsOn = cur.Stream;
             apiKeyBox.Text = cur.ApiKeyEnv;
         }
-        providerCombo.SelectionChanged += (_, _) =>
+        var providerPopup = WindowChrome.MakeMacPopup(providerNames, Math.Max(0, Array.IndexOf(providerNames, config.ActiveProvider)), i =>
         {
-            if (providerCombo.SelectedIndex < 0 || providerCombo.SelectedIndex >= config.Providers.Count) return;
-            config.ActiveProvider = config.Providers[providerCombo.SelectedIndex].Name;
+            if (i < 0 || i >= config.Providers.Count) return;
+            config.ActiveProvider = config.Providers[i].Name;
             SyncProviderFields();
-        };
+        });
 
-        var addBtn = new Button { Content = Loc.T("Model_AddProvider") };
-        var removeBtn = new Button { Content = Loc.T("Model_RemoveProvider"), IsEnabled = config.Providers.Count > 1 };
-        addBtn.Click += (_, _) =>
-        {
-            config.AddProvider();
-            providerCombo.Items.Add(config.ActiveProvider);
-            providerCombo.SelectedIndex = config.Providers.Count - 1;
-            removeBtn.IsEnabled = config.Providers.Count > 1;
-            SyncProviderFields();
-        };
-        removeBtn.Click += (_, _) =>
-        {
-            config.RemoveActive();
-            providerCombo.Items.Clear();
-            foreach (var p in config.Providers) providerCombo.Items.Add(p.Name);
-            providerCombo.SelectedIndex = 0;
-            removeBtn.IsEnabled = config.Providers.Count > 1;
-            SyncProviderFields();
-        };
+        var addBtn = new Button { Content = Loc.T("Model_AddProvider"), UseSystemFocusVisuals = false };
+        var removeBtn = new Button { Content = Loc.T("Model_RemoveProvider"), IsEnabled = config.Providers.Count > 1, UseSystemFocusVisuals = false };
+        addBtn.Click += (_, _) => { config.AddProvider(); removeBtn.IsEnabled = config.Providers.Count > 1; SyncProviderFields(); };
+        removeBtn.Click += (_, _) => { config.RemoveActive(); removeBtn.IsEnabled = config.Providers.Count > 1; SyncProviderFields(); };
         var providerBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         providerBtns.Children.Add(addBtn);
         providerBtns.Children.Add(removeBtn);
 
         root.Children.Add(WindowChrome.MakeGroupedCard([
-            WindowChrome.MakeLabeledRow(Loc.T("Model_ActiveProvider"), providerCombo),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_ActiveProvider"), providerPopup),
             WindowChrome.MakeLabeledRow(Loc.T("Model_Name"), nameBox),
             WindowChrome.MakeLabeledRow(Loc.T("Model_BaseUrl"), urlBox),
             WindowChrome.MakeLabeledRow(Loc.T("Model_ModelName"), modelBox),
-            WindowChrome.MakeLabeledRow(Loc.T("Model_Coordinates"), convCombo),
-            WindowChrome.MakeLabeledRow(Loc.T("Model_Stream"), streamToggle),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_Coordinates"), convPopup),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_Stream"), streamSwitch),
             WindowChrome.MakeLabeledRow(Loc.T("Model_ApiKeyEnv"), apiKeyBox),
             providerBtns
         ]));
 
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Model_AgentSection")));
-        var deciderCombo = new ComboBox { Width = 220 };
-        foreach (var d in ConfigStore.Deciders) deciderCombo.Items.Add(d);
-        deciderCombo.SelectedIndex = Math.Max(0, Array.IndexOf(ConfigStore.Deciders, config.Decider));
-
-        var agyModelBox = new TextBox { Text = config.AntigravityModel, PlaceholderText = Loc.T("Model_AgyDefault"), Width = 220 };
-        var speedCombo = new ComboBox { Width = 170 };
-        foreach (var s in ConfigStore.Speeds) speedCombo.Items.Add(s);
-        speedCombo.SelectedIndex = Math.Max(0, Array.IndexOf(ConfigStore.Speeds, config.Speed));
+        var deciderIdx = Math.Max(0, Array.IndexOf(ConfigStore.Deciders, config.Decider));
+        var deciderPopup = WindowChrome.MakeMacPopup(ConfigStore.Deciders, deciderIdx, i => deciderIdx = i);
+        var agyModelBox = WindowChrome.MakeMacTextField(config.AntigravityModel, Loc.T("Model_AgyDefault"), 220);
+        var speedIdx = Math.Max(0, Array.IndexOf(ConfigStore.Speeds, config.Speed));
+        var speedPopup = WindowChrome.MakeMacPopup(ConfigStore.Speeds, speedIdx, i => speedIdx = i);
 
         var instrStack = new StackPanel { Spacing = 6 };
         instrStack.Children.Add(new TextBlock { Text = Loc.T("Model_Instructions"), FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) });
@@ -101,7 +78,7 @@ internal static class SystemPanes
 
         var statusNote = WindowChrome.MakeGroupFooter(Loc.Format("Model_ConfigPath", config.ConfigPath));
         var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var saveBtn = new Button { Content = Loc.T("Common_Save") };
+        var saveBtn = new Button { Content = Loc.T("Common_Save"), UseSystemFocusVisuals = false };
         void CommitFields()
         {
             var cur = config.GetActive();
@@ -110,14 +87,14 @@ internal static class SystemPanes
                 cur.Name = nameBox.Text.Trim();
                 cur.BaseUrl = urlBox.Text.Trim();
                 cur.Model = modelBox.Text.Trim();
-                cur.Convention = ConfigStore.Conventions[Math.Max(0, convCombo.SelectedIndex)];
-                cur.Stream = streamToggle.IsOn;
+                cur.Convention = ConfigStore.Conventions[Math.Max(0, convIdx)];
+                cur.Stream = streamVal;
                 cur.ApiKeyEnv = apiKeyBox.Text.Trim();
                 config.ActiveProvider = cur.Name;
             }
-            config.Decider = ConfigStore.Deciders[Math.Max(0, deciderCombo.SelectedIndex)];
+            config.Decider = ConfigStore.Deciders[Math.Max(0, deciderIdx)];
             config.AntigravityModel = agyModelBox.Text.Trim();
-            config.Speed = ConfigStore.Speeds[Math.Max(0, speedCombo.SelectedIndex)];
+            config.Speed = ConfigStore.Speeds[Math.Max(0, speedIdx)];
             config.Instructions = instrBox.Text;
         }
         saveBtn.Click += (_, _) =>
@@ -125,7 +102,7 @@ internal static class SystemPanes
             CommitFields();
             statusNote.Text = config.Save() ? Loc.T("Common_Saved") : (config.Error ?? Loc.T("Common_Error"));
         };
-        var restartBtn = new Button { Content = Loc.T("Model_SaveRestart"), IsEnabled = supervisor.OwnsService };
+        var restartBtn = new Button { Content = Loc.T("Model_SaveRestart"), IsEnabled = supervisor.OwnsService, UseSystemFocusVisuals = false };
         restartBtn.Click += (_, _) =>
         {
             CommitFields();
@@ -135,9 +112,9 @@ internal static class SystemPanes
         btnRow.Children.Add(restartBtn);
 
         root.Children.Add(WindowChrome.MakeGroupedCard([
-            WindowChrome.MakeLabeledRow(Loc.T("Model_Decider"), deciderCombo),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_Decider"), deciderPopup),
             WindowChrome.MakeLabeledRow(Loc.T("Model_AgyModel"), agyModelBox),
-            WindowChrome.MakeLabeledRow(Loc.T("Model_Speed"), speedCombo),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_Speed"), speedPopup),
             instrStack,
             btnRow
         ]));

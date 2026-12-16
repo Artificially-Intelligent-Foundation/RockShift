@@ -24,7 +24,7 @@ public sealed class WhatsNewWindow : Window
             Background = new SolidColorBrush(WindowChrome.BgWindow)
         };
 
-        var stack = new StackPanel { Spacing = 24, Padding = new Thickness(32, 40, 32, 32) };
+        var stack = new StackPanel { Spacing = 24, Padding = new Thickness(32, 68, 32, 32) };
 
         var header = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OpenSkydive.png");
@@ -151,6 +151,7 @@ public sealed class WhatsNewWindow : Window
         }
 
         root.Children.Add(new ScrollViewer { Content = stack });
+        WindowChrome.AttachFixedCaption(this, root);
         Content = root;
     }
 

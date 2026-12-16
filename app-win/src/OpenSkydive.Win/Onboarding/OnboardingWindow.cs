@@ -51,9 +51,10 @@ public sealed class OnboardingWindow : Window
         root.Children.Add(_backdrop.Element);
         root.Children.Add(_stage);
 
-        _pager.Margin = new Thickness(0, 18, 0, 0);
+        _pager.Margin = new Thickness(0, 44, 0, 0);
         root.Children.Add(_pager);
 
+        WindowChrome.AttachFixedCaption(this, root);
         Content = root;
         _timer.Tick += OnTick;
         Closed += (_, _) => _timer.Stop();
@@ -140,7 +141,7 @@ public sealed class OnboardingWindow : Window
 
     private UIElement BuildWelcomePage()
     {
-        var grid = new Grid { Padding = new Thickness(48, 60, 48, 36), RowSpacing = 20 };
+        var grid = new Grid { Padding = new Thickness(48, 86, 48, 36), RowSpacing = 20 };
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -152,9 +153,9 @@ public sealed class OnboardingWindow : Window
         mid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var features = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        features.Children.Add(AddSceneRow(new FontIcon { Glyph = "\uE720", FontSize = 26, Width = 44 }, Loc.T("Onb_Feature1"), 0));
-        features.Children.Add(AddSceneRow(new FontIcon { Glyph = "\uE737", FontSize = 26, Width = 44 }, Loc.T("Onb_Feature2"), 1));
-        features.Children.Add(AddSceneRow(new FontIcon { Glyph = "\uE8B0", FontSize = 26, Width = 44 }, Loc.T("Onb_Feature3"), 2));
+        features.Children.Add(AddSceneRow(MakeFeatureGlyph(0), Loc.T("Onb_Feature1"), 0));
+        features.Children.Add(AddSceneRow(MakeFeatureGlyph(1), Loc.T("Onb_Feature2"), 1));
+        features.Children.Add(AddSceneRow(MakeFeatureGlyph(2), Loc.T("Onb_Feature3"), 2));
         Grid.SetColumn(features, 0);
         mid.Children.Add(features);
 
@@ -175,7 +176,7 @@ public sealed class OnboardingWindow : Window
 
     private UIElement BuildRequirementsPage()
     {
-        var cols = new Grid { Padding = new Thickness(48, 64, 48, 28), ColumnSpacing = 48 };
+        var cols = new Grid { Padding = new Thickness(48, 90, 48, 28), ColumnSpacing = 48 };
         cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(440) });
         cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(450) });
 
@@ -274,7 +275,7 @@ public sealed class OnboardingWindow : Window
     private UIElement BuildShortcutsPage()
     {
         var prefs = AppPrefs.Shared;
-        var grid = new Grid { Padding = new Thickness(48, 60, 48, 36), RowSpacing = 20 };
+        var grid = new Grid { Padding = new Thickness(48, 86, 48, 36), RowSpacing = 20 };
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -316,11 +317,15 @@ public sealed class OnboardingWindow : Window
             FontWeight = Microsoft.UI.Text.FontWeights.Medium,
             Foreground = new SolidColorBrush(Secondary),
             TextWrapping = TextWrapping.Wrap,
-            VerticalAlignment = VerticalAlignment.Center,
-            MaxWidth = 240
+            VerticalAlignment = VerticalAlignment.Center
         };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
+        var row = new Grid { ColumnSpacing = 14 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        lead.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(lead, 0);
         row.Children.Add(lead);
+        Grid.SetColumn(titleBlock, 1);
         row.Children.Add(titleBlock);
 
         var bar = new Border
@@ -399,17 +404,53 @@ public sealed class OnboardingWindow : Window
         host.Children.Add(grid);
     }
 
+    private static FrameworkElement MakeFeatureGlyph(int kind)
+    {
+        var host = new Grid { Width = 40, Height = 28, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        if (kind == 0)
+        {
+            var bars = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var h in new double[] { 7, 15, 22, 15, 7 })
+                bars.Children.Add(new Border { Width = 3, Height = h, CornerRadius = new CornerRadius(1.5), Background = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center });
+            host.Children.Add(bars);
+        }
+        else if (kind == 1)
+        {
+            var back = new Border { Width = 20, Height = 15, CornerRadius = new CornerRadius(3), BorderBrush = new SolidColorBrush(Color.FromArgb(160, 255, 255, 255)), BorderThickness = new Thickness(1.6), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 4, 0) };
+            var front = new Border { Width = 20, Height = 15, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(WindowChrome.Hex(0x161618)), BorderBrush = new SolidColorBrush(Colors.White), BorderThickness = new Thickness(1.6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6, 0, 0, 2) };
+            host.Children.Add(back);
+            host.Children.Add(front);
+        }
+        else
+        {
+            host.Children.Add(new FontIcon { Glyph = "\uE8B0", FontSize = 22, Foreground = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+        }
+        return host;
+    }
+
     private static FrameworkElement MakeKeyChip(string combo)
     {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Width = 104 };
-        foreach (var part in combo.Split('+', StringSplitOptions.RemoveEmptyEntries))
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var raw in combo.Split('+', StringSplitOptions.RemoveEmptyEntries))
         {
+            var label = raw switch { "LeftCtrl" => "L Ctrl", "RightAlt" => "R Alt", _ => raw };
             sp.Children.Add(new Border
             {
+                Height = 22,
+                MinWidth = 22,
                 CornerRadius = new CornerRadius(5),
-                Padding = new Thickness(6, 2, 6, 2),
+                Padding = new Thickness(6, 0, 6, 0),
                 Background = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255)),
-                Child = new TextBlock { Text = part, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) }
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = label,
+                    FontSize = 12,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Colors.White),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
             });
         }
         return sp;
@@ -458,7 +499,9 @@ public sealed class OnboardingWindow : Window
             Background = grad,
             Foreground = new SolidColorBrush(Colors.White),
             BorderBrush = new SolidColorBrush(Color.FromArgb(72, 255, 255, 255)),
-            BorderThickness = new Thickness(1)
+            BorderThickness = new Thickness(1),
+            UseSystemFocusVisuals = false,
+            IsTabStop = false
         };
         btn.Click += (_, _) => onClick();
         return btn;

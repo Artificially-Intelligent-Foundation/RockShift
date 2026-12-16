@@ -1,14 +1,13 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using OpenSkydive.Design.Controls;
 using OpenSkydive.Win.Shell;
 
 namespace OpenSkydive.Win.Settings;
 
 /// <summary>
-/// Builds the General, Shortcuts, and Voice settings panes using macOS-style 37pt grouped rows,
-/// inset dividers, neutral TogglePillSwitch controls, and footers below each group (B3-B8).
+/// Builds the General, Shortcuts, and Voice settings panes using macOS-parity neutral switches,
+/// borderless popup buttons, ticked grey sliders, and verbatim hints (W3, W5).
 /// </summary>
 internal static class GeneralPanes
 {
@@ -17,43 +16,32 @@ internal static class GeneralPanes
         var prefs = AppPrefs.Shared;
         var root = new StackPanel { Spacing = 4 };
 
-        // App section
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("General_AppSection")));
-        var startupToggle = new TogglePillSwitch(prefs.StartAtLogin || StartupRegistrar.IsEnabled(), on =>
+        var startupSwitch = WindowChrome.MakeMacSwitch(prefs.StartAtLogin || StartupRegistrar.IsEnabled(), on =>
         {
             prefs.StartAtLogin = on;
             StartupRegistrar.Apply(on);
             prefs.Save();
         });
 
-        var langCombo = new ComboBox { Width = 170 };
-        var langs = new (string Code, string Label)[]
-        {
-            ("", Loc.T("Lang_System")),
-            ("en-US", "English"),
-            ("zh-Hans", "简体中文"),
-            ("zh-Hant", "繁體中文")
-        };
-        foreach (var l in langs) langCombo.Items.Add(l.Label);
-        langCombo.SelectedIndex = Math.Max(0, Array.FindIndex(langs, l => l.Code == prefs.Language));
+        string[] langCodes = ["", "en-US", "zh-Hans", "zh-Hant"];
+        string[] langLabels = [Loc.T("Lang_System"), "English", "简体中文", "繁體中文"];
         var relaunchNote = WindowChrome.MakeGroupFooter(Loc.T("General_LanguageNote"));
-        langCombo.SelectionChanged += (_, _) =>
+        var langPopup = WindowChrome.MakeMacPopup(langLabels, Math.Max(0, Array.IndexOf(langCodes, prefs.Language)), i =>
         {
-            if (langCombo.SelectedIndex < 0) return;
-            prefs.Language = langs[langCombo.SelectedIndex].Code;
+            prefs.Language = langCodes[i];
             prefs.Save();
             relaunchNote.Text = Loc.T("General_LanguageRelaunch");
-        };
+        });
 
         root.Children.Add(WindowChrome.MakeGroupedCard([
-            WindowChrome.MakeLabeledRow(Loc.T("General_StartAtLogin"), startupToggle),
-            WindowChrome.MakeLabeledRow(Loc.T("General_Language"), langCombo)
+            WindowChrome.MakeLabeledRow(Loc.T("General_StartAtLogin"), startupSwitch),
+            WindowChrome.MakeLabeledRow(Loc.T("General_Language"), langPopup)
         ]));
         root.Children.Add(relaunchNote);
 
-        // While it works section
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("General_BehaviorSection")));
-        var focusToggle = new TogglePillSwitch(prefs.KeepFocusInHud, on =>
+        var focusSwitch = WindowChrome.MakeMacSwitch(prefs.KeepFocusInHud, on =>
         {
             prefs.KeepFocusInHud = on;
             prefs.Save();
@@ -62,43 +50,40 @@ internal static class GeneralPanes
         var pctText = new TextBlock
         {
             Text = $"{Math.Round(prefs.HudScale * 100)}%",
-            Width = 42,
+            Width = 40,
             FontSize = 13,
             TextAlignment = TextAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
             Foreground = new SolidColorBrush(WindowChrome.TextSecondary)
         };
-        var slider = new Slider { Minimum = 0.7, Maximum = 1.6, StepFrequency = 0.1, Value = prefs.HudScale, Width = 180 };
-        slider.ValueChanged += (_, e) =>
+        var slider = WindowChrome.MakeMacSlider(0.7, 1.6, 0.1, prefs.HudScale, enabled: true, v =>
         {
-            var clamped = AppPrefs.ClampScale(e.NewValue);
+            var clamped = AppPrefs.ClampScale(v);
             pctText.Text = $"{Math.Round(clamped * 100)}%";
             prefs.HudScale = clamped;
             prefs.Save();
             applyScale(clamped);
-        };
+        });
         var scaleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         scaleRow.Children.Add(slider);
         scaleRow.Children.Add(pctText);
 
-        var mouseSlider = new Slider { Minimum = 0.5, Maximum = 2.0, Value = 1.0, Width = 180, IsEnabled = false };
+        var mouseSlider = WindowChrome.MakeMacSlider(0.5, 2.0, 0.15, 1.0, enabled: false, null);
 
         root.Children.Add(WindowChrome.MakeGroupedCard([
-            WindowChrome.MakeLabeledRow(Loc.T("General_KeepFocus"), focusToggle),
-            WindowChrome.MakeLabeledRow(Loc.T("General_BarSize"), scaleRow),
+            WindowChrome.MakeLabeledRow(Loc.T("General_KeepFocus"), focusSwitch),
+            WindowChrome.MakeLabeledRow(Loc.T("General_BarSize"), scaleRow, Loc.T("General_BarSizeHint")),
             WindowChrome.MakeLabeledRow(Loc.T("General_MouseSpeed"), mouseSlider)
         ]));
         root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("General_MouseSpeedNote")));
 
-        // Help section
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("General_HelpSection")));
-        var supportBtn = new Button { Content = Loc.T("Menu_ContactSupport") };
+        var supportBtn = new Button { Content = Loc.T("Menu_ContactSupport"), UseSystemFocusVisuals = false };
         supportBtn.Click += (_, _) => openSupport();
         root.Children.Add(WindowChrome.MakeGroupedCard([
             WindowChrome.MakeLabeledRow(Loc.T("General_HelpPrompt"), supportBtn)
         ]));
         root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("General_HelpDetail")));
-
         return root;
     }
 
@@ -106,36 +91,29 @@ internal static class GeneralPanes
     {
         var prefs = AppPrefs.Shared;
         var root = new StackPanel { Spacing = 4 };
-
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Shortcuts_Section")));
 
         var launcherCap = WindowChrome.MakeKeycap(prefs.LauncherHotkey);
         var stopCap = WindowChrome.MakeKeycap(prefs.StopHotkey);
-
-        var voiceCombo = new ComboBox { Width = 160 };
         string[] voiceKeys = ["LeftCtrl", "RightAlt", "Off"];
-        foreach (var k in voiceKeys) voiceCombo.Items.Add(k);
-        voiceCombo.SelectedIndex = Math.Max(0, Array.IndexOf(voiceKeys, prefs.VoiceKey));
-        voiceCombo.SelectionChanged += (_, _) =>
+        var voicePopup = WindowChrome.MakeMacPopup(voiceKeys, Math.Max(0, Array.IndexOf(voiceKeys, prefs.VoiceKey)), i =>
         {
-            if (voiceCombo.SelectedIndex < 0) return;
-            prefs.VoiceKey = voiceKeys[voiceCombo.SelectedIndex];
+            prefs.VoiceKey = voiceKeys[i];
             prefs.Save();
-        };
+        });
 
-        var resetBtn = new Button { Content = Loc.T("Shortcuts_RestoreDefaults") };
+        var resetBtn = new Button { Content = Loc.T("Shortcuts_RestoreDefaults"), UseSystemFocusVisuals = false };
         resetBtn.Click += (_, _) =>
         {
             prefs.RestoreDefaultShortcuts();
             ((TextBlock)launcherCap.Child).Text = prefs.LauncherHotkey;
             ((TextBlock)stopCap.Child).Text = prefs.StopHotkey;
-            voiceCombo.SelectedIndex = 0;
         };
 
         root.Children.Add(WindowChrome.MakeGroupedCard([
             WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Launcher"), launcherCap),
             WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Stop"), stopCap),
-            WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_VoiceKey"), voiceCombo),
+            WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_VoiceKey"), voicePopup),
             resetBtn
         ]));
         root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Shortcuts_VoiceKeyDetail")));
@@ -146,24 +124,20 @@ internal static class GeneralPanes
     {
         var prefs = AppPrefs.Shared;
         var root = new StackPanel { Spacing = 4 };
-
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Voice_Section")));
 
-        var engineCombo = new ComboBox { Width = 190 };
-        string[] engines = ["windows", "doubao"];
-        engineCombo.Items.Add(Loc.T("Voice_EngineWindows"));
-        engineCombo.Items.Add(Loc.T("Voice_EngineDoubao"));
-        engineCombo.SelectedIndex = prefs.SpeechEngine == "doubao" ? 1 : 0;
-        engineCombo.SelectionChanged += (_, _) =>
+        string[] engineCodes = ["windows", "doubao"];
+        string[] engineLabels = [Loc.T("Voice_EngineWindows"), Loc.T("Voice_EngineDoubao")];
+        var enginePopup = WindowChrome.MakeMacPopup(engineLabels, prefs.SpeechEngine == "doubao" ? 1 : 0, i =>
         {
-            prefs.SpeechEngine = engines[Math.Max(0, engineCombo.SelectedIndex)];
+            prefs.SpeechEngine = engineCodes[i];
             prefs.Save();
-        };
+        });
 
-        var langBox = new TextBox { Text = prefs.SpeechLanguage, PlaceholderText = Loc.T("Lang_System"), Width = 190 };
+        var langBox = WindowChrome.MakeMacTextField(prefs.SpeechLanguage, Loc.T("Lang_System"), 190);
         langBox.TextChanged += (_, _) => { prefs.SpeechLanguage = langBox.Text.Trim(); prefs.Save(); };
 
-        var rewriteToggle = new TogglePillSwitch(prefs.VoiceRewrite, on =>
+        var rewriteSwitch = WindowChrome.MakeMacSwitch(prefs.VoiceRewrite, on =>
         {
             prefs.VoiceRewrite = on;
             prefs.Save();
@@ -183,9 +157,9 @@ internal static class GeneralPanes
         vocabStack.Children.Add(vocabBox);
 
         root.Children.Add(WindowChrome.MakeGroupedCard([
-            WindowChrome.MakeLabeledRow(Loc.T("Voice_Engine"), engineCombo),
+            WindowChrome.MakeLabeledRow(Loc.T("Voice_Engine"), enginePopup),
             WindowChrome.MakeLabeledRow(Loc.T("Voice_Language"), langBox),
-            WindowChrome.MakeLabeledRow(Loc.T("Voice_Rewrite"), rewriteToggle),
+            WindowChrome.MakeLabeledRow(Loc.T("Voice_Rewrite"), rewriteSwitch),
             vocabStack
         ]));
         root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Voice_RewriteDetail")));
