@@ -13,7 +13,8 @@ const URL = `https://github.com/${REPO}`;
 export const STATE = process.env.OPENSKYDIVE_RELEASE_DIR || join(homedir(), ".local/state/openskydive/release");
 const CANDIDATE = join(STATE, "candidate.json");
 
-const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opts }).trim();
+// With inherited stdout execFileSync returns null, so such a step yields "".
+const sh = (cmd, args, opts = {}) => (execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opts }) ?? "").trim();
 const git = (repo, ...args) => sh("git", ["-C", repo, ...args]);
 const log = (line) => process.stderr.write(`release: ${line}\n`);
 
