@@ -22,6 +22,7 @@
 "Shift" = "平移";
 "Wait" = "等待";
 "Open" = "打开";
+"Quit" = "退出";
 "Observe" = "观察";
 "Act" = "操作";
 "local" = "本地";

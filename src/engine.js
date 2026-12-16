@@ -9,6 +9,7 @@ import { shiftStep } from "./shift.js";
 import { stateFor } from "./state.js";
 import { keyboardRefusal } from "./keyguard.js";
 import { fillStep } from "./sheet.js";
+import { isQuitStep, quitStep } from "./quit.js";
 
 const q = (v) => JSON.stringify(v);
 // Warm executor kernel overhead is ~3-13 ms/call; 12 code points per chunk keeps overhead
@@ -137,6 +138,7 @@ export class Engine {
   async act(app, step, located, hooks = {}) {
     const sig = hooks.signal;
     const on = (action, point, size, label) => hooks.onStep?.({ app, action, point, size, label });
+    if (isQuitStep(step, this.x)) { checkAbort(sig); return quitStep(this.x, app, on); }
     if ("click" in step) {
       const t = step.click;
       await on("click", Array.isArray(t) ? t : null, Array.isArray(t) ? this.x.lastSize?.(app) : null, Array.isArray(t) ? undefined : `element ${t}`);
@@ -279,10 +281,12 @@ export class Engine {
     // An AX wait that just held already read the tree: its dump is the state after the plan.
     const last = all.at(-1);
     const fresh = !failed && last?.wait && ("ax_contains" in last.wait || "ax_absent" in last.wait) ? (this.lastDumps.get(app) ?? null) : null;
+    // A quit app has no state to read, and reading it would start it again.
+    const gone = !failed && all.some((s) => isQuitStep(s, this.x)) && this.x.quits?.since(app) != null;
     this.lastDumps.delete(app);
-    const state = aborted ? "" : await stateFor(this.x, app, stateMode, fresh);
+    const state = aborted ? "" : gone ? `${app} is no longer running` : await stateFor(this.x, app, stateMode, fresh);
     const t2 = Date.now();
-    const image = !aborted && (screenshot || failed) ? await this.x.frame(app, max_width ? { maxWidth: max_width } : undefined).catch(() => null) : null;
+    const image = !aborted && !gone && (screenshot || failed) ? await this.x.frame(app, max_width ? { maxWidth: max_width } : undefined).catch(() => null) : null;
     const timing = { steps_ms: t1 - t0, state_ms: t2 - t1, image_ms: Date.now() - t2 };
     return { ok: !failed, failed, total_ms: Date.now() - t0, timing, events, state, image };
   }

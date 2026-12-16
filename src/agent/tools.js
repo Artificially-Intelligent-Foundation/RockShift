@@ -29,6 +29,9 @@ export const AGENT_TOOLS = [
     { app: APP }, ["app"]),
   fn("draw", "Draw on an open drawing canvas with the real mouse (select the pen first). lines: the whole picture as polylines in window screenshot pixels, the coordinates of observe's screenshot, e.g. [[[100, 200], [140, 180], [180, 200]], ...]. The app is in front while drawing; the previous app comes back after.",
     { app: APP, lines: { type: "array", items: { type: "array", items: { type: "array", items: { type: "number" } } } } }, ["app", "lines"]),
+  fn("quit_app", "Quit an app, as its Quit menu command does: all its windows and tabs close and it stops running (a browser with many tabs closes at once). " +
+    "Use it when the user asks to close or quit an app. press_key cmd+w or cmd+q does not close a background app. Do not observe the app afterwards: the result already says whether it quit.",
+    { app: APP }, ["app"]),
   fn("open_settings", SETTINGS_HELP, {}, []),
 ];
 
@@ -40,11 +43,15 @@ export const wantsFront = (messages) => messages.some((m) => m.role === "user" &
 // coordinates: it exists once the user asked for a picture and only for such a planner (canDraw).
 const DRAW = /画|绘|涂鸦|素描|\b(draw|drawing|sketch|paint|doodle)\b/i;
 export const wantsDraw = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && DRAW.test(m.content));
+// quit_app closes every window and tab of an app, so it exists once the user asked to close or quit
+// something, and only where the executor can quit (macOS).
+const QUIT = /关(闭|掉|了|上|一下)|退出|關(閉|掉|了|上)|\b(close|quit|exit)\b/i;
+export const wantsQuit = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && QUIT.test(m.content));
 // open_settings brings a window up, so like activate_app it exists once the user named settings.
 const SETTINGS = /设置|設定|偏好|配置|\b(settings?|preferences|prefs|config(uration)?)\b/i;
 export const wantsSettings = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && SETTINGS.test(m.content));
-export function toolsFor(messages, { canDraw = false, drawing = false } = {}) {
-  const hide = new Set([...(wantsFront(messages) ? [] : ["activate_app"]), ...(canDraw && (drawing || wantsDraw(messages)) ? [] : ["draw"]),
+export function toolsFor(messages, { canDraw = false, drawing = false, canQuit = false } = {}) {
+  const hide = new Set([...(canQuit && wantsQuit(messages) ? [] : ["quit_app"]), ...(wantsFront(messages) ? [] : ["activate_app"]), ...(canDraw && (drawing || wantsDraw(messages)) ? [] : ["draw"]),
     ...(wantsSettings(messages) ? [] : ["open_settings"])]);
   return AGENT_TOOLS.filter((t) => !hide.has(t.function.name));
 }
@@ -68,6 +75,7 @@ export function toPlan(name, a = {}) {
     case "observe": return { observe: { app, screenshot: !!a.screenshot } };
     case "open_app": return { open: app };
     case "activate_app": return { open: app, front: true };
+    case "quit_app": return { plan: { app, steps: [{ quit: true }], state: "none" } };
     case "click": {
       const kinds = [Number.isInteger(a.element), str(a.description), num(a.x) && num(a.y)].filter(Boolean).length;
       if (kinds !== 1) return { error: "give exactly one of element, description, or x and y" };
@@ -101,6 +109,7 @@ export const SYSTEM_PROMPT = `You operate macOS apps for the user, in the backgr
 Every action runs without moving the user's pointer or changing the front app, except activate_app,
 which brings an app to the front, draw, which draws with the real mouse, and open_settings, which shows OpenSkydive's own Settings window. Call activate_app only when the user asks to switch to, show or bring up an app;
 the other tools work on background apps, so never activate an app just to operate it.
+To close or quit an app (关闭浏览器, close Safari), call quit_app once: it closes every window and tab. To close one window only, click its "close button" element.
 
 How to work:
 1. Start with observe on the app unless you already know its elements.

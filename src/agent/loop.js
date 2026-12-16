@@ -7,7 +7,7 @@
 // so runs and MCP clients share its per-app lanes (lanes.js): the tool calls of one turn on
 // different apps run at the same time, those on one app in order, and the turn ends with one
 // reset per app it touched.
-import { SYSTEM_PROMPT, toPlan, openApp, openSettings, toolsFor, wantsFront, wantsSettings } from "./tools.js";
+import { SYSTEM_PROMPT, toPlan, openApp, openSettings, toolsFor, wantsFront, wantsQuit, wantsSettings } from "./tools.js";
 import { resolveStep } from "../step.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
 import { RealtimeBrain } from "./realtime.js";
@@ -184,7 +184,7 @@ export class AgentRun {
 
   saidMessages() { return this.said.map((content) => ({ role: "user", content })); }
 
-  tools() { return toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing }); }
+  tools() { return toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing, canQuit: !!this.rt.engine?.x?.canQuit }); }
 
   // Run one tool call; never throws (errors go back to the model as the tool result).
   async exec(call, signal, slot = 0) {
@@ -196,7 +196,9 @@ export class AgentRun {
       ? { error: "the user did not ask to bring an app to the front; operate it in the background" }
       : name === "open_settings" && !wantsSettings(this.saidMessages())
         ? { error: "the user did not ask for settings" }
-        : toPlan(name, args);
+        : name === "quit_app" && !wantsQuit(this.saidMessages())
+          ? { error: "the user did not ask to close or quit an app" }
+          : toPlan(name, args);
     this.emit({ type: "tool", name, args, state: "started" });
     this.status("acting", name);
     const t0 = Date.now();

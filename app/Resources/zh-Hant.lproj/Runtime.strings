@@ -22,6 +22,7 @@
 "Shift" = "平移";
 "Wait" = "等待";
 "Open" = "打開";
+"Quit" = "結束";
 "Observe" = "觀察";
 "Act" = "操作";
 "local" = "本機";

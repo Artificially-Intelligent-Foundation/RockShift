@@ -83,6 +83,7 @@ Same table as `docs/native-executor.md`, with these Windows meanings:
 | `element` | Centre of an element in the same space as `window`, and its `label`; `want.text` matches a label equal to it, else one that starts with it |
 | `frame` + `max_width` (optional) | Cap the frame's width; the smaller frame's size is then the coordinate space. A helper may ignore it: the service then scales the frame down itself (macOS only today) |
 | `reset` | Drop window bindings, release held keys and buttons; element indices stay valid until the next `ax` of that app |
+| `quit` | Not in the Windows helper yet: the service answers "quitting an app is not available on this platform yet" and the built-in agent has no `quit_app` tool there |
 
 `modifiers` on `click` / `drag` (`cmd`, `shift`, `alt`, `ctrl`) map as for `key`. The Device Hub `cmd` default of
 macOS does not apply on Windows.

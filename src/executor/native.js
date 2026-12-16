@@ -11,9 +11,12 @@ import { drawFront } from "./pen.js";
 import { drawFrontWin, raiseWin } from "./pen-win.js";
 import { AppNames } from "./native/apps.js";
 import { scaleDown } from "./native/scale.js";
+import { Quits, notRunning } from "./native/quits.js";
 import { platform } from "../platform/index.js";
 
 const READS = new Set(["ax", "frame", "hash", "window", "element"]);
+// Ops that never launch the app, so a recently quit app may take them.
+const NO_LAUNCH = new Set(["pid", "reset", "quit"]);
 const PID_TTL_MS = 10000;
 
 export class NativeExecutor {
@@ -32,6 +35,9 @@ export class NativeExecutor {
     // The Windows helper is not verified with overlapping requests yet: it keeps one request at a time.
     this.concurrent = deps.concurrent ?? platform.name === "darwin";
     this.pids = new Map(); // app name -> {key, at}
+    // Quitting is a macOS helper op; the Windows helper has none yet.
+    this.canQuit = deps.canQuit ?? platform.name === "darwin";
+    this.quits = deps.quits ?? new Quits();
     this.found = new Map(); // app name -> Start menu AUMID or path (Windows)
     this.findApp = deps.findApp ?? platform.findApp ?? null;
     this.client = deps.client ?? new NativeClient({
@@ -50,6 +56,7 @@ export class NativeExecutor {
   // One op. Reads are retried once when the connection drops mid-call (the helper restarted);
   // actions are not, since the helper may already have performed them.
   async op(op, args = {}, timeoutMs = this.timeoutMs) {
+    if (args.app && !NO_LAUNCH.has(op)) await this.notQuit(args.app);
     if (args.app) args = { ...args, app: this.found.get(args.app) ?? (await this.names.resolve(args.app)) };
     try {
       return await this.client.call(op, args, { timeoutMs });
@@ -70,6 +77,30 @@ export class NativeExecutor {
       this.log(`native: ${op} lost its connection; retrying once`);
       return this.client.call(op, args, { timeoutMs });
     }
+  }
+
+  // Throws when app was quit lately and is still not running, instead of letting the helper start it.
+  async notQuit(app) {
+    const s = this.quits.since(app);
+    if (s === null) return;
+    let pid = 0;
+    try { ({ pid } = await this.client.call("pid", { app: await this.names.resolve(app) }, { timeoutMs: 3000 })); } catch { /* unknown: treat as not running */ }
+    if (pid > 0) this.quits.forget(app);
+    else throw notRunning(app, s);
+  }
+
+  // Quit app as its Quit menu command does; never launches or force-quits it. Resolves
+  // {state: "quit" | "not-running" | "running", name?, waited_ms}; "running" means it is still up
+  // after timeoutMs, most likely asking something first.
+  async quit(app, timeoutMs = 5000) {
+    if (!this.canQuit) throw new Error("quitting an app is not available on this platform yet");
+    const r = await this.op("quit", { app, timeout_ms: timeoutMs }, timeoutMs + 5000);
+    if (r.state !== "running") {
+      this.quits.remember(app, r.name);
+      this.pids.delete(String(app));
+      this.dumps.delete(app);
+    }
+    return { ...r, waited_ms: timeoutMs };
   }
 
   async ax(app, full = true) {

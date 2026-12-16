@@ -56,6 +56,15 @@ final class Router {
             // clients key their per-app request lanes on it, so "Calculator" and its bundle id share one.
             guard let q = req["app"] as? String, !q.isEmpty else { throw NativeError.invalidArgs("missing app") }
             return ["pid": Int(AppResolver.findRunning(q)?.pid ?? 0)]
+        case "quit":
+            // Never launches the app (no requireApp): quitting one that is not running does nothing.
+            guard let q = req["app"] as? String, !q.isEmpty else { throw NativeError.invalidArgs("missing app") }
+            let out = try await AppQuit.quit(q, timeoutMs: intVal(req["timeout_ms"]) ?? 5000)
+            if let pid = out["pid"] as? Int, out["state"] as? String == "quit" {
+                clearFrameState(pid: pid_t(pid))
+                await ShareIndicator.shared.clear(pid: pid_t(pid))
+            }
+            return out
         case "ax":
             let app = try await requireApp(req)
             let text = try AXTree.dump(app: app, store: axStore)
