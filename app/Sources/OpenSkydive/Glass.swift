@@ -13,6 +13,14 @@ extension View {
     }
 }
 
+extension View {
+    /// The command bar's one surface: dark grey liquid glass with light content, whatever the system appearance.
+    func darkGlass<S: Shape>(in shape: S) -> some View {
+        self.glass(in: shape, tint: Color(white: 0.16, opacity: 0.78))
+            .environment(\.colorScheme, .dark)
+    }
+}
+
 /// The app icon as a SwiftUI image: the bundled design/ icon, or the drawn fallback outside a bundle.
 struct BrandBadge: View {
     var size: CGFloat = 22

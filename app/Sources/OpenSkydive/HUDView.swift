@@ -36,8 +36,7 @@ struct HUDView: View {
         .padding(.trailing, 8)
         .frame(width: 560, height: 56)
         // Dark grey liquid glass; light text on it whatever the system appearance.
-        .glass(in: Capsule(), tint: Color(white: 0.16, opacity: 0.78))
-        .environment(\.colorScheme, .dark)
+        .darkGlass(in: Capsule())
         .overlay { if model.isListening { VoiceGlow(shape: Capsule(), levels: model.levels) } }
     }
 
@@ -166,8 +165,7 @@ struct HUDView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .frame(maxWidth: 560, alignment: .leading)
-        .glass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: Color(white: 0.16, opacity: 0.78))
-        .environment(\.colorScheme, .dark)
+        .darkGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay { if model.phase == .running { RunSweep(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) } }
         .contentShape(Rectangle())
         .onTapGesture { withAnimation(.easeOut(duration: 0.18)) { model.expanded.toggle() } }
@@ -180,7 +178,7 @@ struct HUDView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .frame(width: 30, height: 30)
                 .contentShape(Capsule())
-                .glass(in: Capsule())
+                .darkGlass(in: Capsule())
         }
         .buttonStyle(.plain)
         .help("Settings")
@@ -223,7 +221,7 @@ struct HUDView: View {
             // The borderless menu style drops a label's background, so the capsule wraps the menu itself.
             .padding(.horizontal, 12)
             .frame(height: 30)
-            .glass(in: Capsule())
+            .darkGlass(in: Capsule())
             .help("Click to switch the command bar's decision model. Current: \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
         } else {
             capsule(models.agentSymbol, "Agent · " + models.agentLabel)
@@ -257,7 +255,7 @@ struct HUDView: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 30)
-        .glass(in: Capsule())
+        .darkGlass(in: Capsule())
     }
 
     private var statusSymbol: String {
