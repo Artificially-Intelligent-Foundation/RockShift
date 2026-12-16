@@ -14,6 +14,10 @@ struct HUDView: View {
             bar
             status
         }
+        // macOS passes clicks on fully transparent pixels to the window below, so the gap between the
+        // bar and the status capsules, and the space beside them, never reached the panel: a triple
+        // click there (HUDPanel opens Settings) did nothing. An invisible fill keeps the block clickable.
+        .background(Color.black.opacity(0.01))
         .padding(14)
         .onAppear { focused = true }
         .onChange(of: model.focusRequest) { focused = true }

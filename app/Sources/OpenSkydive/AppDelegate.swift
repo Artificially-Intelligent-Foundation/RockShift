@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             switch url.host ?? url.path {
             case "settings": showSettings()
             case "permissions", "onboarding": showOnboarding()
-            case "bar", "hud": hud.show(takeKey: false)
+            case "bar", "hud": if !hud.isVisible { hud.show(takeKey: false) } // an open bar keeps its focus
             default: NSLog("OpenSkydive: unknown link \(url)")
             }
         }
