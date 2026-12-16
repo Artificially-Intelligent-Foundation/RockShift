@@ -102,7 +102,10 @@ the built-in planner's provider. The run's `final` text says what changed, in th
   provider with `"video": false` or `"video": { "fps": 1, "maxWidth": 1024 }`. It needs the macOS
   native executor (frames run beside other requests to the same app) and a Live model; chat
   providers (local Qwen4 included) take screenshots per request and get no video. The final event
-  carries `video_frames`.
+  carries `video_frames`. Measured 2026-12-17 on gemini-3.1-flash-live-preview (built-in agent, spare-port
+  service): a code word shown only inside an image in TextEdit, observed without a screenshot, was read
+  4/5 with video and 0/5 without (each answered "I cannot see it"); Calculator through `POST /agent`
+  passed 10/10 either way, median 2.6 s with video and 2.0 s without, steer and stop passing on both.
 
 ## Playbooks
 
