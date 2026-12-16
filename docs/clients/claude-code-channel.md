@@ -41,15 +41,22 @@ with `claude -p`.
    `notifications/claude/channel` message with a `run_id` attribute.
 2. Claude calls `observe`, `act` and `open_app`. The HUD gets the same `status`, `tool` and
    `step` events as with the built-in planner, so the cursor companion follows each step.
-3. Claude ends the task with `reply(run_id, text)`. The service emits that text as the run's `final`
-   event.
+3. Claude ends the task with `reply(run_id, text, standby: true)`. The service emits that text as the
+   run's `final` event, then keeps the call open for up to 150 s (`OPENSKYDIVE_STANDBY_MS`): the user's
+   next command-bar words come back as its result, in the same `<channel ...>` format, instead of a
+   channel push. A follow-up then skips what a new prompt costs in Claude Code (prompt hooks, about
+   1.6-3.9 s here) and reaches the model about 0.1 s after the user's words are checked. Measured
+   2026-12-16 on Claude Code 2.1.348: a tool call may block for at least 160 s.
+4. A reply for a run the service no longer knows (it restarted during the task) is still sent to the
+   command bar as that run's `final` event; the HUD reconnects within 3 s and shows it.
 
 Steer and stop are handled in the service, because a channel message reaches a busy session only
 on its next turn:
 
 - Steer aborts the `act` in flight (within about 200 ms) and returns the user's words as that
   call's result. A call that starts while words are unread is not run. Words that no call picked up
-  within 4 s are pushed over the channel.
+  within 4 s are pushed over the channel; until the agent gets its next tool result, its calls are not
+  run (it planned them without those words) and its reply is not final.
 - Stop aborts the `act` in flight, ends the run, and refuses that run's later calls.
 
 ## Threads and memory
