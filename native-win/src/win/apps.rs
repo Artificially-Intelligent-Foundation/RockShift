@@ -177,7 +177,13 @@ fn launch_and_wait(q: &AppQuery) -> Result<Option<ResolvedApp>, OpError> {
         AppQuery::ExePath(p) => {
             let pid = launch::shell_execute(p)?;
             let image = appname::image_of_path(p);
-            wait_for(|| pid.and_then(|pid| geom::main_window(pid).map(|_| make(pid, image.clone()))).or_else(|| by_path(p)))
+            // A launcher (剪映's Apps\\JianyingPro.exe) starts the real app from another folder and
+            // exits: a windowed process with the same image name is that app.
+            wait_for(|| {
+                pid.and_then(|pid| geom::main_window(pid).map(|_| make(pid, image.clone())))
+                    .or_else(|| by_path(p))
+                    .or_else(|| by_image(&image).filter(|a| a.hwnd.is_some()))
+            })
         }
         AppQuery::Aumid(a) => {
             let pid = launch::activate_aumid(a)?;

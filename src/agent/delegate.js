@@ -191,7 +191,10 @@ export class DelegateRun {
 
   async open({ app, front = false }) {
     if (!app) return text("error: app is required", true);
-    await openApp(String(app), { front: !!front });
+    const x = this.rt.engine?.x;
+    let raised = false;
+    if (front && x?.raise) { try { raised = await x.raise(String(app)); } catch (e) { this.rt.log?.(`open_app: raise ${app}: ${e.message}`); } }
+    if (!raised) await openApp(String(app), { front: !!front });
     return text(front ? `ok: ${app} is now the front app` : `ok: ${app} is running in the background`);
   }
 

@@ -182,7 +182,11 @@ export class Engine {
       if (!r) {
         const frame = await this.x.frame(app);
         checkAbort(sig);
-        r = await raceAbort(this.vision.locate(frame, step.locate_click, { signal: sig }), sig);
+        r = await raceAbort(this.vision.locate(frame, step.locate_click, { signal: sig }), sig).catch((err) => {
+          // A network error here is the vision model being unreachable, not the target being absent.
+          if (/fetch failed|ECONNREFUSED|ENOTFOUND/.test(err.message)) throw new Error(`locate_click needs the local vision model, which is unreachable (${err.message}): click an AX index or [x, y] pixels of your screenshot instead`);
+          throw err;
+        });
       }
       if (!r.point) throw new Error(`vision could not place "${step.locate_click}" (${r.raw})`);
       checkAbort(sig);

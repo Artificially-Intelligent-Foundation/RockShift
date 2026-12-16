@@ -5,6 +5,7 @@
 import { execFile, execFileSync, spawn as nodeSpawn } from "node:child_process";
 import { homedir, userInfo } from "node:os";
 import { win32 as path } from "node:path";
+import { findStartApp } from "./win32-apps.js";
 
 export const HELPER = "openskydive-native.exe";
 
@@ -83,11 +84,12 @@ export function win32Platform({ env = process.env, home = homedir(), user = safe
     },
 
     appId: windowsAppId,
+    findApp: findStartApp, // a name the helper cannot launch -> its Start menu AUMID or .exe path
     appIdUsage: "<image name | path\\to\\app.exe | AUMID>",
     // Windows has no accessibility grant; whether the helper reaches the desktop is its health reply.
     axTrusted: async () => null,
     chatgpt: false,
-    draw: false,
+    draw: true, // pen-win.js: SendInput in the foreground, the one place that takes it
     restartHost: null,
     probeApp: "explorer.exe",
   };

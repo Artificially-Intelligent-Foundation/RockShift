@@ -8,6 +8,7 @@
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
+import { drawFrontWin, raiseWin } from "./pen-win.js";
 import { AppNames } from "./native/apps.js";
 import { scaleDown } from "./native/scale.js";
 import { platform } from "../platform/index.js";
@@ -20,6 +21,9 @@ export class NativeExecutor {
     this.log = log;
     this.timeoutMs = timeoutMs;
     this.canDraw = deps.draw ?? platform.draw;
+    this.pen = deps.pen ?? (platform.name === "win32" ? drawFrontWin : drawFront);
+    // Windows: open_app front: true raises the running app's window (macOS activates the app itself).
+    if (platform.name === "win32" || deps.raiseWin) this.raise = async (app) => (deps.raiseWin ?? raiseWin)((await this.op("window", { app }, 15000)).windowId);
     this.sizes = new Map();
     this.windows = new Map(); // app -> window of the last frame captured ({x, y, width, height, id})
     this.names = deps.names ?? new AppNames();
@@ -28,6 +32,8 @@ export class NativeExecutor {
     // The Windows helper is not verified with overlapping requests yet: it keeps one request at a time.
     this.concurrent = deps.concurrent ?? platform.name === "darwin";
     this.pids = new Map(); // app name -> {key, at}
+    this.found = new Map(); // app name -> Start menu AUMID or path (Windows)
+    this.findApp = deps.findApp ?? platform.findApp ?? null;
     this.client = deps.client ?? new NativeClient({
       path: socket,
       log,
@@ -44,10 +50,22 @@ export class NativeExecutor {
   // One op. Reads are retried once when the connection drops mid-call (the helper restarted);
   // actions are not, since the helper may already have performed them.
   async op(op, args = {}, timeoutMs = this.timeoutMs) {
-    if (args.app) args = { ...args, app: await this.names.resolve(args.app) };
+    if (args.app) args = { ...args, app: this.found.get(args.app) ?? (await this.names.resolve(args.app)) };
     try {
       return await this.client.call(op, args, { timeoutMs });
     } catch (e) {
+      // Windows: an app named as people say it ("剪映") is found in the Start menu, then asked again.
+      const find = this.findApp;
+      if (find && args.app && /no running app or program named/.test(e.message)) {
+        const id = await find(args.app);
+        if (id) {
+          // Launched once by its path or AUMID; later calls name the running image (a launcher's
+          // path would start it again).
+          this.found.set(args.app, /\.exe$/i.test(id) ? id.split(/[\\/]/).pop() : id);
+          this.log(`native: ${args.app} is ${id} (Start menu)`);
+          return this.client.call(op, { ...args, app: id }, { timeoutMs: Math.max(timeoutMs, 20000) });
+        }
+      }
       if (!(e instanceof ConnectionLost) || !READS.has(op)) throw e;
       this.log(`native: ${op} lost its connection; retrying once`);
       return this.client.call(op, args, { timeoutMs });
@@ -174,16 +192,17 @@ export class NativeExecutor {
     return "ok";
   }
 
-  // Drawing on a PencilKit canvas needs real mouse input in the foreground, which the helper never
-  // does: pen.js draws (the one place that takes the front), in pixels of the last frame captured.
+  // Drawing on a canvas (PencilKit on macOS, Paint on Windows) needs real mouse input in the foreground,
+  // which the helper never does: pen.js / pen-win.js draw (the one place that takes the front), in
+  // pixels of the last frame captured.
   async drawFront(app, lines, signal) {
-    if (!this.canDraw) throw new Error("drawing is not available on this platform yet (Windows wave 1); nothing was drawn");
+    if (!this.canDraw) throw new Error("drawing is not available on this platform; nothing was drawn");
     if (!this.lastSize(app)) await this.frame(app);
     const size = this.lastSize(app);
     if (!size) throw new Error(`no window of ${app} to draw in`);
     await this.reset();
     // The window the model saw: a second window (a note opened on its own) is drawn in, not the largest.
-    return drawFront(app, lines, { size, window: this.windows.get(app) ?? (await this.windowFrame(app)), signal });
+    return this.pen(app, lines, { size, window: this.windows.get(app) ?? (await this.windowFrame(app)), signal });
   }
 
   // The lane of an app: its running process, so a name, a bundle id and a path of one app share a

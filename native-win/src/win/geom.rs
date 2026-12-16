@@ -6,9 +6,11 @@ use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, EnumWindows, GetClassNameW, GetClientRect, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
-    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, GWL_EXSTYLE, GW_OWNER, WS_EX_TOOLWINDOW,
+    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, GWL_EXSTYLE, GW_ENABLEDPOPUP, GW_OWNER,
+    WS_EX_TOOLWINDOW,
 };
 
 pub fn hwnd_from(id: i64) -> HWND {
@@ -147,7 +149,9 @@ pub fn dpi_scale(h: HWND) -> f64 {
 }
 
 /// The app's main window: the frontmost app window of the process with a real size, else
-/// its frontmost app window (possibly minimized).
+/// its frontmost app window (possibly minimized). A window disabled by a modal dialog it owns (an
+/// update prompt, a confirmation) gives that dialog instead: input to the disabled window does
+/// nothing, and a frame of it shows a dimmed window without the dialog the user sees.
 pub fn main_window(pid: u32) -> Option<HWND> {
     let wins: Vec<HWND> = top_windows().into_iter().filter(|&h| is_app_window(h) && owner_pid(h) == pid).collect();
     wins.iter()
@@ -157,6 +161,18 @@ pub fn main_window(pid: u32) -> Option<HWND> {
             !minimized(h) && r.right - r.left > 1 && r.bottom - r.top > 1
         })
         .or_else(|| wins.first().copied())
+        .map(|h| modal_dialog(h, pid).unwrap_or(h))
+}
+
+/// The enabled popup a disabled window owns (its modal dialog), when it is visible and the app's own.
+fn modal_dialog(h: HWND, pid: u32) -> Option<HWND> {
+    if unsafe { IsWindowEnabled(h) }.as_bool() {
+        return None;
+    }
+    let p = unsafe { GetWindow(h, GW_ENABLEDPOPUP) }.ok()?;
+    let r = frame_rect(p);
+    let real = !p.is_invalid() && p != h && unsafe { IsWindowVisible(p) }.as_bool() && !cloaked(p) && owner_pid(p) == pid;
+    (real && r.right - r.left > 1 && r.bottom - r.top > 1).then_some(p)
 }
 
 /// Full path of a process image, if it can be queried at our integrity.

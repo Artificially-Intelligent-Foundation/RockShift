@@ -5,8 +5,9 @@ a Windows build of the native helper. The JS side stays fixed: the helper speaks
 same ops, the same AX text format and the same `needs-focus:` / `permission:` errors as the macOS helper
 (`docs/native-executor.md`). Windows is a second helper behind `NativeExecutor`, not a third executor backend.
 
-Out of wave 1: the Windows app (tray, hotkey bar, HUD, onboarding, settings, voice), an installer, the `draw` step,
-and the `chatgpt` backend (it needs the macOS ChatGPT app; on Windows it fails with a clear message).
+Out of wave 1: the Windows app (tray, hotkey bar, HUD, onboarding, settings, voice), an installer, and the `chatgpt`
+backend (it needs the macOS ChatGPT app; on Windows it fails with a clear message). The `draw` step came after wave 1
+(below), and so did the command-bar decider on Windows: Antigravity, `docs/clients/antigravity.md`.
 
 ## Parts and owners
 
@@ -84,6 +85,26 @@ macOS does not apply on Windows.
 Every op leaves the foreground window, the keyboard focus and the cursor position exactly as they were. Never
 `SetForegroundWindow`, `SetCursorPos`, `SendInput` or UIA `SetFocus` on another app's window: anything that needs them
 fails with `needs-focus: <why>` instead.
+
+## After wave 1: drawing, app names, dialogs, frame size
+
+- `draw` is the one step that takes the foreground, as on macOS: `src/executor/pen-win.js` (in the service, not the
+  helper, whose rule above stays) raises the window of the last frame (`AttachThreadInput` + `SetForegroundWindow`,
+  never a key: an Alt tap puts the app's menu bar into keyboard mode, which swallows the pen), draws each polyline with
+  `SendInput` (absolute, virtual-desktop coordinates, per-monitor DPI aware), checks before every 6 strokes that the
+  window is still in front, then puts the cursor and the previous front window back. It refuses before pressing when
+  a stroke's start, middle or end is not on that window or the window's shape differs from the screenshot. Measured on
+  Paint: a square drawn at frame pixels 600-700 x 350-450 landed exactly there, and the cursor came back.
+- `open_app` with `front: true` raises a running app's window the same way. Paint and Notepad (WinUI) render their
+  content only after they have been in front, so a canvas is raised before its screenshot.
+- App names as people say them ("剪映", "画图") come from the Start menu when the helper does not know them
+  (`src/platform/win32-apps.js`): the entry's AUMID, or its shortcut's program; later calls name the running image.
+  The helper also takes a windowed process with the launched image's name, for launchers that start the real app from
+  another folder and exit (剪映's `Apps\JianyingPro.exe`).
+- A main window disabled by a modal dialog it owns (an update prompt, a push-notification prompt) resolves to that
+  dialog (`GW_ENABLEDPOPUP`), so observe shows what the user sees and clicks reach it.
+- The helper returns full-size frames; `max_width` is applied in the service in plain JavaScript
+  (`src/executor/native/png.js`; macOS keeps `sips`).
 
 ## AX text format
 
