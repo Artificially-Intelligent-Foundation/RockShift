@@ -8,6 +8,7 @@ import { AccountApi, AccountApiError } from "./api.js";
 
 export const CLOUD_PROVIDER = "openskydive-cloud";
 const STATE_TTL_MS = 10 * 60_000;
+const VISION_TOKENS = 2048;
 const b64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export class Account {
@@ -122,7 +123,8 @@ export class Account {
       const context = m.context_tokens ?? g.context_tokens;
       cfg.providers.push({
         name: cloudName(m.id, i), baseUrl: g.base_url, model: m.id, convention: m.convention ?? g.convention ?? "norm1000",
-        stream: true, apiKey: s.token, ...levels, ...(context && { contextTokens: context }),
+        // The gateway thinks at low by default even for grounding, so 256 tokens could end before the answer.
+        stream: true, apiKey: s.token, ...levels, maxTokens: VISION_TOKENS, ...(context && { contextTokens: context }),
       });
     }
   }

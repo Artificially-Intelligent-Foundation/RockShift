@@ -80,8 +80,10 @@ export function saveAgentSettings(rt, patch = {}) {
 // vLLM, SGLang). A provider with no known way to send a level gets nothing: a hosted gateway would
 // reject an unknown field (reasoning.js). Memory and intent brains pass {reasoning: "off"} only.
 export function plannerConfig(p, settings) {
-  const picked = settings.reasoningBy?.[p.name] !== undefined && reasoningLevel(p, settings) === settings.reasoningBy[p.name];
-  return withReasoning(p, reasoningLevel(p, settings), { picked });
+  const level = reasoningLevel(p, settings);
+  // A provider's own default level (hosted models: low) thinks too, so it gets the same room as a pick.
+  const picked = (settings.reasoningBy?.[p.name] !== undefined && level === settings.reasoningBy[p.name]) || (level !== null && level === p.reasoningDefault);
+  return withReasoning(p, level, { picked });
 }
 
 // The agent memory file: the last runs of every thread (instruction, steers, answer, state) and

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { createServer } from "node:http";
 import { Account, CLOUD_PROVIDER, cloudModels, isCloud } from "../src/account/index.js";
 import { reasoningLevel } from "../src/agent/reasoning.js";
+import { plannerConfig } from "../src/agent/settings.js";
 import { Cloud, redact, FALLBACK_PLANS } from "../src/account/cloud.js";
 import { accountRoute, accountCallback } from "../src/account/routes.js";
 import { fakeAccountServer } from "./fake-account-server.js";
@@ -149,6 +150,8 @@ test("every hosted model becomes a provider; a picked one wins and thinks at low
   assert.equal(flare.convention, "norm1000yx");
   assert.equal(flare.contextTokens, 131072);
   assert.equal(reasoningLevel(flare), "low");
+  assert.equal(flare.maxTokens, 2048);
+  assert.equal(plannerConfig(flare, { reasoningBy: {} }).agentMaxTokens, 4096);
   assert.equal(reasoningLevel(flare, { reasoningBy: { [flare.name]: "high" } }), "high");
   assert.equal(account.hostedProvider(), CLOUD_PROVIDER);
   assert.equal(account.hostedProvider(flare.name), flare.name);
