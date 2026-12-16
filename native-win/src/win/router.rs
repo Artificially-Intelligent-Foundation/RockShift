@@ -5,13 +5,14 @@ use super::args::{int_of, str_of, Req};
 use super::capture::{self, Captured, Gpu};
 use super::ocr::Ocr;
 use super::uia::{self, Uia};
-use super::{geom, session};
+use super::{focus, geom, session};
 use crate::error::{OpError, OpResult};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::time::Duration;
 use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
+use windows::Win32::Foundation::{LPARAM, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, ShowWindow, SC_RESTORE, SW_SHOWNOACTIVATE, WM_SYSCOMMAND};
 
 pub struct Router {
     pub(super) uia: Option<Uia>,
@@ -43,20 +44,20 @@ impl Router {
         if !session::interactive() {
             return Err(OpError::Permission("no-desktop".into()));
         }
-        let app = apps::resolve(str_of(req, "app").unwrap_or(""))?;
+        let mut app = apps::resolve(str_of(req, "app").unwrap_or(""))?;
         let mut out = match op {
             "ax" => {
                 self.check_integrity(&app)?;
                 let text = self.uia()?.dump(&app)?;
                 ok(json!({ "text": text }))
             }
-            "frame" => self.frame(&app, req),
+            "frame" => self.frame(&mut app, req),
             "hash" => {
-                let cap = self.capture(&app)?;
+                let cap = self.capture(&mut app)?;
                 ok(json!({ "hash": cap.image.hash() }))
             }
             "window" => {
-                let h = unminimize(main(&app)?);
+                let h = unminimize(&mut app)?;
                 let r = geom::frame_rect(h);
                 ok(json!({ "x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top, "windowId": geom::hwnd_id(h) }))
             }
@@ -111,15 +112,15 @@ impl Router {
         }
     }
 
-    fn capture(&mut self, app: &ResolvedApp) -> Result<Captured, OpError> {
-        let h = unminimize(main(app)?);
+    fn capture(&mut self, app: &mut ResolvedApp) -> Result<Captured, OpError> {
+        let h = unminimize(app)?;
         if self.gpu.is_none() {
             self.gpu = Gpu::new().map_err(|e| session::log(&format!("GPU: {e}"))).ok();
         }
         capture::capture(self.gpu.as_ref(), h)
     }
 
-    fn frame(&mut self, app: &ResolvedApp, req: &Req) -> OpResult {
+    fn frame(&mut self, app: &mut ResolvedApp, req: &Req) -> OpResult {
         let h = main(app)?;
         let cap = self.capture(app)?;
         let (w, hgt) = (cap.image.width, cap.image.height);
@@ -157,14 +158,42 @@ pub(super) fn main(app: &ResolvedApp) -> Result<HWND, OpError> {
     app.hwnd.ok_or_else(|| OpError::NotFound(format!("no window for {}", app.image)))
 }
 
+/// Apps that need a real restore (`SC_RESTORE`, which activates): Windows 11 Notepad started
+/// minimized shows an empty editor after `SW_SHOWNOACTIVATE` until it is restored for real.
+/// Founder decision: restore it for real, give the focus back and report `focusTaken`.
+const RESTORE_FOR_REAL: &[&str] = &["notepad.exe"];
+
 /// A minimized window has no frame on screen: restore it without activating it (contract,
-/// "What app names") and give it a moment to lay out.
-fn unminimize(h: HWND) -> HWND {
-    if geom::minimized(h) {
-        unsafe {
+/// "What app names") and give it a moment to lay out. Some apps (Notepad) take the foreground
+/// on restore anyway: the previous foreground and focus are given back and the reply says
+/// `focusTaken`.
+fn unminimize(app: &mut ResolvedApp) -> Result<HWND, OpError> {
+    let h = main(app)?;
+    if !geom::minimized(h) {
+        return Ok(h);
+    }
+    let before = focus::snapshot();
+    let real = RESTORE_FOR_REAL.contains(&app.image.as_str());
+    unsafe {
+        if real {
+            let _ = PostMessageW(Some(h), WM_SYSCOMMAND, WPARAM(SC_RESTORE as usize), LPARAM(0));
+        } else {
             let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
         }
-        std::thread::sleep(Duration::from_millis(250));
     }
-    h
+    std::thread::sleep(Duration::from_millis(if real { 800 } else { 250 }));
+    // The app may take the foreground late, after its first restore was undone: try a few times.
+    // An elevated previous foreground cannot be given back from normal integrity (measured).
+    for _ in 0..4 {
+        if focus::snapshot().foreground == before.foreground {
+            return Ok(h);
+        }
+        app.focus_taken = true;
+        focus::restore(&before);
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    if focus::snapshot().foreground != before.foreground {
+        session::log(&format!("unminimize {}: foreground {} not given back", app.image, before.foreground));
+    }
+    Ok(h)
 }

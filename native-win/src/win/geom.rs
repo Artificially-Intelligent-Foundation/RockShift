@@ -7,7 +7,7 @@ use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, EnumWindows, GetClassNameW, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
+    EnumChildWindows, EnumWindows, GetClassNameW, GetClientRect, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
     GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, GWL_EXSTYLE, GW_OWNER, WS_EX_TOOLWINDOW,
 };
 
@@ -71,8 +71,34 @@ pub fn owner_pid(h: HWND) -> u32 {
                 return cp;
             }
         }
+        if let Some(cp) = detached_core(h) {
+            return cp;
+        }
     }
     pid
+}
+
+/// A UWP app's CoreWindow is not always a child of its frame: Calculator's can be a cloaked
+/// top-level window of its own. Match it by title, then by the client size closest to the frame's.
+fn detached_core(frame: HWND) -> Option<u32> {
+    let t = title(frame);
+    if t.is_empty() {
+        return None;
+    }
+    let size = |h: HWND| {
+        let mut r = RECT::default();
+        let _ = unsafe { GetClientRect(h, &mut r) };
+        (r.right - r.left, r.bottom - r.top)
+    };
+    let (fw, fh) = size(frame);
+    top_windows()
+        .into_iter()
+        .filter(|&c| class_name(c) == "Windows.UI.Core.CoreWindow" && title(c) == t)
+        .min_by_key(|&c| {
+            let (w, h) = size(c);
+            (w - fw).abs() + (h - fh).abs()
+        })
+        .map(raw_pid)
 }
 
 pub fn cloaked(h: HWND) -> bool {

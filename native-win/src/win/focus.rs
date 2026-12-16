@@ -4,7 +4,7 @@
 use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, SetForegroundWindow, GUITHREADINFO,
+    GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, SetForegroundWindow, SwitchToThisWindow, GUITHREADINFO,
 };
 use windows::Win32::System::Threading::AttachThreadInput;
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
@@ -63,6 +63,11 @@ pub fn restore(prev: &Snapshot) -> bool {
         }
         if GetForegroundWindow() != fg {
             let _ = SetForegroundWindow(fg);
+        }
+        // SetForegroundWindow has no effect on a window of a higher integrity level (an elevated
+        // app): the shell's own switch still works there.
+        if GetForegroundWindow() != fg {
+            SwitchToThisWindow(fg, true);
         }
         if prev.focus != 0 {
             let _ = SetFocus(Some(HWND(prev.focus as *mut core::ffi::c_void)));
