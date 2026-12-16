@@ -27,5 +27,7 @@
 
   <ItemGroup>
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Strings\**\*.resw" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\app\WhatsNew\whats-new.json" Condition="Exists('..\..\..\app\WhatsNew\whats-new.json')" Link="WhatsNew\whats-new.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

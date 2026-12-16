@@ -1,21 +1,172 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <resheader name="resmimetype">
-    <value>text/microsoft-resx</value>
-  </resheader>
-  <resheader name="version">
-    <value>2.0</value>
-  </resheader>
-  <resheader name="reader">
-    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </resheader>
-  <resheader name="writer">
-    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </resheader>
-  <data name="AppTitle" xml:space="preserve">
-    <value>OpenSkydive</value>
-  </data>
-  <data name="Menu_Quit" xml:space="preserve">
-    <value>Quit OpenSkydive</value>
-  </data>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>OpenSkydive</value></data>
+  <data name="Menu_OpenCommandBar" xml:space="preserve"><value>Open Command Bar  ({0})</value></data>
+  <data name="Menu_Stop" xml:space="preserve"><value>Stop  ({0})</value></data>
+  <data name="Menu_Requirements" xml:space="preserve"><value>Requirements…</value></data>
+  <data name="Menu_WhatsNew" xml:space="preserve"><value>What's New</value></data>
+  <data name="Menu_Settings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="Menu_ContactSupport" xml:space="preserve"><value>Contact Support…</value></data>
+  <data name="Menu_Quit" xml:space="preserve"><value>Quit OpenSkydive</value></data>
+  <data name="Service_Summary" xml:space="preserve"><value>Service: {0}</value></data>
+  <data name="Service_Probing" xml:space="preserve"><value>checking service…</value></data>
+  <data name="Service_ProbingPort" xml:space="preserve"><value>looking for it on port {0}…</value></data>
+  <data name="Service_Starting" xml:space="preserve"><value>starting…</value></data>
+  <data name="Service_External" xml:space="preserve"><value>running (managed outside the app) · {0}</value></data>
+  <data name="Service_Owned" xml:space="preserve"><value>running (hosted by the app) · {0}</value></data>
+  <data name="Service_Down" xml:space="preserve"><value>not running · {0}</value></data>
+  <data name="Service_NotFound" xml:space="preserve"><value>Node.js or the service files were not found</value></data>
+  <data name="Service_HealthTimeout" xml:space="preserve"><value>started, but /health does not answer</value></data>
+  <data name="Service_Exited" xml:space="preserve"><value>exited with status {0}</value></data>
+  <data name="Service_StatusLabel" xml:space="preserve"><value>Status</value></data>
+  <data name="Service_EndpointLabel" xml:space="preserve"><value>Endpoint</value></data>
+  <data name="Service_VersionLabel" xml:space="preserve"><value>Version</value></data>
+  <data name="Service_ProviderLabel" xml:space="preserve"><value>Vision provider</value></data>
+  <data name="Service_ModelLabel" xml:space="preserve"><value>Model</value></data>
+  <data name="Service_StartedLabel" xml:space="preserve"><value>Started</value></data>
+  <data name="Service_HomeLabel" xml:space="preserve"><value>Development checkout</value></data>
+  <data name="Service_HomePlaceholder" xml:space="preserve"><value>Bundled service (default)</value></data>
+  <data name="Service_Restart" xml:space="preserve"><value>Restart service</value></data>
+  <data name="Service_OpenLog" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="Service_OwnedNote" xml:space="preserve"><value>The app hosts this service and stops it when you quit.</value></data>
+  <data name="Service_ExternalNote" xml:space="preserve"><value>Another process runs this service; restart it there to apply changes.</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>OpenSkydive Settings</value></data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>Search</value></data>
+  <data name="Pane_Account" xml:space="preserve"><value>Account</value></data>
+  <data name="Pane_Account_Summary" xml:space="preserve"><value>Optional: hosted models, plans, sending logs to support and long-term memory across PCs.</value></data>
+  <data name="Account_OptionalNote" xml:space="preserve"><value>Signing in is optional. Every local feature works without an account.</value></data>
+  <data name="Sidebar_Probing" xml:space="preserve"><value>Looking for the service…</value></data>
+  <data name="Sidebar_Starting" xml:space="preserve"><value>Service starting…</value></data>
+  <data name="Sidebar_Running" xml:space="preserve"><value>Service running</value></data>
+  <data name="Sidebar_Stopped" xml:space="preserve"><value>Service stopped</value></data>
+  <data name="WhatsNew_Subtitle" xml:space="preserve"><value>What we changed in OpenSkydive, newest first.</value></data>
+  <data name="Pane_General" xml:space="preserve"><value>General</value></data>
+  <data name="Pane_General_Summary" xml:space="preserve"><value>How OpenSkydive starts, its language and how it behaves while it controls apps.</value></data>
+  <data name="Pane_Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>The keys that open the command bar, start voice input and stop a running task.</value></data>
+  <data name="Pane_Voice" xml:space="preserve"><value>Voice</value></data>
+  <data name="Pane_Voice_Summary" xml:space="preserve"><value>The speech engine, its language, your vocabulary and how what you say is cleaned up.</value></data>
+  <data name="Pane_Model" xml:space="preserve"><value>Model</value></data>
+  <data name="Pane_Model_Summary" xml:space="preserve"><value>The models that see the screen and plan each step, how the agent decides and what it remembers.</value></data>
+  <data name="Pane_Agents" xml:space="preserve"><value>Connected Agents</value></data>
+  <data name="Pane_Agents_Summary" xml:space="preserve"><value>The Windows command bar decider (Antigravity) and agents calling this PC's OpenSkydive service over MCP.</value></data>
+  <data name="Pane_Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Pane_Service_Summary" xml:space="preserve"><value>The local service that does the work: its status, endpoint, version and log.</value></data>
+  <data name="Pane_Requirements" xml:space="preserve"><value>Requirements</value></data>
+  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>Windows runtime checks: helper binary, interactive desktop session and normal integrity.</value></data>
+  <data name="General_AppSection" xml:space="preserve"><value>App</value></data>
+  <data name="General_StartAtLogin" xml:space="preserve"><value>Start OpenSkydive at sign-in</value></data>
+  <data name="General_StartAtLoginDetail" xml:space="preserve"><value>Opt-in user startup entry; runs quietly in the system tray.</value></data>
+  <data name="General_Language" xml:space="preserve"><value>Interface language</value></data>
+  <data name="General_LanguageNote" xml:space="preserve"><value>Follows Windows display language unless overridden here.</value></data>
+  <data name="General_LanguageRelaunch" xml:space="preserve"><value>Saved. Relaunch OpenSkydive to apply the new language.</value></data>
+  <data name="Lang_System" xml:space="preserve"><value>System default</value></data>
+  <data name="General_BehaviorSection" xml:space="preserve"><value>While it works</value></data>
+  <data name="General_KeepFocus" xml:space="preserve"><value>Keep the command bar open and focused while it controls apps</value></data>
+  <data name="General_BarSize" xml:space="preserve"><value>Command bar size</value></data>
+  <data name="General_BarSizeDetail" xml:space="preserve"><value>Text and layout scale together (70% to 160%).</value></data>
+  <data name="General_HelpSection" xml:space="preserve"><value>Help</value></data>
+  <data name="General_HelpPrompt" xml:space="preserve"><value>Questions or problems?</value></data>
+  <data name="General_HelpDetail" xml:space="preserve"><value>Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a visitor.</value></data>
+  <data name="Shortcuts_Section" xml:space="preserve"><value>Global shortcuts</value></data>
+  <data name="Shortcuts_Launcher" xml:space="preserve"><value>Open or close command bar</value></data>
+  <data name="Shortcuts_Stop" xml:space="preserve"><value>Stop running task</value></data>
+  <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>Voice key</value></data>
+  <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>Tap to talk and tap again to send, or hold while speaking.</value></data>
+  <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="Voice_Section" xml:space="preserve"><value>Speech input</value></data>
+  <data name="Voice_Engine" xml:space="preserve"><value>Speech engine</value></data>
+  <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows Speech</value></data>
+  <data name="Voice_EngineDoubao" xml:space="preserve"><value>Doubao streaming ASR</value></data>
+  <data name="Voice_Language" xml:space="preserve"><value>Speech language</value></data>
+  <data name="Voice_Rewrite" xml:space="preserve"><value>Rewrite what I say before sending</value></data>
+  <data name="Voice_RewriteDetail" xml:space="preserve"><value>Fixes misheard words, adds punctuation and drops filler words.</value></data>
+  <data name="Voice_Vocabulary" xml:space="preserve"><value>Vocabulary</value></data>
+  <data name="Voice_VocabPlaceholder" xml:space="preserve"><value>Comma- or newline-separated terms and "heard =&gt; meant" fixes</value></data>
+  <data name="Model_ProviderSection" xml:space="preserve"><value>Provider</value></data>
+  <data name="Model_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Model_BaseUrl" xml:space="preserve"><value>Base URL</value></data>
+  <data name="Model_ModelName" xml:space="preserve"><value>Model</value></data>
+  <data name="Model_Coordinates" xml:space="preserve"><value>Coordinates</value></data>
+  <data name="Model_ApiKeyEnv" xml:space="preserve"><value>API key environment variable</value></data>
+  <data name="Model_ApiKeyPlaceholder" xml:space="preserve"><value>none (local)</value></data>
+  <data name="Model_AgentSection" xml:space="preserve"><value>Agent</value></data>
+  <data name="Model_Decider" xml:space="preserve"><value>Decider</value></data>
+  <data name="Model_AgyModel" xml:space="preserve"><value>Antigravity model</value></data>
+  <data name="Model_AgyDefault" xml:space="preserve"><value>Default (agy setting)</value></data>
+  <data name="Model_Speed" xml:space="preserve"><value>Model speed</value></data>
+  <data name="Model_Instructions" xml:space="preserve"><value>Custom instructions</value></data>
+  <data name="Model_ConfigPath" xml:space="preserve"><value>Config file: {0}</value></data>
+  <data name="Model_SaveRestart" xml:space="preserve"><value>Save and restart service</value></data>
+  <data name="Agents_DeciderSection" xml:space="preserve"><value>Command bar decider (Windows)</value></data>
+  <data name="Agents_AntigravityTitle" xml:space="preserve"><value>Antigravity (agy)</value></data>
+  <data name="Agents_AntigravityHint" xml:space="preserve"><value>Install agy CLI and sign in once, then run openskydive antigravity.</value></data>
+  <data name="Agents_AntigravityCmd" xml:space="preserve"><value>Run `openskydive antigravity` in your signed-in desktop session to attach Antigravity as the command bar decider (registers MCP server `openskydive-decider`).</value></data>
+  <data name="Agents_Attached" xml:space="preserve"><value>Attached</value></data>
+  <data name="Agents_Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="Agents_NotInstalled" xml:space="preserve"><value>Not found</value></data>
+  <data name="Agents_McpSection" xml:space="preserve"><value>MCP clients</value></data>
+  <data name="Agents_Empty" xml:space="preserve"><value>No agent has called the service yet.</value></data>
+  <data name="Agents_BuiltIn" xml:space="preserve"><value>OpenSkydive command bar (built-in agent)</value></data>
+  <data name="Agents_Unnamed" xml:space="preserve"><value>Unnamed MCP client</value></data>
+  <data name="Agents_Runs" xml:space="preserve"><value>{0} runs</value></data>
+  <data name="Agents_Calls" xml:space="preserve"><value>{0} calls</value></data>
+  <data name="Agents_EndpointHint" xml:space="preserve"><value>Register an agent with its MCP config pointing at http://127.0.0.1:{0}/mcp.</value></data>
+  <data name="Requirements_Checking" xml:space="preserve"><value>Checking Windows environment…</value></data>
+  <data name="Req_Helper" xml:space="preserve"><value>Native helper (openskydive-native.exe)</value></data>
+  <data name="Req_HelperAnswering" xml:space="preserve"><value>Found and answering on named pipe</value></data>
+  <data name="Req_HelperMissing" xml:space="preserve"><value>Not found next to the service or in %LOCALAPPDATA%\Programs\OpenSkydive</value></data>
+  <data name="Req_Session" xml:space="preserve"><value>Interactive desktop session</value></data>
+  <data name="Req_SessionOk" xml:space="preserve"><value>Active desktop session {0}</value></data>
+  <data name="Req_SessionFail" xml:space="preserve"><value>Non-interactive session (Session 0); launch from the signed-in desktop</value></data>
+  <data name="Req_Integrity" xml:space="preserve"><value>Normal integrity level</value></data>
+  <data name="Req_IntegrityOk" xml:space="preserve"><value>Medium integrity (not elevated)</value></data>
+  <data name="Req_IntegrityWarn" xml:space="preserve"><value>Running at {0} integrity; run unelevated at medium integrity</value></data>
+  <data name="Req_Antigravity" xml:space="preserve"><value>Antigravity CLI (agy.exe)</value></data>
+  <data name="Req_AntigravityMissing" xml:space="preserve"><value>Optional: install agy to use Antigravity as the command bar decider</value></data>
+  <data name="Requirements_Recheck" xml:space="preserve"><value>Re-check</value></data>
+  <data name="Requirements_ReviewOnboarding" xml:space="preserve"><value>Open welcome guide…</value></data>
+  <data name="Requirements_NoTccNote" xml:space="preserve"><value>Windows needs no per-app accessibility or screen recording grants. Keep OpenSkydive running in your signed-in desktop session at normal integrity.</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="Status_Check" xml:space="preserve"><value>Check</value></data>
+  <data name="Onboarding_Title" xml:space="preserve"><value>Welcome to OpenSkydive</value></data>
+  <data name="Onb_WelcomeTitle" xml:space="preserve"><value>Hand it the busywork</value></data>
+  <data name="Onb_WelcomeSubtitle" xml:space="preserve"><value>Say or type a task. OpenSkydive does it in the apps you already use, while you keep working.</value></data>
+  <data name="Onb_Feature1" xml:space="preserve"><value>Ask in your own words, by voice or by typing</value></data>
+  <data name="Onb_Feature2" xml:space="preserve"><value>Works in apps behind your windows</value></data>
+  <data name="Onb_Feature3" xml:space="preserve"><value>Your pointer and keyboard stay yours</value></data>
+  <data name="Onb_DemoBarPrompt" xml:space="preserve"><value>Ask OpenSkydive…</value></data>
+  <data name="Onb_DemoTask" xml:space="preserve"><value>Add oat milk, lemons and basil to my groceries</value></data>
+  <data name="Onb_DemoStatus" xml:space="preserve"><value>Background automation keeps your cursor and active window undisturbed.</value></data>
+  <data name="Onb_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Onb_ReqTitle" xml:space="preserve"><value>Ready on Windows</value></data>
+  <data name="Onb_ReqSubtitle" xml:space="preserve"><value>No privacy prompts needed. OpenSkydive verifies its native helper, interactive desktop session and normal integrity.</value></data>
+  <data name="Onb_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Onb_SetUpLater" xml:space="preserve"><value>Set up later</value></data>
+  <data name="Onb_ShortcutsTitle" xml:space="preserve"><value>Call it from anywhere</value></data>
+  <data name="Onb_ShortcutsSubtitle" xml:space="preserve"><value>Change these keys any time in Settings › Shortcuts.</value></data>
+  <data name="Onb_KeyOpen" xml:space="preserve"><value>Open or close the command bar from any app</value></data>
+  <data name="Onb_KeyVoice" xml:space="preserve"><value>Tap to talk and tap again to send, or hold while speaking</value></data>
+  <data name="Onb_KeyStop" xml:space="preserve"><value>Stop a running task at once</value></data>
+  <data name="Onb_StartUsing" xml:space="preserve"><value>Start using OpenSkydive</value></data>
+  <data name="WhatsNew_Title" xml:space="preserve"><value>What's New</value></data>
+  <data name="WhatsNew_New" xml:space="preserve"><value>New</value></data>
+  <data name="WhatsNew_Improved" xml:space="preserve"><value>Improved</value></data>
+  <data name="WhatsNew_Fixed" xml:space="preserve"><value>Fixed</value></data>
+  <data name="Support_Title" xml:space="preserve"><value>OpenSkydive Support</value></data>
+  <data name="Support_Loading" xml:space="preserve"><value>Connecting to support…</value></data>
+  <data name="Support_SignedIn" xml:space="preserve"><value>Signed-in account</value></data>
+  <data name="Support_Visitor" xml:space="preserve"><value>Visitor</value></data>
+  <data name="Support_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="Support_OpenWeb" xml:space="preserve"><value>Open website</value></data>
+  <data name="Support_Failed" xml:space="preserve"><value>Could not load the support chat. Check your network and retry.</value></data>
+  <data name="Support_WebViewUnavailable" xml:space="preserve"><value>WebView2 runtime is not available on this PC. Open the website instead.</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common_Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Common_Reload" xml:space="preserve"><value>Reload</value></data>
 </root>
