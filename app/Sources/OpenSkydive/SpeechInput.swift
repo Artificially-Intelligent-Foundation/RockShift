@@ -1,9 +1,8 @@
 // Voice input. Two engines: Apple's Speech framework (on this Mac whenever the recognizer supports it,
 // one locale per take, picked by SpeechLanguage) or Doubao streaming ASR on Volcengine (DoubaoASR,
-// cloud, mixed Chinese and English). Audio is captured only while listening; a pause of 1.6 s after
-// speech ends the take. A take that hears nothing for 45 s ends empty, so voice mode (HUDModel+Voice)
-// starts a fresh one before a recognizer or Doubao session times out. Callbacks of an earlier take
-// are ignored: its late final or error must not end the take that replaced it.
+// cloud, mixed Chinese and English, dual-pass). In continuous Doubao mode, the microphone and socket
+// stay open across utterances: server VAD (definite: true) emits each finalized utterance without a
+// restart gap. A silent take recycles after 45 s so neither recognizer nor socket times out.
 import AVFoundation
 import Speech
 
@@ -14,25 +13,36 @@ final class SpeechInput {
     private var task: SFSpeechRecognitionTask?
     private var doubao: DoubaoASR?
     private var latest = ""
+    private var committed: [String] = []
+    private var streamingUtterances = false
     private var lastChange = Date()
-    private var started = Date()
+    private var lastActivity = Date()
     private var generation = 0
     private var silenceTimer: Timer?
     private var finalTimer: Timer?
     private var onEnd: ((String?, String?) -> Void)?
 
     /// With `doubao` credentials the take goes to Volcengine; otherwise Apple's recognizer for `locale`.
-    func start(locale: Locale?, doubao credentials: DoubaoASR.Credentials?, onPartial: @escaping (String) -> Void,
+    func start(locale: Locale?, doubao credentials: DoubaoASR.Credentials?, hotwords: [String] = [],
+               continuous: Bool = false, onPartial: @escaping (String) -> Void,
+               onUtterance: @escaping (String) -> Void = { _ in },
                onLevel: @escaping (CGFloat) -> Void, onEnd: @escaping (String?, String?) -> Void) {
         self.onEnd = onEnd
         latest = ""
+        committed = []
+        streamingUtterances = credentials != nil && continuous
         lastChange = Date()
-        started = Date()
+        lastActivity = Date()
         generation += 1
         let take = generation
         let heard: (String, Bool) -> Void = { [weak self] text, isFinal in
             guard let self, take == self.generation else { return }
-            if !text.isEmpty, text != self.latest { self.latest = text; self.lastChange = Date(); onPartial(text) }
+            if !text.isEmpty, text != self.latest {
+                self.latest = text
+                self.lastChange = Date()
+                self.lastActivity = Date()
+                onPartial(text)
+            }
             if isFinal { self.end(error: nil) }
         }
         Task {
@@ -43,14 +53,51 @@ final class SpeechInput {
             guard take == generation else { return } // stopped while macOS asked for access
             var sink: (AVAudioPCMBuffer) -> Void
             if let credentials {
-                let asr = DoubaoASR(credentials: credentials,
-                                    onText: { text, isFinal in DispatchQueue.main.async { MainActor.assumeIsolated { heard(text, isFinal) } } },
-                                    onError: { [weak self] message in
-                                        DispatchQueue.main.async { MainActor.assumeIsolated {
-                                            guard let self, take == self.generation else { return }
-                                            self.end(error: message)
-                                        } }
-                                    })
+                let asr = DoubaoASR(
+                    credentials: credentials,
+                    hotwords: hotwords,
+                    onPartial: { [weak self = self] partial in
+                        DispatchQueue.main.async { MainActor.assumeIsolated {
+                            guard let self, take == self.generation else { return }
+                            let display = self.streamingUtterances ? partial
+                                : (self.committed + (partial.isEmpty ? [] : [partial])).joined()
+                            if display != self.latest {
+                                self.latest = display
+                                self.lastChange = Date()
+                                self.lastActivity = Date()
+                                onPartial(display)
+                            }
+                        } }
+                    },
+                    onUtterance: { [weak self = self] text in
+                        DispatchQueue.main.async { MainActor.assumeIsolated {
+                            guard let self, take == self.generation else { return }
+                            self.lastActivity = Date()
+                            if self.streamingUtterances {
+                                self.latest = ""
+                                onPartial("")
+                                onUtterance(text)
+                            } else {
+                                self.committed.append(text)
+                                let combined = self.committed.joined()
+                                self.latest = combined
+                                self.lastChange = Date()
+                                onPartial(combined)
+                            }
+                        } }
+                    },
+                    onFinished: { [weak self = self] in
+                        DispatchQueue.main.async { MainActor.assumeIsolated {
+                            guard let self, take == self.generation else { return }
+                            self.end(error: nil)
+                        } }
+                    },
+                    onError: { [weak self = self] message in
+                        DispatchQueue.main.async { MainActor.assumeIsolated {
+                            guard let self, take == self.generation else { return }
+                            self.end(error: message)
+                        } }
+                    })
                 doubao = asr
                 sink = { asr.append($0) }
             } else {
@@ -99,8 +146,9 @@ final class SpeechInput {
     private func startSilenceTimer() {
         silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
             MainActor.assumeIsolated {
-                let idle = self.latest.isEmpty && Date().timeIntervalSince(self.started) > 45
-                guard idle || (!self.latest.isEmpty && Date().timeIntervalSince(self.lastChange) > 1.6) else { return }
+                let idle = self.latest.isEmpty && Date().timeIntervalSince(self.lastActivity) > 45
+                let paused = !self.streamingUtterances && !self.latest.isEmpty && Date().timeIntervalSince(self.lastChange) > 1.6
+                guard idle || paused else { return }
                 self.finishNow()
             }
         }

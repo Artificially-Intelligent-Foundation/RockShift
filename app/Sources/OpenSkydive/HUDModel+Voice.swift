@@ -64,12 +64,25 @@ extension HUDModel {
         text = ""
         voice.takeStarted = Date()
         let doubao = settings.speechEngine == "doubao" ? DoubaoASR.credentials(appID: settings.doubaoAppID) : nil
+        let hotwords = doubao != nil ? DoubaoHotwords.collect(extra: settings.doubaoHotwords) : []
         voice.speech.start(
             locale: SpeechLanguage.locale(for: settings.speechLanguage),
             doubao: doubao,
+            hotwords: hotwords,
+            continuous: voice.continuous,
             onPartial: { [weak self] in self?.text = $0 },
+            onUtterance: { [weak self] in self?.utteranceHeard($0) },
             onLevel: { [weak self] in self?.push(level: $0) },
             onEnd: { [weak self] final, error in self?.takeEnded(final, error: error) })
+    }
+
+    /// Server-VAD finalized utterance in continuous Doubao mode: deliver while the mic stays live.
+    private func utteranceHeard(_ raw: String) {
+        let heard = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !heard.isEmpty else { return }
+        capturePointer()
+        voice.quickEmptyTakes = 0
+        deliver(heard)
     }
 
     private func takeEnded(_ final: String?, error: String?) {

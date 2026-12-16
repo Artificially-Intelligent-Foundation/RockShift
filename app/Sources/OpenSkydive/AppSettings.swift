@@ -29,6 +29,8 @@ final class AppSettings: ObservableObject {
     @Published var speechEngine: String { didSet { d.set(speechEngine, forKey: "speechEngine") } }
     /// Volcengine speech App ID; its Access Token is in the Keychain (DoubaoASR).
     @Published var doubaoAppID: String { didSet { d.set(doubaoAppID, forKey: "doubaoAppID") } }
+    /// Extra comma- or newline-separated hotwords sent to Doubao ASR alongside running app names.
+    @Published var doubaoHotwords: String { didSet { d.set(doubaoHotwords, forKey: "doubaoHotwords") } }
     /// Reserved: the executor moves no visible pointer today; kept for a future native backend.
     @Published var mouseSpeed: Double { didSet { d.set(mouseSpeed, forKey: "mouseSpeed") } }
     @Published var onboardingDone: Bool { didSet { d.set(onboardingDone, forKey: "onboardingDone") } }
@@ -51,6 +53,7 @@ final class AppSettings: ObservableObject {
         speechLanguage = d.string(forKey: "speechLanguage") ?? SpeechLanguage.automatic
         speechEngine = d.string(forKey: "speechEngine") ?? "apple"
         doubaoAppID = d.string(forKey: "doubaoAppID") ?? ""
+        doubaoHotwords = d.string(forKey: "doubaoHotwords") ?? ""
         mouseSpeed = d.object(forKey: "mouseSpeed") as? Double ?? 1.0
         onboardingDone = d.bool(forKey: "onboardingDone")
         showInDock = d.object(forKey: "showInDock") as? Bool ?? true

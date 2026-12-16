@@ -25,7 +25,8 @@ struct VoiceSettingsSection: View {
                     }
                     .disabled(token.isEmpty || settings.doubaoAppID.isEmpty)
                 }
-                Text(tokenSaved ? "Access Token saved in the Keychain. Speech is sent to Volcengine (Doubao streaming ASR 2.0) and handles Chinese mixed with English."
+                TextField("Extra hotwords (comma-separated)", text: $settings.doubaoHotwords)
+                Text(tokenSaved ? "Access Token saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction, semantic smoothing, and automatic hotwords from running apps."
                      : "From the Volcengine speech console: an app with Doubao streaming ASR 2.0 enabled. Speech is sent to Volcengine.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {

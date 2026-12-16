@@ -15,17 +15,27 @@ final class DoubaoASR: @unchecked Sendable {
     private static let chunkBytes = 6400 // 200 ms of 16 kHz mono s16le
 
     private let task: URLSessionWebSocketTask
-    private let onText: (String, Bool) -> Void
+    private let onPartial: (String) -> Void
+    private let onUtterance: (String) -> Void
+    private let onFinished: () -> Void
     private let onError: (String) -> Void
     private let queue = DispatchQueue(label: "openskydive.doubao-asr")
     private let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
     private var converter: AVAudioConverter?
     private var pending = Data()
     private var finished = false
+    private var committedUtterances = 0
 
-    /// `onText(text, isFinal)` and `onError` arrive on a background queue.
-    init(credentials: Credentials, onText: @escaping (String, Bool) -> Void, onError: @escaping (String) -> Void) {
-        self.onText = onText
+    /// Callbacks arrive on a background queue.
+    /// `onUtterance` fires once per server-finalized (dual-pass) utterance (`definite == true`),
+    /// `onPartial` carries the live in-progress text after the last committed utterance, and
+    /// `onFinished` fires when the server closes the stream after `finish()`.
+    init(credentials: Credentials, hotwords: [String] = [], endWindowMs: Int = 1000,
+         onPartial: @escaping (String) -> Void, onUtterance: @escaping (String) -> Void,
+         onFinished: @escaping () -> Void, onError: @escaping (String) -> Void) {
+        self.onPartial = onPartial
+        self.onUtterance = onUtterance
+        self.onFinished = onFinished
         self.onError = onError
         var request = URLRequest(url: Self.endpoint)
         request.setValue(credentials.appID, forHTTPHeaderField: "X-Api-App-Key")
@@ -34,10 +44,25 @@ final class DoubaoASR: @unchecked Sendable {
         request.setValue(UUID().uuidString, forHTTPHeaderField: "X-Api-Connect-Id")
         task = URLSession.shared.webSocketTask(with: request)
         task.resume()
+        var req: [String: Any] = [
+            "model_name": "bigmodel",
+            "enable_itn": true,
+            "enable_punc": true,
+            "enable_ddc": true,
+            "enable_nonstream": true,
+            "show_utterances": true,
+            "end_window_size": endWindowMs,
+            "result_type": "full",
+        ]
+        if !hotwords.isEmpty,
+           let ctxData = try? JSONSerialization.data(withJSONObject: ["hotwords": hotwords.map { ["word": $0] }]),
+           let ctx = String(data: ctxData, encoding: .utf8) {
+            req["corpus"] = ["context": ctx]
+        }
         let config: [String: Any] = [
             "user": ["uid": "openskydive"],
             "audio": ["format": "pcm", "rate": 16000, "bits": 16, "channel": 1],
-            "request": ["model_name": "bigmodel", "enable_itn": true, "enable_punc": true, "result_type": "full"],
+            "request": req,
         ]
         send(type: 1, flags: 0, json: true, payload: (try? JSONSerialization.data(withJSONObject: config)) ?? Data())
         receive()
@@ -127,8 +152,38 @@ final class DoubaoASR: @unchecked Sendable {
         let payload = Data(b[(offset + 4)..<(offset + 4 + size)])
         let isFinal = flags & 0x02 != 0
         let json = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any]
-        let text = (json?["result"] as? [String: Any])?["text"] as? String
-        if let text { onText(text, isFinal) } else if isFinal { onText("", true) }
+        let result = json?["result"] as? [String: Any]
+        if let utterances = result?["utterances"] as? [[String: Any]] {
+            if utterances.count < committedUtterances { committedUtterances = utterances.count }
+            var tail: [String] = []
+            for i in committedUtterances..<utterances.count {
+                let text = (utterances[i]["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let definite = utterances[i]["definite"] as? Bool ?? false
+                if definite {
+                    committedUtterances = i + 1
+                    if !text.isEmpty { onUtterance(text) }
+                } else if !text.isEmpty {
+                    tail.append(text)
+                }
+            }
+            let partial = tail.joined(separator: " ")
+            if isFinal {
+                if !partial.isEmpty { onUtterance(partial) }
+                onPartial("")
+                onFinished()
+            } else {
+                onPartial(partial)
+            }
+        } else {
+            let text = (result?["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if isFinal {
+                if !text.isEmpty, committedUtterances == 0 { onUtterance(text) }
+                onPartial("")
+                onFinished()
+            } else if !text.isEmpty {
+                onPartial(text)
+            }
+        }
         return !isFinal
     }
 
