@@ -28,7 +28,9 @@ actor ShareIndicator {
     private var lastRequest = Date()
     private var watchdog: Task<Void, Never>?
     private var pendingStop: Task<Void, Never>?
+    private var pendingStops: [pid_t: Task<Void, Never>] = [:]
     private var generation = 0
+    private var pidGeneration: [pid_t: Int] = [:]
 
     /// Marks `window` of `pid`. `replace` moves an existing indicator to this window (the window
     /// a screenshot was taken of); otherwise the app's current indicator stays where it is.
@@ -37,10 +39,29 @@ actor ShareIndicator {
         guard Self.enabled, let window else { return }
         pendingStop?.cancel()
         pendingStop = nil
+        pendingStops.removeValue(forKey: pid)?.cancel()
         lastRequest = Date()
         armWatchdog()
         let gen = generation
-        Task { await self.start(pid: pid, window: window, replace: replace, gen: gen) }
+        let pgen = pidGeneration[pid, default: 0]
+        Task { await self.start(pid: pid, window: window, replace: replace, gen: gen, pgen: pgen) }
+    }
+
+    /// Ends `pid`'s indicator `linger` seconds after a reset that named its app (requests on
+    /// other apps may still be running, and keep theirs) unless another request on it comes first.
+    func clear(pid: pid_t) {
+        pendingStops.removeValue(forKey: pid)?.cancel()
+        pendingStops[pid] = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(Self.linger * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            await self?.stop(pid: pid)
+        }
+    }
+
+    private func stop(pid: pid_t) async {
+        pendingStops[pid] = nil
+        pidGeneration[pid, default: 0] += 1
+        if let e = streams.removeValue(forKey: pid) { try? await e.stream.stopCapture() }
     }
 
     /// Ends every indicator `linger` seconds after the executor's `reset` (the end of every
@@ -54,7 +75,7 @@ actor ShareIndicator {
         }
     }
 
-    private func start(pid: pid_t, window: CGWindowID, replace: Bool, gen: Int) async {
+    private func start(pid: pid_t, window: CGWindowID, replace: Bool, gen: Int, pgen: Int) async {
         if declined.contains(pid) || starting.contains(pid) { return }
         if let cur = streams[pid], cur.window == window || !replace { return }
         starting.insert(pid)
@@ -74,7 +95,7 @@ actor ShareIndicator {
             let stream = SCStream(filter: filter, configuration: cfg, delegate: sink)
             try stream.addStreamOutput(sink, type: .screen, sampleHandlerQueue: Self.queue)
             try await stream.startCapture()
-            guard gen == generation else { try? await stream.stopCapture(); return }
+            guard gen == generation, pgen == pidGeneration[pid, default: 0] else { try? await stream.stopCapture(); return }
             let old = streams.updateValue(Entry(window: window, stream: stream, sink: sink), forKey: pid)
             if let old { try? await old.stream.stopCapture() }
         } catch {
@@ -89,8 +110,9 @@ actor ShareIndicator {
         streams.removeAll()
         declined.removeAll()
         // Timers are cancelled last: stopAll may run inside one of them.
-        let timers = [pendingStop, watchdog]
+        let timers = [pendingStop, watchdog] + Array(pendingStops.values)
         pendingStop = nil
+        pendingStops.removeAll()
         watchdog = nil
         for e in all { try? await e.stream.stopCapture() }
         timers.forEach { $0?.cancel() }

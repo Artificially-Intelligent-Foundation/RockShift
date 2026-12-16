@@ -237,3 +237,35 @@ test("click and drag modifiers reach the helper; without them nothing is sent (t
     await h.close();
   }
 });
+
+test("laneKey: the app's process when running (cached), its name otherwise; reset(app) names the app", async () => {
+  const path = socketPath();
+  const h = await fakeHelper(path, { pid: (req) => ({ pid: /calc/i.test(req.app) ? 501 : 0 }) });
+  const x = make(path, {}, { concurrent: true });
+  try {
+    assert.equal(x.concurrent, true);
+    assert.equal(await x.laneKey("Calculator"), "pid:501");
+    assert.equal(await x.laneKey("Calculator"), "pid:501");
+    assert.equal(h.ops().filter((o) => o === "pid").length, 1, "a running app's pid is cached");
+    assert.equal(await x.laneKey("TextEdit"), "textedit");
+    await x.reset("Calculator");
+    assert.deepEqual(h.seen.at(-1), { id: h.seen.at(-1).id, op: "reset", app: "Calculator" });
+    await x.reset();
+    assert.deepEqual(Object.keys(h.seen.at(-1)).sort(), ["id", "op"]);
+  } finally {
+    await x.close();
+    await h.close();
+  }
+});
+
+test("laneKey: a helper without the pid op keys on the name", async () => {
+  const path = socketPath();
+  const h = await fakeHelper(path, { pid: () => { throw new Error("unknown op: pid"); } });
+  const x = make(path);
+  try {
+    assert.equal(await x.laneKey("Calculator"), "calculator");
+  } finally {
+    await x.close();
+    await h.close();
+  }
+});

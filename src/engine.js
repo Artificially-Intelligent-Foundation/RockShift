@@ -80,6 +80,8 @@ export class Engine {
     this.vision = vision;
     this.pollMs = pollMs;
     this.typeChunkSize = Math.max(1, typeChunkSize);
+    // app -> the AX text its last ax wait read. Per app: plans on different apps run at once.
+    this.lastDumps = new Map();
   }
 
   async typeText(app, text, signal) {
@@ -200,7 +202,7 @@ export class Engine {
       polls++;
       if ("ax_contains" in cond || "ax_absent" in cond) {
         const s = await this.x.ax(app);
-        this.lastDump = { app, text: s };
+        this.lastDumps.set(app, s);
         if ("ax_contains" in cond ? s.includes(cond.ax_contains) : !s.includes(cond.ax_absent)) return `held after ${polls} poll(s)`;
       } else if (cond.screen_changed) {
         if ((await this.x.hash(app)) !== baseline) return `screen changed after ${polls} poll(s)`;
@@ -233,7 +235,7 @@ export class Engine {
   // contain one of the substrings). max_width caps the screenshot's width. timing splits total_ms.
   async plan({ app, steps = [], until, timeout_ms = 8000, screenshot = false, static_layout = false, state: stateMode, max_width }, hooks = {}) {
     const t0 = Date.now();
-    this.lastDump = null;
+    this.lastDumps.delete(app);
     const all = [...steps, ...(until ? [{ wait: until }] : [])];
     const needHash = all.some((s) => s.wait?.screen_changed);
     const events = [];
@@ -270,7 +272,8 @@ export class Engine {
     const t1 = Date.now();
     // An AX wait that just held already read the tree: its dump is the state after the plan.
     const last = all.at(-1);
-    const fresh = !failed && last?.wait && ("ax_contains" in last.wait || "ax_absent" in last.wait) && this.lastDump?.app === app ? this.lastDump.text : null;
+    const fresh = !failed && last?.wait && ("ax_contains" in last.wait || "ax_absent" in last.wait) ? (this.lastDumps.get(app) ?? null) : null;
+    this.lastDumps.delete(app);
     const state = aborted ? "" : await stateFor(this.x, app, stateMode, fresh);
     const t2 = Date.now();
     const image = !aborted && (screenshot || failed) ? await this.x.frame(app, max_width ? { maxWidth: max_width } : undefined).catch(() => null) : null;

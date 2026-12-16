@@ -8,6 +8,9 @@ final class Router {
     private let stateLock = NSLock()
     private var lastFrameSize: [pid_t: CGSize] = [:]
     private var lastWindow: [pid_t: WindowInfo] = [:]
+    /// Requests run concurrently (SocketServer): background key and text input share this gate, and
+    /// briefly taking the front for an inactive Electron editor (ElectronFocus) holds it alone.
+    private let inputGate = InputGate()
 
     func handle(_ req: [String: Any]) async -> [String: Any] {
         let id = req["id"]
@@ -35,10 +38,23 @@ final class Router {
         case "reset":
             // Element indices stay valid across requests (a client observes in one request and
             // clicks in the next) until the next ax of the app replaces them; dead apps are dropped.
+            // With `app`, only that app's request ended: other apps' requests may still be running.
             axStore.prune { NSRunningApplication(processIdentifier: $0) != nil }
+            if let q = req["app"] as? String, !q.isEmpty {
+                if let app = AppResolver.findRunning(q) {
+                    clearFrameState(pid: app.pid)
+                    await ShareIndicator.shared.clear(pid: app.pid)
+                }
+                return [:]
+            }
             clearFrameState()
             await ShareIndicator.shared.clear()
             return [:]
+        case "pid":
+            // The running process an app name stands for, without launching it (0 when not running):
+            // clients key their per-app request lanes on it, so "Calculator" and its bundle id share one.
+            guard let q = req["app"] as? String, !q.isEmpty else { throw NativeError.invalidArgs("missing app") }
+            return ["pid": Int(AppResolver.findRunning(q)?.pid ?? 0)]
         case "ax":
             let app = try await requireApp(req)
             let text = try AXTree.dump(app: app, store: axStore)
@@ -139,27 +155,33 @@ final class Router {
             guard let text = req["text"] as? String else {
                 throw NativeError.invalidArgs("type requires text")
             }
-            let prevFront = NSWorkspace.shared.frontmostApplication
-            let beforeSnap = windowSnapshot(pid: app.pid)
-            do {
-                try TextInput.type(pid: app.pid, text: text)
-            } catch NativeError.needsFocus where AppResolver.isElectron(pid: app.pid) {
-                return try ElectronFocus.typeWithBriefFocus(app: app, text: text)
+            let typed: [String: Any]? = try inputGate.shared {
+                let prevFront = NSWorkspace.shared.frontmostApplication
+                let beforeSnap = windowSnapshot(pid: app.pid)
+                do {
+                    try TextInput.type(pid: app.pid, text: text)
+                } catch NativeError.needsFocus where AppResolver.isElectron(pid: app.pid) {
+                    return nil
+                }
+                return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: 60, allowNewPanel: false)
             }
-            return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: 60, allowNewPanel: false)
+            if let typed { return typed }
+            return try inputGate.exclusive { try ElectronFocus.typeWithBriefFocus(app: app, text: text) }
         case "key":
             let app = try await requireApp(req)
             guard let key = req["key"] as? String else {
                 throw NativeError.invalidArgs("key requires key string")
             }
-            let prevFront = NSWorkspace.shared.frontmostApplication
-            if AppResolver.isElectron(pid: app.pid), prevFront?.processIdentifier != app.pid {
-                return try ElectronFocus.keyWithBriefFocus(app: app, spec: key)
+            if AppResolver.isElectron(pid: app.pid), NSWorkspace.shared.frontmostApplication?.processIdentifier != app.pid {
+                return try inputGate.exclusive { try ElectronFocus.keyWithBriefFocus(app: app, spec: key) }
             }
-            let beforeSnap = windowSnapshot(pid: app.pid)
-            try KeyInput.press(pid: app.pid, spec: key)
-            let hasCmd = key.lowercased().contains("super+") || key.lowercased().contains("cmd+") || key.lowercased().contains("command+")
-            return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: hasCmd ? 300 : 30, allowNewPanel: hasCmd)
+            return try inputGate.shared {
+                let prevFront = NSWorkspace.shared.frontmostApplication
+                let beforeSnap = windowSnapshot(pid: app.pid)
+                try KeyInput.press(pid: app.pid, spec: key)
+                let hasCmd = key.lowercased().contains("super+") || key.lowercased().contains("cmd+") || key.lowercased().contains("command+")
+                return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: hasCmd ? 300 : 30, allowNewPanel: hasCmd)
+            }
         default:
             throw NativeError.invalidArgs("unknown op: \(op)")
         }
@@ -182,6 +204,7 @@ final class Router {
     }
 
     private func clearFrameState() { stateLock.withLock { lastFrameSize.removeAll(); lastWindow.removeAll() } }
+    private func clearFrameState(pid: pid_t) { stateLock.withLock { lastFrameSize[pid] = nil; lastWindow[pid] = nil } }
     private func recordFrame(pid: pid_t, size: CGSize, window: WindowInfo) {
         stateLock.withLock { lastFrameSize[pid] = size; lastWindow[pid] = window }
     }

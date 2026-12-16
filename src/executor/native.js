@@ -3,6 +3,8 @@
 // Same methods as OpenSkydiveExecutor, so the engine, the agent and the HUD do not know which backend
 // runs. The helper captures one app window and acts on it in the background; it never takes focus
 // or moves the pointer, and answers `needs-focus: ...` or `permission: ...` instead. Every request ends with reset().
+// On macOS the helper serves overlapping requests, so the Runtime runs requests on different apps at
+// once (`concurrent`), keyed by the app's process (`laneKey`), and each one resets only its app.
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
@@ -11,6 +13,7 @@ import { scaleDown } from "./native/scale.js";
 import { platform } from "../platform/index.js";
 
 const READS = new Set(["ax", "frame", "hash", "window", "element"]);
+const PID_TTL_MS = 10000;
 
 export class NativeExecutor {
   constructor({ socket = DEFAULT_SOCKET, nativeApp, timeoutMs = 30000, launchWaitMs = 15000 } = {}, log = () => {}, deps = {}) {
@@ -22,6 +25,9 @@ export class NativeExecutor {
     this.names = deps.names ?? new AppNames();
     this.dumps = new Map(); // app -> last AX dump, whose indices the helper still holds
     this.scaleDown = deps.scaleDown ?? scaleDown;
+    // The Windows helper is not verified with overlapping requests yet: it keeps one request at a time.
+    this.concurrent = deps.concurrent ?? platform.name === "darwin";
+    this.pids = new Map(); // app name -> {key, at}
     this.client = deps.client ?? new NativeClient({
       path: socket,
       log,
@@ -180,11 +186,30 @@ export class NativeExecutor {
     return drawFront(app, lines, { size, window: this.windows.get(app) ?? (await this.windowFrame(app)), signal });
   }
 
-  // End of a request: drop the helper's element and window bindings. Never launches the helper.
-  async reset() {
+  // The lane of an app: its running process, so a name, a bundle id and a path of one app share a
+  // lane. An app that is not running, or a helper without the pid op, keys on the name.
+  async laneKey(app) {
+    const name = String(app);
+    const hit = this.pids.get(name);
+    if (hit && Date.now() - hit.at < PID_TTL_MS) return hit.key;
+    let key = name.toLowerCase();
+    try {
+      const { pid } = await this.client.call("pid", { app: await this.names.resolve(name) }, { timeoutMs: 3000 });
+      if (pid > 0) {
+        key = `pid:${pid}`;
+        this.pids.set(name, { key, at: Date.now() });
+      }
+    } catch { /* an older helper or a name it does not know */ }
+    return key;
+  }
+
+  // End of a request: drop the helper's element and window bindings, of `app` only when given (other
+  // apps' requests may still run). Never launches the helper.
+  async reset(app) {
     if (!this.client.connected) return;
     try {
-      await this.client.call("reset", {}, { timeoutMs: 5000, launch: false });
+      const args = app ? { app: await this.names.resolve(app) } : {};
+      await this.client.call("reset", args, { timeoutMs: 5000, launch: false });
     } catch (e) {
       this.log(`native: reset failed: ${e.message}`);
     }

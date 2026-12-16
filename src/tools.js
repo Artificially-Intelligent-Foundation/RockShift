@@ -1,6 +1,8 @@
 // MCP surface shared by the stdio entry and the HTTP app: `observe` and `act`.
-// One Runtime serves every connected agent; requests are serialized (one UI at a time) and each
-// ends by dropping app bindings, so no capture stream outlives a request.
+// One Runtime serves every connected agent. Requests on one app run one at a time; requests on
+// different apps run at the same time when the executor allows it (lanes.js), so several agents
+// (and their cursors) work side by side. Each request ends by dropping that app's bindings, so no
+// capture stream outlives a request.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { appendFileSync, mkdirSync } from "node:fs";
@@ -12,6 +14,7 @@ import { Engine } from "./engine.js";
 import { imageSize } from "./vision/grounding.js";
 import { agentName, resolveStep } from "./step.js";
 import { observeApp } from "./screentext.js";
+import { Lanes } from "./lanes.js";
 
 export const VERSION = "0.1.0";
 
@@ -58,23 +61,42 @@ export const TOOLS = [
 ];
 
 export class Runtime {
-  constructor(cfg = loadConfig()) {
+  // deps (tests): {executor, vision, log} replace the configured ones.
+  constructor(cfg = loadConfig(), deps = {}) {
     this.cfg = cfg;
-    mkdirSync(cfg.logDir, { recursive: true });
-    this.log = (m) => appendFileSync(join(cfg.logDir, "openskydive.log"), `${new Date().toISOString()} ${process.pid} ${m}\n`);
-    this.executor = createExecutor(cfg.executor, this.log);
-    this.engine = new Engine(this.executor, new Vision(cfg.provider), { pollMs: cfg.pollMs });
-    this.queue = Promise.resolve();
+    if (!deps.log) mkdirSync(cfg.logDir, { recursive: true });
+    this.log = deps.log ?? ((m) => appendFileSync(join(cfg.logDir, "openskydive.log"), `${new Date().toISOString()} ${process.pid} ${m}\n`));
+    this.executor = deps.executor ?? createExecutor(cfg.executor, this.log);
+    this.engine = new Engine(this.executor, deps.vision ?? new Vision(cfg.provider), { pollMs: cfg.pollMs });
+    this.lanes = new Lanes();
+    this.keying = Promise.resolve(); // lane keys resolve in arrival order, so lanes keep that order
     this.latest = new Map(); // app -> newest AX text, for naming element targets in MCP step events
     this.onStep = null; // optional sink wired by RunManager to publish direct MCP steps to /events
   }
 
-  // Serialize requests from all agents and drop bindings afterwards. The built-in agent passes
-  // reset: false for the tool calls inside one model turn and resets once when the turn ends.
-  run(fn, { reset = true } = {}) {
-    const next = this.queue.then(fn).finally(() => (reset ? this.executor.reset() : undefined));
-    this.queue = next.catch(() => {});
-    return next;
+  // Run one request in its app's lane and drop that app's bindings afterwards. Without an app,
+  // with exclusive (drawing with the real mouse), or on an executor whose calls cannot overlap
+  // (executor.concurrent unset), it runs alone. The built-in agent passes reset: false for the tool
+  // calls inside one model turn and ends the turn with endTurn(apps).
+  async run(fn, { reset = true, app = null, exclusive = false } = {}) {
+    const key = await this.laneKey(app, exclusive);
+    return this.lanes.run(key, async () => {
+      try { return await fn(); } finally { if (reset) await this.executor.reset(...(key === null ? [] : [app])); }
+    });
+  }
+
+  laneKey(app, exclusive = false) {
+    if (exclusive || !app || !this.executor.concurrent) return Promise.resolve(null);
+    const k = this.keying.then(() => (this.executor.laneKey ? this.executor.laneKey(app) : String(app)));
+    this.keying = k.catch(() => {});
+    return k.catch(() => String(app).toLowerCase());
+  }
+
+  // End of a built-in agent turn: one reset per app it touched, each in that app's lane.
+  async endTurn(apps) {
+    if (!this.executor.concurrent) return this.run(async () => {});
+    const list = [...new Set(apps.filter(Boolean))];
+    await Promise.all(list.map((app) => this.run(async () => {}, { app })));
   }
 
   // hooks ({signal, onStep}) reach the plan engine: delegated runs (agent/delegate.js) use them
@@ -107,7 +129,7 @@ export class Runtime {
           return { content, isError: !rest.ok };
         }
         throw new Error(`unknown tool ${name}`);
-      });
+      }, laneOf(name, args));
       this.log(`${client} ${name} ${args.app} ok=${!result.isError} ${Date.now() - t0}ms`);
       return result;
     } catch (e) {
@@ -127,6 +149,12 @@ export class Runtime {
     });
     return s;
   }
+}
+
+// The lane of one observe or act: its app, alone when a step draws with the real mouse.
+export function laneOf(name, args = {}) {
+  const exclusive = name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && typeof s === "object" && "draw" in s);
+  return { app: typeof args.app === "string" && args.app ? args.app : null, exclusive };
 }
 
 function image(buf) {

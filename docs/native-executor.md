@@ -25,7 +25,11 @@ tabs with `session-send`.
    never the service's Node. One instance per user; a second launch exits.
 3. It listens on the Unix socket `~/.local/state/openskydive/native.sock` (0600). Requests and replies are JSON
    lines: `{"id": n, "op": "...", ...}` → `{"id": n, "ok": true, ...}` or `{"id": n, "ok": false, "error": "..."}`.
-4. Without a grant it answers `{"ok": false, "error": "permission: accessibility"}` (or `screen-recording`) and
+4. Requests on one connection run at the same time; replies come back as each finishes, matched by `id`.
+   The service orders them: requests on one app one after another, requests on different apps at once (its
+   per-app lanes, `src/lanes.js`), and drawing with the real mouse alone. Background `type` and `key` share an
+   input gate in the helper; briefly taking the front for an Electron editor (below) holds it alone.
+5. Without a grant it answers `{"ok": false, "error": "permission: accessibility"}` (or `screen-recording`) and
    never prompts by itself; onboarding in OpenSkydive.app asks.
 
 ## Operations
@@ -45,7 +49,8 @@ app in the background (`NSWorkspace.openApplication`, `activates = false`) when 
 | `key` | `app`, `key` | | xdotool-style: `Return`, `Escape`, `super+a`, `ctrl+shift+Tab` |
 | `window` | `app` | `x`, `y`, `width`, `height` | Main window frame in global screen points |
 | `element` | `app`, `index` or `want` | `x`, `y`, `label` | Centre of an element in global screen points, and its live label. `want` (`{id?, text?}`) matches the identifier, else a description or title equal to `text`, else one that starts with `text` (a label carrying a value, `totalProgress\|00:02:17:01`) |
-| `reset` | | | Drop window bindings and release anything held. The activity indicator (below) ends 4 s later unless another request comes first. Element indices stay valid until the next `ax` of the app replaces them (a client observes in one request and clicks in the next); apps that quit are dropped |
+| `pid` | `app` | `pid` | The running process `app` names, 0 when it is not running; never launches it. The service keys its per-app lanes on it, so a name, a bundle id and a path of one app share a lane |
+| `reset` | `app?` | | With `app`: that app's request ended; drop its window bindings and end its indicator 4 s later unless another request on it comes first (requests on other apps may still run). Without: drop window bindings and release anything held. The activity indicator (below) ends 4 s later unless another request comes first. Element indices stay valid until the next `ax` of the app replaces them (a client observes in one request and clicks in the next); apps that quit are dropped |
 
 Every op must leave the front app, the key window and the pointer position exactly as they were. Anything that
 would need focus fails with `error: "needs-focus: <why>"` instead of taking it, with one exception (founder

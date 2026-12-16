@@ -4,7 +4,9 @@
 //   stop()       aborts and ends the run
 // A run works on a thread (thread.js): its messages join the thread's append-only log, and each
 // request is a projection of that log (projection.js). Every action goes through Runtime.run,
-// so runs and MCP clients share one queue and every request ends with the executor's reset().
+// so runs and MCP clients share its per-app lanes (lanes.js): the tool calls of one turn on
+// different apps run at the same time, those on one app in order, and the turn ends with one
+// reset per app it touched.
 import { SYSTEM_PROMPT, toPlan, openApp, toolsFor, wantsFront } from "./tools.js";
 import { resolveStep } from "../step.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
@@ -14,6 +16,7 @@ import { limitsFor } from "./projection.js";
 import { record } from "./record.js";
 import { Budget, wrapUp } from "./budget.js";
 import { observeApp } from "../screentext.js";
+import { laneOf } from "../tools.js";
 
 const KEEP = { reset: false };
 const STOPPED = "(Stopped by the user before finishing.)";
@@ -112,7 +115,10 @@ export class AgentRun {
       const signal = this.ctl.signal;
       if (turn > 1) this.status("planning", `turn ${turn}`);
       const execs = [];
-      let chain = Promise.resolve();
+      // Calls on one app run in order (a steer cancels the ones still waiting); calls on different
+      // apps overlap. A call outside the app lanes (open_app) waits for all before it, and all after wait for it.
+      let barrier = Promise.resolve();
+      const onApp = new Map(); // app -> its last call this turn
       let r = null;
       let err = null;
       try {
@@ -120,11 +126,19 @@ export class AgentRun {
           messages: this.view(), tools: this.tools(), signal,
           onText: (delta) => this.emit({ type: "text", delta }),
           onRetry: (r) => this.status("planning", `model busy (HTTP ${r.status}), retrying in ${Math.round(r.wait_ms / 1000)} s`),
-          onToolCall: (call) => { const p = (chain = chain.then(() => this.exec(call, signal))); execs.push(p); },
+          onToolCall: (call) => {
+            const app = laneApp(call)?.toLowerCase();
+            const after = app ? Promise.all([barrier, onApp.get(app)]) : Promise.all(execs);
+            const p = after.then(() => this.exec(call, signal));
+            execs.push(p);
+            if (app) onApp.set(app, p);
+            else barrier = p;
+          },
         });
       } catch (e) { err = e; }
       const results = await Promise.all(execs);
-      if (results.length) await this.rt.run(async () => {}); // one reset per turn, through the queue
+      // One reset per app the turn touched, each in its lane (a runtime without lanes resets once).
+      if (results.length) await (this.rt.endTurn ? this.rt.endTurn(results.map((x) => x.app)) : this.rt.run(async () => {}));
       this.stats.turns++;
       this.stats.tool_calls += results.length;
       if (r) this.stats.model_ms += r.ms;
@@ -190,8 +204,8 @@ export class AgentRun {
         await openApp(p.open, { front: p.front });
         out = { text: p.front ? `ok: ${p.open} is now the front app` : `ok: ${p.open} is running in the background` };
       }
-      else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), KEEP);
-      else out = await this.rt.run(() => this.plan(p.plan, signal), KEEP);
+      else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), { ...KEEP, app: p.observe.app });
+      else out = await this.rt.run(() => this.plan(p.plan, signal), { ...KEEP, ...laneOf("act", p.plan) });
     } catch (e) {
       out = { text: `error: ${e.message}` };
     }
@@ -218,4 +232,12 @@ export class AgentRun {
     const ev = await resolveStep(this.rt.engine.x, this.latest.get(step.app), step);
     this.emit({ ...ev, agent: this.agent, agent_id: `planner:${this.agent}` });
   }
+}
+
+// The app whose lane a tool call runs in (observe and plan tools), or null (open_app, bad arguments).
+function laneApp(call) {
+  let args;
+  try { args = JSON.parse(call.function.arguments || "{}"); } catch { return null; }
+  const p = toPlan(call.function.name, args);
+  return p.observe?.app ?? p.plan?.app ?? null;
 }

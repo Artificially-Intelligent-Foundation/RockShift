@@ -87,8 +87,13 @@ final class SocketServer {
         }
     }
 
+    // Requests on one connection run at the same time (the client matches replies by id): a long
+    // op on one app never holds up another app. Ordering between requests is the client's job.
+    // Replies are written whole under a lock; the socket closes once the last in-flight reply is out.
     private func serveClient(fd: Int32) {
-        defer { close(fd) }
+        let writer = ReplyWriter(fd: fd)
+        let inflight = DispatchGroup()
+        defer { inflight.notify(queue: .global()) { writer.close() } }
         var buffer = Data()
         var chunk = [UInt8](repeating: 0, count: 8192)
         while true {
@@ -99,8 +104,12 @@ final class SocketServer {
                 let lineData = buffer.subdata(in: 0..<nl)
                 buffer.removeSubrange(0...nl)
                 if lineData.isEmpty { continue }
-                let reply = handleLine(lineData)
-                if !writeAll(fd: fd, data: reply) { return }
+                inflight.enter()
+                DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                    defer { inflight.leave() }
+                    guard let self else { return }
+                    writer.write(self.handleLine(lineData))
+                }
             }
         }
     }
@@ -130,13 +139,38 @@ final class SocketServer {
         encoded.append(0x0A)
         return encoded
     }
+}
 
-    private func writeAll(fd: Int32, data: Data) -> Bool {
+/// Writes whole replies to one client socket, one at a time, and closes it once.
+private final class ReplyWriter {
+    private let fd: Int32
+    private let lock = NSLock()
+    private var broken = false
+    private var closed = false
+
+    init(fd: Int32) { self.fd = fd }
+
+    func write(_ data: Data) {
+        lock.withLock {
+            guard !broken, !closed else { return }
+            if !writeAll(data) { broken = true }
+        }
+    }
+
+    func close() {
+        lock.withLock {
+            guard !closed else { return }
+            closed = true
+            Darwin.close(fd)
+        }
+    }
+
+    private func writeAll(_ data: Data) -> Bool {
         return data.withUnsafeBytes { raw -> Bool in
             guard let base = raw.baseAddress else { return true }
             var sent = 0
             while sent < data.count {
-                let w = write(fd, base.advanced(by: sent), data.count - sent)
+                let w = Darwin.write(fd, base.advanced(by: sent), data.count - sent)
                 if w <= 0 {
                     if errno == EINTR { continue }
                     return false
