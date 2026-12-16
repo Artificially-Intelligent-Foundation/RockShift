@@ -56,3 +56,6 @@ Every claim on the page comes from the repository `README.md`. When one of these
 
 `sitemap.xml` lists every public page and `robots.txt` points at it. Add a `<url>` (with `lastmod`) for each new
 page, and bump `lastmod` when a page's content changes.
+
+`indexnow-15bd2c83dbbbae18cac32530bcfd8136.txt` is the IndexNow key file (the same public key as marsdata.ai):
+maintainers push new and changed sitemap URLs to IndexNow (Bing, Yandex, Naver, Seznam) with it.
