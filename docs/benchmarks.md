@@ -134,6 +134,7 @@ The README chart shows the seven-task suite only, which is why its pass counts d
 | Multi-target grounding, 6 buttons on one frame: one call 1143 ms, parallel 1302 ms, sequential 2103 ms | 2026-12-15, 30/30 agreement | `node bench/grounding-multi.js 5` |
 | Coordinate convention per vision provider | 2026-12-16 | `node bench/grounding-conventions.js <provider>` |
 | Headless Claude, same pixel-only task: median 3 turns vs 7, $0.17 vs $0.43, 19.6 s vs 22.9 s, against step-by-step computer use | 2026-12-15, 4 runs each | Harness not published yet; treat this row as unreproduced until it is |
+| Token use per task for Codex, Claude Code and Antigravity, OpenSkydive (`osd`) vs the ChatGPT app's computer use (`sky`) | 2026-12-16, 3 agents × 2 tools × 3 tasks × 3 reps | Harness: [`bench/tokens/`](../bench/tokens/) (`node bench/tokens/drive.js`). Results are not in this repository yet |
 
 ## Not measured
 
