@@ -144,6 +144,16 @@ p { margin: 14px 0 0; }
 .bar { display: flex; align-items: center; gap: 8px; height: 17px; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bar i { flex: none; width: calc((100% - 12em) * var(--p)); min-width: 3px; height: 11px; border-radius: 0 4px 4px 0; background: var(--bar); }
 .bar.b-ours { color: var(--text); font-weight: 600; }
+/* Scroll reveal (theme.js adds .reveal, then .in per row): rows slide in from the left; bars grow left to right
+   by width, so each value label rides on its bar end. */
+.reveal .stats > div, .reveal .bars > li { opacity: 0; transform: translateX(-32px); transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.reveal .bars > li .bar i { width: 0; transition: width 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s; }
+.reveal .bars > li .bar:nth-child(3) i { transition-delay: 0.27s; }
+.reveal .bars > li .bar:nth-child(4) i { transition-delay: 0.39s; }
+.reveal .stats > div:nth-child(2) { transition-delay: 0.1s; }
+.reveal .stats > div:nth-child(3) { transition-delay: 0.2s; }
+.reveal .stats > div.in, .reveal .bars > li.in { opacity: 1; transform: none; }
+.reveal .bars > li.in .bar i { width: calc((100% - 12em) * var(--p)); }
 .chart-table { width: 100%; margin-top: 22px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .chart-table th, .chart-table td { padding: 7px 4px; border-top: 1px solid var(--line); text-align: right; font-weight: 500; }
 .chart-table th:first-child { text-align: left; color: var(--muted); }
