@@ -16,6 +16,11 @@ final class HUDModel: ObservableObject {
     @Published var text = ""
     @Published var levels: [CGFloat] = Array(repeating: 0.12, count: 5)
     @Published var activity = ""
+    /// What the run did, newest last: the output card shows it when expanded. Reset by each new run.
+    @Published private(set) var transcript: [String] = []
+    /// The output card is open downward (HUDController grows the panel to match).
+    @Published var expanded = false
+    private var streaming = false
     /// Under "I'm all ears…": the language, or what became of the last take (sent or left out).
     @Published var listeningLanguage = ""
     @Published private(set) var queued: [String] = []
@@ -83,6 +88,7 @@ final class HUDModel: ObservableObject {
         switch mode {
         case .steer:
             activity = "Steering: \(instruction)"
+            note(activity)
             if let runID {
                 Task { await client.steer(runID, instruction, context: context) }
             } else {
@@ -110,7 +116,7 @@ final class HUDModel: ObservableObject {
         startFresh = true
         lastRunID = nil
         text = ""
-        if phase != .running && phase != .queued { phase = .idle; activity = "" }
+        if phase != .running && phase != .queued { phase = .idle; activity = ""; expanded = false }
         focusRequest += 1
     }
 
@@ -121,6 +127,9 @@ final class HUDModel: ObservableObject {
         phase = .running
         runID = nil
         activity = line
+        transcript = [line]
+        streaming = false
+        expanded = false
         NSLog("OpenSkydive: \(line.prefix(12)) run")
         followEvents()
         onRunStarted?()
@@ -171,8 +180,18 @@ final class HUDModel: ObservableObject {
         pending.removeAll()
         phase = .idle
         activity = "Stopped"
+        note(activity)
+        expanded = false
         onRunEnded?(activeAgentID)
         activeAgentID = nil
+    }
+
+    /// Adds a line to the transcript (skipping a repeat) and ends any streamed text line.
+    private func note(_ line: String) {
+        streaming = false
+        guard transcript.last != line else { return }
+        transcript.append(line)
+        if transcript.count > 80 { transcript.removeFirst(transcript.count - 80) }
     }
 
     private func markEnded(_ id: String?) {
@@ -205,6 +224,7 @@ final class HUDModel: ObservableObject {
             } else if let run, mine(run), phase == .running {
                 activeAgentID = key
                 activity = line
+                note(line)
             }
             onStep?(key, name, point, line)
             return
@@ -220,11 +240,13 @@ final class HUDModel: ObservableObject {
             if ["stopped", "error", "done"].contains(state) { finish(run, ok: state == "done", text: message ?? state); return }
             guard !activity.hasPrefix("Steering: ") || message != "steered" else { return }
             activity = message.map { "\(state.capitalized) · \($0)" } ?? state.capitalized
+            note(activity)
         case .step:
             break
         case .text(let run, let delta):
             guard mine(run), phase == .running else { return }
             activity = String((activity + delta).suffix(120))
+            if streaming, !transcript.isEmpty { transcript[transcript.count - 1] += delta } else { transcript.append(delta); streaming = true }
         case .final(let run, let ok, let text):
             guard mine(run) else { return }
             finish(run, ok: ok, text: text)
@@ -273,6 +295,7 @@ final class HUDModel: ObservableObject {
         markEnded(runID ?? run)
         phase = ok ? .finished(true) : .failed(text)
         activity = text.isEmpty ? (ok ? "Done" : "Failed") : text
+        note(activity)
         onRunEnded?(activeAgentID)
         activeAgentID = nil
         // Corrections typed before the run's id arrived, for a run that ended that fast.

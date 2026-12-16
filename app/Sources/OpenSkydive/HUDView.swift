@@ -21,6 +21,7 @@ struct HUDView: View {
         // click there (HUDPanel opens Settings) did nothing. An invisible fill keeps the block clickable.
         .background(Color.black.opacity(0.01))
         .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { focused = true }
         .onChange(of: model.focusRequest) { focused = true }
     }
@@ -108,18 +109,63 @@ struct HUDView: View {
 
     /// While a run is going (or just ended) one capsule says what it does; otherwise two say which
     /// model serves the MCP tools (with its token quota) and which one plans for the command bar.
-    /// A gear capsule at the end of the row opens Settings in every state.
-    private var status: some View {
-        HStack(spacing: 8) {
-            if let models = supervisor.health?.models, model.phase == .idle {
-                capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp)
-                agentCapsule(models)
-            } else {
-                capsule(statusSymbol, statusText)
+    /// Idle: the gear capsule joins the row and opens Settings. With any run (or its result) the gear
+    /// is gone and the output card takes the full bar width.
+    @ViewBuilder private var status: some View {
+        if model.phase == .idle {
+            HStack(spacing: 8) {
+                if let models = supervisor.health?.models {
+                    capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp)
+                    agentCapsule(models)
+                } else {
+                    capsule(statusSymbol, statusText)
+                }
+                settingsCapsule
             }
-            settingsCapsule
+            .frame(maxWidth: 560)
+        } else {
+            outputCard
         }
-        .frame(maxWidth: 560)
+    }
+
+    /// The run output as wide as the bar: two lines while closed, the whole transcript once opened
+    /// (the panel grows downward); a click on the card toggles it.
+    private var outputCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: statusSymbol).font(.system(size: 12, weight: .semibold)).padding(.top, 2)
+                if model.expanded {
+                    Text("Output").font(.system(size: 13, weight: .semibold))
+                } else {
+                    Text(model.activity).font(.system(size: 13, weight: .semibold)).lineLimit(2).truncationMode(.tail)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(model.expanded ? 180 : 0)).padding(.top, 3)
+            }
+            if model.expanded {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(Array(model.transcript.enumerated()), id: \.offset) { i, line in
+                                Text(line).font(.system(size: 12)).textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading).id(i)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: HUDController.expandedExtra - 70)
+                    .onChange(of: model.transcript.count) { proxy.scrollTo(model.transcript.count - 1, anchor: .bottom) }
+                    .onChange(of: model.transcript.last) { proxy.scrollTo(model.transcript.count - 1, anchor: .bottom) }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(maxWidth: 560, alignment: .leading)
+        .glass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(.easeOut(duration: 0.18)) { model.expanded.toggle() } }
+        .help(model.expanded ? "Collapse the output" : "Expand the output")
     }
 
     private var settingsCapsule: some View {

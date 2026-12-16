@@ -1,6 +1,7 @@
 // Owns the command bar panel: a borderless, non-activating panel near the top of the screen that
 // can take keyboard input without bringing OpenSkydive to the front.
 import AppKit
+import Combine
 import Carbon.HIToolbox
 import SwiftUI
 
@@ -57,6 +58,9 @@ final class HUDController {
     /// The bar's state when a voice-key hold began, kept so an aborted hold can put it back.
     private var beforeHold: (visible: Bool, text: String)?
     static let size = NSSize(width: 600, height: 130)
+    /// Extra panel height while the output card is open; the panel grows downward, its top stays put.
+    static let expandedExtra: CGFloat = 300
+    private var expandSub: AnyCancellable?
 
     init(settings: AppSettings, supervisor: ServiceSupervisor) {
         self.settings = settings
@@ -88,6 +92,9 @@ final class HUDController {
             }
         }
 
+        expandSub = model.$expanded.removeDuplicates().sink { [weak self] open in
+            MainActor.assumeIsolated { self?.resize(expanded: open) }
+        }
         model.onStep = { [weak self] id, agent, point, label in
             self?.companion.follow(id: id, agent: agent, point: point, label: label)
         }
@@ -188,11 +195,20 @@ final class HUDController {
         if model.isBusy { model.stop() } else { hide() }
     }
 
+    private func resize(expanded: Bool) {
+        let h = Self.size.height + (expanded ? Self.expandedExtra : 0)
+        var f = panel.frame
+        guard abs(f.height - h) > 0.5 else { return }
+        f.origin.y = f.maxY - h
+        f.size.height = h
+        panel.setFrame(f, display: true, animate: false)
+    }
+
     /// Top centre of the screen under the pointer, just below the menu bar.
     private func position() {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main ?? NSScreen.screens[0]
-        let size = Self.size
+        let size = NSSize(width: Self.size.width, height: Self.size.height + (model.expanded ? Self.expandedExtra : 0))
         let vf = screen.visibleFrame
         panel.setFrame(NSRect(x: vf.midX - size.width / 2, y: vf.maxY - size.height - 24,
                               width: size.width, height: size.height), display: true)
