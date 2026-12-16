@@ -29,10 +29,12 @@ public sealed partial class HudView : Grid
     readonly Grid statusIdleRow;
     readonly StackPanel idleCapsules;
     readonly OutputCard outputCard;
+    readonly AgentMenuCard agentMenuCard;
     readonly StackPanel taskRows;
     readonly Action onOpenSettings;
     readonly Action onLayoutChanged;
     bool updatingText;
+    bool agentMenuOpen;
 
     public string? ImeWarning { get; set; }
     public event Action? DragStarted;
@@ -201,10 +203,16 @@ public sealed partial class HudView : Grid
             onDismiss: () => { model.DismissOutput(); onLayoutChanged(); })
         { Visibility = Visibility.Collapsed };
 
+        agentMenuCard = new AgentMenuCard(
+            onSelect: body => _ = model.SetDeciderAsync(body),
+            onClose: () => SetAgentMenuOpen(false))
+        { Margin = new Thickness(192, 0, 0, 0) };
+
         taskRows = new StackPanel { Spacing = 8, Width = 560 };
 
         rootStack.Children.Add(barHost);
         rootStack.Children.Add(statusIdleRow);
+        rootStack.Children.Add(agentMenuCard);
         rootStack.Children.Add(outputCard);
         rootStack.Children.Add(taskRows);
         Children.Add(rootStack);

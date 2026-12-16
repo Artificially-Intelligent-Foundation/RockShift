@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
+using OpenSkydive.Design.Controls;
 using Windows.UI;
 
 namespace OpenSkydive.CommandBar;
@@ -56,9 +57,21 @@ public sealed partial class HudView
         var isIdle = model.Phase == HudPhase.Idle;
         statusIdleRow.Visibility = isIdle ? Visibility.Visible : Visibility.Collapsed;
         outputCard.Visibility = isIdle ? Visibility.Collapsed : Visibility.Visible;
+        if (!isIdle && agentMenuOpen) agentMenuOpen = false;
+        agentMenuCard.Visibility = isIdle && agentMenuOpen ? Visibility.Visible : Visibility.Collapsed;
+        if (isIdle && agentMenuOpen) agentMenuCard.Update(model.Health?.Decider);
         if (isIdle) RefreshIdleCapsules();
         else outputCard.Update(model);
         RefreshTasks();
+    }
+
+    public void SetAgentMenuOpen(bool open)
+    {
+        if (agentMenuOpen == open) return;
+        agentMenuOpen = open;
+        model.Expanded = open;
+        Refresh();
+        onLayoutChanged();
     }
 
     void RefreshIdleCapsules()
@@ -67,13 +80,49 @@ public sealed partial class HudView
         if (model.Health?.Models is { } m)
         {
             idleCapsules.Children.Add(MakePill(CreateMcpGlyph(), $"MCP · {m.McpLabel}"));
-            idleCapsules.Children.Add(MakePill(m.AgentGlyph, $"Agent · {m.AgentLabel}", maxWidth: 240));
+            var agentBtn = ControlPalette.CreateBareButton();
+            agentBtn.Content = MakeAgentPill(m.AgentGlyph, $"Agent · {m.AgentLabel}", agentMenuOpen);
+            agentBtn.Click += (_, _) => SetAgentMenuOpen(!agentMenuOpen);
+            idleCapsules.Children.Add(agentBtn);
         }
         else
         {
             var text = model.Health is { Ok: true } h ? $"{h.Model ?? "model"} · ready" : "Service offline · tasks will queue";
             idleCapsules.Children.Add(MakePill(model.Health is { Ok: true } ? "\uE950" : "\uE7BA", text));
         }
+    }
+
+    static Grid MakeAgentPill(string glyph, string text, bool open)
+    {
+        var host = new Grid
+        {
+            Height = 40,
+            MaxWidth = 240,
+            CornerRadius = new CornerRadius(20),
+            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
+        };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(16, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new SolidColorBrush(Colors.White) });
+        row.Children.Add(new TextBlock
+        {
+            Text = text,
+            FontFamily = new FontFamily("Segoe UI Variable Text"),
+            FontSize = 16,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Colors.White),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxLines = 1,
+            MaxWidth = 152,
+        });
+        row.Children.Add(new FontIcon
+        {
+            Glyph = open ? "\uE70E" : "\uE70D",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Colors.White),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        host.Children.Add(row);
+        return host;
     }
 
     void RefreshTasks()

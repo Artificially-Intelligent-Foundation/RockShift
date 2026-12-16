@@ -163,6 +163,12 @@ public sealed class HudWindow : IDisposable
         HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, 0, 0, 0, 0,
             HudWin32.SWP_NOMOVE | HudWin32.SWP_NOSIZE | HudWin32.SWP_NOACTIVATE | HudWin32.SWP_SHOWWINDOW);
         visible = true;
+        var cli = Environment.GetCommandLineArgs();
+        for (var i = 0; i < cli.Length - 1; i++)
+            if (cli[i].Equals("-hudScale", StringComparison.OrdinalIgnoreCase) && double.TryParse(cli[i + 1], out var s))
+                SetScale(s);
+        if (cli.Any(a => a.Equals("--agent-menu-open", StringComparison.OrdinalIgnoreCase)))
+            view.SetAgentMenuOpen(true);
         window.DispatcherQueue.TryEnqueue(() => { view.Refresh(); ResizeForContent(); });
     }
 

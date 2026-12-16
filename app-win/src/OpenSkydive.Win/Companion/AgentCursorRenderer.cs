@@ -28,13 +28,13 @@ internal static class AgentCursorRenderer
         using (var ds = target.CreateDrawingSession())
         {
             ds.Clear(Color.FromArgb(0, 0, 0, 0));
-            DrawPointer(ds, dark);
+            DrawPointer(ds, accent, dark);
             DrawBadge(ds, agent, caption, accent);
         }
         return (target.GetPixelBytes(), wPx, hPx);
     }
 
-    static void DrawPointer(CanvasDrawingSession ds, bool dark)
+    static void DrawPointer(CanvasDrawingSession ds, Color accent, bool dark)
     {
         const float ox = 6f, oy = 6f, w = 22f, h = 23f;
         static Vector2 Pt(float x, float y) => new(ox + x * w, oy + y * h);
@@ -54,9 +54,8 @@ internal static class AgentCursorRenderer
         using var shadowGeo = geo.Transform(Matrix3x2.CreateTranslation(0f, 1.5f));
         ds.FillGeometry(shadowGeo, Color.FromArgb(dark ? (byte)115 : (byte)80, 0, 0, 0));
 
-        var fill = dark ? Color.FromArgb(255, 23, 23, 23) : Color.FromArgb(255, 255, 255, 255);
-        var edge = dark ? Color.FromArgb(158, 255, 255, 255) : Color.FromArgb(56, 0, 0, 0);
-        ds.FillGeometry(geo, fill);
+        var edge = Color.FromArgb(dark ? (byte)158 : (byte)217, 255, 255, 255);
+        ds.FillGeometry(geo, accent);
         ds.DrawGeometry(geo, edge, 0.75f);
     }
 
