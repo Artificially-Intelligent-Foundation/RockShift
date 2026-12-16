@@ -87,7 +87,7 @@ export class NativeClient {
       this.pending.delete(msg.id);
       clearTimeout(p.timer);
       if (msg.ok) p.resolve(msg);
-      else p.reject(Object.assign(new Error(`native ${p.op}: ${msg.error ?? "failed"}`), { native: msg.error ?? "" }));
+      else p.reject(Object.assign(new Error(`native ${p.op}: ${msg.error ?? "failed"}`), { native: msg.error ?? "", ...(msg.code && { code: msg.code }) }));
     }
   }
 

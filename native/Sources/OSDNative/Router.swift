@@ -36,6 +36,8 @@ final class Router {
                 "screenRecording": CGPreflightScreenCaptureAccess(),
                 "pid": ProcessInfo.processInfo.processIdentifier,
                 "cachedWindows": WindowCache.shared.count,
+                // "locked", "not-on-console" or "no-session" when observe and act would answer screen-locked.
+                "session": SessionProbe.current()?.reason ?? "active",
             ]
         case "reset":
             // Element indices stay valid across requests (a client observes in one request and
@@ -211,6 +213,9 @@ final class Router {
         guard let q = req["app"] as? String, !q.isEmpty else {
             throw NativeError.invalidArgs("missing app")
         }
+        // Locked screen: AX answers a meaningless tree and capture shows nothing; refuse before resolving
+        // (or launching) the app.
+        try SessionProbe.check()
         let app = try await AppResolver.resolve(q)
         await ShareIndicator.shared.show(pid: app.pid, window: AppResolver.mainWindow(pid: app.pid)?.id, replace: false)
         return app
@@ -278,6 +283,7 @@ final class Router {
 
     private func fail(id: Any?, error: Error) -> [String: Any] {
         var out: [String: Any] = ["ok": false, "error": error.localizedDescription]
+        if let code = (error as? NativeError)?.code { out["code"] = code }
         if let id { out["id"] = id }
         return out
     }

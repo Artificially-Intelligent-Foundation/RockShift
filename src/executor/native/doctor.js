@@ -51,6 +51,7 @@ async function nativeLines(cfg, tag, os, deps) {
       out.push(`${tag}  ui automation: ${await probe(() => x.ax(os.probeApp, false))}`);
       out.push(`${tag}  window capture: ${await probe(() => x.hash(os.probeApp))}`);
     } else {
+      out.push(...screenLines(tag, await x.client.call("health", {}, { timeoutMs: 5000 }).catch(() => ({}))));
       out.push(`${tag}  accessibility: ${await probe(() => x.ax(os.probeApp, false))}`);
       out.push(`${tag}  screen recording: ${await probe(() => x.hash(os.probeApp))}`);
     }
@@ -72,13 +73,26 @@ export function sessionLines(tag, h) {
   return out;
 }
 
+// macOS: the helper's login session (health `session`). While the screen is locked or another user is
+// switched in, observe and act answer `screen-locked: ...`; a helper older than that check omits it.
+const SCREEN = {
+  locked: "the screen is locked; unlock the Mac",
+  "not-on-console": "this user's session is not on screen (another user is switched in)",
+  "no-session": "the helper runs outside the signed-in desktop",
+};
+export function screenLines(tag, h) {
+  if (!h?.session) return [];
+  if (h.session === "active") return [`${tag}  screen: unlocked, session on screen`];
+  return [`${tag}  NOT READY: ${SCREEN[h.session] ?? `session ${h.session}`}; observe and act answer screen-locked until then`];
+}
+
 async function probe(fn) {
   try {
     await fn();
     return "ok";
   } catch (e) {
     const err = e.native ?? e.message;
-    if (/^permission: no-desktop/.test(err)) return `NOT READY (${err})`;
+    if (/^(permission: no-desktop|screen-locked:)/.test(err)) return `NOT READY (${err})`;
     return /^permission:/.test(err) ? `NOT GRANTED (${err})` : `unknown (${err})`;
   }
 }

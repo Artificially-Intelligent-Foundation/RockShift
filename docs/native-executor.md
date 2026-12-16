@@ -36,6 +36,15 @@ tabs with `session-send`.
    input gate in the helper; briefly taking the front for an Electron editor (below) holds it alone.
 5. Without a grant it answers `{"ok": false, "error": "permission: accessibility"}` (or `screen-recording`) and
    never prompts by itself; onboarding in OpenSkydive.app asks.
+6. While the Mac's screen is locked (lock screen or screen saver), or this user's session is not on screen (another
+   user is switched in, or the helper runs outside the signed-in desktop), the accessibility API answers a
+   meaningless recursive `application X` tree and capture shows nothing. Every op that names an `app` then fails
+   before resolving or launching it: `{"ok": false, "error": "screen-locked: <why>", "code": "screen_locked"}`.
+   The lock comes from IOKit's console properties (`IOConsoleLocked`, the session's `IOConsoleUsers` entry), since
+   on recent macOS `CGSessionCopyCurrentDictionary` no longer carries `CGSSessionScreenIsLocked`. `health` reports
+   it as `session`: `active`, `locked`, `not-on-console` or `no-session`; `openskydive doctor` prints it. Every
+   structured error also carries `code` (`permission`, `needs_focus`, `not_found`, `invalid_args`,
+   `unimplemented`, `screen_locked`); the error text keeps its prefix for older clients.
 
 ## Operations
 
