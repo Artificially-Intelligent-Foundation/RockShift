@@ -153,6 +153,7 @@ Settings: shortcuts, the model provider and the agents connected to the service.
 | Operating system | Status |
 |---|---|
 | macOS | Available: service, MCP endpoint, native executor; menu-bar app and command bar in preview |
+| Windows 11 | Preview: service, MCP endpoint and native executor (`native-win/`, [contract](docs/windows-executor.md)); classic Win32, Explorer and XAML apps in the background; Chromium and Electron apps answer `needs-focus`; no desktop app yet |
 | Linux | Planned, behind the same executor interface (`src/executor/`) |
 
 | Agent | Kind | Status |
@@ -221,6 +222,16 @@ npm link                                # puts the `openskydive` command on PATH
 node bin/openskydive.js doctor          # executor and vision provider reachable?
 node bin/openskydive.js serve           # app service on http://127.0.0.1:18790/mcp
 node test/e2e-http.js                   # end-to-end check on Calculator (macOS)
+```
+
+On Windows 11, build the helper once, then run the same commands from your desktop session (not over SSH: a
+non-interactive session sees no windows) at normal integrity. The config lives in `%APPDATA%\OpenSkydive\config.json`,
+logs and state in `%LOCALAPPDATA%\OpenSkydive`.
+
+```powershell
+cd native-win; cargo build --release; cd ..   # native-win\target\release\openskydive-native.exe
+node bin/openskydive.js doctor                # helper, desktop session, integrity level, UIA and capture probes
+node test/e2e-win.js                          # end-to-end check on Calculator (Windows)
 ```
 
 ## Connect an agent

@@ -127,6 +127,7 @@ OpenSkydive 不借用其他产品的运行时，macOS 内核在本仓库中自�
 | 操作系统 | 状态 |
 |---|---|
 | macOS | 已可用：服务、MCP 接口、原生执行器；菜单栏应用和命令栏为预览版 |
+| Windows 11 | 预览版：服务、MCP 接口和原生执行器（`native-win/`，[契约](docs/windows-executor.md)）；经典 Win32、资源管理器和 XAML 应用可在后台操作；Chromium 和 Electron 应用返回 `needs-focus`；暂无桌面应用 |
 | Linux | 计划中，使用同一套执行器接口（`src/executor/`） |
 
 | Agent | 类型 | 状态 |
@@ -164,6 +165,14 @@ npm link                                # 把 `openskydive` 命令加入 PATH
 node bin/openskydive.js doctor          # 检查执行器和视觉模型是否可用
 node bin/openskydive.js serve           # 启动应用服务 http://127.0.0.1:18790/mcp
 node test/e2e-http.js                   # 在计算器上做端到端检查（macOS）
+```
+
+在 Windows 11 上，先构建一次 helper，然后在桌面会话里以普通权限运行同样的命令（不要通过 SSH：非交互会话看不到任何窗口）。配置文件在 `%APPDATA%\OpenSkydive\config.json`，日志和状态在 `%LOCALAPPDATA%\OpenSkydive`。
+
+```powershell
+cd native-win; cargo build --release; cd ..   # 生成 native-win\target\release\openskydive-native.exe
+node bin/openskydive.js doctor                # 检查 helper、桌面会话、权限级别、UIA 和截图
+node test/e2e-win.js                          # 在计算器上做端到端检查（Windows）
 ```
 
 ## 接入 agent

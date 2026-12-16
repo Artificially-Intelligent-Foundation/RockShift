@@ -58,7 +58,12 @@ In this order: an absolute `.exe` path; an AppUserModelID (contains `!`, such as
 resolves it to the process's top-level visible window that is not a tool window; for an app that is not running it
 launches it without activating it where Windows allows (`SW_SHOWNOACTIVATE`, `ShellExecuteEx` / app activation
 manager for AUMIDs). If a launch takes the foreground anyway, the helper restores the previous foreground window and
-replies `focusTaken: true`. A minimized window is restored without activation before `frame`. The approvals list
+replies `focusTaken: true`. A minimized window is restored without activation before `frame`, with one exception
+(decided 2026-12-16): Windows 11 Notepad paints its document only after a real restore and takes the foreground on
+any restore, so the helper restores it with `SC_RESTORE`, gives the previous foreground window and focused control
+back, and replies `focusTaken: true`. A previous foreground at higher integrity (an elevated app) cannot be given
+back from medium integrity (`SetForegroundWindow` and `SwitchToThisWindow` measured as no-ops); Notepad then keeps
+the foreground and the reply still says `focusTaken: true`. The approvals list
 (`openskydive trust`) keys Windows apps by lower-case image name (`calculatorapp.exe`) or AUMID.
 
 ## Operations
@@ -84,7 +89,9 @@ macOS does not apply on Windows.
 
 Every op leaves the foreground window, the keyboard focus and the cursor position exactly as they were. Never
 `SetForegroundWindow`, `SetCursorPos`, `SendInput` or UIA `SetFocus` on another app's window: anything that needs them
-fails with `needs-focus: <why>` instead.
+fails with `needs-focus: <why>` instead. The only exceptions are a launch that takes the foreground anyway and the
+Notepad restore (both above, both given back and reported as `focusTaken`), and `draw` / `open_app` with `front: true`
+in the service (below).
 
 ## After wave 1: drawing, app names, dialogs, frame size
 
