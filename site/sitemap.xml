@@ -2,5 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://openskydive.bot/</loc><lastmod>2026-12-16</lastmod><priority>1.0</priority></url>
   <url><loc>https://openskydive.bot/context-hub.html</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority></url>
+  <url><loc>https://openskydive.bot/benchmarks.html</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority></url>
   <url><loc>https://openskydive.bot/pricing.html</loc><lastmod>2026-12-16</lastmod><priority>0.6</priority></url>
+  <url><loc>https://openskydive.bot/llms.txt</loc><lastmod>2026-12-16</lastmod><priority>0.3</priority></url>
 </urlset>
