@@ -317,7 +317,7 @@ public sealed class OnboardingWindow : Window
             FontWeight = Microsoft.UI.Text.FontWeights.Medium,
             Foreground = new SolidColorBrush(Secondary),
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 220,
+            MaxWidth = 204,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center
         };

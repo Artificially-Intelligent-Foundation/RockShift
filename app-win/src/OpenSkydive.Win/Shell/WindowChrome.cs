@@ -89,11 +89,12 @@ public static class WindowChrome
     /// <summary>
     /// Adds a 28 DIP drag strip + minimize and close buttons (no maximize glyph) to fixed-size windows (W2).
     /// </summary>
-    public static void AttachFixedCaption(Window window, Grid root)
+    public static void AttachFixedCaption(Window window, Grid root, double leftInset = 0)
     {
         var bar = new Grid
         {
             Height = 28,
+            Margin = new Thickness(leftInset, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Top,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
@@ -292,6 +293,7 @@ public static class WindowChrome
             BorderThickness = new Thickness(0),
             Background = new SolidColorBrush(Hex(0x3A3A3C)),
             IsEnabled = enabled,
+            Opacity = enabled ? 1.0 : 0.42,
             UseSystemFocusVisuals = false,
             IsTabStop = false
         };
@@ -310,7 +312,7 @@ public static class WindowChrome
             TextAlignment = TextAlignment.Right,
             BorderThickness = new Thickness(0),
             Background = new SolidColorBrush(Colors.Transparent),
-            Foreground = new SolidColorBrush(TextSecondary),
+            Foreground = new SolidColorBrush(TextPrimary),
             Padding = new Thickness(4, 5, 2, 0),
             MinHeight = 22,
             VerticalAlignment = VerticalAlignment.Center,

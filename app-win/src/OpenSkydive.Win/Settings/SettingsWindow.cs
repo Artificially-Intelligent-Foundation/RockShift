@@ -56,7 +56,7 @@ public sealed class SettingsWindow : Window
             Background = new SolidColorBrush(WindowChrome.BgSidebar),
             BorderBrush = new SolidColorBrush(WindowChrome.BorderSubtle),
             BorderThickness = new Thickness(0, 0, 1, 0),
-            Padding = new Thickness(10, 44, 10, 14)
+            Padding = new Thickness(10, 25, 10, 14)
         };
         sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -161,7 +161,7 @@ public sealed class SettingsWindow : Window
         Grid.SetColumn(detailScroll, 1);
         root.Children.Add(detailScroll);
 
-        WindowChrome.AttachFixedCaption(this, root);
+        WindowChrome.AttachFixedCaption(this, root, leftInset: 230);
         Content = root;
 
         _supervisor.StateChanged += OnServiceStateChanged;

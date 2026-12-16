@@ -74,10 +74,11 @@ internal sealed class OnboardingBackdrop
 
         var stops = new[]
         {
-            new CanvasGradientStop { Position = 0.0f, Color = Color.FromArgb(140, Core.R, Core.G, Core.B) },
-            new CanvasGradientStop { Position = 0.25f, Color = Color.FromArgb(120, Peach.R, Peach.G, Peach.B) },
-            new CanvasGradientStop { Position = 0.55f, Color = Color.FromArgb(95, Ember.R, Ember.G, Ember.B) },
-            new CanvasGradientStop { Position = 0.80f, Color = Color.FromArgb(48, Flame.R, Flame.G, Flame.B) },
+            new CanvasGradientStop { Position = 0.0f, Color = Color.FromArgb(235, 255, 255, 255) },
+            new CanvasGradientStop { Position = 0.16f, Color = Color.FromArgb(210, Core.R, Core.G, Core.B) },
+            new CanvasGradientStop { Position = 0.36f, Color = Color.FromArgb(165, Peach.R, Peach.G, Peach.B) },
+            new CanvasGradientStop { Position = 0.62f, Color = Color.FromArgb(115, Ember.R, Ember.G, Ember.B) },
+            new CanvasGradientStop { Position = 0.84f, Color = Color.FromArgb(56, Flame.R, Flame.G, Flame.B) },
             new CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(0, Flame.R, Flame.G, Flame.B) }
         };
         using (var rad = new CanvasRadialGradientBrush(sender, stops) { Center = new Vector2(cx, cy), RadiusX = rx, RadiusY = ry })

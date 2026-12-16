@@ -46,8 +46,8 @@ internal static class SystemPanes
         });
 
         Button removeBtn = null!;
-        var addBtn = WindowChrome.MakeMacButton(Loc.T("Model_AddProvider"), () => { config.AddProvider(); removeBtn.IsEnabled = config.Providers.Count > 1; SyncProviderFields(); });
-        removeBtn = WindowChrome.MakeMacButton(Loc.T("Model_RemoveProvider"), () => { config.RemoveActive(); removeBtn.IsEnabled = config.Providers.Count > 1; SyncProviderFields(); }, config.Providers.Count > 1);
+        var addBtn = WindowChrome.MakeMacButton(Loc.T("Model_AddProvider"), () => { config.AddProvider(); removeBtn.IsEnabled = config.Providers.Count > 1; removeBtn.Opacity = removeBtn.IsEnabled ? 1.0 : 0.42; SyncProviderFields(); });
+        removeBtn = WindowChrome.MakeMacButton(Loc.T("Model_RemoveProvider"), () => { config.RemoveActive(); removeBtn.IsEnabled = config.Providers.Count > 1; removeBtn.Opacity = removeBtn.IsEnabled ? 1.0 : 0.42; SyncProviderFields(); }, config.Providers.Count > 1);
         var providerBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         providerBtns.Children.Add(addBtn);
         providerBtns.Children.Add(removeBtn);
@@ -257,7 +257,7 @@ internal static class SystemPanes
             Text = value,
             FontSize = 13,
             TextAlignment = TextAlignment.Right,
-            Foreground = new SolidColorBrush(WindowChrome.TextSecondary),
+            Foreground = new SolidColorBrush(WindowChrome.TextPrimary),
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 280
         });
