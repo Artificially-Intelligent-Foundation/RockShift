@@ -15,7 +15,8 @@ OpenSkydive device token that can do the calls below and nothing else, and that 
    `https://marsdata.ai/openskydive/connect?state=<state>&code_challenge=<S256>&redirect_uri=http://127.0.0.1:<port>/account/callback&device=<host name>`.
 3. The app opens that URL in the default browser. The page signs the user in with the website's normal
    sign-in if needed, shows "Connect OpenSkydive on <device>?" and, on approval, redirects the browser to
-   `redirect_uri?code=<one-time code>&state=<state>`. The code lives 5 minutes and works once.
+   `redirect_uri?code=<one-time code>&state=<state>`. The code lives 5 minutes and works once. Cancel sends
+   `redirect_uri?error=access_denied&state=<state>`, which the callback page reports.
 4. The service checks `state`, then exchanges the code (below) and stores the device token in
    `<state dir>/account.json`, mode 0600. The browser tab shows "You can close this tab".
 
@@ -56,6 +57,11 @@ that signs the buyer in and redirects to Stripe Checkout (the pricing page links
 `GET /api/openskydive/plans` for `https://openskydive.bot`.
 
 ## Plans
+
+A plan lasts 30 days; buying again extends it and carries unspent credits over. Payment activates the plan
+through the Stripe webhook, so the app polls `GET /api/openskydive/me` (Refresh). `credits` count billed
+hosted-model usage, 1 credit = US$0.01: Starter 190, Pro 2,690, Max 10,000. The hosted model is
+`gemini-3.5-flash-lite` with convention `norm1000yx`.
 
 Prices are monthly. The server's `GET /api/openskydive/plans` is the source of truth; the website and the
 app read it and show these values only while it cannot be reached.

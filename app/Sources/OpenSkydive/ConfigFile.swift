@@ -29,7 +29,7 @@ struct ProviderEntry: Identifiable, Equatable {
 
 @MainActor
 final class ConfigFile: ObservableObject {
-    static let conventions = ["norm1000", "norm1", "pixels"]
+    static let conventions = ["norm1000", "norm1000yx", "norm1", "pixels"]
     static let speeds = ["fast", "balanced", "thorough"]
     static let deciders = ["auto", "mcp", "local"]
     static let claudeModels = ["", "sonnet", "opus", "haiku"]
