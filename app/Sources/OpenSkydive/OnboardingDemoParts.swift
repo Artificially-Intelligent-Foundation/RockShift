@@ -1,23 +1,19 @@
-// Pieces the onboarding demos are drawn from: a stage with a dusk wallpaper, a light app window,
+// Pieces the onboarding demos are drawn from: a transparent stage, a light app window,
 // the two pointers (the system arrow and the agent's companion cursor), a click ripple, a switch, placeholder
 // text lines and a small command bar.
 import SwiftUI
 
-/// The demo card: a rounded wallpaper the mock windows sit on. Children are placed in its own points.
+/// The demo stage: a transparent area the mock windows sit on, straight over the ASCII backdrop (no wallpaper,
+/// border or card shadow, so the page stays clean). Children are placed in its own points.
 struct DemoStage<Content: View>: View {
     let size: CGSize
     @ViewBuilder let content: Content
     var body: some View {
         ZStack(alignment: .topLeading) {
-            LinearGradient(colors: [Color(hex: 0x2b2233), Color(hex: 0x6b3b3a), Color(hex: 0xc9744c)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            RadialGradient(colors: [Onb.peach.opacity(0.35), .clear], center: .bottomTrailing, startRadius: 0, endRadius: size.width * 0.7)
+            Color.clear
             content
         }
         .frame(width: size.width, height: size.height)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.16)))
-        .shadow(color: .black.opacity(0.45), radius: 30, y: 14)
         .environment(\.colorScheme, .light)
     }
 }
