@@ -228,6 +228,10 @@ OpenSkydive app service ── per-app lanes + host-wide desk for the front ─�
 
 ## Quick start
 
+On a Mac (macOS 14 or later), [download OpenSkydive.dmg](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg) (the newest release, signed and notarized;
+openskydive.bot offers it to Mac visitors), drag OpenSkydive to Applications and open it: the app runs the service
+on `http://127.0.0.1:18790/mcp` and asks for Accessibility and Screen Recording. From source:
+
 ```sh
 git clone https://github.com/Mars-CRM-Agent/OpenSkydive.git && cd OpenSkydive && npm install
 npm link                                # puts the `openskydive` command on PATH

@@ -73,6 +73,7 @@ Every claim on the page comes from the repository `README.md`. When one of these
 | Context hub page (`context-hub.html` and its translations) | `docs/context-hub.md`; keep its status line true to what ships (today: long-term memory for the command bar only). Its FAQ text is repeated in the page's FAQPage JSON-LD; change both together, in every language |
 | Client wall (under the introduction) | `README.md` "Supported platforms" (only clients marked Verified); edit both copies of the list in every language |
 | Get started | `README.md` "Quick start" |
+| Mac download (hero button and the Get started line, home pages only) | `download.js` shows "Download for Mac" to desktop Mac visitors only (`Macintosh` in the user agent and at most one touch point, so not iPad), like the marsdata.ai landing; it links `https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg`, which `node bin/release.js publish` keeps pointing at the newest release (`docs/releasing.md`). Other visitors keep View on GitHub and Get started |
 
 ## Assets
 

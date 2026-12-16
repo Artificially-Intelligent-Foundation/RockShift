@@ -62,9 +62,11 @@
       <p class="lede">OpenSkydive gives your agent one call per intent. It runs the whole plan on your Mac,
         checks each step locally and answers once. Your pointer and your front app never move.</p>
       <div class="cta">
-        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive">View on GitHub</a>
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg" data-mac-download hidden>Download for Mac</a>
+        <a class="btn" data-mac-secondary href="https://github.com/Mars-CRM-Agent/OpenSkydive">View on GitHub</a>
         <a class="btn btn-ghost" href="#start">Get started</a>
       </div>
+      <p class="cta-note" data-mac-download hidden>macOS 14 or later · signed and notarized by Apple</p>
       <figure class="demo demo-hero showcase">
         <div class="show-tabs" role="tablist" aria-label="Demos">
           <button type="button" role="tab" id="show-tab-jianying" aria-controls="show-jianying" aria-selected="true">CapCut · five cursors</button>
@@ -244,6 +246,7 @@
     <section id="start" class="wrap">
       <p class="eyebrow">Get started</p>
       <h2>Install, then connect your agent.</h2>
+      <p class="muted">On a Mac, <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg">download OpenSkydive</a>, drag it to Applications and open it: the app runs the service and walks you through the two permissions. Or run it from source:</p>
       <pre><code><span class="c"># install and start the service</span>
 git clone https://github.com/Mars-CRM-Agent/OpenSkydive.git && cd OpenSkydive && npm install
 node bin/openskydive.js doctor
@@ -267,6 +270,7 @@ claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code></p
   <script src="theme.js"></script>
   <script src="support.js"></script>
   <script src="nav.js"></script>
+  <script src="download.js"></script>
   <script src="showcase.js"></script>
 </body>
 </html>

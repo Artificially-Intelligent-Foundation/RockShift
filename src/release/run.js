@@ -82,7 +82,11 @@ export function prepare(repo, { notesOnly = false } = {}) {
   const zip = join(dir, `OpenSkydive-${version}.zip`);
   copyFileSync(join(src, "app/build", `OpenSkydive-${version}.zip`), zip);
   const sha256 = createHash("sha256").update(readFileSync(zip)).digest("hex");
-  const candidate = { version, base: s.head, commit, zip, sha256, notes, app: join(src, "app/build/OpenSkydive.app"),
+  // The disk image the home page offers Mac visitors (app/dmg.sh: signed, notarized, stapled).
+  const dmg = join(dir, `OpenSkydive-${version}.dmg`);
+  log("app/dmg.sh"); sh(join(src, "app/dmg.sh"), ["--out", dmg], { cwd: src, stdio: ["ignore", "inherit", "inherit"] });
+  const dmg_sha256 = createHash("sha256").update(readFileSync(dmg)).digest("hex");
+  const candidate = { version, base: s.head, commit, zip, sha256, dmg, dmg_sha256, notes, app: join(src, "app/build/OpenSkydive.app"),
     commits: s.commits.map((c) => c.sha), created_at: new Date().toISOString(), state: "ready" };
   writeFileSync(CANDIDATE, `${JSON.stringify(candidate, null, 2)}\n`);
   return candidate;
@@ -97,11 +101,16 @@ export function publish(repo, version) {
   const head = git(repo, "rev-parse", "origin/main");
   if (head !== c.base) throw new Error(`origin/main moved from ${c.base.slice(0, 7)} to ${head.slice(0, 7)}; prepare again`);
   if (createHash("sha256").update(readFileSync(c.zip)).digest("hex") !== c.sha256) throw new Error("the candidate zip changed since prepare");
+  if (!c.dmg || createHash("sha256").update(readFileSync(c.dmg)).digest("hex") !== c.dmg_sha256) throw new Error("the candidate disk image is missing or changed since prepare");
+  // OpenSkydive.dmg is the same image under a fixed name, so releases/latest/download/OpenSkydive.dmg (the home
+  // page's Mac download) always names the newest release.
+  const stable = join(STATE, version, "OpenSkydive.dmg");
+  copyFileSync(c.dmg, stable);
   const src = join(STATE, version, "src");
   if (c.commit !== c.base) git(src, "push", "-q", "origin", "HEAD:refs/heads/main");
   git(src, "tag", "-a", `v${version}`, c.commit, "-m", `OpenSkydive v${version}`);
   git(src, "push", "-q", "origin", `v${version}`);
-  const url = sh("gh", ["release", "create", `v${version}`, c.zip, "--repo", REPO, "--title", `OpenSkydive v${version}`,
+  const url = sh("gh", ["release", "create", `v${version}`, c.dmg, stable, c.zip, "--repo", REPO, "--title", `OpenSkydive v${version}`,
     "--notes-file", c.notes, "--verify-tag"]);
   const done = { ...c, state: "published", url, published_at: new Date().toISOString() };
   writeFileSync(CANDIDATE, `${JSON.stringify(done, null, 2)}\n`);

@@ -169,6 +169,10 @@ OpenSkydive 不借用其他產品的執行環境，macOS 核心在本儲存庫�
 
 ## 快速開始
 
+在 Mac 上（macOS 14 或更新版本），[下載 OpenSkydive.dmg](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg)（最新發布版本，已簽署並通過公證；
+openskydive.bot 會直接提供 Mac 訪客下載），把 OpenSkydive 拖進「應用程式」後打開：App 會在
+`http://127.0.0.1:18790/mcp` 啟動服務，並請求輔助使用和螢幕錄製權限。從原始碼執行：
+
 ```sh
 git clone <本儲存庫> && cd OpenSkydive && npm install
 npm link                                # 把 `openskydive` 指令加入 PATH

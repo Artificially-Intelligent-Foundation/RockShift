@@ -24,6 +24,7 @@ test("draft notes list issue-linked fixes first and keep the install line", () =
   assert.ok(notes.indexOf("## Fixed") < notes.indexOf("## Changes"));
   assert.match(notes, /command bar opens again \(#12\)/);
   assert.match(notes, /OpenSkydive-0\.1\.1\.zip/);
+  assert.match(notes, /OpenSkydive-0\.1\.1\.dmg/);
 });
 
 test("the version bump keeps the files' formatting", () => {

@@ -30,7 +30,8 @@ export function draftNotes(version, commits, repoUrl) {
   if (fixes.length) parts.push("## Fixed", "", ...fixes, "");
   if (changes.length) parts.push("## Changes", "", ...changes, "");
   parts.push("## Install", "",
-    `Download \`OpenSkydive-${version}.zip\` below, unzip it and move OpenSkydive.app to Applications. It is signed and notarized.`,
+    `Download \`OpenSkydive-${version}.dmg\` below (or from https://openskydive.bot on a Mac), open it and drag OpenSkydive to Applications.`,
+    `\`OpenSkydive-${version}.zip\` holds the same app. Both are signed and notarized; macOS 14 or later.`,
     `Running OpenSkydive already? Quit it first; the app checks ${repoUrl}/releases for new versions.`, "");
   return parts.join("\n");
 }

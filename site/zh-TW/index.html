@@ -61,9 +61,11 @@
       <p class="subtitle">Agent infra</p>
       <p class="lede">OpenSkydive 讓你的 agent 每個意圖只送出一次呼叫。它在你的 Mac 上執行完整計畫，在本機逐步檢查，最後只回傳一次結果。你的滑鼠游標和前景應用程式都不會動。</p>
       <div class="cta">
-        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md">在 GitHub 上查看</a>
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg" data-mac-download hidden>下載 Mac 版</a>
+        <a class="btn" data-mac-secondary href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md">在 GitHub 上查看</a>
         <a class="btn btn-ghost" href="#start">快速開始</a>
       </div>
+      <p class="cta-note" data-mac-download hidden>macOS 14 或更新版本 · 已簽署並通過 Apple 公證</p>
       <figure class="demo demo-hero showcase">
         <div class="show-tabs" role="tablist" aria-label="示範">
           <button type="button" role="tab" id="show-tab-jianying" aria-controls="show-jianying" aria-selected="true">剪映 · 五個滑鼠</button>
@@ -237,6 +239,7 @@
     <section id="start" class="wrap">
       <p class="eyebrow">快速開始</p>
       <h2>安裝，然後接入你的 agent。</h2>
+      <p class="muted">在 Mac 上，<a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg">下載 OpenSkydive</a>，拖進「應用程式」後打開：App 會啟動服務，並帶你完成兩項權限授權。也可以從原始碼執行：</p>
       <pre><code><span class="c"># 安裝並啟動服務</span>
 git clone https://github.com/Mars-CRM-Agent/OpenSkydive.git && cd OpenSkydive && npm install
 node bin/openskydive.js doctor
@@ -259,6 +262,7 @@ claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code></p
   <script src="/theme.js"></script>
   <script src="/support.js"></script>
   <script src="/nav.js"></script>
+  <script src="/download.js"></script>
   <script src="/showcase.js"></script>
 </body>
 </html>

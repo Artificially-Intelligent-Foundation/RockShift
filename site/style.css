@@ -67,6 +67,8 @@ p { margin: 14px 0 0; }
 .hero .subtitle { margin: 18px 0 0; color: var(--eyebrow); font-size: clamp(18px, 2.2vw, 24px); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
 .hero .lede { margin-left: auto; margin-right: auto; }
 .hero .cta { justify-content: center; }
+.cta [hidden], .cta-note[hidden] { display: none; }
+.cta-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 .demo { margin: 0; }
 .demo video { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
 .demo figcaption { color: var(--muted); font-size: 14px; margin-top: 12px; }

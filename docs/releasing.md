@@ -1,8 +1,8 @@
 # Releasing OpenSkydive
 
 Releases are batched and published only after a maintainer confirms them. Each release is a `vX.Y.Z` tag on
-`main`, a version commit (`release: vX.Y.Z`) and a GitHub release carrying `OpenSkydive-X.Y.Z.zip`, the macOS
-app signed with a Developer ID and notarized.
+`main`, a version commit (`release: vX.Y.Z`) and a GitHub release carrying `OpenSkydive-X.Y.Z.dmg` (also as
+`OpenSkydive.dmg`) and `OpenSkydive-X.Y.Z.zip`, the macOS app signed with a Developer ID and notarized.
 
 ## Steps
 
@@ -21,6 +21,13 @@ node bin/release.js discard           # drop a ready candidate
   then the other changes, and the install lines. Rewrite them for users before publishing.
 - `prepare` needs notarization credentials: `NOTARY_PROFILE` (a `notarytool` keychain profile), or
   `NOTARY_KEY_PATH`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID` (an App Store Connect API key).
+- After the zip, `prepare` runs `app/dmg.sh --out <dir>/OpenSkydive-X.Y.Z.dmg`: the app beside an Applications link in a
+  compressed image, signed with the app's Developer ID, notarized and stapled (`spctl` must accept it). The candidate
+  records it as `dmg` and `dmg_sha256`; `publish` refuses a missing or changed image.
+- `publish` uploads `OpenSkydive-X.Y.Z.dmg`, the same image again as `OpenSkydive.dmg`, and the zip. The fixed name
+  makes `https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg` the newest release's
+  image: the openskydive.bot home page's **Download for Mac** (shown to desktop Mac visitors, `site/download.js`) and
+  the READMEs' Quick start link to it, so a release needs no site change.
 - `publish` refuses when `origin/main` moved after `prepare` (prepare again) or when the zip changed.
 - The candidate and its clone live in `~/.local/state/openskydive/release` (`OPENSKYDIVE_RELEASE_DIR` overrides).
 
