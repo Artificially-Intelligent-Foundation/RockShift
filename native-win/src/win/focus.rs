@@ -7,6 +7,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, SetForegroundWindow, GUITHREADINFO,
 };
 use windows::Win32::System::Threading::AttachThreadInput;
+use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Snapshot {
@@ -44,25 +45,32 @@ impl Snapshot {
     }
 }
 
-/// Gives the foreground back to `prev`. A background process may not set the foreground on
-/// its own, so it borrows the input queue of the window that now holds it.
-pub fn restore_foreground(prev: isize) -> bool {
-    if prev == 0 {
+/// Gives the foreground and the keyboard focus back to what `prev` recorded. A background
+/// process may not set the foreground on its own, so it borrows the input queues of the
+/// window that now holds the foreground and of the window it restores.
+pub fn restore(prev: &Snapshot) -> bool {
+    if prev.foreground == 0 {
         return false;
     }
-    let prev = HWND(prev as *mut core::ffi::c_void);
+    let fg = HWND(prev.foreground as *mut core::ffi::c_void);
     unsafe {
-        if GetForegroundWindow() == prev {
-            return true;
-        }
-        let now = GetForegroundWindow();
-        let fg_tid = GetWindowThreadProcessId(now, None);
         let me = GetCurrentThreadId();
-        let attached = fg_tid != 0 && fg_tid != me && AttachThreadInput(me, fg_tid, true).as_bool();
-        let ok = SetForegroundWindow(prev).as_bool();
-        if attached {
-            let _ = AttachThreadInput(me, fg_tid, false);
+        let mut attached = Vec::new();
+        for t in [GetWindowThreadProcessId(GetForegroundWindow(), None), GetWindowThreadProcessId(fg, None)] {
+            if t != 0 && t != me && !attached.contains(&t) && AttachThreadInput(me, t, true).as_bool() {
+                attached.push(t);
+            }
         }
-        ok && GetForegroundWindow() == prev
+        if GetForegroundWindow() != fg {
+            let _ = SetForegroundWindow(fg);
+        }
+        if prev.focus != 0 {
+            let _ = SetFocus(Some(HWND(prev.focus as *mut core::ffi::c_void)));
+        }
+        for t in attached {
+            let _ = AttachThreadInput(me, t, false);
+        }
     }
+    let now = snapshot();
+    now.foreground == prev.foreground && now.focus == prev.focus
 }

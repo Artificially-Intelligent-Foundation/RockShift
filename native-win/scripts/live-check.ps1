@@ -19,6 +19,13 @@ public static class Probe {
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
   [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr h, IntPtr pid);
   [DllImport("user32.dll")] public static extern bool GetGUIThreadInfo(int tid, ref GTI g);
+  [DllImport("user32.dll")] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr after, string cls, string title);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  public static System.Collections.Generic.List<long> Cabinets() {
+    var l = new System.Collections.Generic.List<long>(); IntPtr h = IntPtr.Zero;
+    while ((h = FindWindowEx(IntPtr.Zero, h, "CabinetWClass", null)) != IntPtr.Zero) l.Add(h.ToInt64());
+    return l;
+  }
   public static string Snap() {
     var fg = GetForegroundWindow(); POINT p; GetCursorPos(out p);
     var g = new GTI(); g.cb = Marshal.SizeOf(typeof(GTI));
@@ -27,6 +34,16 @@ public static class Probe {
   }
 }
 '@
+# Remember what already runs, so the cleanup closes only what this check opened.
+$names = 'CalculatorApp', 'charmap', 'notepad'
+$procsBefore = @(Get-Process -Name $names -ErrorAction SilentlyContinue | ForEach-Object Id)
+$cabsBefore = [Probe]::Cabinets()
+# A Notepad at normal integrity with Chinese text, started minimized: frame must restore it
+# without activating it, and OCR must read the text.
+$note = Join-Path $Out 'osd-core-notes.txt'
+Set-Content -Encoding utf8 $note "OpenSkydive 原生助手`r`n你好，世界 Hello 123"
+Start-Process notepad.exe -ArgumentList "`"$note`"" -WindowStyle Minimized
+Start-Sleep -Seconds 2
 $pipe = "openskydive-native-$env:USERNAME"
 $helper = Start-Process -FilePath $Exe -PassThru
 Start-Sleep -Milliseconds 500
@@ -71,9 +88,12 @@ foreach ($app in $Apps) {
   Call $app @{ op = 'hash'; app = $app } "$t-hash" | Out-Null
   Call $app @{ op = 'hash'; app = $app } "$t-hash2" | Out-Null
   Call $app @{ op = 'element'; app = $app; index = 1 } "$t-element" | Out-Null
-  Call $app @{ op = 'click'; app = $app; target = 1 } "$t-click" | Out-Null
 }
 Call '' @{ op = 'reset' } 'reset' | Out-Null
 $c.Dispose()
 Stop-Process -Id $helper.Id -ErrorAction SilentlyContinue
+Get-Process -Name $names -ErrorAction SilentlyContinue | Where-Object { $procsBefore -notcontains $_.Id } |
+  ForEach-Object { Add-Content $log "{`"cleanup`":`"$($_.Name) $($_.Id)`"}"; Stop-Process -Id $_.Id -ErrorAction SilentlyContinue }
+[Probe]::Cabinets() | Where-Object { $cabsBefore -notcontains $_ } |
+  ForEach-Object { Add-Content $log "{`"cleanup`":`"explorer window $_`"}"; [Probe]::PostMessage([IntPtr]$_, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null }
 'done' | Set-Content (Join-Path $Out 'done.txt')

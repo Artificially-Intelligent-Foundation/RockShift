@@ -37,7 +37,7 @@ impl Router {
         let mut out = result.map_err(OpError::from)?;
         let changed = before.diff(&after);
         if changed.contains(&"foreground") && !out.contains_key("focusTaken") {
-            focus::restore_foreground(before.foreground);
+            focus::restore(&before);
             out.insert("focusTaken".into(), Value::Bool(true));
         }
         if !changed.is_empty() {
@@ -70,7 +70,7 @@ impl Router {
                 let pages = num_of(req, "pages").unwrap_or(1.0);
                 if let Some(i) = int_of(req, "target").filter(|_| req.get("target").is_some_and(Value::is_number)) {
                     let el = self.uia().and_then(|u| u.element(app.pid, i)).map_err(|e| e.to_string())?;
-                    return input::scroll_element(&el, &dir, pages);
+                    return input::scroll_element(&el, win, &dir, pages);
                 }
                 let pt = point(req.get("target")).ok_or("invalid-args: scroll target must be an element index or [x, y]")?;
                 input::scroll_point(win, size, pt, &dir, pages)

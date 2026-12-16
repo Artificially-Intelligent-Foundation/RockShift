@@ -1,13 +1,13 @@
 //! Resolves an `app` argument to a running process and its main window, launching the app in
 //! the background when it is not running (docs/windows-executor.md, "What `app` names").
 
-use super::{focus, geom, launch};
+use super::{focus, geom, launch, session};
 use crate::appname::{self, AppQuery};
 use crate::error::OpError;
 use std::time::{Duration, Instant};
-use windows::core::{HSTRING, PCWSTR, PWSTR};
+use windows::core::PWSTR;
 use windows::Win32::Foundation::{CloseHandle, HWND};
-use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
+
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
 use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
@@ -19,7 +19,6 @@ pub struct ResolvedApp {
     pub hwnd: Option<HWND>,
     /// Lower-case image name, `calculatorapp.exe`.
     pub image: String,
-    pub aumid: Option<String>,
     /// A launch took the foreground (and the helper tried to give it back).
     pub focus_taken: bool,
 }
@@ -49,49 +48,27 @@ pub fn aumid_of(pid: u32) -> Option<String> {
     (r.0 == 0 && len > 1).then(|| String::from_utf16_lossy(&buf[..len as usize - 1]))
 }
 
-/// FileDescription from the image's version resource.
-pub fn file_description(path: &str) -> Option<String> {
-    let wpath = HSTRING::from(path);
-    unsafe {
-        let size = GetFileVersionInfoSizeW(PCWSTR(wpath.as_ptr()), None);
-        if size == 0 {
-            return None;
-        }
-        let mut data = vec![0u8; size as usize];
-        GetFileVersionInfoW(PCWSTR(wpath.as_ptr()), None, size, data.as_mut_ptr().cast()).ok()?;
-        let mut p: *mut core::ffi::c_void = std::ptr::null_mut();
-        let mut n = 0u32;
-        let tr = HSTRING::from("\\VarFileInfo\\Translation");
-        let (lang, cp) = if VerQueryValueW(data.as_ptr().cast(), PCWSTR(tr.as_ptr()), &mut p, &mut n).as_bool() && n >= 4 {
-            let w = p as *const u16;
-            (*w, *w.add(1))
-        } else {
-            (0x0409, 0x04B0)
-        };
-        let key = HSTRING::from(format!("\\StringFileInfo\\{lang:04x}{cp:04x}\\FileDescription"));
-        if !VerQueryValueW(data.as_ptr().cast(), PCWSTR(key.as_ptr()), &mut p, &mut n).as_bool() || n == 0 {
-            return None;
-        }
-        let s = std::slice::from_raw_parts(p as *const u16, n as usize);
-        Some(String::from_utf16_lossy(s).trim_end_matches('\0').to_string())
-    }
-}
-
 fn make(pid: u32, image: String) -> ResolvedApp {
-    ResolvedApp { pid, hwnd: geom::main_window(pid), aumid: aumid_of(pid), image, focus_taken: false }
+    ResolvedApp { pid, hwnd: geom::main_window(pid), image, focus_taken: false }
 }
 
-/// Among candidate pids, the one with an app window wins; else the first.
+/// Among candidate pids: one with an app window beats one without, and one we can drive
+/// (integrity not above ours) beats an elevated one; ties keep the first.
 fn pick(cands: Vec<(u32, String)>) -> Option<ResolvedApp> {
-    let mut first = None;
+    let own = session::own_integrity();
+    let mut best: Option<(u8, ResolvedApp)> = None;
     for (pid, image) in cands {
         let app = make(pid, image);
-        if app.hwnd.is_some() {
-            return Some(app);
+        let drivable = session::integrity_of(pid).is_some_and(|r| r <= own);
+        let rank = 2 * app.hwnd.is_some() as u8 + drivable as u8;
+        if best.as_ref().is_none_or(|(r, _)| rank > *r) {
+            best = Some((rank, app));
         }
-        first.get_or_insert(app);
+        if rank == 3 {
+            break;
+        }
     }
-    first
+    best.map(|(_, a)| a)
 }
 
 fn by_image(image: &str) -> Option<ResolvedApp> {
@@ -108,8 +85,17 @@ fn by_path(path: &str) -> Option<ResolvedApp> {
     pick(cands)
 }
 
+/// Processes that own an app window are checked first: reading every process's AUMID is slow.
 fn by_aumid(aumid: &str) -> Option<ResolvedApp> {
-    pick(processes().into_iter().filter(|(pid, _)| aumid_of(*pid).is_some_and(|a| a.eq_ignore_ascii_case(aumid))).collect())
+    let is = |pid: u32| aumid_of(pid).is_some_and(|a| a.eq_ignore_ascii_case(aumid));
+    let all = processes();
+    let owners: std::collections::HashSet<u32> =
+        geom::top_windows().into_iter().filter(|&h| geom::is_app_window(h)).map(geom::owner_pid).collect();
+    let with_window: Vec<_> = all.iter().filter(|(p, _)| owners.contains(p) && is(*p)).cloned().collect();
+    if !with_window.is_empty() {
+        return pick(with_window);
+    }
+    pick(all.into_iter().filter(|(p, _)| !owners.contains(p) && is(*p)).collect())
 }
 
 /// A running app whose main window title or FileDescription is the query text.
@@ -124,7 +110,7 @@ fn by_text(name: &str) -> Option<ResolvedApp> {
         if !seen.insert(pid) {
             continue;
         }
-        let desc = geom::image_path(pid).and_then(|p| file_description(&p)).unwrap_or_default();
+        let desc = geom::image_path(pid).and_then(|p| geom::file_description(&p)).unwrap_or_default();
         if appname::text_matches(name, &geom::title(h)) || appname::text_matches(name, &desc) {
             return Some(make(pid, images.get(&pid).cloned().unwrap_or_default()));
         }
@@ -152,13 +138,42 @@ pub fn resolve(raw: &str) -> Result<ResolvedApp, OpError> {
     let running = match &q {
         AppQuery::ExePath(p) => by_path(p),
         AppQuery::Aumid(a) => by_aumid(a),
-        AppQuery::Image { image, name } => by_image(image).or_else(|| by_text(name)),
+        AppQuery::Image { image, name } => {
+            let img = by_image(image);
+            if img.as_ref().is_some_and(|a| a.hwnd.is_some()) { img } else { by_text(name).or(img) }
+        }
     };
-    if let Some(a) = running {
-        return Ok(a);
-    }
+    // A running app without a window (File Explorer's shell process, a tray app) is started
+    // again, which opens its window.
+    let windowless = match running {
+        Some(a) if a.hwnd.is_some() => return Ok(a),
+        // The shell with no folder window open: its taskbar is the window (doctor's probe).
+        Some(mut a) if a.image == "explorer.exe" => {
+            a.hwnd = geom::taskbar().filter(|&h| geom::raw_pid(h) == a.pid);
+            if a.hwnd.is_some() {
+                return Ok(a);
+            }
+            Some(a)
+        }
+        other => other,
+    };
     let before = focus::snapshot();
-    let found = match &q {
+    let launched = launch_and_wait(&q);
+    let mut app = match (launched, windowless) {
+        (Ok(Some(a)), _) => a,
+        (_, Some(a)) => a,
+        (Ok(None), None) => return Err(OpError::NotFound(format!("{raw} started but showed no window"))),
+        (Err(e), None) => return Err(e),
+    };
+    if focus::snapshot().foreground != before.foreground {
+        focus::restore(&before);
+        app.focus_taken = true;
+    }
+    Ok(app)
+}
+
+fn launch_and_wait(q: &AppQuery) -> Result<Option<ResolvedApp>, OpError> {
+    Ok(match q {
         AppQuery::ExePath(p) => {
             let pid = launch::shell_execute(p)?;
             let image = appname::image_of_path(p);
@@ -170,13 +185,7 @@ pub fn resolve(raw: &str) -> Result<ResolvedApp, OpError> {
         }
         AppQuery::Image { image, name } => {
             launch::shell_execute(name).map_err(|_| OpError::NotFound(format!("no running app or program named {name}")))?;
-            wait_for(|| by_image(image))
+            wait_for(|| by_image(image).filter(|a| a.hwnd.is_some()).or_else(|| by_text(name)))
         }
-    };
-    let mut app = found.ok_or_else(|| OpError::NotFound(format!("{raw} started but showed no window")))?;
-    if focus::snapshot().foreground != before.foreground {
-        focus::restore_foreground(before.foreground);
-        app.focus_taken = true;
-    }
-    Ok(app)
+    })
 }

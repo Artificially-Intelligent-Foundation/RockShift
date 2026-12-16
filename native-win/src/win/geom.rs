@@ -1,6 +1,7 @@
 //! Top-level windows: enumeration, owner process (UWP frames included), title, frame bounds.
 
-use windows::core::BOOL;
+use windows::core::{BOOL, HSTRING, PCWSTR};
+use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
@@ -140,4 +141,38 @@ pub fn image_path(pid: u32) -> Option<String> {
     let r = unsafe { QueryFullProcessImageNameW(p, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len) };
     let _ = unsafe { CloseHandle(p) };
     r.ok().map(|_| String::from_utf16_lossy(&buf[..len as usize]))
+}
+
+/// FileDescription from the image's version resource.
+pub fn file_description(path: &str) -> Option<String> {
+    let wpath = HSTRING::from(path);
+    unsafe {
+        let size = GetFileVersionInfoSizeW(PCWSTR(wpath.as_ptr()), None);
+        if size == 0 {
+            return None;
+        }
+        let mut data = vec![0u8; size as usize];
+        GetFileVersionInfoW(PCWSTR(wpath.as_ptr()), None, size, data.as_mut_ptr().cast()).ok()?;
+        let mut p: *mut core::ffi::c_void = std::ptr::null_mut();
+        let mut n = 0u32;
+        let tr = HSTRING::from("\\VarFileInfo\\Translation");
+        let (lang, cp) = if VerQueryValueW(data.as_ptr().cast(), PCWSTR(tr.as_ptr()), &mut p, &mut n).as_bool() && n >= 4 {
+            let w = p as *const u16;
+            (*w, *w.add(1))
+        } else {
+            (0x0409, 0x04B0)
+        };
+        let key = HSTRING::from(format!("\\StringFileInfo\\{lang:04x}{cp:04x}\\FileDescription"));
+        if !VerQueryValueW(data.as_ptr().cast(), PCWSTR(key.as_ptr()), &mut p, &mut n).as_bool() || n == 0 {
+            return None;
+        }
+        let s = std::slice::from_raw_parts(p as *const u16, n as usize);
+        Some(String::from_utf16_lossy(s).trim_end_matches('\0').to_string())
+    }
+}
+
+/// The primary taskbar (`Shell_TrayWnd`), if the shell runs.
+pub fn taskbar() -> Option<HWND> {
+    let cls = HSTRING::from("Shell_TrayWnd");
+    unsafe { windows::Win32::UI::WindowsAndMessaging::FindWindowW(PCWSTR(cls.as_ptr()), PCWSTR::null()) }.ok().filter(|h| !h.is_invalid())
 }
