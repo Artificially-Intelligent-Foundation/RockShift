@@ -3,7 +3,7 @@
 // Run it in the signed-in desktop session at normal integrity (a scheduled task with an
 // interactive logon, never over SSH: session 0 sees no windows). It waits for the live queue,
 // starts its own service on a spare port with its own helper pipe, then over MCP observes
-// Calculator and computes 12+30 to a checked 42 on its display (element CalculatorResults). The
+// Calculator, clears it and computes 12+30 to a checked 42 on its display (element CalculatorResults). The
 // foreground window and the cursor must not move. Input ops the helper does not have yet answer
 // `unsupported: <op>`: those steps print PENDING and do not fail the run. Everything it started is stopped on exit.
 import { spawn, execFileSync } from "node:child_process";
@@ -69,8 +69,15 @@ try {
   if (!display) console.log(text.split("\n").slice(0, 40).join("\n"));
   note(!obs.isError && display ? "PASS" : "FAIL", "observe Calculator", obs.isError ? text.slice(0, 300) : `${display ?? "no display line"}; ${text.split("\n").length} lines, ${Date.now() - t0} ms`);
 
+  // XAML ignores a background Escape (it answers needs-focus), so the display is cleared with the
+  // Clear button, by its AX index from this observe.
+  const clear = Number(/^\s*(\d+) [^\n]*ID: clearButton\b/m.exec(text)?.[1]);
+  if (!Number.isInteger(clear)) throw new Error("no clearButton in the Calculator tree");
+  const c = await client.callTool({ name: "act", arguments: { app, steps: [{ click: clear }], until: { ax_contains: " 0, ID: CalculatorResults" }, timeout_ms: 5000 } }, undefined, { timeout: 60000 });
+  const cleared = JSON.parse(c.content[0]?.text ?? "{}");
+  note(cleared.ok ? "PASS" : "FAIL", "act click Clear -> display shows 0", cleared.ok ? "" : JSON.stringify(cleared).slice(0, 300));
   const t1 = Date.now();
-  const r = await client.callTool({ name: "act", arguments: { app, steps: [{ key: "Escape" }, { type: "12+30=" }], until: { ax_contains: " 42, ID: CalculatorResults" }, timeout_ms: 10000 } }, undefined, { timeout: 60000 });
+  const r = await client.callTool({ name: "act", arguments: { app, steps: [{ type: "12+30=" }], until: { ax_contains: " 42, ID: CalculatorResults" }, timeout_ms: 10000 } }, undefined, { timeout: 60000 });
   const out = r.content[0]?.text ?? "";
   let res = null;
   try { res = JSON.parse(out); } catch { /* an error text */ }
