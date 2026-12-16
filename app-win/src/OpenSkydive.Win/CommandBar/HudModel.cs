@@ -1,3 +1,4 @@
+using OpenSkydive.Win.Shell;
 using Microsoft.UI.Dispatching;
 
 namespace OpenSkydive.CommandBar;
@@ -72,14 +73,14 @@ public sealed partial class HudModel : IDisposable
         switch (Mode)
         {
             case HudMode.Steer:
-                Activity = $"Steering: {instruction}";
+                Activity = Loc.Format("Bar_Steering", instruction);
                 Note(Activity);
                 Notify();
                 if (runId is not null) _ = client.SteerAsync(runId, instruction);
                 else pendingSteers.Add(instruction);
                 break;
             case HudMode.ContinueLast:
-                Begin($"Continuing: {instruction}");
+                Begin(Loc.Format("Bar_Continuing", instruction));
                 var last = LastRunId;
                 _ = Task.Run(async () =>
                 {
@@ -94,7 +95,7 @@ public sealed partial class HudModel : IDisposable
             default:
                 var thread = StartFresh ? "new" : null;
                 StartFresh = false;
-                Begin("Planning…");
+                Begin(Loc.T("Bar_Planning"));
                 _ = RequestAsync(instruction, thread);
                 break;
         }
@@ -128,7 +129,7 @@ public sealed partial class HudModel : IDisposable
         MarkEnded(id);
         pendingSteers.Clear();
         Phase = HudPhase.Idle;
-        Activity = "Stopped";
+        Activity = Loc.T("Bar_Stopped");
         Note(Activity);
         Expanded = false;
         RunEnded?.Invoke(activeAgentId);
@@ -167,7 +168,7 @@ public sealed partial class HudModel : IDisposable
             queued.Add(instruction);
             pendingSteers.Clear();
             Phase = HudPhase.Queued;
-            Activity = $"Queued: {instruction} ({result.Value})";
+            Activity = Loc.Format("Bar_Queued", instruction, result.Value);
             RunEnded?.Invoke(activeAgentId);
             activeAgentId = null;
             Notify();

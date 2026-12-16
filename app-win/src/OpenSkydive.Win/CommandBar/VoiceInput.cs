@@ -1,3 +1,4 @@
+using OpenSkydive.Win.Shell;
 using Microsoft.UI.Dispatching;
 
 namespace OpenSkydive.CommandBar;
@@ -49,7 +50,7 @@ public sealed class VoiceInput : IDisposable
 
         if (useDoubao && doubaoCreds is not null)
         {
-            ActiveEngineLabel = "Listening · Doubao";
+            ActiveEngineLabel = Loc.T("Voice_ListeningDoubao");
             streamingUtterances = continuous;
             doubaoAsr = new DoubaoAsr(
                 doubaoCreds, vocabulary,
@@ -65,7 +66,7 @@ public sealed class VoiceInput : IDisposable
 
         if (WindowsSpeechAsr.IsLanguageSupported(languageTag))
         {
-            ActiveEngineLabel = $"Listening in {languageTag} · on this PC";
+            ActiveEngineLabel = Loc.Format("Voice_ListeningIn", LanguageName(languageTag));
             streamingUtterances = continuous;
             winAsr = new WindowsSpeechAsr();
             // Start lightweight mic RMS meter alongside Windows SpeechRecognizer so the waveform stays live.
@@ -87,7 +88,13 @@ public sealed class VoiceInput : IDisposable
             return;
         }
 
-        End($"Speech recognition is unavailable for {languageTag} (no Windows speech pack or cloud ASR credentials)");
+        End(Loc.Format("Voice_Unavailable", LanguageName(languageTag)));
+    }
+
+    static string LanguageName(string tag)
+    {
+        try { return System.Globalization.CultureInfo.GetCultureInfo(tag).DisplayName; }
+        catch { return tag; }
     }
 
     void StartSilenceTimer()

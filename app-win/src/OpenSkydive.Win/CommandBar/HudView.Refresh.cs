@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using OpenSkydive.Design.Controls;
+using OpenSkydive.Win.Shell;
 using Windows.UI;
 
 namespace OpenSkydive.CommandBar;
@@ -32,17 +33,17 @@ public sealed partial class HudView
             if (inputBox.Text != model.Text) { updatingText = true; inputBox.Text = model.Text; updatingText = false; }
             var caption = model.Mode switch
             {
-                HudMode.Steer => "Steering the running task",
-                HudMode.ContinueLast => "Continuing the last task · Ctrl+N for a new one",
-                _ => model.StartFresh ? (model.Phase == HudPhase.Running ? "New task · replaces the running one" : "New task") : null,
+                HudMode.Steer => Loc.T("Bar_CaptionSteer"),
+                HudMode.ContinueLast => Loc.T("Bar_CaptionContinue"),
+                _ => model.StartFresh ? Loc.T(model.Phase == HudPhase.Running ? "Bar_CaptionNewReplaces" : "Bar_CaptionNew") : null,
             };
             captionBlock.Text = caption ?? "";
             captionBlock.Visibility = caption is null ? Visibility.Collapsed : Visibility.Visible;
             inputBox.PlaceholderText = model.Mode switch
             {
-                HudMode.Steer => "Add a correction, or press Esc to stop",
-                HudMode.ContinueLast => "Follow up on the last task",
-                _ => "Tell OpenSkydive what to do",
+                HudMode.Steer => Loc.T("Bar_PlaceholderSteer"),
+                HudMode.ContinueLast => Loc.T("Bar_PlaceholderContinue"),
+                _ => Loc.T("Bar_Placeholder"),
             };
         }
         else
@@ -81,13 +82,15 @@ public sealed partial class HudView
         {
             idleCapsules.Children.Add(MakePill(CreateMcpGlyph(), $"MCP · {m.McpLabel}"));
             var agentBtn = ControlPalette.CreateBareButton();
-            agentBtn.Content = MakeAgentPill(m.AgentGlyph, $"Agent · {m.AgentLabel}", agentMenuOpen);
+            agentBtn.Content = MakeAgentPill(m.AgentGlyph, Loc.Format("Bar_AgentPill", m.AgentLabel), agentMenuOpen);
             agentBtn.Click += (_, _) => SetAgentMenuOpen(!agentMenuOpen);
             idleCapsules.Children.Add(agentBtn);
         }
         else
         {
-            var text = model.Health is { Ok: true } h ? $"{h.Model ?? "model"} · ready" : "Service offline · tasks will queue";
+            var text = model.Health is { Ok: true } h
+                ? Loc.Format("Bar_Ready", h.Model ?? Loc.T("Bar_Model"), h.Provider ?? "provider")
+                : Loc.T("Bar_Offline");
             idleCapsules.Children.Add(MakePill(model.Health is { Ok: true } ? "\uE950" : "\uE7BA", text));
         }
     }
@@ -135,14 +138,14 @@ public sealed partial class HudView
         for (var i = 0; i < show; i++)
             taskRows.Children.Add(MakeTaskRow(items[i], now));
         if (items.Count > TaskBoard.MaxRows)
-            taskRows.Children.Add(MakePill("\uE712", $"+{items.Count - TaskBoard.MaxRows} more running", maxWidth: 560));
+            taskRows.Children.Add(MakePill("\uE712", Loc.Format("Bar_MoreRunning", items.Count - TaskBoard.MaxRows), maxWidth: 560));
     }
 
     static Grid MakeTaskRow(TaskBoard.Item item, DateTime now)
     {
         var active = item.IsActive(now);
         var secs = Math.Max(1, (int)(now - item.Updated).TotalSeconds);
-        var elapsed = active ? (secs >= 60 ? $"{secs / 60}m {secs % 60}s" : $"{secs}s") : "Done";
+        var elapsed = active ? (secs >= 60 ? $"{secs / 60}m {secs % 60}s" : $"{secs}s") : Loc.T("Bar_Done");
 
         var host = new Grid
         {

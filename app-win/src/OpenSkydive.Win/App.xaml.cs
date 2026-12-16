@@ -10,6 +10,10 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        // A tray app: closing its last window (onboarding, Settings, What's New) must not end the process. The
+        // default, OnLastWindowClose, ended it when onboarding closed on "Start using", leaving the service behind.
+        DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
+        CrashLog.Install(this);
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)

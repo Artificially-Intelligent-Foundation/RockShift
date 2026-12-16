@@ -1,5 +1,6 @@
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -13,7 +14,7 @@ namespace OpenSkydive.Win.Onboarding;
 /// animated ASCII 0/1 backdrop, plain filled pager dashes, 64px badge + 44pt gradient header,
 /// live animated demos on pages 1 &amp; 3, macOS 2-column layout on page 2).
 /// </summary>
-public sealed class OnboardingWindow : Window
+public sealed partial class OnboardingWindow : Window
 {
     private const int PageCount = 3;
     private static readonly Color Flame = WindowChrome.Hex(0xFD3717);
@@ -57,10 +58,17 @@ public sealed class OnboardingWindow : Window
         WindowChrome.AttachFixedCaption(this, root);
         Content = root;
         _timer.Tick += OnTick;
-        Closed += (_, _) => _timer.Stop();
+        ActiveHotkeys.Changed += OnHotkeysChanged;
+        Closed += (_, _) => { _timer.Stop(); ActiveHotkeys.Changed -= OnHotkeysChanged; };
         _timer.Start();
 
         Render();
+    }
+
+    /// <summary>Page 3 shows the keys actually registered; redraw it when they change.</summary>
+    private void OnHotkeysChanged()
+    {
+        if (_page == 2) Render();
     }
 
     public void GoToPage(int page)
@@ -123,8 +131,7 @@ public sealed class OnboardingWindow : Window
                     Background = new SolidColorBrush(Color.FromArgb((byte)(i == _page ? 242 : 72), 255, 255, 255))
                 }
             };
-            hit.PointerPressed += (_, _) => GoToPage(idx);
-            _pager.Children.Add(hit);
+            _pager.Children.Add(MakeAccessibleButton(hit, Loc.Format("Onb_PageN", i + 1), () => GoToPage(idx)));
         }
 
         _sceneRows.Clear();
@@ -245,7 +252,6 @@ public sealed class OnboardingWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 10, 0, 4)
         };
-        laterLink.PointerPressed += (_, _) => GoToPage(2);
 
         async Task RefreshAsync()
         {
@@ -263,7 +269,7 @@ public sealed class OnboardingWindow : Window
 
         var footer = new StackPanel { Spacing = 2 };
         footer.Children.Add(continueBtn);
-        footer.Children.Add(laterLink);
+        footer.Children.Add(MakeAccessibleButton(laterLink, Loc.T("Onb_SetUpLater"), () => GoToPage(2)));
         Grid.SetRow(footer, 2);
         right.Children.Add(footer);
 
@@ -287,9 +293,9 @@ public sealed class OnboardingWindow : Window
         mid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var rows = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.LauncherHotkey), Loc.T("Onb_KeyOpen"), 0, textMaxWidth: 175));
-        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.VoiceKey), Loc.T("Onb_KeyVoice"), 1, textMaxWidth: 175));
-        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.StopHotkey), Loc.T("Onb_KeyStop"), 2, textMaxWidth: 175));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(ActiveHotkeys.LauncherDisplay), Loc.T("Onb_KeyOpen"), 0, textMaxWidth: 175));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(ActiveHotkeys.VoiceKeyLabel(prefs.VoiceKey)), Loc.T("Onb_KeyVoice"), 1, textMaxWidth: 175));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(ActiveHotkeys.StopDisplay), Loc.T("Onb_KeyStop"), 2, textMaxWidth: 175));
         Grid.SetColumn(rows, 0);
         mid.Children.Add(rows);
 
@@ -398,114 +404,10 @@ public sealed class OnboardingWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock { Text = Loc.T("Requirements_Recheck"), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Peach), VerticalAlignment = VerticalAlignment.Center }
             };
-            action.PointerPressed += (_, _) => recheck();
-            statusEl = action;
+            statusEl = MakeAccessibleButton(action, Loc.T("Requirements_Recheck"), recheck);
         }
         Grid.SetColumn(statusEl, 2);
         grid.Children.Add(statusEl);
         host.Children.Add(grid);
-    }
-
-    private static FrameworkElement MakeFeatureGlyph(int kind)
-    {
-        var host = new Grid { Width = 40, Height = 28, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        if (kind == 0)
-        {
-            var bars = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            foreach (var h in new double[] { 7, 15, 22, 15, 7 })
-                bars.Children.Add(new Border { Width = 3, Height = h, CornerRadius = new CornerRadius(1.5), Background = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center });
-            host.Children.Add(bars);
-        }
-        else if (kind == 1)
-        {
-            var back = new Border { Width = 20, Height = 15, CornerRadius = new CornerRadius(3), BorderBrush = new SolidColorBrush(Color.FromArgb(160, 255, 255, 255)), BorderThickness = new Thickness(1.6), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 4, 0) };
-            var front = new Border { Width = 20, Height = 15, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(WindowChrome.Hex(0x161618)), BorderBrush = new SolidColorBrush(Colors.White), BorderThickness = new Thickness(1.6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6, 0, 0, 2) };
-            host.Children.Add(back);
-            host.Children.Add(front);
-        }
-        else
-        {
-            host.Children.Add(new FontIcon { Glyph = "\uE8B0", FontSize = 22, Foreground = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
-        }
-        return host;
-    }
-
-    private static FrameworkElement MakeKeyChip(string combo)
-    {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Width = 104, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-        foreach (var raw in combo.Split('+', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var label = raw switch { "LeftCtrl" => "Left Ctrl", "RightAlt" => "Right Alt", _ => raw };
-            sp.Children.Add(new Border
-            {
-                Height = 22,
-                MinWidth = 22,
-                CornerRadius = new CornerRadius(5),
-                Padding = new Thickness(6, 0, 6, 0),
-                Background = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255)),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock
-                {
-                    Text = label,
-                    FontSize = 12,
-                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(Colors.White),
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-            });
-        }
-        return sp;
-    }
-
-    private static LinearGradientBrush MakeHeadlineBrush()
-    {
-        var b = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0.5), EndPoint = new Windows.Foundation.Point(1, 0.5) };
-        b.GradientStops.Add(new GradientStop { Color = Colors.White, Offset = 0 });
-        b.GradientStops.Add(new GradientStop { Color = Cream, Offset = 0.55 });
-        b.GradientStops.Add(new GradientStop { Color = Peach, Offset = 1 });
-        return b;
-    }
-
-    private static StackPanel MakeHeader(string title, string subtitle)
-    {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20 };
-        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OpenSkydive.png");
-        if (File.Exists(iconPath))
-            row.Children.Add(new Image { Source = new BitmapImage(new Uri(iconPath)), Width = 64, Height = 64 });
-
-        var text = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = title, FontSize = 44, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = MakeHeadlineBrush() });
-        text.Children.Add(new TextBlock { Text = subtitle, FontSize = 15, Foreground = new SolidColorBrush(Secondary), TextWrapping = TextWrapping.Wrap });
-        row.Children.Add(text);
-        return row;
-    }
-
-    private static Button MakePrimaryButton(string text, bool wide, Action onClick)
-    {
-        var grad = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0.5), EndPoint = new Windows.Foundation.Point(1, 0.5) };
-        grad.GradientStops.Add(new GradientStop { Color = Flame, Offset = 0 });
-        grad.GradientStops.Add(new GradientStop { Color = Ember, Offset = 1 });
-
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        content.Children.Add(new TextBlock { Text = text, FontSize = 19, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        content.Children.Add(new FontIcon { Glyph = "\uE72A", FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
-
-        var btn = new Button
-        {
-            Content = content,
-            Height = 54,
-            HorizontalAlignment = wide ? HorizontalAlignment.Stretch : HorizontalAlignment.Right,
-            Padding = new Thickness(32, 0, 32, 0),
-            CornerRadius = new CornerRadius(27),
-            Background = grad,
-            Foreground = new SolidColorBrush(Colors.White),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(72, 255, 255, 255)),
-            BorderThickness = new Thickness(1),
-            UseSystemFocusVisuals = false,
-            IsTabStop = false
-        };
-        btn.Click += (_, _) => onClick();
-        return btn;
     }
 }

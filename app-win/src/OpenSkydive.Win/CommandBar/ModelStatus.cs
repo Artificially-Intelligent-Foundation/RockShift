@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using OpenSkydive.Win.Shell;
 
 namespace OpenSkydive.CommandBar;
 
@@ -39,19 +40,19 @@ public sealed record ModelStatus
     {
         get
         {
-            var model = Mcp?.Model ?? Mcp?.Provider ?? "model";
+            var model = Mcp?.Model ?? Mcp?.Provider ?? Loc.T("Bar_Model");
             var quota = Mcp?.Tokens?.Quota?.Kind switch
             {
-                "unlimited" => "unlimited",
-                "remaining" => $"{ShortCount(Mcp.Tokens.Quota.Remaining ?? 0)} left",
-                _ => "quota unknown",
+                "unlimited" => Loc.T("Bar_Unlimited"),
+                "remaining" => Loc.Format("Bar_Left", ShortCount(Mcp.Tokens.Quota.Remaining ?? 0)),
+                _ => Loc.T("Bar_QuotaUnknown"),
             };
-            var used = Mcp?.Tokens?.Used is { } u ? $" · {ShortCount(u)} used" : "";
+            var used = Mcp?.Tokens?.Used is { } u ? Loc.Format("Bar_Used", ShortCount(u)) : "";
             return $"{model} · {quota}{used}";
         }
     }
 
-    public string AgentLabel => $"{Agent?.Model ?? Agent?.Provider ?? "model"} · {Agent?.Kind ?? "local"}";
+    public string AgentLabel => $"{Agent?.Model ?? Agent?.Provider ?? Loc.T("Bar_Model")} · {Loc.Word(Agent?.Kind ?? "local")}";
 
     public string AgentGlyph => Agent?.Kind switch
     {

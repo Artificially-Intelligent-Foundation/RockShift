@@ -29,6 +29,9 @@
     <Compile Include="..\src\OpenSkydive.Win\Design\**\*.cs" Link="Design\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\src\OpenSkydive.Win\CommandBar\**\*.cs" Exclude="..\src\OpenSkydive.Win\CommandBar\CommandBarHost.cs" Link="CommandBar\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\src\OpenSkydive.Win\Companion\**\*.cs" Link="Companion\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The bar's strings, preferences and registered shortcuts come from the shell. -->
+    <Compile Include="..\src\OpenSkydive.Win\Shell\Loc.cs;..\src\OpenSkydive.Win\Shell\AppPrefs.cs;..\src\OpenSkydive.Win\Shell\Hotkeys.cs" Link="Shell\%(Filename)%(Extension)" />
+    <Content Include="..\src\OpenSkydive.Win\Strings\**\*.resw" Link="Strings\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Page Include="..\src\OpenSkydive.Win\Design\DesignTokens.xaml" Link="Design\DesignTokens.xaml" />
   </ItemGroup>
 </Project>

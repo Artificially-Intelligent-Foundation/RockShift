@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Shapes;
 using OpenSkydive.Design.Controls;
 using Windows.Foundation;
 using Windows.UI;
+using OpenSkydive.Win.Shell;
 
 namespace OpenSkydive.CommandBar;
 
@@ -132,7 +133,7 @@ public sealed partial class OutputCard : Grid
             _ => new FontIcon { Glyph = "\uE950", FontSize = 16, Foreground = new SolidColorBrush(Colors.White) },
         });
 
-        headerText.Text = model.Expanded ? "Output" : model.Activity;
+        headerText.Text = model.Expanded ? Loc.T("Bar_Output") : model.Activity;
         chevron.Glyph = model.Expanded ? "\uE70E" : "\uE70D";
         chevron.Visibility = model.Phase == HudPhase.Running ? Visibility.Visible : Visibility.Collapsed;
 

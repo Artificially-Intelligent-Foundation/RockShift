@@ -68,6 +68,11 @@ Decided by the founder (2026-12-17):
 2. Command bar shortcut on Windows: the default stays Ctrl+Space, the same as macOS. When Windows refuses it (a
    Chinese input method owns Ctrl+Space), the app registers Ctrl+Alt+Space instead, and onboarding, the tray menu and
    Settings show the key that is actually registered. A shortcut changed in Settings is the one registered.
+   Built (2026-12-17): `CommandBar/HotkeyCenter.cs` registers the Settings keys and treats a key listed in an
+   installed CJK input method's IME hotkey table (`ImmGetHotKey`; Microsoft Pinyin lists Ctrl+Space) as refused,
+   even though `RegisterHotKey` would accept it; the stop key falls back from Ctrl+Alt+Esc to Ctrl+Alt+Shift+Esc.
+   `Shell/Hotkeys.cs` (`ActiveHotkeys`) holds what was registered for onboarding, the tray menu and Settings, and
+   Settings records a new key by clicking its keycap.
 
 ## 4. Not OpenSkydive
 

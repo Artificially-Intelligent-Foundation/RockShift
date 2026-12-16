@@ -23,8 +23,8 @@ internal sealed class WelcomeDemoView
     private readonly Border _agentCursor;
     private readonly Border _userCursor;
 
-    private readonly string[] _items = ["Bread", "Eggs", "Oat milk", "Lemons", "Basil"];
-    private readonly string _task = "Add oat milk, lemons and basil to my groceries";
+    private readonly string[] _items = [Loc.T("Demo_Bread"), Loc.T("Demo_Eggs"), Loc.T("Demo_OatMilk"), Loc.T("Demo_Lemons"), Loc.T("Demo_Basil")];
+    private readonly string _task = Loc.T("Onb_DemoTask");
 
     public FrameworkElement Element { get; }
 
@@ -40,7 +40,7 @@ internal sealed class WelcomeDemoView
 
         // Groceries window (24, 74, 240x240)
         _groceryItems = new StackPanel { Spacing = 6, Padding = new Thickness(12, 8, 12, 8) };
-        var groceriesWin = MakeMiniWindow("Groceries", 240, 240, _groceryItems);
+        var groceriesWin = MakeMiniWindow(Loc.T("Demo_Groceries"), 240, 240, _groceryItems);
         Canvas.SetLeft(groceriesWin, 24);
         Canvas.SetTop(groceriesWin, 74);
         _canvas.Children.Add(groceriesWin);
@@ -49,7 +49,7 @@ internal sealed class WelcomeDemoView
         var notesBody = new StackPanel { Spacing = 10, Padding = new Thickness(16, 14, 16, 14) };
         foreach (var w in new[] { 150, 196, 118, 172 })
             notesBody.Children.Add(new Border { Width = w, Height = 8, CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0)) });
-        var notesWin = MakeMiniWindow("Notes", 244, 196, notesBody);
+        var notesWin = MakeMiniWindow(Loc.T("Demo_Notes"), 244, 196, notesBody);
         Canvas.SetLeft(notesWin, 214);
         Canvas.SetTop(notesWin, 112);
         _canvas.Children.Add(notesWin);
@@ -71,7 +71,7 @@ internal sealed class WelcomeDemoView
         Canvas.SetTop(_barPill, 20);
         _canvas.Children.Add(_barPill);
 
-        _statusText = new TextBlock { Text = "Adding to Groceries…", FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center };
+        _statusText = new TextBlock { Text = Loc.T("Demo_Adding"), FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center };
         _statusPill = new Border
         {
             Height = 30,
@@ -124,7 +124,7 @@ internal sealed class WelcomeDemoView
         }
         else
         {
-            _statusText.Text = loop >= 10.0 ? "Done · 3 items added" : "Adding to Groceries…";
+            _statusText.Text = loop >= 10.0 ? Loc.T("Demo_Done") : Loc.T("Demo_Adding");
         }
 
         var visibleCount = loop < 4.3 ? 2 : loop < 5.8 ? 3 : loop < 8.5 ? 4 : 5;
@@ -140,7 +140,7 @@ internal sealed class WelcomeDemoView
             }
             _groceryItems.Children.Add(new TextBlock
             {
-                Text = "+ New item",
+                Text = "+ " + Loc.T("Demo_NewItem"),
                 FontSize = 11,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(WindowChrome.Hex(0xD2541C)),
@@ -216,7 +216,7 @@ internal sealed class ShortcutsDemoView
         var shotsBody = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Padding = new Thickness(16) };
         foreach (var hex in new uint[] { 0xC9D6EA, 0xE8CFC0, 0xD3E4CF, 0xE4D8EF })
             shotsBody.Children.Add(new Border { Width = 80, Height = 70, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(WindowChrome.Hex(hex)) });
-        var shotsWin = WelcomeDemoView.MakeMiniWindow("Screenshots", 400, 175, shotsBody);
+        var shotsWin = WelcomeDemoView.MakeMiniWindow(Loc.T("Demo_Screenshots"), 400, 175, shotsBody);
         Canvas.SetLeft(shotsWin, 40);
         Canvas.SetTop(shotsWin, 34);
         canvas.Children.Add(shotsWin);
@@ -274,15 +274,15 @@ internal sealed class ShortcutsDemoView
 
         string[] keys = scene switch
         {
-            0 => prefs.LauncherHotkey.Split('+', StringSplitOptions.RemoveEmptyEntries),
-            1 => [prefs.VoiceKey switch { "LeftCtrl" => "Left Ctrl", "RightAlt" => "Right Alt", _ => prefs.VoiceKey }],
-            _ => prefs.StopHotkey.Split('+', StringSplitOptions.RemoveEmptyEntries)
+            0 => ActiveHotkeys.LauncherDisplay.Split('+', StringSplitOptions.RemoveEmptyEntries),
+            1 => [ActiveHotkeys.VoiceKeyLabel(prefs.VoiceKey)],
+            _ => ActiveHotkeys.StopDisplay.Split('+', StringSplitOptions.RemoveEmptyEntries)
         };
         _barText.Text = scene switch
         {
             0 => Loc.T("Onb_DemoBarPrompt"),
-            1 => "Rename these screenshots by date",
-            _ => local > 1.8 ? "Stopped" : "Renaming screenshots · step 3"
+            1 => Loc.T("Demo_RenameTask"),
+            _ => local > 1.8 ? Loc.T("Bar_Stopped") : Loc.T("Demo_Renaming")
         };
 
         _keyRow.Children.Clear();

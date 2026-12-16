@@ -162,6 +162,7 @@ public sealed class ServiceSupervisor : IDisposable
             proc.Exited += (_, _) => OnChildExited(proc);
 
             proc.Start();
+            ChildJob.Adopt(proc);
             proc.BeginOutputReadLine();
             proc.BeginErrorReadLine();
             _child = proc;

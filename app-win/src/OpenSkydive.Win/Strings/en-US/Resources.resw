@@ -184,4 +184,101 @@
   <data name="Update_UpToDateDetail" xml:space="preserve"><value>Version {0} is the newest release.</value></data>
   <data name="Update_Failed" xml:space="preserve"><value>Could not check for updates</value></data>
   <data name="Update_FailedDetail" xml:space="preserve"><value>Check your connection and try again.</value></data>
+  <data name="Bar_Placeholder" xml:space="preserve"><value>Tell OpenSkydive what to do</value></data>
+  <data name="Bar_Ears" xml:space="preserve"><value>I'm all ears…</value></data>
+  <data name="Bar_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Bar_CaptionSteer" xml:space="preserve"><value>Steering the running task</value></data>
+  <data name="Bar_CaptionContinue" xml:space="preserve"><value>Continuing the last task · Ctrl+N for a new one</value></data>
+  <data name="Bar_CaptionNewReplaces" xml:space="preserve"><value>New task · replaces the running one</value></data>
+  <data name="Bar_CaptionNew" xml:space="preserve"><value>New task</value></data>
+  <data name="Bar_PlaceholderSteer" xml:space="preserve"><value>Add a correction, or press Esc to stop</value></data>
+  <data name="Bar_PlaceholderContinue" xml:space="preserve"><value>Follow up on the last task</value></data>
+  <data name="Bar_AgentPill" xml:space="preserve"><value>Agent · {0}</value></data>
+  <data name="Bar_Ready" xml:space="preserve"><value>{0} · {1} · ready</value></data>
+  <data name="Bar_Model" xml:space="preserve"><value>model</value></data>
+  <data name="Bar_Offline" xml:space="preserve"><value>Service offline · tasks will queue</value></data>
+  <data name="Bar_MoreRunning" xml:space="preserve"><value>+{0} more running</value></data>
+  <data name="Bar_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Bar_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Bar_Output" xml:space="preserve"><value>Output</value></data>
+  <data name="Bar_Planning" xml:space="preserve"><value>Planning…</value></data>
+  <data name="Bar_Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Bar_Steering" xml:space="preserve"><value>Steering: {0}</value></data>
+  <data name="Bar_Continuing" xml:space="preserve"><value>Continuing: {0}</value></data>
+  <data name="Bar_Queued" xml:space="preserve"><value>Queued: {0} ({1})</value></data>
+  <data name="Bar_Unlimited" xml:space="preserve"><value>unlimited</value></data>
+  <data name="Bar_Left" xml:space="preserve"><value>{0} left</value></data>
+  <data name="Bar_Used" xml:space="preserve"><value> · {0} used</value></data>
+  <data name="Bar_QuotaUnknown" xml:space="preserve"><value>quota unknown</value></data>
+  <data name="Step_VerbInApp" xml:space="preserve"><value>{0} in {1}</value></data>
+  <data name="Step_Typing" xml:space="preserve"><value>Typing “{0}”</value></data>
+  <data name="Step_TypingInApp" xml:space="preserve"><value>Typing “{0}” in {1}</value></data>
+  <data name="Step_VerbLabel" xml:space="preserve"><value>{0} “{1}”</value></data>
+  <data name="Step_VerbLabelInApp" xml:space="preserve"><value>{0} “{1}” in {2}</value></data>
+  <data name="Agent_DeciderMode" xml:space="preserve"><value>Decider mode</value></data>
+  <data name="Agent_Auto" xml:space="preserve"><value>Auto (MCP agent if attached)</value></data>
+  <data name="Agent_McpOnly" xml:space="preserve"><value>MCP agent only</value></data>
+  <data name="Agent_BuiltIn" xml:space="preserve"><value>Built-in planner</value></data>
+  <data name="Agent_Attached" xml:space="preserve"><value>Attached MCP agents</value></data>
+  <data name="Agent_BuiltInModel" xml:space="preserve"><value>Built-in planner model</value></data>
+  <data name="Voice_Listening" xml:space="preserve"><value>Listening…</value></data>
+  <data name="Voice_KeepsStopping" xml:space="preserve"><value>Voice input keeps stopping</value></data>
+  <data name="Voice_Rewriting" xml:space="preserve"><value>Rewriting: {0}</value></data>
+  <data name="Voice_Checking" xml:space="preserve"><value>Checking: {0}</value></data>
+  <data name="Voice_NotForMe" xml:space="preserve"><value>Not for me: {0}</value></data>
+  <data name="Voice_Sent" xml:space="preserve"><value>Sent: {0}</value></data>
+  <data name="Voice_ListeningDoubao" xml:space="preserve"><value>Listening · Doubao (Volcengine)</value></data>
+  <data name="Voice_ListeningIn" xml:space="preserve"><value>Listening in {0} · on this PC</value></data>
+  <data name="Voice_Unavailable" xml:space="preserve"><value>Speech recognition is unavailable ({0})</value></data>
+  <data name="Voice_DoubaoNeedsKeys" xml:space="preserve"><value>Doubao voice needs an App ID and Access Token in Settings</value></data>
+  <data name="Shortcuts_Press" xml:space="preserve"><value>Press a shortcut…</value></data>
+  <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} is taken by another app. Pick another shortcut.</value></data>
+  <data name="Key_LeftCtrl" xml:space="preserve"><value>Left Ctrl</value></data>
+  <data name="Key_RightAlt" xml:space="preserve"><value>Right Alt</value></data>
+  <data name="Key_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Demo_Groceries" xml:space="preserve"><value>Groceries</value></data>
+  <data name="Demo_Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Demo_Bread" xml:space="preserve"><value>Bread</value></data>
+  <data name="Demo_Eggs" xml:space="preserve"><value>Eggs</value></data>
+  <data name="Demo_OatMilk" xml:space="preserve"><value>Oat milk</value></data>
+  <data name="Demo_Lemons" xml:space="preserve"><value>Lemons</value></data>
+  <data name="Demo_Basil" xml:space="preserve"><value>Basil</value></data>
+  <data name="Demo_NewItem" xml:space="preserve"><value>New item</value></data>
+  <data name="Demo_Adding" xml:space="preserve"><value>Adding to Groceries…</value></data>
+  <data name="Demo_Done" xml:space="preserve"><value>Done · 3 items added</value></data>
+  <data name="Demo_Screenshots" xml:space="preserve"><value>Screenshots</value></data>
+  <data name="Demo_RenameTask" xml:space="preserve"><value>Rename these screenshots by date</value></data>
+  <data name="Demo_Renaming" xml:space="preserve"><value>Renaming screenshots · step 3</value></data>
+  <data name="Onb_PageN" xml:space="preserve"><value>Page {0}</value></data>
+  <data name="Word_Planning" xml:space="preserve"><value>Planning</value></data>
+  <data name="Word_Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Word_Acting" xml:space="preserve"><value>Acting</value></data>
+  <data name="Word_Observing" xml:space="preserve"><value>Observing</value></data>
+  <data name="Word_Thinking" xml:space="preserve"><value>Thinking</value></data>
+  <data name="Word_Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Word_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Word_Step" xml:space="preserve"><value>Step</value></data>
+  <data name="Word_Click" xml:space="preserve"><value>Click</value></data>
+  <data name="Word_DoubleClick" xml:space="preserve"><value>Double Click</value></data>
+  <data name="Word_RightClick" xml:space="preserve"><value>Right Click</value></data>
+  <data name="Word_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Word_Key" xml:space="preserve"><value>Key</value></data>
+  <data name="Word_PressKey" xml:space="preserve"><value>Press Key</value></data>
+  <data name="Word_Scroll" xml:space="preserve"><value>Scroll</value></data>
+  <data name="Word_Drag" xml:space="preserve"><value>Drag</value></data>
+  <data name="Word_Strokes" xml:space="preserve"><value>Strokes</value></data>
+  <data name="Word_Draw" xml:space="preserve"><value>Draw</value></data>
+  <data name="Word_LocateClick" xml:space="preserve"><value>Locate Click</value></data>
+  <data name="Word_Write" xml:space="preserve"><value>Write</value></data>
+  <data name="Word_Chart" xml:space="preserve"><value>Chart</value></data>
+  <data name="Word_Note" xml:space="preserve"><value>Note</value></data>
+  <data name="Word_Shift" xml:space="preserve"><value>Shift</value></data>
+  <data name="Word_Wait" xml:space="preserve"><value>Wait</value></data>
+  <data name="Word_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Word_Quit" xml:space="preserve"><value>Quit</value></data>
+  <data name="Word_Observe" xml:space="preserve"><value>Observe</value></data>
+  <data name="Word_Act" xml:space="preserve"><value>Act</value></data>
+  <data name="Word_local" xml:space="preserve"><value>local</value></data>
+  <data name="Word_hosted" xml:space="preserve"><value>hosted</value></data>
+  <data name="Word_streaming" xml:space="preserve"><value>streaming</value></data>
 </root>

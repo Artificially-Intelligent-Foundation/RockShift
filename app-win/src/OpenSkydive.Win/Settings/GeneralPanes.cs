@@ -92,10 +92,12 @@ internal static class GeneralPanes
         var root = new StackPanel { Spacing = 4 };
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Shortcuts_Section")));
 
-        var launcherCap = WindowChrome.MakeKeycap(prefs.LauncherHotkey);
-        var stopCap = WindowChrome.MakeKeycap(prefs.StopHotkey);
+        var launcher = new ShortcutRecorder(Loc.T("Shortcuts_Launcher"), () => prefs.LauncherHotkey,
+            v => { prefs.LauncherHotkey = v; prefs.Save(); }, () => ActiveHotkeys.LauncherDisplay);
+        var stop = new ShortcutRecorder(Loc.T("Shortcuts_Stop"), () => prefs.StopHotkey,
+            v => { prefs.StopHotkey = v; prefs.Save(); }, () => ActiveHotkeys.StopDisplay);
         string[] voiceCodes = ["LeftCtrl", "RightAlt", "Off"];
-        string[] voiceLabels = ["Left Ctrl", "Right Alt", "Off"];
+        string[] voiceLabels = [.. voiceCodes.Select(ActiveHotkeys.VoiceKeyLabel)];
         var voicePopup = WindowChrome.MakeMacPopup(voiceLabels, Math.Max(0, Array.IndexOf(voiceCodes, prefs.VoiceKey)), i =>
         {
             prefs.VoiceKey = voiceCodes[i];
@@ -105,18 +107,25 @@ internal static class GeneralPanes
         var resetBtn = WindowChrome.MakeMacButton(Loc.T("Shortcuts_RestoreDefaults"), () =>
         {
             prefs.RestoreDefaultShortcuts();
-            ((TextBlock)launcherCap.Child).Text = prefs.LauncherHotkey;
-            ((TextBlock)stopCap.Child).Text = prefs.StopHotkey;
         });
 
         root.Children.Add(WindowChrome.MakeGroupedCard([
-            WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Launcher"), launcherCap),
-            WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Stop"), stopCap),
+            WithNote(WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Launcher"), launcher.Element), launcher.Note),
+            WithNote(WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Stop"), stop.Element), stop.Note),
             WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_VoiceKey"), voicePopup),
             WindowChrome.MakeCaption(Loc.T("Shortcuts_Hint"), 11),
             resetBtn
         ], rowMinHeight: 40));
         return root;
+    }
+
+    /// <summary>A row with its recorder note under it (collapsed until a key is refused), in one card row.</summary>
+    static StackPanel WithNote(UIElement row, FrameworkElement note)
+    {
+        var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        stack.Children.Add(row);
+        stack.Children.Add(note);
+        return stack;
     }
 
     public static UIElement BuildVoice()

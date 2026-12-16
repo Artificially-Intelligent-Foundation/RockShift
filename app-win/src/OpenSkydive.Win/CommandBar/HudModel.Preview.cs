@@ -1,3 +1,4 @@
+using OpenSkydive.Win.Shell;
 namespace OpenSkydive.CommandBar;
 
 /// <summary>
@@ -28,27 +29,27 @@ public sealed partial class HudModel
                 Phase = HudPhase.Idle;
                 IsListening = true;
                 Text = task;
-                ListeningStatus = "Listening in English (United States) · on this PC";
+                ListeningStatus = Loc.Format("Voice_ListeningIn", "English (United States)");
                 levels[0] = 0.35; levels[1] = 0.80; levels[2] = 0.55; levels[3] = 0.95; levels[4] = 0.45;
                 break;
             case "running":
                 Phase = HudPhase.Running;
                 Activity = "Clicking \u201C+\u201D in Calculator";
-                transcript.Add("Planning\u2026");
+                transcript.Add(Loc.T("Bar_Planning"));
                 transcript.Add(Activity);
                 break;
             case "steer":
                 Phase = HudPhase.Running;
                 Text = "Also add 7";
                 Activity = "Clicking \u201C+\u201D in Calculator";
-                transcript.Add("Planning\u2026");
+                transcript.Add(Loc.T("Bar_Planning"));
                 transcript.Add(Activity);
                 break;
             case "stopped":
                 Phase = HudPhase.Idle;
                 LastRunId = "preview-run";
-                transcript.Add("Planning\u2026");
-                transcript.Add("Stopped");
+                transcript.Add(Loc.T("Bar_Planning"));
+                transcript.Add(Loc.T("Bar_Stopped"));
                 break;
             case "finished":
             case "output":
@@ -56,13 +57,13 @@ public sealed partial class HudModel
                 LastRunId = "preview-run";
                 Expanded = state.Equals("output", StringComparison.OrdinalIgnoreCase);
                 Activity = "12 + 44 = 56";
-                transcript.Add("Planning\u2026");
+                transcript.Add(Loc.T("Bar_Planning"));
                 transcript.Add("Clicking \u201C+\u201D in Calculator");
                 transcript.Add("12 + 44 = 56");
                 break;
             case "failed":
                 Phase = HudPhase.Failed;
-                Activity = "Doubao voice needs an App ID and Access Token in Settings";
+                Activity = Loc.T("Voice_DoubaoNeedsKeys");
                 transcript.Add(Activity);
                 break;
             case "tasks":

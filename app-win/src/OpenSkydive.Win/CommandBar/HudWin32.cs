@@ -91,20 +91,4 @@ internal static class HudWin32
             return dx;
         return 96;
     }
-
-    public static bool HasCjkInputMethod()
-    {
-        var count = GetKeyboardLayoutList(0, null);
-        if (count <= 0) return false;
-        var list = new nint[count];
-        count = GetKeyboardLayoutList(count, list);
-        for (var i = 0; i < count; i++)
-        {
-            var langId = (int)(list[i] & 0xFFFF);
-            var primary = langId & 0x3FF;
-            // Chinese (0x04), Japanese (0x11), Korean (0x12)
-            if (primary is 0x04 or 0x11 or 0x12) return true;
-        }
-        return false;
-    }
 }

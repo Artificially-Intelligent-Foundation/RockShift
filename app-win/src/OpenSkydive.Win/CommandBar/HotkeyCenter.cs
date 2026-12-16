@@ -1,25 +1,25 @@
+using OpenSkydive.Win.Shell;
+
 namespace OpenSkydive.CommandBar;
 
 /// <summary>
-/// Global hotkey manager using Win32 <c>RegisterHotKey</c> + <c>SetWindowSubclass</c>.
-/// Detects Ctrl+Space collisions with CJK input-method toggles and exposes a warning message.
+/// Global hotkeys through Win32 <c>RegisterHotKey</c> + <c>SetWindowSubclass</c>. The keys come from Settings
+/// (<see cref="AppPrefs.LauncherHotkey"/>, <see cref="AppPrefs.StopHotkey"/>); a default key that Windows refuses or
+/// an input method owns falls back to <see cref="ActiveHotkeys.FallbackFor"/>, and what was registered is published
+/// in <see cref="ActiveHotkeys"/> for onboarding, the tray menu and Settings.
 /// </summary>
 public sealed class HotkeyCenter : IDisposable
 {
     public const int SummonId = 1;
     public const int StopId = 2;
-    const uint VkSpace = 0x20;
-    const uint VkEscape = 0x1B;
     const nuint SubclassId = 0x4F534B44; // 'OSKD'
 
     readonly nint hwnd;
     readonly HudWin32.SubclassProc subclassProc;
     readonly Dictionary<int, Action> actions = new();
+    Action? onSummon, onStop;
+    (string Launcher, string Stop)? registeredFor;
     bool disposed;
-
-    public string? ImeCollisionWarning { get; private set; }
-    public bool SummonRegistered { get; private set; }
-    public bool StopRegistered { get; private set; }
 
     public HotkeyCenter(nint hwnd)
     {
@@ -28,23 +28,45 @@ public sealed class HotkeyCenter : IDisposable
         HudWin32.SetWindowSubclass(hwnd, subclassProc, SubclassId, 0);
     }
 
-    /// <summary>Registers default hotkeys: Ctrl+Space (summon) and Ctrl+Alt+Esc (stop).</summary>
-    public void RegisterDefaults(Action onSummon, Action onStop, uint summonModifiers = HudWin32.MOD_CONTROL, uint summonVk = VkSpace)
+    /// <summary>Registers the Settings keys now and again whenever they change or recording ends.</summary>
+    public void RegisterFromPrefs(Action summon, Action stop)
     {
+        onSummon = summon;
+        onStop = stop;
+        Apply();
+        AppPrefs.Shared.Changed += Apply;
+        ActiveHotkeys.Changed += OnActiveChanged;
+    }
+
+    void OnActiveChanged()
+    {
+        if (ActiveHotkeys.Suspended && actions.Count > 0) { UnregisterAll(); registeredFor = null; }
+        else if (!ActiveHotkeys.Suspended && actions.Count == 0) Apply();
+    }
+
+    void Apply()
+    {
+        if (disposed || onSummon is null || onStop is null || ActiveHotkeys.Suspended) return;
+        var prefs = AppPrefs.Shared;
+        var wanted = (prefs.LauncherHotkey, prefs.StopHotkey);
+        if (registeredFor == wanted && actions.Count > 0) return;
         UnregisterAll();
-        ImeCollisionWarning = null;
+        var launcher = RegisterChoice(SummonId, prefs.LauncherHotkey, onSummon);
+        var stop = RegisterChoice(StopId, prefs.StopHotkey, onStop);
+        registeredFor = wanted;
+        ActiveHotkeys.Set(launcher, stop);
+    }
 
-        var isCtrlSpace = summonModifiers == HudWin32.MOD_CONTROL && summonVk == VkSpace;
-        SummonRegistered = Register(SummonId, summonModifiers | HudWin32.MOD_NOREPEAT, summonVk, onSummon);
-        if (isCtrlSpace)
+    /// <summary>Registers <paramref name="chosen"/>, else its fallback; returns the key registered, or null.</summary>
+    string? RegisterChoice(int id, string chosen, Action action)
+    {
+        foreach (var candidate in new[] { chosen, ActiveHotkeys.FallbackFor(chosen) })
         {
-            if (!SummonRegistered)
-                ImeCollisionWarning = "Ctrl+Space is in use by your input-method switch; change the shortcut in Settings.";
-            else if (HudWin32.HasCjkInputMethod())
-                ImeCollisionWarning = "Ctrl+Space may collide with your CJK IME switch.";
+            if (candidate is null || !HotkeyChord.TryParse(candidate, out var chord)) continue;
+            if (HudFocus.ImeOwns(chord.Modifiers, chord.Vk)) continue;
+            if (Register(id, chord.Modifiers | HudWin32.MOD_NOREPEAT, chord.Vk, action)) return chord.ToString();
         }
-
-        StopRegistered = Register(StopId, HudWin32.MOD_CONTROL | HudWin32.MOD_ALT | HudWin32.MOD_NOREPEAT, VkEscape, onStop);
+        return null;
     }
 
     public bool Register(int id, uint modifiers, uint vk, Action action)
@@ -74,6 +96,8 @@ public sealed class HotkeyCenter : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        AppPrefs.Shared.Changed -= Apply;
+        ActiveHotkeys.Changed -= OnActiveChanged;
         UnregisterAll();
         HudWin32.RemoveWindowSubclass(hwnd, subclassProc, SubclassId);
     }

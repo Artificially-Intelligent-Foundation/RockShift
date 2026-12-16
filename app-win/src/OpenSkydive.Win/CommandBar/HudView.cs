@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using OpenSkydive.Design.Controls;
 using OpenSkydive.Design.Glass;
+using OpenSkydive.Win.Shell;
 using Windows.System;
 using Windows.UI;
 
@@ -36,8 +37,9 @@ public sealed partial class HudView : Grid
     bool updatingText;
     bool agentMenuOpen;
 
-    public string? ImeWarning { get; set; }
     public event Action? DragStarted;
+    /// <summary>A press on the text box: the window may be no-activate after a run, so it asks for the keyboard.</summary>
+    public event Action? InputPressed;
     public event Action<int>? ScaleRequested;
     public event Action? EscapeRequested;
 
@@ -82,7 +84,7 @@ public sealed partial class HudView : Grid
         };
         inputBox = new TextBox
         {
-            PlaceholderText = "Tell OpenSkydive what to do",
+            PlaceholderText = Loc.T("Bar_Placeholder"),
             FontFamily = new FontFamily("Segoe UI Variable Text"),
             FontSize = 17,
             FontWeight = Microsoft.UI.Text.FontWeights.Medium,
@@ -94,8 +96,19 @@ public sealed partial class HudView : Grid
             VerticalAlignment = VerticalAlignment.Center,
             Style = null,
         };
+        // The default template paints a white field and an accent underline while focused or hovered; the bar's
+        // field stays clear glass in every state (it never took focus before, so these were never seen).
+        var clear = new SolidColorBrush(Colors.Transparent);
+        foreach (var key in new[] { "TextControlBackgroundFocused", "TextControlBackgroundPointerOver",
+                     "TextControlBorderBrushFocused", "TextControlBorderBrushPointerOver" })
+            inputBox.Resources[key] = clear;
+        inputBox.Resources["TextControlForegroundFocused"] = new SolidColorBrush(Colors.White);
+        inputBox.Resources["TextControlForegroundPointerOver"] = new SolidColorBrush(Colors.White);
+        inputBox.Resources["TextControlPlaceholderForegroundFocused"] = inputBox.PlaceholderForeground;
+        inputBox.Resources["TextControlPlaceholderForegroundPointerOver"] = inputBox.PlaceholderForeground;
         inputBox.TextChanged += (_, _) => { if (!updatingText) model.Text = inputBox.Text; };
         inputBox.PreviewKeyDown += OnInputKeyDown;
+        inputBox.AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => InputPressed?.Invoke()), true);
 
         typingStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 0 };
         typingStack.Children.Add(captionBlock);
@@ -103,7 +116,7 @@ public sealed partial class HudView : Grid
 
         earsLabel = new TextBlock
         {
-            Text = "I'm all ears…",
+            Text = Loc.T("Bar_Ears"),
             FontSize = 17,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Colors.White),
@@ -188,7 +201,7 @@ public sealed partial class HudView : Grid
         gearBtn.Height = gearBtn.MinHeight = 40;
         gearBtn.Content = gearHost;
         gearBtn.Click += (_, _) => this.onOpenSettings();
-        HoverTip.Attach(gearBtn, "Settings");
+        HoverTip.Attach(gearBtn, Loc.T("Bar_Settings"));
 
         statusIdleRow = new Grid { Width = 560, Height = 40 };
         statusIdleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -227,7 +240,7 @@ public sealed partial class HudView : Grid
         Refresh();
     }
 
-    public void FocusInput() => inputBox.Focus(FocusState.Programmatic);
+    public bool FocusInput() => inputBox.Focus(FocusState.Programmatic);
 
     void OnInputKeyDown(object sender, KeyRoutedEventArgs e)
     {

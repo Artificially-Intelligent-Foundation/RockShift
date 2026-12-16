@@ -1,3 +1,4 @@
+using OpenSkydive.Win.Shell;
 namespace OpenSkydive.CommandBar;
 
 /// <summary>SSE event handling and display-label formatting for <see cref="HudModel"/>.</summary>
@@ -42,7 +43,8 @@ public sealed partial class HudModel
         {
             case AgentEvent.Status st when IsMine(st.RunId) && Phase == HudPhase.Running:
                 if (st.State is "stopped" or "error" or "done") { Finish(st.RunId, st.State == "done", st.Message ?? st.State); return; }
-                Activity = string.IsNullOrEmpty(st.Message) ? st.State : $"{st.State} · {st.Message}";
+                var state = Loc.Word(st.State.Length == 0 ? st.State : char.ToUpperInvariant(st.State[0]) + st.State[1..]);
+                Activity = string.IsNullOrEmpty(st.Message) ? state : $"{state} · {st.Message}";
                 Note(Activity);
                 Notify();
                 break;
@@ -66,7 +68,7 @@ public sealed partial class HudModel
         if (Phase != HudPhase.Running) return;
         MarkEnded(runId ?? run);
         Phase = ok ? HudPhase.Finished : HudPhase.Failed;
-        Activity = string.IsNullOrEmpty(result) ? (ok ? "Done" : "Failed") : result;
+        Activity = string.IsNullOrEmpty(result) ? (ok ? Loc.T("Bar_Done") : Loc.T("Bar_Failed")) : result;
         Note(Activity);
         RunEnded?.Invoke(activeAgentId);
         activeAgentId = null;
@@ -97,16 +99,20 @@ public sealed partial class HudModel
 
     public static string DescribeStep(string? action, string? app, string? label)
     {
-        var verb = string.IsNullOrWhiteSpace(action) ? "Step" : char.ToUpperInvariant(action[0]) + action[1..].Replace('_', ' ');
+        var verb = Loc.Word(string.IsNullOrWhiteSpace(action) ? "Step" : TitleCase(action.Replace('_', ' ')));
         var shown = string.IsNullOrWhiteSpace(label) || label.StartsWith("element ", StringComparison.Ordinal) ? null : label;
         return (shown, app) switch
         {
             (null, null) => verb,
-            (null, not null) => $"{verb} in {app}",
-            (not null, null) when action == "type" => $"Typing \"{shown}\"",
-            (not null, not null) when action == "type" => $"Typing \"{shown}\" in {app}",
-            (not null, null) => $"{verb} \"{shown}\"",
-            (not null, not null) => $"{verb} \"{shown}\" in {app}",
+            (null, not null) => Loc.Format("Step_VerbInApp", verb, app),
+            (not null, null) when action == "type" => Loc.Format("Step_Typing", shown),
+            (not null, not null) when action == "type" => Loc.Format("Step_TypingInApp", shown, app),
+            (not null, null) => Loc.Format("Step_VerbLabel", verb, shown),
+            (not null, not null) => Loc.Format("Step_VerbLabelInApp", verb, shown, app),
         };
     }
+
+    /// <summary>"double_click" -> "Double Click", the form the runtime word table is keyed by (as on macOS).</summary>
+    static string TitleCase(string s) =>
+        string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
 }

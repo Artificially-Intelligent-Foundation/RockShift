@@ -1,3 +1,4 @@
+using OpenSkydive.Win.Shell;
 namespace OpenSkydive.CommandBar;
 
 /// <summary>Voice-mode and push-to-talk extensions for <see cref="HudModel"/>.</summary>
@@ -22,7 +23,7 @@ public sealed partial class HudModel
         voiceChecksIntent = continuous;
         quickEmptyTakes = 0;
         IsListening = true;
-        ListeningStatus = "Listening…";
+        ListeningStatus = Loc.T("Voice_Listening");
         Notify();
         Listen();
     }
@@ -78,7 +79,7 @@ public sealed partial class HudModel
         voiceContinuous = false;
         Text = "";
         if (error is not null) VoiceFailed(error);
-        else if (quickEmptyTakes >= 3) VoiceFailed("Voice input keeps stopping");
+        else if (quickEmptyTakes >= 3) VoiceFailed(Loc.T("Voice_KeepsStopping"));
         Notify();
     }
 
@@ -89,7 +90,7 @@ public sealed partial class HudModel
         if (!checkIntent)
         {
             if (!rewrite) { Submit(heard); return; }
-            ListeningStatus = $"Rewriting: {heard}";
+            ListeningStatus = Loc.Format("Voice_Rewriting", heard);
             Notify();
             var prev = deliveryChain;
             deliveryChain = Task.Run(async () =>
@@ -101,7 +102,7 @@ public sealed partial class HudModel
             return;
         }
 
-        ListeningStatus = $"Checking: {heard}";
+        ListeningStatus = Loc.Format("Voice_Checking", heard);
         Notify();
         var prevChain = deliveryChain;
         deliveryChain = Task.Run(async () =>
@@ -112,12 +113,12 @@ public sealed partial class HudModel
             {
                 if (verdict is { Instruction: false })
                 {
-                    ListeningStatus = $"Not for me: {heard}";
+                    ListeningStatus = Loc.Format("Voice_NotForMe", heard);
                     Notify();
                     return;
                 }
                 var sent = verdict?.Text ?? heard;
-                ListeningStatus = $"Sent: {sent}";
+                ListeningStatus = Loc.Format("Voice_Sent", sent);
                 Notify();
                 Submit(sent);
             });

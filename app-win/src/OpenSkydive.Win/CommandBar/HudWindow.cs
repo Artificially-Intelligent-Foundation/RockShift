@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using OpenSkydive.Companion;
+using OpenSkydive.Win.Shell;
 using WinRT.Interop;
 
 namespace OpenSkydive.CommandBar;
@@ -44,8 +45,9 @@ sealed class TransparentBackdrop : SystemBackdrop
 }
 
 /// <summary>
-/// Borderless, topmost, transparent command bar window: summoned by global hotkey (Ctrl+Space),
-/// stopped by Esc / Ctrl+Alt+Esc, voiced by Left Ctrl, scaled 70–160 %, and non-activating unless typing.
+/// Borderless, topmost, transparent command bar window: summoned by the Settings shortcut (Ctrl+Space, or
+/// Ctrl+Alt+Space where an input method owns it), stopped by Esc / the stop shortcut, voiced by Left Ctrl, scaled
+/// 70–160 %, and non-activating unless typing.
 /// </summary>
 public sealed class HudWindow : IDisposable
 {
@@ -70,12 +72,11 @@ public sealed class HudWindow : IDisposable
     bool hasPlaced;
     bool hasUserDragged;
     bool hasCliScale;
+    bool focusPending;
     (bool WasVisible, string Draft)? beforeHold;
 
     public HudModel Model { get; }
-    public bool KeepFocusInHud { get; set; }
     public bool IsVisible => visible;
-    public string? ImeCollisionWarning => hotkeys.ImeCollisionWarning;
 
     public HudWindow(string serviceUrl = "http://127.0.0.1:18790", Action? onOpenSettings = null)
     {
@@ -89,6 +90,7 @@ public sealed class HudWindow : IDisposable
         view.DragStarted += BeginWindowDrag;
         view.ScaleRequested += StepScale;
         view.EscapeRequested += HandleEscape;
+        view.InputPressed += () => { if (visible) TakeKeyboard(); };
         view.RenderTransform = scaleTransform;
         view.RenderTransformOrigin = new Windows.Foundation.Point(0, 0);
 
@@ -106,8 +108,7 @@ public sealed class HudWindow : IDisposable
             }
 
         hotkeys = new HotkeyCenter(hwnd);
-        hotkeys.RegisterDefaults(onSummon: Toggle, onStop: () => Model.Stop());
-        view.ImeWarning = hotkeys.ImeCollisionWarning;
+        hotkeys.RegisterFromPrefs(summon: Toggle, stop: () => Model.Stop());
         view.Refresh();
 
         voiceKey = new VoiceKeyMonitor(window.DispatcherQueue);
@@ -140,7 +141,7 @@ public sealed class HudWindow : IDisposable
         };
         Model.RunStarted += () =>
         {
-            if (!KeepFocusInHud && !Model.IsListening)
+            if (!AppPrefs.Shared.KeepFocusInHud && !Model.IsListening)
             {
                 SetNoActivate(true);
                 RestorePreviousForeground();
@@ -149,6 +150,8 @@ public sealed class HudWindow : IDisposable
         Model.RunEnded += id => { if (id is not null) companion.Dismiss(id, 1.8); };
         window.Activated += (_, e) =>
         {
+            if (e.WindowActivationState != WindowActivationState.Deactivated && visible && focusPending)
+                window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusInputNow);
             if (e.WindowActivationState == WindowActivationState.Deactivated && visible && !Model.IsBusy && string.IsNullOrEmpty(Model.Text))
                 Hide();
         };
@@ -166,7 +169,7 @@ public sealed class HudWindow : IDisposable
         if (takeKey)
         {
             window.Activate();
-            view.FocusInput();
+            TakeKeyboard();
         }
         else
         {
@@ -186,6 +189,7 @@ public sealed class HudWindow : IDisposable
     {
         if (!visible) return;
         visible = false;
+        focusPending = false;
         flight.Land(view, () =>
         {
             HudWin32.ShowWindow(hwnd, HudWin32.SW_HIDE);
@@ -212,6 +216,25 @@ public sealed class HudWindow : IDisposable
         Model.ApplyPreview(state, board);
         view.Refresh();
         ResizeForContent();
+    }
+
+    /// <summary>
+    /// Gives the bar the keyboard: drop the no-activate style, win the foreground from whatever app had it, and
+    /// focus the text box once the window is active (a Focus call before activation is dropped).
+    /// </summary>
+    void TakeKeyboard()
+    {
+        SetNoActivate(false);
+        focusPending = true;
+        HudFocus.TakeForeground(hwnd);
+        FocusInputNow();
+        window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusInputNow);
+    }
+
+    void FocusInputNow()
+    {
+        if (!visible && !focusPending) return;
+        if (view.FocusInput() && HudWin32.GetForegroundWindow() == hwnd) focusPending = false;
     }
 
     void HandleEscape() { if (Model.IsBusy) Model.Stop(); else Hide(); }

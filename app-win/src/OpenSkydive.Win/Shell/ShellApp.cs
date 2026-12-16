@@ -52,6 +52,7 @@ public sealed class ShellApp : IDisposable
             if (!_instance.IsPrimary)
             {
                 _instance.TryForwardToPrimary(args);
+                CrashLog.Note("forwarded to the running instance");
                 Application.Current.Exit();
                 return;
             }
@@ -72,6 +73,9 @@ public sealed class ShellApp : IDisposable
         Supervisor.Start();
         _updates.Start(ReadOption(args, "--update-result"));
 
+        // Create the command bar now: it owns the global shortcuts, which must work before the bar is first
+        // opened, and onboarding page 3 shows the key it registered.
+        _ = CommandBar;
         HandleActivation(args, isStartup: true);
     }
 
@@ -254,6 +258,7 @@ public sealed class ShellApp : IDisposable
     {
         if (_quitting) return;
         _quitting = true;
+        CrashLog.Note("quit requested");
         Dispose();
         Application.Current.Exit();
     }

@@ -147,8 +147,8 @@ public sealed class TrayIcon : IDisposable
             var status = StatusTextProvider?.Invoke() ?? Loc.T("Service_Probing");
             AppendMenu(menu, MfString | MfGrayed, 0, status);
             AppendMenu(menu, MfSeparator, 0, "");
-            AppendMenu(menu, MfString, CmdToggleBar, Loc.Format("Menu_OpenCommandBar", AppPrefs.Shared.LauncherHotkey));
-            AppendMenu(menu, MfString, CmdStop, Loc.Format("Menu_Stop", AppPrefs.Shared.StopHotkey));
+            AppendMenu(menu, MfString, CmdToggleBar, Loc.Format("Menu_OpenCommandBar", ActiveHotkeys.LauncherDisplay));
+            AppendMenu(menu, MfString, CmdStop, Loc.Format("Menu_Stop", ActiveHotkeys.StopDisplay));
             AppendMenu(menu, MfSeparator, 0, "");
             AppendMenu(menu, MfString, CmdRequirements, Loc.T("Menu_Requirements"));
             if (HasWhatsNewProvider?.Invoke() == true)

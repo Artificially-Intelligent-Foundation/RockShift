@@ -184,4 +184,101 @@
   <data name="Update_UpToDateDetail" xml:space="preserve"><value>版本 {0} 是目前最新的发布版本。</value></data>
   <data name="Update_Failed" xml:space="preserve"><value>无法检查更新</value></data>
   <data name="Update_FailedDetail" xml:space="preserve"><value>请检查网络连接后再试。</value></data>
+  <data name="Bar_Placeholder" xml:space="preserve"><value>告诉 OpenSkydive 要做什么</value></data>
+  <data name="Bar_Ears" xml:space="preserve"><value>我在听…</value></data>
+  <data name="Bar_Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="Bar_CaptionSteer" xml:space="preserve"><value>正在纠正运行中的任务</value></data>
+  <data name="Bar_CaptionContinue" xml:space="preserve"><value>继续上一个任务 · Ctrl+N 新建任务</value></data>
+  <data name="Bar_CaptionNewReplaces" xml:space="preserve"><value>新任务 · 将替换运行中的任务</value></data>
+  <data name="Bar_CaptionNew" xml:space="preserve"><value>新任务</value></data>
+  <data name="Bar_PlaceholderSteer" xml:space="preserve"><value>补充纠正，或按 Esc 停止</value></data>
+  <data name="Bar_PlaceholderContinue" xml:space="preserve"><value>接着上一个任务说</value></data>
+  <data name="Bar_AgentPill" xml:space="preserve"><value>智能体 · {0}</value></data>
+  <data name="Bar_Ready" xml:space="preserve"><value>{0} · {1} · 就绪</value></data>
+  <data name="Bar_Model" xml:space="preserve"><value>模型</value></data>
+  <data name="Bar_Offline" xml:space="preserve"><value>服务未连接 · 任务会先排队</value></data>
+  <data name="Bar_MoreRunning" xml:space="preserve"><value>另有 {0} 个正在运行</value></data>
+  <data name="Bar_Done" xml:space="preserve"><value>完成</value></data>
+  <data name="Bar_Failed" xml:space="preserve"><value>失败</value></data>
+  <data name="Bar_Output" xml:space="preserve"><value>输出</value></data>
+  <data name="Bar_Planning" xml:space="preserve"><value>规划中…</value></data>
+  <data name="Bar_Stopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="Bar_Steering" xml:space="preserve"><value>纠正：{0}</value></data>
+  <data name="Bar_Continuing" xml:space="preserve"><value>继续：{0}</value></data>
+  <data name="Bar_Queued" xml:space="preserve"><value>已排队：{0}（{1}）</value></data>
+  <data name="Bar_Unlimited" xml:space="preserve"><value>不限量</value></data>
+  <data name="Bar_Left" xml:space="preserve"><value>剩余 {0}</value></data>
+  <data name="Bar_Used" xml:space="preserve"><value> · 已用 {0}</value></data>
+  <data name="Bar_QuotaUnknown" xml:space="preserve"><value>额度未知</value></data>
+  <data name="Step_VerbInApp" xml:space="preserve"><value>在 {1} 中{0}</value></data>
+  <data name="Step_Typing" xml:space="preserve"><value>输入“{0}”</value></data>
+  <data name="Step_TypingInApp" xml:space="preserve"><value>在 {1} 中输入“{0}”</value></data>
+  <data name="Step_VerbLabel" xml:space="preserve"><value>{0}“{1}”</value></data>
+  <data name="Step_VerbLabelInApp" xml:space="preserve"><value>在 {2} 中{0}“{1}”</value></data>
+  <data name="Agent_DeciderMode" xml:space="preserve"><value>决策模式</value></data>
+  <data name="Agent_Auto" xml:space="preserve"><value>自动（已接入时用 MCP 智能体）</value></data>
+  <data name="Agent_McpOnly" xml:space="preserve"><value>仅 MCP 智能体</value></data>
+  <data name="Agent_BuiltIn" xml:space="preserve"><value>内置规划器</value></data>
+  <data name="Agent_Attached" xml:space="preserve"><value>已接入的 MCP 智能体</value></data>
+  <data name="Agent_BuiltInModel" xml:space="preserve"><value>内置规划器模型</value></data>
+  <data name="Voice_Listening" xml:space="preserve"><value>聆听中…</value></data>
+  <data name="Voice_KeepsStopping" xml:space="preserve"><value>语音输入不断中断</value></data>
+  <data name="Voice_Rewriting" xml:space="preserve"><value>改写中：{0}</value></data>
+  <data name="Voice_Checking" xml:space="preserve"><value>判断中：{0}</value></data>
+  <data name="Voice_NotForMe" xml:space="preserve"><value>不是对我说的：{0}</value></data>
+  <data name="Voice_Sent" xml:space="preserve"><value>已发送：{0}</value></data>
+  <data name="Voice_ListeningDoubao" xml:space="preserve"><value>聆听中 · 豆包（火山引擎）</value></data>
+  <data name="Voice_ListeningIn" xml:space="preserve"><value>正在以{0}聆听 · 在这台 PC 上</value></data>
+  <data name="Voice_Unavailable" xml:space="preserve"><value>语音识别不可用（{0}）</value></data>
+  <data name="Voice_DoubaoNeedsKeys" xml:space="preserve"><value>豆包语音需要在“设置”中填写 App ID 和 Access Token</value></data>
+  <data name="Shortcuts_Press" xml:space="preserve"><value>请按下快捷键…</value></data>
+  <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} 已被其他 App 占用，请换一个快捷键。</value></data>
+  <data name="Key_LeftCtrl" xml:space="preserve"><value>左 Ctrl</value></data>
+  <data name="Key_RightAlt" xml:space="preserve"><value>右 Alt</value></data>
+  <data name="Key_Off" xml:space="preserve"><value>关闭</value></data>
+  <data name="Demo_Groceries" xml:space="preserve"><value>购物清单</value></data>
+  <data name="Demo_Notes" xml:space="preserve"><value>笔记</value></data>
+  <data name="Demo_Bread" xml:space="preserve"><value>面包</value></data>
+  <data name="Demo_Eggs" xml:space="preserve"><value>鸡蛋</value></data>
+  <data name="Demo_OatMilk" xml:space="preserve"><value>燕麦奶</value></data>
+  <data name="Demo_Lemons" xml:space="preserve"><value>柠檬</value></data>
+  <data name="Demo_Basil" xml:space="preserve"><value>罗勒</value></data>
+  <data name="Demo_NewItem" xml:space="preserve"><value>新项目</value></data>
+  <data name="Demo_Adding" xml:space="preserve"><value>正在添加到“购物清单”…</value></data>
+  <data name="Demo_Done" xml:space="preserve"><value>完成 · 已添加 3 项</value></data>
+  <data name="Demo_Screenshots" xml:space="preserve"><value>截图</value></data>
+  <data name="Demo_RenameTask" xml:space="preserve"><value>按日期重命名这些截图</value></data>
+  <data name="Demo_Renaming" xml:space="preserve"><value>正在重命名截图 · 第 3 步</value></data>
+  <data name="Onb_PageN" xml:space="preserve"><value>第 {0} 页</value></data>
+  <data name="Word_Planning" xml:space="preserve"><value>规划中</value></data>
+  <data name="Word_Running" xml:space="preserve"><value>运行中</value></data>
+  <data name="Word_Acting" xml:space="preserve"><value>操作中</value></data>
+  <data name="Word_Observing" xml:space="preserve"><value>观察中</value></data>
+  <data name="Word_Thinking" xml:space="preserve"><value>思考中</value></data>
+  <data name="Word_Waiting" xml:space="preserve"><value>等待中</value></data>
+  <data name="Word_Error" xml:space="preserve"><value>出错</value></data>
+  <data name="Word_Step" xml:space="preserve"><value>步骤</value></data>
+  <data name="Word_Click" xml:space="preserve"><value>点按</value></data>
+  <data name="Word_DoubleClick" xml:space="preserve"><value>连按两次</value></data>
+  <data name="Word_RightClick" xml:space="preserve"><value>右键点按</value></data>
+  <data name="Word_Type" xml:space="preserve"><value>输入</value></data>
+  <data name="Word_Key" xml:space="preserve"><value>按键</value></data>
+  <data name="Word_PressKey" xml:space="preserve"><value>按键</value></data>
+  <data name="Word_Scroll" xml:space="preserve"><value>滚动</value></data>
+  <data name="Word_Drag" xml:space="preserve"><value>拖移</value></data>
+  <data name="Word_Strokes" xml:space="preserve"><value>绘制笔画</value></data>
+  <data name="Word_Draw" xml:space="preserve"><value>绘制</value></data>
+  <data name="Word_LocateClick" xml:space="preserve"><value>定位点按</value></data>
+  <data name="Word_Write" xml:space="preserve"><value>写入</value></data>
+  <data name="Word_Chart" xml:space="preserve"><value>图表</value></data>
+  <data name="Word_Note" xml:space="preserve"><value>文本框</value></data>
+  <data name="Word_Shift" xml:space="preserve"><value>平移</value></data>
+  <data name="Word_Wait" xml:space="preserve"><value>等待</value></data>
+  <data name="Word_Open" xml:space="preserve"><value>打开</value></data>
+  <data name="Word_Quit" xml:space="preserve"><value>退出</value></data>
+  <data name="Word_Observe" xml:space="preserve"><value>观察</value></data>
+  <data name="Word_Act" xml:space="preserve"><value>操作</value></data>
+  <data name="Word_local" xml:space="preserve"><value>本地</value></data>
+  <data name="Word_hosted" xml:space="preserve"><value>云端</value></data>
+  <data name="Word_streaming" xml:space="preserve"><value>流式</value></data>
 </root>

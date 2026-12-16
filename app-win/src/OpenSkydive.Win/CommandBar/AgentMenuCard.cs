@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using OpenSkydive.Design.Controls;
 using Windows.UI;
+using OpenSkydive.Win.Shell;
 
 namespace OpenSkydive.CommandBar;
 
@@ -40,15 +41,15 @@ public sealed partial class AgentMenuCard : Grid
         var delegating = decider?.Delegating ?? false;
         var provider = decider?.Provider ?? "";
 
-        rows.Children.Add(MakeHeader("Decider mode"));
-        rows.Children.Add(MakeRow("Auto (MCP agent if attached)", mode == "auto", new() { ["decider"] = "auto" }));
-        rows.Children.Add(MakeRow("MCP agent only", mode == "mcp", new() { ["decider"] = "mcp" }));
-        rows.Children.Add(MakeRow("Built-in planner", mode == "local", new() { ["decider"] = "local" }));
+        rows.Children.Add(MakeHeader(Loc.T("Agent_DeciderMode")));
+        rows.Children.Add(MakeRow(Loc.T("Agent_Auto"), mode == "auto", new() { ["decider"] = "auto" }));
+        rows.Children.Add(MakeRow(Loc.T("Agent_McpOnly"), mode == "mcp", new() { ["decider"] = "mcp" }));
+        rows.Children.Add(MakeRow(Loc.T("Agent_BuiltIn"), mode == "local", new() { ["decider"] = "local" }));
 
         if (decider?.Bridges is { Count: > 0 } bridges)
         {
             rows.Children.Add(MakeSeparator());
-            rows.Children.Add(MakeHeader("Attached MCP agents"));
+            rows.Children.Add(MakeHeader(Loc.T("Agent_Attached")));
             foreach (var b in bridges)
                 rows.Children.Add(MakeRow(b.Label, delegating && b.Active, new() { ["decider"] = "auto", ["bridge_id"] = b.Id }));
         }
@@ -56,9 +57,9 @@ public sealed partial class AgentMenuCard : Grid
         if (decider?.Providers is { Count: > 0 } providers)
         {
             rows.Children.Add(MakeSeparator());
-            rows.Children.Add(MakeHeader("Built-in planner model"));
+            rows.Children.Add(MakeHeader(Loc.T("Agent_BuiltInModel")));
             foreach (var p in providers)
-                rows.Children.Add(MakeRow($"{p.Model} · {p.Kind} ({p.Name})", !delegating && provider == p.Name,
+                rows.Children.Add(MakeRow($"{p.Model} · {Loc.Word(p.Kind)} ({p.Name})", !delegating && provider == p.Name,
                     new() { ["decider"] = "local", ["provider"] = p.Name }));
         }
     }

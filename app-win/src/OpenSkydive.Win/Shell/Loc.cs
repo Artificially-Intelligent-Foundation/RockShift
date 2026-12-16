@@ -45,6 +45,18 @@ public static class Loc
         }
     }
 
+    /// <summary>
+    /// A word the service sends at run time (run state, step action, model kind), stored under <c>Word_&lt;word&gt;</c>
+    /// (spaces removed) as in the macOS Runtime.strings; an unknown word is shown as sent.
+    /// </summary>
+    public static string Word(string word)
+    {
+        if (string.IsNullOrEmpty(word)) return word;
+        var key = "Word_" + word.Replace(" ", "");
+        var value = T(key);
+        return value == key ? word : value;
+    }
+
     public static string Format(string key, params object[] args)
     {
         var template = T(key);
