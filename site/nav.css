@@ -1,0 +1,114 @@
+/* Top navigation, after the Mars CRM landing header (Mars_CRM/web/src/screens/Intro/landing/IntroLanding.css):
+   brand on the left, the page links centred on the header's middle line, the actions on the right (language,
+   GitHub, the Console pill). Past most of the first screen the bar pulls in and becomes a glass capsule (nav.js
+   sets .is-condensed). Below 1100px the links move into a full-screen menu that nav.js builds. */
+:root { --nav-ease: cubic-bezier(0.22, 1, 0.36, 1); --nav-morph: 0.52s; }
+html { scroll-padding-top: 88px; }
+
+.nav { position: sticky; top: 0; z-index: 10; padding: 10px 24px; border-bottom: 1px solid var(--line);
+  transition: padding var(--nav-morph) var(--nav-ease), border-color var(--nav-morph) var(--nav-ease); }
+.nav::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--nav-bg);
+  backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px) saturate(160%);
+  transition: opacity var(--nav-morph) var(--nav-ease); }
+.nav-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+  gap: 16px; max-width: 1180px; height: 48px; margin: 0 auto; border: 1px solid transparent; border-radius: 0;
+  transition: max-width var(--nav-morph) var(--nav-ease), height var(--nav-morph) var(--nav-ease),
+    padding var(--nav-morph) var(--nav-ease), border-radius var(--nav-morph) var(--nav-ease),
+    border-color var(--nav-morph) var(--nav-ease), box-shadow var(--nav-morph) var(--nav-ease); }
+.nav-row::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  transition: background-color var(--nav-morph) var(--nav-ease); }
+
+.nav.is-condensed { padding-top: 8px; padding-bottom: 8px; border-bottom-color: transparent; }
+.nav.is-condensed::before { opacity: 0; }
+.nav.is-condensed .nav-row { max-width: min(1040px, calc(100% - clamp(0px, 4vw, 64px))); height: 56px; padding: 0 8px 0 20px;
+  border-color: var(--line); border-radius: 999px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.16); }
+.nav.is-condensed .nav-row::before { background: color-mix(in srgb, var(--panel) 76%, transparent);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
+
+.brand { justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--text);
+  font-size: 19px; font-weight: 650; letter-spacing: -0.02em; text-decoration: none; }
+.brand img { flex: none; border-radius: 7px; transition: transform var(--nav-morph) var(--nav-ease); }
+.brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav.is-condensed .brand img { transform: scale(0.88); }
+
+.nav-links { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.nav-links a { padding: 7px 14px; border-radius: 999px; color: var(--muted); font-size: 15px; font-weight: 500;
+  text-decoration: none; white-space: nowrap; transition: color 160ms ease, background-color 160ms ease; }
+.nav-links a:hover { color: var(--text); background: var(--chip); }
+.nav-links a[aria-current="page"] { color: var(--text); background: var(--chip); }
+
+.nav-actions { justify-self: end; display: flex; align-items: center; gap: 8px; }
+.nav-icon, .nav-menu-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
+  border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
+.nav-icon:hover, .nav-menu-toggle:hover { color: var(--text); background: var(--chip); }
+.nav-icon svg { width: 20px; height: 20px; }
+.nav-menu-toggle { display: none; color: var(--text); }
+.nav-menu-toggle svg { width: 22px; height: 22px; }
+.nav-cta { display: inline-flex; align-items: center; height: 38px; padding: 0 18px; border-radius: 999px; background: var(--text);
+  color: var(--bg); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform 160ms ease, opacity 160ms ease; }
+.nav-cta:hover { opacity: 0.9; transform: translateY(-1px); }
+.nav-cta:active { transform: scale(0.98); }
+
+/* Language: the current language's short code and a chevron; the list opens below it. */
+.lang { position: relative; }
+.lang summary { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px 0 12px; border-radius: 999px;
+  color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; user-select: none;
+  transition: color 160ms ease, background-color 160ms ease; }
+.lang summary::-webkit-details-marker { display: none; }
+.lang summary:hover, .lang[open] summary { color: var(--text); background: var(--chip); }
+.lang summary svg { width: 14px; height: 14px; transition: transform 160ms ease; }
+.lang[open] summary svg { transform: rotate(180deg); }
+.lang ul { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 168px; margin: 0; padding: 6px; list-style: none;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45); }
+.lang li a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 9px;
+  color: var(--muted); font-size: 15px; text-decoration: none; white-space: nowrap; }
+.lang li a:hover { background: var(--chip); color: var(--text); }
+.lang li a[aria-current] { color: var(--text); font-weight: 600; }
+.lang li a[aria-current]::after { content: "✓"; color: var(--orange); }
+
+/* Theme: system, dark or light, in the footer and in the menu (nav.js adds it). */
+.theme-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.theme-switch button { display: inline-grid; place-items: center; min-width: 34px; height: 30px; padding: 0 10px; border: 0;
+  border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.theme-switch button:hover { color: var(--text); }
+.theme-switch button[aria-pressed="true"] { background: var(--chip-hover); color: var(--text); }
+.theme-switch svg { width: 16px; height: 16px; }
+.foot-row > a { margin-left: auto; }
+
+/* Full-screen menu below 1100px: big links, then language and theme rows. */
+.nav-menu { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0;
+  padding: 10px 24px max(32px, env(safe-area-inset-bottom)); border: 0; background: var(--bg); color: var(--text); overflow-y: auto; }
+.nav-menu[open] { display: flex; flex-direction: column; animation: nav-menu-in 220ms var(--nav-ease); }
+.nav-menu::backdrop { background: var(--bg); }
+.nav-menu-head { display: flex; align-items: center; justify-content: space-between; height: 50px; }
+.nav-menu-head .nav-menu-toggle { display: inline-grid; border: 1px solid var(--line); }
+.nav-menu-links { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 48px 0 40px; }
+.nav-menu-links a { color: var(--text); font-size: clamp(28px, 7vw, 40px); font-weight: 600; letter-spacing: -0.025em;
+  line-height: 1.2; text-decoration: none; }
+.nav-menu-links a[aria-current="page"] { color: var(--orange); }
+.nav-menu-prefs { margin-top: auto; border-top: 1px solid var(--line); }
+.nav-menu-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; color: var(--muted); }
+.nav-menu-row + .nav-menu-row { border-top: 1px solid var(--line); }
+.nav-menu-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.nav-menu-langs a { padding: 6px 12px; border-radius: 999px; color: var(--muted); font-size: 15px; text-decoration: none; }
+.nav-menu-langs a[aria-current] { background: var(--chip-hover); color: var(--text); font-weight: 600; }
+@keyframes nav-menu-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 1100px) {
+  .nav-row { display: flex; justify-content: space-between; }
+  .nav-links, .nav-actions .nav-icon { display: none; }
+  .nav-menu-toggle { display: inline-grid; }
+  .nav.is-condensed .nav-row { padding: 0 6px 0 16px; }
+}
+@media (max-width: 600px) {
+  .nav { padding-left: 16px; padding-right: 16px; }
+  .nav-actions { gap: 4px; }
+  .nav-actions .lang { display: none; }
+  .nav-cta { height: 36px; padding: 0 14px; }
+  .brand { font-size: 17px; }
+  .foot-row { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav, .nav::before, .nav-row, .nav-row::before, .brand img, .nav-cta { transition: none; }
+  .nav-menu[open] { animation: none; }
+}

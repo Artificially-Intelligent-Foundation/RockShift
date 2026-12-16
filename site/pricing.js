@@ -5,7 +5,7 @@
 (() => {
   const API = 'https://marsdata.ai';
   const root = document.documentElement;
-  document.querySelector('.theme-toggle').addEventListener('click', () => {
+  document.querySelector('.theme-toggle')?.addEventListener('click', () => {
     const current = root.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
     const next = current === 'light' ? 'dark' : 'light';
     root.dataset.theme = next;

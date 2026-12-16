@@ -2,10 +2,9 @@
 
 Live at <https://openskydive.bot>. A static page with no build step and no external fonts or libraries:
 `index.html`, `style.css`, `assets/` and `CNAME`, in three languages (see Languages). Its own scripts are
-`theme.js`, the light/dark toggle (the page follows the system theme, `prefers-color-scheme`, until the toggle pins
-one on `<html data-theme>`, saved in `localStorage`), `lang.js`, the language menu, and `showcase.js`, the hero showcase (home pages only).
+`nav.js` and `nav.css`, the top navigation (below), `theme.js`, the scroll reveal of stats and chart rows, and `showcase.js`, the hero showcase (home pages only).
 The one outside script is the Intercom support launcher (`support.js` on the home and pricing pages; workspace `ehh8276t`, loaded after `load`): it boots
-as a visitor only, takes `--orange` as its colour and follows the theme toggle; the shared workspace brand in its header is swapped for “OpenSkydive Support”
+as a visitor only, takes `--orange` as its colour and follows the theme switch; the shared workspace brand in its header is swapped for “OpenSkydive Support”
 (exact text match only; “OpenSkydive 客服” on the Chinese pages, whose messenger follows `<html lang>`). Signed-in support is in the app.
 It has five parts: the introduction with the showcase (three demos behind tabs, 剪映 five cursors, Excel five cursors and the Notes drawing; each plays once and hands over to the next, the active tab's underline fills as it plays, playback pauses off screen, and reduced motion shows posters with controls instead), a scrolling wall of the clients checked end to end
 (each client's icon and name, the list twice in one CSS-animated track; hover pauses it, reduced motion shows one still list), the background-mode demo, how it works (with the
@@ -29,10 +28,16 @@ Taiwan wording), as separate static HTML so crawlers and AI search read each lan
 - Each page has `<html lang>` (`en`, `zh-CN`, `zh-TW`), a canonical to itself, `hreflang` links to all three
   versions plus `x-default` to English, and `og:locale` with the other two as `og:locale:alternate`. Its FAQ and
   other JSON-LD are in the page's own language.
-- The nav has the language menu (`<details class="lang">`: a globe and the current language, a one-character code on
-  phones) beside the theme toggle; its links point at the same page in each language. `lang.js` stores the choice
-  in `localStorage` (`lang`) and keeps the `#anchor`. The site never redirects by browser language.
-- Pages in `zh-CN/` and `zh-TW/` reference shared files from the root (`/style.css`, `/assets/…`, `/theme.js`);
+- The top navigation follows the Mars CRM landing header and is the same on every page: the brand on the left, five
+  page links centred (How it works, Get started, Benchmarks, Context hub, Pricing; the current page is marked with
+  `aria-current="page"`), and on the right the language menu (`<details class="lang">`: the current language's short
+  code, EN / 简 / 繁, and a chevron), the GitHub mark and the Console pill. Past most of the first screen the bar
+  becomes a glass capsule. Below 1100px `nav.js` moves the links into a full-screen menu with language and theme rows.
+  The theme switch (Auto, Dark, Light) sits in the footer and in that menu: Auto follows `prefers-color-scheme`, Dark
+  and Light pin `<html data-theme>` and `localStorage` (`theme`); `nav.js` sends a `themechange` event that
+  `support.js` passes to Intercom. Language links store the choice in `localStorage` (`lang`) and keep the `#anchor`.
+  The site never redirects by browser language.
+- Pages in `zh-CN/` and `zh-TW/` reference shared files from the root (`/style.css`, `/nav.css`, `/nav.js`, `/assets/…`, `/theme.js`);
   English pages keep relative paths.
 - `pricing.js` defaults to yuan on the Simplified Chinese page (and for a zh-CN browser on the English page), US
   dollars otherwise, until the visitor picks one.

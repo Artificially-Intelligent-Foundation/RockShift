@@ -55,23 +55,11 @@ p { margin: 14px 0 0; }
 .muted, .note { color: var(--muted); }
 .note { font-size: 14px; margin-top: 18px; }
 
-/* Navigation */
-.nav { position: sticky; top: 0; z-index: 10; background: var(--nav-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
-.nav-row { display: flex; align-items: center; justify-content: space-between; height: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; letter-spacing: -0.01em; }
-.brand img { border-radius: 7px; }
-.nav nav { display: flex; align-items: center; gap: 26px; font-size: 15px; }
-.nav nav a { text-decoration: none; color: var(--muted); }
-.nav nav a:hover { color: var(--text); }
-.nav nav a.btn { color: var(--text); }
-
 /* Buttons */
 .btn { display: inline-block; padding: 12px 22px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 600; text-decoration: none; }
 .btn:hover { opacity: 0.88; }
 .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
 .btn-ghost:hover { background: var(--chip); opacity: 1; }
-.btn-small { padding: 7px 16px; font-size: 14px; background: var(--chip); color: var(--text); }
-.btn-small:hover { background: var(--chip-hover); opacity: 1; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
 
 /* Hero and demos */
@@ -181,7 +169,6 @@ footer { margin-top: 120px; padding-top: 28px; padding-bottom: 48px; border-top:
 @media (max-width: 600px) {
   section { padding-top: 80px; }
   .hero { padding-top: 64px; }
-  .nav nav a:not(.btn) { display: none; }
   .cards, .stats { grid-template-columns: 1fr; }
   .demo-hero::before { inset: -30px -20px; }
   pre { font-size: 12.5px; padding: 18px; }
@@ -192,33 +179,4 @@ footer { margin-top: 120px; padding-top: 28px; padding-bottom: 48px; border-top:
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-/* Theme toggle: shows the moon in light mode and the sun in dark mode. */
-.theme-toggle { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-.theme-toggle:hover { color: var(--text); background: var(--chip); }
-.theme-toggle svg { width: 17px; height: 17px; }
-.theme-toggle .moon { display: none; }
-:root[data-theme="light"] .theme-toggle .sun { display: none; }
-:root[data-theme="light"] .theme-toggle .moon { display: block; }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .theme-toggle .sun { display: none; }
-  :root:not([data-theme="dark"]) .theme-toggle .moon { display: block; }
-}
-
-/* Language menu: a <details> beside the theme toggle; the globe plus the current language (a short code on phones). */
-.lang { position: relative; }
-.lang summary { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 14px; cursor: pointer; list-style: none; user-select: none; }
-.lang summary::-webkit-details-marker { display: none; }
-.lang summary:hover, .lang[open] summary { color: var(--text); background: var(--chip); }
-.lang summary svg { width: 16px; height: 16px; flex: none; }
-.lang .lang-code { display: none; }
-.lang ul { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 156px; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45); }
-.nav nav .lang li a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; white-space: nowrap; }
-.nav nav .lang li a:hover { background: var(--chip); color: var(--text); }
-.nav nav .lang li a[aria-current] { color: var(--text); font-weight: 600; }
 html:lang(zh-TW) { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif; }
-@media (max-width: 600px) {
-  .nav nav { gap: 10px; }
-  .lang summary { padding: 0 10px; }
-  .lang .lang-name { display: none; }
-  .lang .lang-code { display: inline; }
-}

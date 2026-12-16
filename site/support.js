@@ -1,6 +1,6 @@
 // Support chat on the homepages: the Intercom launcher, as a visitor only (the app signs a user in, never this
 // page). Loaded after the page so it never delays first paint; its colour is the theme's --orange, its language
-// the page's <html lang>, and it follows the theme toggle (theme.js flips data-theme first).
+// the page's <html lang>, and it follows the theme switch (nav.js sends themechange with system, dark or light).
 addEventListener('load', () => {
   const root = document.documentElement;
   const zh = /^zh/i.test(root.lang);
@@ -18,7 +18,7 @@ addEventListener('load', () => {
   script.async = true;
   script.src = 'https://widget.intercom.io/widget/ehh8276t';
   document.head.appendChild(script);
-  document.querySelector('.theme-toggle')?.addEventListener('click', () => Intercom('update', { theme_mode: root.dataset.theme }));
+  document.addEventListener('themechange', (e) => Intercom('update', { theme_mode: e.detail }));
   // The workspace brand (shared, not editable per domain) shows in the messenger header; a text node that is
   // exactly that name becomes this product's label. Message text is never touched. The frame is same-origin.
   const label = zh ? 'OpenSkydive 客服' : 'OpenSkydive Support';
