@@ -63,13 +63,13 @@ export function markdown(sb) {
     row("Most extra system event taps while working", (t) => `${t.maxExtraEventTaps}`),
     row("Runs that left a process behind", (t) => `${t.leftoverProcesses}`),
     row("Tool version", (t, b) => `${t.stamp?.tools?.[b] ?? "—"}`),
-    row("Measured", (t) => `${t.at?.slice(0, 10)}, ${t.reps} reps, repo ${t.stamp?.commit ?? "?"}${t.stamp?.dirty ? " (modified)" : ""}`),
+    row("Measured", (t) => `${t.at?.slice(0, 10)}, ${t.reps} reps${t.stamp?.commit ? `, repo ${t.stamp.commit}` : ""}${t.stamp?.dirty ? " (modified)" : ""}`),
     "", `| Task (median ms, passed/runs) | ${ids.map((b) => sb.tools[b].name).join(" | ")} |`, sep];
   for (const task of sb.tasks) {
     lines.push(`| ${task} | ${ids.map((b) => { const x = sb.tools[b].tasks[task]; if (!x) return "—"; const s = `${x.medianMs} (${x.passed}/${x.runs})`; return sb.fastest[task] === b ? `**${s}**` : s; }).join(" | ")} |`);
   }
   const st = Object.values(sb.tools).find((t) => t.stamp)?.stamp;
-  if (st) lines.push("", `Machine: ${st.machine.model}, ${st.machine.chip}, ${st.machine.cores} cores, ${st.machine.memoryGb} GB, macOS ${st.macos}, Node ${st.node}.`);
+  if (st) lines.push("", `Machine: ${st.machine.model}, ${st.machine.chip}, ${st.machine.cores} cores, ${st.machine.memoryGb} GB, macOS ${st.macos}${st.node ? `, Node ${st.node}` : ""}.`);
   return lines.join("\n");
 }
 

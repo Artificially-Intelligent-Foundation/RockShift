@@ -24,7 +24,20 @@
    "name": "OpenSkydive",
    "at": "2026-12-15T18:21:25.392Z",
    "reps": 3,
-   "stamp": null,
+   "stamp": {
+    "commit": null,
+    "dirty": null,
+    "machine": {
+     "model": "Mac17,15",
+     "chip": "Apple M5 Ultra",
+     "cores": 30,
+     "memoryGb": 96
+    },
+    "macos": "27.2.1",
+    "node": null,
+    "tools": {},
+    "note": "run predates stamps; machine recorded 2026-12-16 (same Mac), commit and versions unknown"
+   },
    "macos": "27.2.1",
    "unavailable": null,
    "passed": 21,
@@ -91,7 +104,20 @@
    "name": "ChatGPT app runtime",
    "at": "2026-12-15T18:24:38.386Z",
    "reps": 3,
-   "stamp": null,
+   "stamp": {
+    "commit": null,
+    "dirty": null,
+    "machine": {
+     "model": "Mac17,15",
+     "chip": "Apple M5 Ultra",
+     "cores": 30,
+     "memoryGb": 96
+    },
+    "macos": "27.2.1",
+    "node": null,
+    "tools": {},
+    "note": "run predates stamps; machine recorded 2026-12-16 (same Mac), commit and versions unknown"
+   },
    "macos": "27.2.1",
    "unavailable": null,
    "passed": 20,
@@ -158,7 +184,20 @@
    "name": "agent-desktop",
    "at": "2026-12-15T18:28:21.215Z",
    "reps": 3,
-   "stamp": null,
+   "stamp": {
+    "commit": null,
+    "dirty": null,
+    "machine": {
+     "model": "Mac17,15",
+     "chip": "Apple M5 Ultra",
+     "cores": 30,
+     "memoryGb": 96
+    },
+    "macos": "27.2.1",
+    "node": null,
+    "tools": {},
+    "note": "run predates stamps; machine recorded 2026-12-16 (same Mac), commit and versions unknown"
+   },
    "macos": "27.2.1",
    "unavailable": null,
    "passed": 21,

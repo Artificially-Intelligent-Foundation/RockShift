@@ -40,7 +40,7 @@ export function figure(sb) {
   const cells = (f) => ids.map((b) => `<td>${f(sb.tools[b])}</td>`).join("");
   return `        <figure class="chart">
           <h3>Same background tasks, three computer-use tools</h3>
-          <p class="chart-sub">Median wall time per task in milliseconds, ${m.reps} runs each, macOS ${esc(m.macos)} on ${esc(m.chip)},
+          <p class="chart-sub">Median wall time per task in milliseconds, ${m.reps} runs each, macOS ${esc(m.macos)}${m.chip ? ` on ${esc(m.chip)}` : ""},
             ${m.date}. An independent readback checked every result. Shorter is faster.</p>
           <ul class="legend">
 ${ids.map((b) => `            <li class="${CLASS[b]}"><i></i>${esc(sb.tools[b].name)}</li>`).join("\n")}
@@ -88,13 +88,13 @@ function page(sb, fig, head, foot) {
       <p class="eyebrow">Benchmarks</p>
       <h1>Every number, and how to measure it yourself</h1>
       <p class="lede">The same ${sb.tasks.length} background tasks in Apple's own apps, run through each tool ${m.reps} times on one Mac. A separate process reads the result back; a tool's own "ok" never counts. These are our measurements, not an independent leaderboard, so the harness, the tasks and the raw rows are public.</p>
-      <div class="charts">
+      <div class="charts" style="grid-template-columns: 1fr">
 ${fig}
       </div>
-      <h2>Per task</h2>
+      <h2 style="margin-top: 56px">Per task</h2>
           ${table}
-      <p class="note">Bold: fastest tool among those that passed every run of the task. ${st ? `Machine: ${esc(st.machine.model)}, ${esc(st.machine.chip)}, macOS ${esc(st.macos)}, repository commit <code>${esc(st.commit)}</code>.` : ""}</p>
-      <h2>Rerun it</h2>
+      <p class="note">Bold: fastest tool among those that passed every run of the task. ${st ? `Machine: ${esc(st.machine.model)}, ${esc(st.machine.chip)}, macOS ${esc(st.macos)}, ${st.commit ? `repository commit <code>${esc(st.commit)}</code>` : "repository commit not recorded"}.` : ""}</p>
+      <h2 style="margin-top: 56px">Rerun it</h2>
       <pre><code>git clone ${REPO} &amp;&amp; cd OpenSkydive &amp;&amp; npm install
 npm run bench -- --results ~/openskydive-bench</code></pre>
       <p>Your scoreboard is written to <code>~/openskydive-bench/scoreboard.json</code> in the same shape as

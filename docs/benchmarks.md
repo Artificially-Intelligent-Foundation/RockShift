@@ -24,7 +24,7 @@ Machine-readable: [`bench/results/scoreboard.json`](../bench/results/scoreboard.
 | Most extra system event taps while working | 0 | 6 | 0 |
 | Runs that left a process behind | 0 | 0 | 0 |
 | Tool version | — | — | — |
-| Measured | 2026-12-15, 3 reps, repo ? | 2026-12-15, 3 reps, repo ? | 2026-12-15, 3 reps, repo ? |
+| Measured | 2026-12-15, 3 reps | 2026-12-15, 3 reps | 2026-12-15, 3 reps |
 
 | Task (median ms, passed/runs) | OpenSkydive | ChatGPT app runtime | agent-desktop |
 |---|---|---|---|
@@ -35,6 +35,8 @@ Machine-readable: [`bench/results/scoreboard.json`](../bench/results/scoreboard.
 | preview-zoom | **123 (3/3)** | 960 (3/3) | 955 (3/3) |
 | stocks-catalyst-click | **558 (3/3)** | 811 (3/3) | 2824 (3/3) |
 | finder-scroll-list | 940 (3/3) | 4474 (2/3) | **320 (3/3)** |
+
+Machine: Mac17,15, Apple M5 Ultra, 30 cores, 96 GB, macOS 27.2.1.
 <!-- scoreboard:end -->
 
 ### Tools compared

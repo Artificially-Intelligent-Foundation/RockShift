@@ -38,10 +38,10 @@
       <p class="eyebrow">Benchmarks</p>
       <h1>Every number, and how to measure it yourself</h1>
       <p class="lede">The same 7 background tasks in Apple's own apps, run through each tool 3 times on one Mac. A separate process reads the result back; a tool's own "ok" never counts. These are our measurements, not an independent leaderboard, so the harness, the tasks and the raw rows are public.</p>
-      <div class="charts">
+      <div class="charts" style="grid-template-columns: 1fr">
         <figure class="chart">
           <h3>Same background tasks, three computer-use tools</h3>
-          <p class="chart-sub">Median wall time per task in milliseconds, 3 runs each, macOS 27 on ,
+          <p class="chart-sub">Median wall time per task in milliseconds, 3 runs each, macOS 27 on M5 Ultra,
             2026-12-15. An independent readback checked every result. Shorter is faster.</p>
           <ul class="legend">
             <li class="b-ours"><i></i>OpenSkydive</li>
@@ -96,7 +96,7 @@
           </table>
         </figure>
       </div>
-      <h2>Per task</h2>
+      <h2 style="margin-top: 56px">Per task</h2>
           <table class="chart-table"><thead><tr><th>Task (median ms, passed/runs)</th><th>OpenSkydive</th><th>ChatGPT app runtime</th><th>agent-desktop</th></tr></thead><tbody>
           <tr><th>Calculator: type a formula</th><td><b>371 (3/3)</b></td><td>423 (3/3)</td><td>1275 (3/3)</td></tr>
           <tr><th>Calculator: click buttons</th><td><b>85 (3/3)</b></td><td>668 (3/3)</td><td>1690 (3/3)</td></tr>
@@ -106,8 +106,8 @@
           <tr><th>Stocks: click a list item</th><td><b>558 (3/3)</b></td><td>811 (3/3)</td><td>2824 (3/3)</td></tr>
           <tr><th>Finder: scroll a long list</th><td>940 (3/3)</td><td>4474 (2/3)</td><td><b>320 (3/3)</b></td></tr>
           </tbody></table>
-      <p class="note">Bold: fastest tool among those that passed every run of the task. </p>
-      <h2>Rerun it</h2>
+      <p class="note">Bold: fastest tool among those that passed every run of the task. Machine: Mac17,15, Apple M5 Ultra, macOS 27.2.1, repository commit not recorded.</p>
+      <h2 style="margin-top: 56px">Rerun it</h2>
       <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
 npm run bench -- --results ~/openskydive-bench</code></pre>
       <p>Your scoreboard is written to <code>~/openskydive-bench/scoreboard.json</code> in the same shape as

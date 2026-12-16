@@ -956,5 +956,19 @@
  "host": {
   "macos": "27.2.1",
   "logLines": 0
+ },
+ "stamp": {
+  "commit": null,
+  "dirty": null,
+  "machine": {
+   "model": "Mac17,15",
+   "chip": "Apple M5 Ultra",
+   "cores": 30,
+   "memoryGb": 96
+  },
+  "macos": "27.2.1",
+  "node": null,
+  "tools": {},
+  "note": "run predates stamps; machine recorded 2026-12-16 (same Mac), commit and versions unknown"
  }
 }

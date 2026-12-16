@@ -29,7 +29,7 @@ export function loadTools(dir) {
   const newest = runs.map((r) => r.at).sort().at(-1) ?? "";
   const st = runs.find((r) => r.stamp)?.stamp;
   Object.defineProperty(out, "meta", { value: { reps: Math.min(...runs.map((r) => r.reps)), date: newest.slice(0, 10),
-    macos: (st?.macos ?? runs[0]?.host?.macos ?? "").split(".")[0], chip: st?.machine?.chip?.replace(/^Apple /, "") ?? "unknown chip" } });
+    macos: (st?.macos ?? runs[0]?.host?.macos ?? "").split(".")[0], chip: st?.machine?.chip?.replace(/^Apple /, "") ?? "?" } });
   return out;
 }
 
