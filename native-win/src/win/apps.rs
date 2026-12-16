@@ -133,16 +133,26 @@ fn wait_for(find: impl Fn() -> Option<ResolvedApp>) -> Option<ResolvedApp> {
     last
 }
 
-pub fn resolve(raw: &str) -> Result<ResolvedApp, OpError> {
-    let q = appname::parse(raw).ok_or_else(|| OpError::InvalidArgs("missing app".into()))?;
-    let running = match &q {
+fn running(q: &AppQuery) -> Option<ResolvedApp> {
+    match q {
         AppQuery::ExePath(p) => by_path(p),
         AppQuery::Aumid(a) => by_aumid(a),
         AppQuery::Image { image, name } => {
             let img = by_image(image);
             if img.as_ref().is_some_and(|a| a.hwnd.is_some()) { img } else { by_text(name).or(img) }
         }
-    };
+    }
+}
+
+/// The running app `raw` names, never launching it (the `pid` and `quit` ops).
+pub fn find_running(raw: &str) -> Result<Option<ResolvedApp>, OpError> {
+    let q = appname::parse(raw).ok_or_else(|| OpError::InvalidArgs("missing app".into()))?;
+    Ok(running(&q))
+}
+
+pub fn resolve(raw: &str) -> Result<ResolvedApp, OpError> {
+    let q = appname::parse(raw).ok_or_else(|| OpError::InvalidArgs("missing app".into()))?;
+    let running = running(&q);
     // A running app without a window (File Explorer's shell process, a tray app) is started
     // again, which opens its window.
     let windowless = match running {

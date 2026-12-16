@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { normalizeIcon, stage, tileLines, iconStep } from "../src/sheeticon.js";
 import { parseCell, isSheetStep } from "../src/sheetwrite.js";
 import { laneOf } from "../src/tools.js";
@@ -48,7 +48,7 @@ test("icon places one tile per file down the column, cursor first; an empty entr
   const run = async (src) => { calls.push(src); const refs = [...src.matchAll(/set r to range "([A-Z]+\d+)"/g)].map((m) => m[1]); return refs.length ? geo(refs.at(-1)) : ""; };
   const moves = [];
   const onStep = async (action, point, size, label) => moves.push({ action, label, tiles: calls.filter((c) => /user picture/.test(c)).length });
-  const out = await iconStep({ at: "A2", files: [a, "", b] }, { run, onStep, stage: (f) => `/box/${f.split("/").pop()}`,
+  const out = await iconStep({ at: "A2", files: [a, "", b] }, { run, onStep, stage: (f) => `/box/${basename(f)}`,
     frame: () => ({ x: 0, y: 0, width: 1400, height: 860 }), area: async () => ({ x: 0, y: 0 }) });
   assert.equal(out, "placed 2 icons from A2 to A4");
   assert.deepEqual(moves.map((m) => [m.action, m.label, m.tiles]), [["icon", "A2 a.png", 0], ["icon", "A4 b.png", 1]]);

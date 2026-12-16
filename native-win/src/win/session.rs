@@ -121,9 +121,9 @@ pub fn user_sid() -> Option<String> {
     }
 }
 
-/// Holds the per-session instance mutex; `None` when another instance already runs.
-pub fn single_instance(user: &str) -> Option<HANDLE> {
-    let name = HSTRING::from(format!("Local\\openskydive-native-{user}"));
+/// Holds the instance mutex of this pipe; `None` when another helper already serves it.
+pub fn single_instance(pipe: &str) -> Option<HANDLE> {
+    let name = HSTRING::from(crate::instance::mutex_name(pipe));
     let h = unsafe { CreateMutexW(None, true, PCWSTR(name.as_ptr())) }.ok()?;
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
         let _ = unsafe { CloseHandle(h) };

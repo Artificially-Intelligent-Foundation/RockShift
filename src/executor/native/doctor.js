@@ -70,6 +70,8 @@ export function sessionLines(tag, h) {
   if (h.integrity === "medium") out.push(`${tag}  integrity: medium`);
   else if (h.integrity === "high" || h.integrity === "system") out.push(`${tag}  integrity: ${h.integrity} (elevated; users run at medium, where Windows blocks input into elevated windows: start it unelevated)`);
   else out.push(`${tag}  integrity: ${h.integrity ?? "unknown"}`);
+  if (h.display === "off") out.push(`${tag}  NOT READY: the display is asleep; Windows then stops laying out Store and WinUI apps (Calculator, Paint) and their UI Automation tree shows only a title bar. Wake it (move the mouse or press a key) or turn display sleep off (powercfg /change monitor-timeout-ac 0)`);
+  else if (h.display) out.push(`${tag}  display: ${h.display}`);
   return out;
 }
 

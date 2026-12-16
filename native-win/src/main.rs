@@ -8,6 +8,7 @@
 mod appname;
 mod axfmt;
 mod error;
+mod instance;
 mod ocrtext;
 mod proto;
 mod raster;

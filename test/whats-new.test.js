@@ -4,9 +4,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { LANGUAGES, largestWindow } from "../app/whats-new-shots.js";
 
-const DIR = new URL("../app/WhatsNew/", import.meta.url).pathname;
+const DIR = fileURLToPath(new URL("../app/WhatsNew/", import.meta.url));
 const feed = JSON.parse(readFileSync(join(DIR, "whats-new.json"), "utf8"));
 const items = feed.releases.flatMap((r) => r.items);
 

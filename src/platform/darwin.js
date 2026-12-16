@@ -126,5 +126,9 @@ export const darwin = {
   chatgpt: true,
   draw: true,
   restartHost: "OpenSkydive.app",
+  // The app starts the service again when its node process exits cleanly.
+  stopService: (pid) => process.kill(pid, "SIGTERM"),
+  // openskydive queue --app: launched hidden, never activated.
+  startInBackground: (id) => { execFileSync("/usr/bin/open", ["-g", "-b", id]); },
   probeApp: "com.apple.finder",
 };

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { agyArgs, turnText, userLine, registerMcp, agentFile } from "../src/channel/antigravity.js";
+import { agyArgs, turnText, userLine, registerMcp, agentFile, sharedEntry } from "../src/channel/antigravity.js";
 import { instructions, systemPrompt } from "../src/channel/instructions.js";
 import { INSTRUCTIONS } from "../src/channel/bridge.js";
 import { SYSTEM_PROMPT } from "../src/channel/launch.js";
@@ -23,9 +23,11 @@ test("every decider reads one instruction text; only the platform's words differ
   assert.match(macSheet, /act_together runs such plans at the same time/);
   assert.doesNotMatch(win, /Spreadsheets in Microsoft Excel/);
   assert.equal(tail(win).replace(/剪映 on a Mac/g, "剪映").replace(winNames, macNames), tail(mac).replace(macSheet, ""));
-  // OpenSkydive's Settings window exists only in the macOS app.
+  // Both apps handle Settings, the bar's size and change_settings.
   assert.match(mac, /call open_settings/);
-  assert.doesNotMatch(win, /open_settings/);
+  assert.match(win, /call open_settings/);
+  // A result is reported only after the app shows it.
+  for (const t of [mac, win]) assert.match(t, /read it back in this task.*only then reply with it/);
   assert.equal(INSTRUCTIONS, instructions());
   assert.equal(SYSTEM_PROMPT, systemPrompt());
   assert.match(systemPrompt("win32"), /decider on the user's Windows PC\./);
@@ -67,14 +69,26 @@ test("turns go to agy as one NDJSON user event per line", () => {
   assert.deepEqual(JSON.parse(line), { event: "user", message: { role: "user", content: "a\nb" } });
 });
 
-test("the tools-only channel bridge is agy's openskydive-decider MCP server, on the service's port", () => {
+test("the tools-only channel bridge is agy's openskydive-decider MCP server; its port comes from each agy session", () => {
   const calls = [];
-  registerMcp("agy", { run: (cmd, args) => calls.push([cmd, args]), env: { OPENSKYDIVE_PORT: "18796" } });
+  const run = (cmd, args) => calls.push([cmd, args]);
+  assert.equal(registerMcp("agy", { run, env: { OPENSKYDIVE_PORT: "18796" }, read: () => null }), "added");
   const [cmd, args] = calls[0];
   assert.equal(cmd, "agy");
-  assert.deepEqual(args.slice(0, 5), ["mcp", "add", "--env", "OPENSKYDIVE_PORT=18796", "openskydive-decider"]);
+  assert.deepEqual(args.slice(0, 3), ["mcp", "add", "openskydive-decider"]);
+  assert.ok(!args.some((a) => /OPENSKYDIVE_PORT/.test(a)), "no port baked into the shared entry");
   assert.deepEqual(args.slice(-3).slice(1), ["channel", "--tools-only"]);
   assert.ok(args.includes("--"));
+  // A second launcher keeps a shareable entry (another checkout's, maybe in use) instead of replacing it.
+  const other = { command: "node", args: ["C:\\src\\a\\bin\\openskydive.js", "channel", "--tools-only"] };
+  const yes = () => true;
+  assert.equal(registerMcp("agy", { run, env: {}, read: () => ({ mcpServers: { "openskydive-decider": other } }), exists: yes }), "kept");
+  assert.equal(calls.length, 1);
+  // An entry with a baked-in port, a gone checkout or disabled is replaced.
+  assert.equal(sharedEntry({ ...other, env: { OPENSKYDIVE_PORT: "18796" } }, yes), false);
+  assert.equal(sharedEntry(other, () => false), false);
+  assert.equal(sharedEntry({ ...other, disabled: true }, yes), false);
+  assert.equal(sharedEntry(undefined, yes), false);
   // The bridge serves its tools without attaching when asked to.
   assert.match(readFileSync(new URL("../src/channel/bridge.js", import.meta.url), "utf8"), /if \(attach\) follow\(\)/);
 });

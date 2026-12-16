@@ -193,10 +193,12 @@ public sealed class ServiceSupervisor : IDisposable
 
     private void OnChildExited(Process proc)
     {
+        // A child stopped on purpose (restart, quit) may report its exit after its successor started.
+        if (_stopping || !ReferenceEquals(_child, proc)) return;
         var code = 0;
         try { code = proc.ExitCode; } catch { }
         _child = null;
-        if (_stopping || _cts.IsCancellationRequested) return;
+        if (_cts.IsCancellationRequested) return;
         SetState(ServiceMode.Down, Loc.Format("Service_Exited", code));
         var delay = code == 0 ? 0.3 : _restartDelaySec;
         if (code != 0) _restartDelaySec = Math.Min(_restartDelaySec * 2, 60.0);

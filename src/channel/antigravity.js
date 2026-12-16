@@ -9,10 +9,14 @@
 //                        Claude Code's lean session has none (--tools "")
 //   agy -> service       observe, act, open_app and reply through the `openskydive` MCP server, the
 //                        channel bridge in tools-only mode (`openskydive channel --tools-only`)
+// Several launchers on one machine (each with its own service port) share agy's one global
+// `openskydive-decider` entry: it names no port, and each launcher hands its port to its own agy
+// session's environment, which agy passes on to the bridge it starts.
 // When agy exits, the next session attaches with a new bridge id, so the service sends the thread's
 // memory again (channel.js sendTask). Extra args after -- go to agy (for example --model).
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -80,20 +84,40 @@ export function writeAgent(dir = sessionDir(), name = platform.name) {
 
 export const userLine = (text) => `${JSON.stringify({ event: "user", message: { role: "user", content: text } })}\n`;
 
-// Registers the tools-only bridge as agy's `openskydive-decider` MCP server (agy keeps MCP servers in its
-// global config; `agy mcp add` replaces an entry of the same name).
-export function registerMcp(agy, { run = execFileSync, env = process.env } = {}) {
-  const e = env.OPENSKYDIVE_PORT ? ["--env", `OPENSKYDIVE_PORT=${env.OPENSKYDIVE_PORT}`] : [];
-  run(agy, ["mcp", "add", ...e, SERVER, "--", process.execPath, BIN, "channel", "--tools-only"], { stdio: "ignore", windowsHide: true });
+// agy's global MCP config, where `agy mcp add` writes.
+export const agyMcpConfig = (env = process.env) => join(env.USERPROFILE || env.HOME || homedir(), ".gemini", "config", "mcp_config.json");
+
+function readAgyConfig(env) {
+  try { return JSON.parse(readFileSync(agyMcpConfig(env), "utf8").replace(/^\uFEFF/, "")); } catch { return null; } // PowerShell may write a BOM
+}
+
+// An `openskydive-decider` entry every launcher can share: enabled, the tools-only bridge of a
+// checkout that still exists, and no port of its own (an older launcher baked one in).
+export function sharedEntry(entry, exists = existsSync) {
+  const args = Array.isArray(entry?.args) ? entry.args : [];
+  if (!entry || entry.disabled || entry.env?.OPENSKYDIVE_PORT || !args.includes("--tools-only")) return false;
+  const script = args.find((a) => /openskydive\.js$/i.test(String(a)));
+  return !!script && exists(script);
+}
+
+// Registers the tools-only bridge as agy's `openskydive-decider` MCP server, unless a shareable one
+// is there already (another launcher's, possibly running now: `agy mcp add` would replace it).
+// Returns "kept" or "added".
+export function registerMcp(agy, { run = execFileSync, env = process.env, read = readAgyConfig, exists = existsSync } = {}) {
+  if (sharedEntry(read(env)?.mcpServers?.[SERVER], exists)) return "kept";
+  run(agy, ["mcp", "add", SERVER, "--", process.execPath, BIN, "channel", "--tools-only"], { stdio: "ignore", windowsHide: true });
+  return "added";
 }
 
 export const sessionDir = () => join(process.env.OPENSKYDIVE_LOG_DIR ?? platform.stateDir(), "antigravity");
 
 // One agy session attached to the channel; resolves when agy exits.
-export async function session({ agy, args, base, headers, log, version }) {
+export async function session({ agy, args, base, headers, log, version, port }) {
   const bridge = randomUUID();
   const ctl = new AbortController();
-  const child = spawn(agy, args, { cwd: sessionDir(), stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+  // The bridge agy starts reads the port from this environment (the shared entry names none).
+  const env = { ...process.env, ...(port && { OPENSKYDIVE_PORT: String(port) }) };
+  const child = spawn(agy, args, { cwd: sessionDir(), env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   const exited = new Promise((ok) => child.once("exit", (code) => { ctl.abort(); ok(code ?? 0); }));
   child.once("error", (e) => { log(`agy: ${e.message}`); ctl.abort(); });
   let buf = "";
@@ -138,21 +162,24 @@ function describe(line, log) {
   else if (e.event === "init") log(`agy session ${e.conversation_id} (${e.init?.model})`);
   else if (e.event === "step_update" && e.step_update?.state === "DONE" && !/^(user_input|agent_response)$/.test(e.step_update.step_type ?? "")) {
     const s = e.step_update;
-    log(`agy step ${s.step_type}${s.duration_seconds ? ` ${s.duration_seconds.toFixed(1)} s` : ""}: ${JSON.stringify(s.tool_call ?? s.tool ?? s).slice(0, 240)}`);
+    // A tool call logs its arguments whole enough to audit a run (which act checked what, before the reply).
+    const what = s.tool_info?.parameters ?? s.tool_call ?? s.tool ?? s;
+    log(`agy step ${s.step_type}${s.duration_seconds ? ` ${s.duration_seconds.toFixed(1)} s` : ""}: ${JSON.stringify(what).slice(0, 1500)}`);
   }
 }
 
 export async function launchAntigravity(extra = [], { env = process.env, log = (m) => console.error(`openskydive antigravity: ${m}`) } = {}) {
   const agy = agyBin(env);
   writeAgent();
-  registerMcp(agy, { env });
+  const port = env.OPENSKYDIVE_PORT || 18790;
+  log(`agy MCP server ${SERVER}: ${registerMcp(agy, { env })}; this launcher's bridge serves port ${port}`);
   const args = agyArgs(extra, { model: setting(env, "OPENSKYDIVE_AGY_MODEL", "antigravityModel"), effort: setting(env, "OPENSKYDIVE_AGY_EFFORT", "antigravityEffort", "low") });
-  const base = `http://127.0.0.1:${env.OPENSKYDIVE_PORT || 18790}`;
+  const base = `http://127.0.0.1:${port}`;
   const headers = env.OPENSKYDIVE_TOKEN ? { authorization: `Bearer ${env.OPENSKYDIVE_TOKEN}` } : {};
   let version = "?";
   try { version = execFileSync(agy, ["--version"], { windowsHide: true }).toString().trim(); } catch { /* still try to run it */ }
   for (;;) {
-    const code = await session({ agy, args, base, headers, log, version });
+    const code = await session({ agy, args, base, headers, log, version, port });
     log(`agy exited (${code}); starting a new session`);
     await new Promise((ok) => setTimeout(ok, 2000));
   }

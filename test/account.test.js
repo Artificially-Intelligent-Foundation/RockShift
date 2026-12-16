@@ -1,6 +1,7 @@
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, statSync, existsSync, readFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
@@ -11,8 +12,23 @@ import { Cloud, redact, FALLBACK_PLANS } from "../src/account/cloud.js";
 import { accountRoute, accountCallback } from "../src/account/routes.js";
 import { fakeAccountServer } from "./fake-account-server.js";
 
+// A failed assertion skips its test's fake.close(): close every fake server at the end, or the
+// open server keeps the file running until the runner's timeout.
+const fakes = [];
+after(() => { for (const f of fakes) f.close(); });
+
+// Only the user may read the token file: mode 0600, or on Windows an ACL with one entry, the user's.
+function assertPrivate(file) {
+  if (process.platform !== "win32") return assert.equal(statSync(file).mode & 0o777, 0o600);
+  const me = execFileSync("whoami").toString().trim().toLowerCase(); // domain\user
+  const aces = execFileSync("icacls", [file]).toString().split(/\r?\n/).filter((l) => /:\(/.test(l));
+  assert.equal(aces.length, 1, aces.join("\n"));
+  assert.ok(aces[0].toLowerCase().includes(`${me}:(f)`) && !aces[0].includes("(I)"), aces[0]);
+}
+
 async function setup({ plan = "pro" } = {}) {
   const fake = await fakeAccountServer({ plan }).start();
+  fakes.push(fake);
   const dir = mkdtempSync(join(tmpdir(), "osd-account-"));
   writeFileSync(join(dir, "openskydive.log"), "line one\nauthorization: Bearer abcdefghijklmnopqrstuvwxyz\n");
   const cfg = { account: { api: fake.base, file: join(dir, "account.json") }, providers: [{ name: "local-qwen4", baseUrl: "http://127.0.0.1:8130/v1" }], logDir: dir };
@@ -44,7 +60,7 @@ test("sign-in exchanges a one-time code with PKCE and adds the hosted model", as
   const p = cfg.providers.find((x) => x.name === CLOUD_PROVIDER);
   assert.equal(p.model, "fake-vision");
   assert.match(p.apiKey, /^osd_/);
-  assert.equal(statSync(cfg.account.file).mode & 0o777, 0o600);
+  assertPrivate(cfg.account.file);
   assert.equal(account.hostedProvider(), CLOUD_PROVIDER);
   assert.equal(account.setUseHosted(false).use_hosted, false);
   assert.equal(account.hostedProvider(), null);

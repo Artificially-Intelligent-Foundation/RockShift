@@ -23,21 +23,25 @@ test("change_settings needs no app and passes its arguments on", () => {
 });
 
 test("arguments become one openskydive://set link; bad ones go back to the model", () => {
-  const c = settingsChange({ language: "zh-Hans", show_in_dock: false, speech_language: "en_US" });
+  const c = settingsChange({ language: "zh-Hans", show_in_dock: false, speech_language: "en_US" }, "darwin");
   assert.equal(settingsLink(c), "openskydive://set?language=zh-Hans&showInDock=false&speechLanguage=en-US");
-  assert.match(settingsNote(c), /^ok: .*简体中文.*shows the new language now/);
+  assert.match(settingsNote(c, "darwin"), /^ok: .*简体中文.*shows the new language now/);
   assert.equal(settingsLink(settingsChange({ speech_language: "auto" })), "openskydive://set?speechLanguage=");
   assert.doesNotMatch(settingsNote(settingsChange({ listen_on_open: true })), /new language/);
   assert.match(settingsChange({ language: "fr" }).error, /language must be one of system, en, zh-Hans, zh-Hant/);
-  assert.match(settingsChange({ show_in_dock: "no" }).error, /true or false/);
+  assert.match(settingsChange({ show_in_dock: "no" }, "darwin").error, /true or false/);
   assert.match(settingsChange({ speech_language: "中文" }).error, /locale/);
   assert.match(settingsChange({}).error, /at least one/);
+  // Windows: no Dock, and a new language shows once the app is opened again.
+  assert.match(settingsChange({ show_in_dock: true }, "win32").error, /Windows has no Dock/);
+  assert.match(settingsNote(settingsChange({ language: "en" }, "win32"), "win32"), /once it is opened again/);
+  assert.match(settingsNote(c, "darwin"), /shows the new language now/);
 });
 
 test("changeSettings opens the link, and returns bad arguments without opening anything", async () => {
   const opened = [];
   const open = async (link) => { opened.push(link); };
-  assert.match(await changeSettings({ language: "system" }, open), /^ok: .*the macOS language/);
+  assert.match(await changeSettings({ language: "system" }, open), /^ok: .*the (macOS|Windows) language/);
   assert.match(await changeSettings({ language: "klingon" }, open), /^error: /);
   assert.deepEqual(opened, ["openskydive://set?language=system"]);
 });
@@ -47,5 +51,8 @@ test("every MCP decider is offered change_settings and told when to call it", ()
   assert.ok(t && /language/.test(t.description) && t.inputSchema.properties.language.enum.includes("zh-Hans"));
   assert.ok(ALLOWED.includes("mcp__openskydive__change_settings"));
   assert.match(instructions("darwin"), /call change_settings/);
-  assert.doesNotMatch(instructions("win32"), /change_settings/);
+  // The Windows app handles the same links (openskydive://settings, scale and set).
+  assert.match(instructions("win32"), /call change_settings/);
+  assert.match(instructions("win32"), /call open_settings/);
+  assert.doesNotMatch(instructions("win32"), /Dock|macOS/);
 });

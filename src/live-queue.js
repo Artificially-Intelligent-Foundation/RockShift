@@ -128,13 +128,18 @@ const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
 
 // `openskydive queue`: with no command, print the queue; with one, run it holding the queue (for a
 // sequence the scripts do not queue themselves, such as `openskydive queue -- sh -c "a && b"`).
-// `--app <bundle id>` (repeatable) approves that app for the run and starts it in the background
-// once the queue is held, and revokes the approvals this run added when the command exits, so a
-// live run outside test/e2e-*.js needs no hand `trust allow`, `open -g` or revoke trap.
-export async function queueCommand(args, { dir = QUEUE_DIR, approvals, launch } = {}) {
+// `--app <app>` (repeatable; a bundle id or .app on macOS, an image name, .exe path or AUMID on
+// Windows, keyed as `openskydive trust` keys it) approves that app for the run and starts it in the
+// background once the queue is held (macOS `open -g`; on Windows the helper starts it, without
+// activating it, on the run's first observe or act), and revokes the approvals this run added when
+// the command exits, so a live run outside test/e2e-*.js needs no hand `trust allow` or revoke trap.
+export async function queueCommand(args, { dir = QUEUE_DIR, approvals, launch, os = platform } = {}) {
   const apps = [];
   let rest = args;
-  while (rest[0] === "--app" && rest[1]) { apps.push(rest[1]); rest = rest.slice(2); }
+  while (rest[0] === "--app" && rest[1]) {
+    try { apps.push(os.appId(rest[1])); } catch (e) { console.error(`openskydive queue: ${e.message}`); return 2; }
+    rest = rest.slice(2);
+  }
   const cmd = rest[0] === "--" ? rest.slice(1) : rest;
   if (!cmd.length) {
     if (apps.length) { console.error("openskydive queue: --app needs a command after --"); return 2; }
@@ -147,7 +152,7 @@ export async function queueCommand(args, { dir = QUEUE_DIR, approvals, launch } 
   const { spawn, execFileSync } = await import("node:child_process");
   // The wrapper outlives its child: signals go to the child, and the ticket goes when the child exits.
   const release = await enterLiveQueue(cmd.join(" "), { dir, signals: false });
-  const unapprove = apps.length ? await approveApps(apps, approvals, launch ?? ((id) => execFileSync("open", ["-g", "-b", id]))) : null;
+  const unapprove = apps.length ? await approveApps(apps, approvals, launch ?? os.startInBackground ?? ((id) => execFileSync("open", ["-g", "-b", id]))) : null;
   if (unapprove?.refused) { unapprove(); release(); return 2; }
   const child = spawn(cmd[0], cmd.slice(1), { stdio: "inherit" });
   const forward = (sig) => child.kill(sig);
@@ -172,7 +177,7 @@ async function approveApps(apps, path, launch) {
     if (!approve(id, path)) { console.error(`openskydive queue: ${id} is high-risk and is never approved`); cleanup.refused = true; return cleanup; }
     added.push(id);
   }
-  for (const id of apps) launch(id);
-  console.log(`openskydive queue: apps ${apps.join(", ")} approved and started${added.length ? `; ${added.join(", ")} revoked on exit` : ""}`);
+  const started = apps.map((id) => launch(id)).every((r) => r !== false);
+  console.log(`openskydive queue: apps ${apps.join(", ")} approved and ${started ? "started" : "left for the helper to start in the background"}${added.length ? `; ${added.join(", ")} revoked on exit` : ""}`);
   return cleanup;
 }

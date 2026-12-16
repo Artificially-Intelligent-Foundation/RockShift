@@ -39,8 +39,8 @@ export class NativeExecutor {
     // The Windows helper is not verified with overlapping requests yet: it keeps one request at a time.
     this.concurrent = deps.concurrent ?? platform.name === "darwin";
     this.pids = new Map(); // app name -> {key, at}
-    // Quitting is a macOS helper op; the Windows helper has none yet.
-    this.canQuit = deps.canQuit ?? platform.name === "darwin";
+    // Both helpers quit an app (the Windows one closes its windows with WM_CLOSE).
+    this.canQuit = deps.canQuit ?? true;
     this.quits = deps.quits ?? new Quits();
     this.found = new Map(); // app name -> Start menu AUMID or path (Windows)
     this.findApp = deps.findApp ?? platform.findApp ?? null;

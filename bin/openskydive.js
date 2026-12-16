@@ -3,7 +3,7 @@
 //   openskydive serve [--port 18790]   run the app service (MCP over HTTP for every agent)
 //   openskydive mcp                   stdio MCP server (for agents without HTTP MCP support); a client
 //                                     of the service while it runs, so all agents share its queue
-//   openskydive restart [--port 18790] restart the service (OpenSkydive.app starts it again) and wait;
+//   openskydive restart [--port 18790] restart the service (the OpenSkydive app starts it again) and wait;
 //                                     waits first for a live test in the queue to finish
 //   openskydive queue [--app <bundle id>]... [-- <command>]
 //                                     show the live-test queue, or run a command holding it; --app

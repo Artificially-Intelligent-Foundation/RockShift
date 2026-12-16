@@ -41,7 +41,12 @@ toolchain is plain `cargo`, and every API above is reachable from `windows`. The
    UIA calls into elevated windows (UIPI); for those it answers `permission: elevated (<image>)`. Tests must run at
    normal integrity too, or they hide failures users would hit.
 5. No permission grants exist on Windows (no TCC). `openskydive doctor` reports helper found, helper answers, desktop
-   session interactive, integrity level, and a probe (`ax` and `hash` of Explorer's taskbar or an open window).
+   session interactive, integrity level, whether the display is awake, and a probe (`ax` and `hash` of Explorer's
+   taskbar or an open window). The helper's `health` reply carries `display` (`on`, `off`, `dimmed`, `unknown`,
+   from `GUID_CONSOLE_DISPLAY_STATE`): with the display asleep Windows stops laying out UWP and WinUI apps, whose UIA
+   tree then holds only a title bar.
+6. One helper serves one pipe: its single-instance mutex is keyed by the pipe name, so a helper on a test pipe
+   (`OPENSKYDIVE_NATIVE_SOCK`) and the default one run side by side in one session.
 
 ## Transport
 
@@ -83,7 +88,8 @@ Same table as `docs/native-executor.md`, with these Windows meanings:
 | `element` | Centre of an element in the same space as `window`, and its `label`; `want.text` matches a label equal to it, else one that starts with it |
 | `frame` + `max_width` (optional) | Cap the frame's width; the smaller frame's size is then the coordinate space. A helper may ignore it: the service then scales the frame down itself (macOS only today) |
 | `reset` | Drop window bindings, release held keys and buttons; element indices stay valid until the next `ax` of that app |
-| `quit` | Not in the Windows helper yet: the service answers "quitting an app is not available on this platform yet" and the built-in agent has no `quit_app` tool there |
+| `pid` | The running process `app` names, 0 when it is not running; never launches it |
+| `quit` | Closes the app as its windows' close buttons do: `WM_CLOSE` to each of its app windows, in the background; never launches or kills it. `state`: `quit` (the process exited or no app window is left, as a closed UWP app may linger suspended), `not-running`, or `running` after `timeout_ms` (most likely a dialog such as unsaved changes). Explorer, the shell hosts and OpenSkydive are refused; an elevated app answers `permission: elevated` |
 
 `modifiers` on `click` / `drag` (`cmd`, `shift`, `alt`, `ctrl`) map as for `key`. The Device Hub `cmd` default of
 macOS does not apply on Windows.

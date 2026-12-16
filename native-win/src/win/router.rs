@@ -5,7 +5,7 @@ use super::args::{int_of, str_of, Req};
 use super::capture::{self, Captured, Gpu};
 use super::ocr::Ocr;
 use super::uia::{self, Uia};
-use super::{focus, geom, session};
+use super::{display, focus, geom, quit, session};
 use crate::error::{OpError, OpResult};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -43,6 +43,18 @@ impl Router {
         }
         if !session::interactive() {
             return Err(OpError::Permission("no-desktop".into()));
+        }
+        // Never launch the app for these two (no apps::resolve).
+        match op {
+            "pid" => return quit::pid(str_of(req, "app").unwrap_or("")),
+            "quit" => {
+                let out = quit::quit(str_of(req, "app").unwrap_or(""), int_of(req, "timeout_ms").unwrap_or(5000))?;
+                if out.get("state").and_then(Value::as_str) == Some("quit") {
+                    self.frames.clear();
+                }
+                return Ok(out);
+            }
+            _ => {}
         }
         let mut app = apps::resolve(str_of(req, "app").unwrap_or(""))?;
         let mut out = match op {
@@ -83,6 +95,7 @@ impl Router {
             "session": session::session_id(),
             "integrity": session::integrity_name(own),
             "uia": self.uia.is_some(),
+            "display": display::state(),
             "version": env!("CARGO_PKG_VERSION"),
         }))
     }

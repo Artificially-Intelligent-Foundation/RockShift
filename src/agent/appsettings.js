@@ -1,7 +1,9 @@
 // change_settings: the deciders' way to change OpenSkydive's own app settings in place, the ones the
 // Settings window holds as switches and pickers: the interface language, the Dock icon, the bar's
-// focus and voice options. The macOS app applies them from openskydive://set (app/, SettingsLink.swift).
-// A new interface language shows at once, the command bar included, without a relaunch. The bar's size stays with resize_bar (bar.js).
+// focus and voice options. The macOS app applies them from openskydive://set (app/, SettingsLink.swift),
+// the Windows app likewise (app-win, SettingsLink.cs). On macOS a new interface language shows at once,
+// the command bar included; on Windows, as in its Settings window, once the app is opened again.
+// Windows has no Dock: show_in_dock is refused there. The bar's size stays with resize_bar (bar.js).
 import { platform } from "../platform/index.js";
 
 export const LANGUAGES = { system: "the macOS language", en: "English", "zh-Hans": "简体中文", "zh-Hant": "繁體中文" };
@@ -28,7 +30,8 @@ const KEYS = { language: "language", show_in_dock: "showInDock", listen_on_open:
 const LOCALE = /^[a-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/;
 
 // Tool arguments -> {query: {linkKey: value}, said: [...]} or {error} for the model.
-export function settingsChange(a = {}) {
+export function settingsChange(a = {}, os = platform.name) {
+  if (os === "win32" && a.show_in_dock != null) return { error: "show_in_dock is a macOS setting: Windows has no Dock" };
   const query = {};
   const said = [];
   for (const [arg, key] of Object.entries(KEYS)) {
@@ -37,7 +40,7 @@ export function settingsChange(a = {}) {
     if (arg === "language") {
       if (!(v in LANGUAGES)) return { error: `language must be one of ${Object.keys(LANGUAGES).join(", ")}` };
       query[key] = v;
-      said.push(`interface language: ${LANGUAGES[v]}`);
+      said.push(`interface language: ${v === "system" && os === "win32" ? "the Windows language" : LANGUAGES[v]}`);
     } else if (arg === "speech_language") {
       const s = String(v).trim();
       if (s !== "auto" && !LOCALE.test(s)) return { error: "speech_language must be a locale such as zh-CN or en-US, or auto" };
@@ -55,8 +58,9 @@ export function settingsChange(a = {}) {
 
 export const settingsLink = (c) => `openskydive://set?${new URLSearchParams(c.query)}`;
 
-export function settingsNote(c) {
-  const live = "language" in c.query ? "; the interface shows the new language now" : "";
+export function settingsNote(c, os = platform.name) {
+  const shows = os === "win32" ? "; OpenSkydive shows the new language once it is opened again (Quit from the tray icon, then start it)" : "; the interface shows the new language now";
+  const live = "language" in c.query ? shows : "";
   return `ok: OpenSkydive settings changed (${c.said.join(", ")})${live}`;
 }
 

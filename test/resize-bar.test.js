@@ -6,7 +6,8 @@ import { toolsFor, toPlan } from "../src/agent/tools.js";
 import { CHANNEL_TOOLS } from "../src/agent/channel.js";
 import { ALLOWED } from "../src/channel/launch.js";
 import { instructions } from "../src/channel/instructions.js";
-import { darwin, win32 } from "../src/platform/index.js";
+import { darwin } from "../src/platform/index.js";
+import { win32Platform } from "../src/platform/win32.js";
 
 const user = (content) => [{ role: "user", content }];
 const names = (tools) => tools.map((t) => t.function.name);
@@ -57,13 +58,14 @@ test("every MCP decider is offered resize_bar and told when to call it", () => {
   assert.ok(t && /command bar/.test(t.description) && t.inputSchema.properties.change);
   assert.ok(ALLOWED.includes("mcp__openskydive__resize_bar"));
   assert.match(instructions("darwin"), /call resize_bar/);
-  assert.doesNotMatch(instructions("win32"), /resize_bar/);
+  assert.match(instructions("win32"), /call resize_bar/);
 });
 
-test("on macOS the link goes to the OpenSkydive app; Windows has no command bar app", async () => {
+test("the link goes to the OpenSkydive app: open -b on macOS, the openskydive:// handler on Windows", async () => {
   const calls = [];
   await darwin.openAppLink("openskydive://scale?change=reset", (cmd, args, _o, cb) => { calls.push([cmd, ...args]); cb(null); });
   assert.deepEqual(calls, [["/usr/bin/open", "-b", "fun.brezza.openskydive.app", "openskydive://scale?change=reset"]]);
   await assert.rejects(darwin.openAppLink("x", (_c, _a, _o, cb) => cb(new Error("boom"))), /could not reach the OpenSkydive app/);
-  await assert.rejects(win32.openAppLink("x"), /only in the macOS app/);
+  const noApp = win32Platform({ env: {}, home: "C:\\Users\\u", user: "u", runSync: () => { throw new Error("no key"); } });
+  await assert.rejects(noApp.openAppLink("x"), /the OpenSkydive app for Windows is not installed/);
 });

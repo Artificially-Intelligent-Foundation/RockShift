@@ -25,8 +25,14 @@ Antigravity has no Claude Code channels, so the launcher holds the channel itsel
    shell commands and started it with `Start-Process`.
 4. agy calls `observe`, `act`, `open_app` and `reply` through its MCP server `openskydive-decider`: the
    channel bridge in tools-only mode (`openskydive channel --tools-only`, stdio), which forwards calls to
-   `POST /channel/call` and does not attach. The launcher registers it with `agy mcp add` at start (agy
-   keeps MCP servers in its global config); the distinct name never replaces a plain `openskydive` entry.
+   `POST /channel/call` and does not attach. agy keeps MCP servers in one global config
+   (`~/.gemini/config/mcp_config.json`), so every launcher on the machine shares one `openskydive-decider`
+   entry. It names no port: each launcher starts its agy session with `OPENSKYDIVE_PORT` set to its own
+   service's port, and agy passes that environment on to the bridge it starts. At start the launcher keeps an
+   entry that is shareable (enabled, no port of its own, its checkout's `bin/openskydive.js` still there),
+   even when another checkout wrote it, and registers its own with `agy mcp add` only otherwise. So a second
+   `openskydive antigravity` (another checkout or port) never takes over the first one's decider. The distinct
+   name never replaces a plain `openskydive` entry.
 5. `reply(run_id, text, standby: true)` waits for the user's next words as it does in Claude Code; agy
    accepts a tool call that blocks the full 150 s.
 6. When agy exits, the launcher starts a new session and attaches with a new bridge id, so the service

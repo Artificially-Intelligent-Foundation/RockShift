@@ -127,6 +127,7 @@ public sealed class ShellApp : IDisposable
     public void HandleProtocol(Uri uri)
     {
         var route = (!string.IsNullOrEmpty(uri.Host) ? uri.Host : uri.AbsolutePath.Trim('/')).ToLowerInvariant();
+        if (SettingsLink.TryHandle(route, uri, Supervisor)) return;
         switch (route)
         {
             case "settings":
