@@ -59,3 +59,4 @@ page, and bump `lastmod` when a page's content changes.
 
 `indexnow-15bd2c83dbbbae18cac32530bcfd8136.txt` is the IndexNow key file (the same public key as marsdata.ai):
 maintainers push new and changed sitemap URLs to IndexNow (Bing, Yandex, Naver, Seznam) with it.
+`BingSiteAuth.xml` verifies the site in Bing Webmaster Tools.
