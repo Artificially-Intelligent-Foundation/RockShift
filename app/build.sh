@@ -96,7 +96,7 @@ if (( ! WORKTREE_SERVICE )); then
   rm -rf "$SERVICE_SRC"; mkdir -p "$SERVICE_SRC"
   git -C "$ROOT" archive HEAD bin src package.json | tar -x -C "$SERVICE_SRC"
 fi
-rsync -a --delete --exclude test --exclude bench "$SERVICE_SRC/bin" "$SERVICE_SRC/src" "$SERVICE_SRC/package.json" \
+rsync -a --delete --exclude test --exclude bench "$SERVICE_SRC/bin" "$SERVICE_SRC/src" "$SERVICE_SRC/skills" "$SERVICE_SRC/package.json" \
   "$ROOT/node_modules" "$OUT/Contents/Resources/service/"
 if (( EMBED_NODE )); then
   NODE_BIN=${NODE:-$(command -v node)}

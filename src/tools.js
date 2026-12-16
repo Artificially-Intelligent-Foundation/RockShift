@@ -16,8 +16,11 @@ import { imageSize } from "./vision/grounding.js";
 import { agentName, resolveStep } from "./step.js";
 import { observeApp } from "./screentext.js";
 import { Lanes } from "./lanes.js";
+import { listPatterns } from "./sheet.js";
 
 export const VERSION = "0.1.0";
+// Named pictures for act {fill} (skills/<name>/pattern.json), listed in its description.
+const PATTERNS = listPatterns().map((p) => p.name).join(", ") || "none";
 
 const COND = {
   type: "object",
@@ -47,6 +50,8 @@ export const TOOLS = [
       "{shift: {target, by, px_per_unit | pt_per_unit, readout?, toggle?, axis?, tolerance?}} (move the element whose AX text is target by `by` units, e.g. a timeline clip by seconds, " +
       "in a closed loop: drag, read where it went, correct; readout is the AX text of a timecode that changes with the move and is then the truth; toggle is the AX text of a switch clicked before and after, e.g. snapping; " +
       "px_per_unit is in the last screenshot's pixels; the measured scale is kept for the next shift of that element), " +
+      "{fill: {pattern: name} | {grid: [strings], palette: {char: \"#RRGGBB\"}}, cell?, row_ms?} (Microsoft Excel only: paints a pixel picture into square cells row by row, centred in the window, in about 3 s, through Excel's scripting interface with no focus or pointer; a sheet that already holds anything is kept and the picture goes on a new sheet; one grid character per cell, \".\" empty; " +
+      `named pictures: ${PATTERNS}. A Christmas tree in Excel is {fill: {pattern: \"christmas-tree\"}}, as the whole plan), ` +
       "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
       "WeChat logs the account out on synthesized keyboard input, so a WeChat plan with type or key is refused before any step runs; clicks and scrolls work there. " +

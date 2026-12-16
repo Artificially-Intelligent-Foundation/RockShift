@@ -8,6 +8,7 @@
 import { shiftStep } from "./shift.js";
 import { stateFor } from "./state.js";
 import { keyboardRefusal } from "./keyguard.js";
+import { fillStep } from "./sheet.js";
 
 const q = (v) => JSON.stringify(v);
 // Warm executor kernel overhead is ~3-13 ms/call; 12 code points per chunk keeps overhead
@@ -190,6 +191,7 @@ export class Engine {
       await this.x.click(app, r.point);
       return `clicked ${q(r.point)} from vision in ${r.ms} ms${r.aborted ? " (stream stopped early)" : ""}`;
     }
+    if ("fill" in step) { checkAbort(sig); return fillStep(app, step.fill, { signal: sig, onStep: on }); }
     throw new Error(`unknown step ${q(step)}`);
   }
 
