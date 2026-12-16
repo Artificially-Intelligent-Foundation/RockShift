@@ -19,7 +19,7 @@ public sealed class SettingsWindow : Window
     private readonly Action<double> _applyScale;
 
     private readonly StackPanel _navStack = new() { Spacing = 2 };
-    private readonly StackPanel _detailHost = new() { Spacing = 14, Padding = new Thickness(24, 20, 24, 24) };
+    private readonly StackPanel _detailHost = new() { Spacing = 14, Padding = new Thickness(24, 34, 24, 24) };
     private readonly TextBlock _sidebarStatus;
     private SettingsPaneId _selected;
     private string _query;
@@ -39,7 +39,7 @@ public sealed class SettingsWindow : Window
         _selected = initialPane;
         _query = initialQuery;
 
-        WindowChrome.Configure(this, Loc.T("Settings_Title"), 780, 620);
+        WindowChrome.Configure(this, Loc.T("Settings_Title"), 780, 648, resizable: false);
 
         var root = new Grid
         {
@@ -54,7 +54,7 @@ public sealed class SettingsWindow : Window
             Background = new SolidColorBrush(WindowChrome.BgSidebar),
             BorderBrush = new SolidColorBrush(WindowChrome.BorderSubtle),
             BorderThickness = new Thickness(0, 0, 1, 0),
-            Padding = new Thickness(10, 14, 10, 14)
+            Padding = new Thickness(10, 32, 10, 14)
         };
         sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

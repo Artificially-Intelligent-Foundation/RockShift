@@ -31,14 +31,14 @@ public sealed class OnboardingWindow : Window
         _page = Math.Clamp(startPage, 0, PageCount - 1);
         _onFinish = onFinish;
 
-        WindowChrome.Configure(this, Loc.T("Onboarding_Title"), 1000, 660);
+        WindowChrome.Configure(this, Loc.T("Onboarding_Title"), 1000, 660, resizable: false);
 
         var bgBrush = new LinearGradientBrush
         {
             StartPoint = new Windows.Foundation.Point(0.5, 0),
             EndPoint = new Windows.Foundation.Point(0.5, 1)
         };
-        bgBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(255, 10, 10, 11), Offset = 0.0 });
+        bgBrush.GradientStops.Add(new GradientStop { Color = WindowChrome.Hex(0x0B0B0D), Offset = 0.0 });
         bgBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(255, 18, 12, 11), Offset = 0.72 });
         bgBrush.GradientStops.Add(new GradientStop { Color = Color.FromArgb(255, 42, 18, 12), Offset = 1.0 });
 

@@ -26,9 +26,10 @@ public static class WindowChrome
     public static readonly Color StatusAmber = Color.FromArgb(255, 255, 181, 71);
     public static readonly Color StatusRed = Color.FromArgb(255, 255, 107, 107);
 
-    public static void Configure(Window window, string title, int width, int height)
+    public static void Configure(Window window, string title, int width, int height, bool resizable = false)
     {
         window.Title = title;
+        window.ExtendsContentIntoTitleBar = true;
         var hwnd = WindowNative.GetWindowHandle(window);
         var windowId = Win32Interop.GetWindowIdFromWindow(hwnd);
         var appWindow = AppWindow.GetFromWindowId(windowId);
@@ -36,17 +37,23 @@ public static class WindowChrome
         var icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OpenSkydive.ico");
         if (File.Exists(icoPath)) appWindow.SetIcon(icoPath);
 
+        if (appWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.IsResizable = resizable;
+            presenter.IsMaximizable = resizable;
+        }
+
         if (appWindow.TitleBar != null)
         {
             var tb = appWindow.TitleBar;
-            tb.BackgroundColor = BgWindow;
-            tb.InactiveBackgroundColor = BgWindow;
+            tb.BackgroundColor = Colors.Transparent;
+            tb.InactiveBackgroundColor = Colors.Transparent;
             tb.ForegroundColor = TextPrimary;
             tb.InactiveForegroundColor = TextSecondary;
-            tb.ButtonBackgroundColor = BgWindow;
-            tb.ButtonInactiveBackgroundColor = BgWindow;
+            tb.ButtonBackgroundColor = Colors.Transparent;
+            tb.ButtonInactiveBackgroundColor = Colors.Transparent;
             tb.ButtonForegroundColor = TextPrimary;
-            tb.ButtonHoverBackgroundColor = Color.FromArgb(255, 48, 50, 58);
+            tb.ButtonHoverBackgroundColor = Color.FromArgb(40, 255, 255, 255);
             tb.ButtonHoverForegroundColor = Colors.White;
         }
 

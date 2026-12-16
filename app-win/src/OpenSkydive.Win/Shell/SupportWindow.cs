@@ -22,7 +22,7 @@ public sealed class SupportWindow : Window
     public SupportWindow(int port)
     {
         _port = port;
-        WindowChrome.Configure(this, Loc.T("Support_Title"), 440, 680);
+        WindowChrome.Configure(this, Loc.T("Support_Title"), 440, 680, resizable: true);
 
         var root = new Grid
         {
