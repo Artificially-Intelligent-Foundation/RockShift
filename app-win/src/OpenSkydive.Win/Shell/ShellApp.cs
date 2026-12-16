@@ -21,8 +21,24 @@ public sealed class ShellApp : IDisposable
     private SupportWindow? _supportWindow;
     private bool _quitting;
 
+    private ICommandBarHost? _commandBar;
+
     public ServiceSupervisor Supervisor { get; } = new();
-    public ICommandBarHost CommandBar { get; set; } = new NoOpCommandBarHost();
+    public ICommandBarHost CommandBar
+    {
+        get
+        {
+            if (_commandBar == null)
+            {
+                _commandBar = new OpenSkydive.CommandBar.CommandBarHost(
+                    Supervisor.BaseUri.ToString().TrimEnd('/'),
+                    onOpenSettings: () => _dispatcher.TryEnqueue(() => ShowSettings()));
+                _commandBar.ApplyScale(AppPrefs.Shared.HudScale);
+            }
+            return _commandBar;
+        }
+        set => _commandBar = value;
+    }
 
     public void Launch(string[] args)
     {
@@ -49,10 +65,6 @@ public sealed class ShellApp : IDisposable
         }
 
         _whatsNew = WhatsNewFeed.Load();
-        CommandBar = new OpenSkydive.CommandBar.CommandBarHost(
-            Supervisor.BaseUri.ToString().TrimEnd('/'),
-            onOpenSettings: () => _dispatcher.TryEnqueue(() => ShowSettings()));
-        CommandBar.ApplyScale(AppPrefs.Shared.HudScale);
         InstallTray();
 
         Supervisor.StateChanged += () => _dispatcher.TryEnqueue(() => _tray?.UpdateTooltip(Supervisor.Summary));
@@ -244,7 +256,8 @@ public sealed class ShellApp : IDisposable
 
     public void Dispose()
     {
-        if (CommandBar is IDisposable disp) disp.Dispose();
+        if (_commandBar is IDisposable disp) disp.Dispose();
+        _commandBar = null;
         _tray?.Dispose();
         _tray = null;
         _instance?.Dispose();

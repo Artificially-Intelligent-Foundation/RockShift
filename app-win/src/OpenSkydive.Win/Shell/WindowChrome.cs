@@ -47,13 +47,6 @@ public static class WindowChrome
             presenter.IsResizable = resizable;
             presenter.IsMaximizable = resizable;
         }
-        if (!resizable)
-        {
-            const int GwlStyle = -16;
-            const nint WsMaximizeBox = 0x00010000;
-            var style = GetWindowLongPtr(hwnd, GwlStyle);
-            SetWindowLongPtr(hwnd, GwlStyle, style & ~WsMaximizeBox);
-        }
 
         if (appWindow.TitleBar != null)
         {
