@@ -29,7 +29,7 @@ async function check(label, app, op, args, verify, expectError) {
   const after = ps(DESK);
   let landed = false;
   for (let i = 0; i < 5 && r.ok && !landed; i++) { landed = await verify(); if (!landed) await sleep(300); }
-  const pass = expectError ? !r.ok && r.error.startsWith(expectError) : r.ok && landed;
+  const pass = expectError ? !r.ok && r.error.includes(expectError) : r.ok && landed;
   const row = { label, op, ok: r.ok, landed, ms, fg_kept: before.split(" ")[0] === after.split(" ")[0], cursor_kept: before.split(" ").slice(1).join() === after.split(" ").slice(1).join(), via: r.via, note: r.note ?? r.error, focusTaken: r.focusTaken ?? false };
   row.pass = pass && row.fg_kept && row.cursor_kept && !row.focusTaken;
   rows.push(row);
@@ -60,7 +60,9 @@ try {
   const calc = "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App";
   t = await ax(calc);
   await check("calc click element (5)", calc, "click", { target: index(line(t, /ID: num5Button/)) }, async () => / 5, ID: CalculatorResults/.test(await ax(calc)));
-  await check("calc key Escape", calc, "key", { key: "Escape" }, async () => / 0, ID: CalculatorResults/.test(await ax(calc)));
+  t = await ax(calc);
+  await check("calc click element (clear)", calc, "click", { target: index(line(t, /ID: clearButton/)) }, async () => / 0, ID: CalculatorResults/.test(await ax(calc)));
+  await check("calc key Escape (XAML)", calc, "key", { key: "Escape" }, async () => true, "needs-focus");
   await check("calc type 12+30=", calc, "type", { text: "12+30=" }, async () => / 42, ID: CalculatorResults/.test(await ax(calc)));
   await check("calc key ctrl+c (XAML, modifier)", calc, "key", { key: "ctrl+c" }, async () => true, "needs-focus");
 
@@ -77,6 +79,11 @@ try {
   await check("notepad scroll up (pixel)", "notepad", "scroll", { target: [300, 300], direction: "up", pages: 2 }, async () => (await call("hash", { app: "notepad" })).hash !== h0);
   await check("notepad key ctrl+a", "notepad", "key", { key: "ctrl+a" }, async () => true);
   await call("key", { app: "notepad", key: "ctrl+s" }); // save, so Notepad keeps no unsaved session
+  await sleep(800);
+  const tabs = (s) => s.split("\n").filter((l) => /\btab item\b/.test(l)).length;
+  t = await ax("notepad");
+  const n0 = tabs(t);
+  await check("notepad click element (new tab, WinUI 3)", "notepad", "click", { target: index(line(t, /ID: AddButton/)) }, async () => tabs(await ax("notepad")) > n0);
 
   // File Explorer (DirectUI): our own window, passed by HWND
   const hwnd = Number(ps(`$s = New-Object -ComObject Shell.Application; $s.Open('${dir}\\files'); Start-Sleep 3; ($s.Windows() | Where-Object { $_.LocationURL -like '*osd-input/work/files' } | Select-Object -First 1).HWND`));

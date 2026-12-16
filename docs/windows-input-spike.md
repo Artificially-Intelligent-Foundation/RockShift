@@ -76,7 +76,8 @@ background thread keeps.
    same way. Chromium, and anything without an action → `needs-focus`.
 3. `type`: posted `WM_CHAR` to the target thread's focus window; `\n` and `\t` as keys. Chromium → `needs-focus`.
 4. `key`: classic → posted key messages with modifiers held in the thread's key state; XAML → a character key
-   without modifiers goes as `WM_CHAR`, anything else `needs-focus`; the Windows key and Chromium → `needs-focus`.
+   without modifiers goes as `WM_CHAR`; `Escape` (measured: posted key-down and `WM_CHAR` 0x1B both ignored by
+   Calculator), other named keys and modifier combinations `needs-focus`; the Windows key and Chromium → `needs-focus`.
 5. `scroll`: posted wheel messages to the child under the point (5 notches a page); XAML, Chromium → `needs-focus`.
 6. `drag`: posted messages on classic windows (controls that read the real cursor ignore it); XAML, Chromium →
    `needs-focus`.
@@ -89,3 +90,21 @@ background thread keeps.
 - The ROG display runs at 100 % scale, so live runs cannot catch DPI mapping errors; `coords.rs` unit tests cover
   scaled frames and negative virtual-screen origins.
 - `WM_CHAR` cannot be told apart from a lost message: the caller's next `observe` is the readback.
+
+## Live check of the helper
+
+`native-win/src/input/spike/live-check.mjs` drives `openskydive-native.exe` over its pipe in the interactive
+session at medium integrity. Each op is checked by a fresh `ax` (or `hash` for scroll and the Explorer list),
+and the foreground window and cursor are read before and after. 2026-12-16: 15 of 16 pass, foreground and
+cursor unchanged in all 16, no `focusTaken`.
+
+| Op | Surface | Path | Result |
+|---|---|---|---|
+| click element and pixel (Select) | Character Map | message | lands |
+| click element (5), click element (Clear) | Calculator | MSAA | lands |
+| type `12+30=` | Calculator | `WM_CHAR` | display 42 |
+| key `Escape`, key `ctrl+c` | Calculator | | `needs-focus` (as designed) |
+| type CJK + emoji, key `Return`, key `ctrl+a`, scroll up | Notepad document | message | lands, text intact |
+| click element (new tab button) | Notepad tab bar (WinUI 3) | MSAA | **fails**: no accessible action at the point, `needs-focus` |
+| click pixel (list item), scroll down | File Explorer | message | lands |
+| type, click | Cursor (Electron) | | `needs-focus` (as designed) |

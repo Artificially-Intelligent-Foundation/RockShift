@@ -152,8 +152,6 @@ pub fn key(win: &Win, spec: &str) -> Reply {
                 (true, Key::Vk(v, false)) if (0x30..=0x39).contains(&v) || (0x41..=0x5A).contains(&v) => {
                     Some((v as u8 as char).to_ascii_lowercase())
                 }
-                (true, Key::Vk(0x08, false)) => Some('\u{8}'),
-                (true, Key::Vk(0x1B, false)) => Some('\u{1b}'),
                 _ => None,
             };
             let c = c.ok_or_else(|| format!("needs-focus: XAML windows ignore background key presses ({spec})"))?;
