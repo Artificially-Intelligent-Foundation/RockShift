@@ -77,7 +77,7 @@ visit goes through the website's normal sign-in and comes back. The layout is th
 | Billing | `billing` | current plan and its end date, buy or extend a plan (checkout), the order history |
 | Memory | `memory` | long-term memory notes: add, edit, delete |
 | Skills | `skills` | account skills (list, create, edit, enable/disable, delete) and built-in skills (read-only) |
-| Files | `files` | uploaded log bundles: list, open a file's text, delete |
+| Logs | `logs` | log bundles the app uploaded for support to troubleshoot: list, open a file's text, delete. The name Files and the `files` path are reserved for the multi-device file index and self-evolving skills |
 
 ### API keys
 
@@ -111,9 +111,9 @@ default `UTC`); `to` defaults to today and `from` to 29 days before `to`; a rang
 | `POST /api/me/openskydive/skills` | `{name, triggers, body, enabled?}` (`enabled` defaults to `true`) | `{skill}`; at most 100 skills (409 `too_many_skills`), unique name per account (409 `duplicate_name`) |
 | `PATCH /api/me/openskydive/skills/:id` | `{name?, triggers?, body?, enabled?}` | `{skill}`; unique name per account (409 `duplicate_name`) |
 | `DELETE /api/me/openskydive/skills/:id` | none | `{ok: true}` |
-| `GET /api/me/openskydive/files` | none | `{uploads: [{id, reason, client, files: [{name, bytes}], bytes, created_at}]}` |
-| `GET /api/me/openskydive/files/:id` | none | `{upload}` with `files: [{name, text}]` |
-| `DELETE /api/me/openskydive/files/:id` | none | `{ok: true}`; support can no longer read it |
+| `GET /api/me/openskydive/logs` | none | `{uploads: [{id, reason, client, files: [{name, bytes}], bytes, created_at}]}` |
+| `GET /api/me/openskydive/logs/:id` | none | `{upload}` with `files: [{name, text}]` |
+| `DELETE /api/me/openskydive/logs/:id` | none | `{ok: true}`; support can no longer read it |
 
 `key` is `{id, kind, name, prefix, created_at, last_used_at}`; `kind` is `device` (its `name` is the device name)
 or `api_key`; `prefix` is null for a device signed in before API keys existed. In usage `keys` a key also carries
