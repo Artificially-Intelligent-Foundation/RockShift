@@ -167,3 +167,15 @@ where macOS does). The Agent card (`--agent-menu-open`) matches in shape, size a
 
 macOS note (not a Windows gap): in the macOS reference at 160 % the Agent capsule's card background shows under the
 gear disc in the idle bar; at 70 % and 100 % it does not.
+
+## Round 9 (2026-12-16, main 0109154 for the shell, 2eae9a1 for the bar)
+
+Verified: S3 (page 3 copy now verbatim in en, zh-Hans and zh-Hant; remaining wrap-point differences come from Segoe
+versus SF glyph widths, within the 3 % text-width rule), S1 (70 % and 160 % scale as one transform, centred), S4
+(Agent card rows), and `--show companion` no longer opens the bar. Settings, onboarding and What's New now match by
+eye with no open gap.
+
+| # | Gap | Owner | Spec |
+|---|---|---|---|
+| R9-1 | `--show companion`: no agent cursor is on screen 5 s after launch (full-screen capture, display awake), so the cursor look still cannot be compared | WIN·命令栏 | command-bar.md §7 |
+| R9-2 | Idle bar: the gear's 40 pt dark disc is still not visible against a light or blue backdrop (the output close disc is) | WIN·命令栏 | command-bar.md §3 |
