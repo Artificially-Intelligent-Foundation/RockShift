@@ -51,14 +51,14 @@ overlay; the results are recorded in the table below.
 
 | Screen | State | Owner tab | Result | Evidence |
 |---|---|---|---|---|
-| Command bar | empty, typing, listening, running, steer, stopped, finished, output open, failed, tasks, Agent card | WIN·命令栏 | fail round 3: W10-W15 open, see gaps | [gaps](windows-parity/gaps.md) |
+| Command bar | empty, typing, listening, running, steer, stopped, finished, output open, failed, tasks, Agent card | WIN·命令栏 | fail round 4: V6-V8 open, see gaps | [gaps](windows-parity/gaps.md) |
 | Command bar size | 70 %, 100 %, 160 % | WIN·命令栏 | blocked (E1) | [gaps](windows-parity/gaps.md) |
 | Cursor companion | two agents with name tags, light and dark | WIN·命令栏 | blocked (E1) | [gaps](windows-parity/gaps.md) |
 | Taskbar flight | open and close from the taskbar button | WIN·命令栏 | not built | — |
-| Onboarding | pages 1, 2, 3 | WIN·外壳 | fail round 3: W1-W9 open, see gaps | [gaps](windows-parity/gaps.md) |
+| Onboarding | pages 1, 2, 3 | WIN·外壳 | fail round 4: V1-V5 open, see gaps | [gaps](windows-parity/gaps.md) |
 | Drag helper | permissions helper | WIN·外壳 | n/a on Windows (no TCC lists); see onboarding spec | — |
-| Settings | Account, General, Shortcuts, Voice, Model, Connected Agents, Service, Permissions | WIN·外壳 | fail round 3: W1-W9 open, see gaps | [gaps](windows-parity/gaps.md) |
-| What's New | feed, card, full-size image | WIN·外壳 | fail round 3: W1-W9 open, see gaps | [gaps](windows-parity/gaps.md) |
+| Settings | Account, General, Shortcuts, Voice, Model, Connected Agents, Service, Permissions | WIN·外壳 | fail round 4: V1-V5 open, see gaps | [gaps](windows-parity/gaps.md) |
+| What's New | feed, card, full-size image | WIN·外壳 | fail round 4, close: colour, type and copy match; the date heading and cards sit about 10 DIP lower and body text wraps at a wider measure (V9) | [gaps](windows-parity/gaps.md) |
 | Tray menu | every item, order, separators | WIN·外壳 | not built | — |
 
 Open decision for the founder: onboarding page 2 on Windows. macOS asks for three approvals; Windows needs none of

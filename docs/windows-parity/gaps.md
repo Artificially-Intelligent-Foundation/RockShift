@@ -91,3 +91,20 @@ cards (D1-D3), the bar opens at the top centre in every state (E1, E2), bar geom
 | W13 | Gear disc shows the glyph without its 40 pt glass disc | WIN·命令栏 | command-bar.md §3 |
 | W14 | Listening: the meter is 7 short bars; macOS has 6 bars 3.5 pt wide reaching 26 pt; the take text is right-aligned instead of centred | WIN·命令栏 | command-bar.md §2 |
 | W15 | `--show tasks` shows no task rows | WIN·命令栏 | command-bar.md §5 |
+
+## Round 4 (2026-12-16, main 31e5ce1, display awake)
+
+Verified fixed: W1, W2, W4, W5, W8 and most of W3, W6, W7, W9 (shell); W10, W11, W14 (bar). What's New and the
+bar's empty, typing, listening, steer and running states now match within tolerance apart from the glass note below.
+
+| # | Gap | Owner | Spec |
+|---|---|---|---|
+| V1 | Model pane opens with the Name field focused, drawn as a white Windows TextBox with a clear button; nothing is focused on macOS and values are plain text | WIN·外壳 | settings-panes.md §5.5 |
+| V2 | Settings rows are about 5 DIP taller than on macOS (Model: 36 vs 31 pt row pitch); buttons ("Add provider", "Restore default shortcuts") are about 32 DIP tall vs 18 pt | WIN·外壳 | settings-panes.md §5 |
+| V3 | Shortcut fields: dark outlined chips right-aligned; macOS: grey filled capsules about 113 × 18 pt with centred keys; the Shortcuts hint differs ("Tap to talk…" under the card vs "Click a shortcut, then press the new keys (Esc cancels)…" inside it); voice key reads "LeftCtrl" / "L Ctrl" (swap rule: "Left Ctrl") | WIN·外壳 | settings-panes.md §5.3, hub copy rule |
+| V4 | Onboarding backdrop glyphs repeat a visible tile ("1 0 1 0" blocks) and are sparse; macOS rows are dense, non-repeating 0/1 noise that thins upward | WIN·外壳 | app-shell.md §5 |
+| V5 | Page 1 demo: no traffic-light dots, no "New item" row, no OpenSkydive name tag on the agent pointer, pointers drawn as dots; page 3 demo bar lacks the brand badge and meter | WIN·外壳 | onboarding.md §2.4, onboarding-pages.md §4.3 |
+| V6 | Expanded output card is about 336 DIP tall; macOS 286 pt (40 header + transcript max 230 + 16 inset) | WIN·命令栏 | command-bar.md §4 |
+| V7 | Glass shows unblurred, legible text from the window behind (output card, close disc, gear disc); the close and gear discs read as transparent instead of #272727 glass | WIN·命令栏 | hub §1 glass rule |
+| V8 | `--show tasks` still shows no task rows 4 s after launch (W15) | WIN·命令栏 | command-bar.md §5 |
+| V9 | What's New: the date heading and cards sit about 10 DIP lower than on macOS and the card body wraps at a wider measure | WIN·外壳 | whats-new.md §8.2-8.3 |
