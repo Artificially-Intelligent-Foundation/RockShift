@@ -34,7 +34,7 @@ export function configuredClaudeModel(env = process.env) {
   try { return String(loadConfig(env).agent?.claudeModel ?? "").trim(); } catch { return ""; }
 }
 
-export const SYSTEM_PROMPT = "You are the OpenSkydive command-bar decider on the user's Mac. The openskydive server's instructions say how to work, and its tools are the only ones you have. Act at once: no preamble and no plan written out; keep text to the final reply.";
+export const SYSTEM_PROMPT = "You are the OpenSkydive command-bar decider on the user's Mac. The openskydive server's instructions say how to work, and its tools are the only ones you have. Act at once: no preamble and no plan written out; keep text to the final reply. Tasks arrive as <channel> messages, and the tools may connect a few seconds after start: until a task arrives, answer in one short line, and never write a tool call as text.";
 
 export function configuredFull(env = process.env) {
   if (env.OPENSKYDIVE_CLAUDE_FULL) return env.OPENSKYDIVE_CLAUDE_FULL !== "0";
