@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else if let surface = launchOption("--show") {
             show(surface: surface)
         } else if !settings.onboardingDone || !Permissions.allGranted {
-            showOnboarding(activate: false)
+            showOnboarding(activate: false, page: settings.onboardingDone ? 1 : 0)
         }
     }
 
@@ -63,7 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for url in urls where url.scheme == "openskydive" {
             switch url.host ?? url.path {
             case "settings": showSettings()
-            case "permissions", "onboarding": showOnboarding()
+            case "permissions": showOnboarding(page: 1)
+            case "onboarding": showOnboarding()
             case "bar", "hud": if !hud.isVisible { hud.show(takeKey: false) } // an open bar keeps its focus
             default: NSLog("OpenSkydive: unknown link \(url)")
             }
@@ -78,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func show(surface: String) {
         switch surface {
-        case "onboarding": showOnboarding(activate: false)
+        case "onboarding": showOnboarding(activate: false, page: Int(launchOption("--onboarding-page") ?? "") ?? 0)
         case "settings": showSettings(activate: false)
         case "hud": hud.show(takeKey: false)
         case "listening": hud.show(takeKey: false); hud.model.previewListening()
@@ -93,20 +94,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         writeWindowList(surface: surface)
     }
 
-    func showOnboarding(activate: Bool = true) {
-        if onboarding == nil {
-            let view = OnboardingView(onFinish: { [weak self] in
+    /// Opens onboarding on `page` (0 what it does, 1 permissions, 2 shortcuts); an open window keeps its page.
+    /// Finishing it opens the command bar, ready for the first task.
+    func showOnboarding(activate: Bool = true, page: Int = 0) {
+        if onboarding?.isVisible != true {
+            let view = OnboardingView(startPage: page, onFinish: { [weak self] in
                 self?.settings.onboardingDone = true
                 self?.onboarding?.close()
+                self?.hud.show()
             })
-            onboarding = makeWindow(title: String(localized: "Welcome to OpenSkydive"), view: view, size: NSSize(width: 560, height: 640))
+            if let w = onboarding {
+                w.contentView = NSHostingView(rootView: view)
+            } else {
+                let w = makeWindow(title: String(localized: "Welcome to OpenSkydive"), view: view, size: Onb.size)
+                w.titleVisibility = .hidden
+                w.isMovableByWindowBackground = true
+                w.backgroundColor = NSColor(white: 0.04, alpha: 1)
+                onboarding = w
+            }
         }
         present(onboarding!, activate: activate)
     }
 
     @objc func showSettings(activate: Bool = true) {
         if settingsWindow == nil {
-            let view = SettingsView(supervisor: supervisor, onboarding: { [weak self] in self?.showOnboarding() })
+            let view = SettingsView(supervisor: supervisor, onboarding: { [weak self] in self?.showOnboarding(page: 1) })
             settingsWindow = makeWindow(title: String(localized: "OpenSkydive Settings"), view: view, size: NSSize(width: 640, height: 600))
         }
         present(settingsWindow!, activate: activate)
@@ -188,7 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func toggleHUD() { hud.toggle() }
     @objc private func stopRun() { hud.model.stop() }
-    @objc func openOnboarding() { showOnboarding() }
+    @objc func openOnboarding() { showOnboarding(page: 1) }
     @objc func openSettings() { showSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
 

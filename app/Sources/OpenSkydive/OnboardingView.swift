@@ -1,116 +1,40 @@
-// First-run setup: one card per macOS approval with its live status, a dashed tile that can be
-// dragged into a System Settings list, and Done.
+// First-run onboarding: three pages under pager dashes on a dark, warm stage. Each page pairs a short
+// explanation with a live demo of the product: what OpenSkydive does (OnboardingWelcome), the macOS
+// approvals and how to give them (OnboardingPermissions), and the keys that call it (OnboardingShortcuts).
 import SwiftUI
 
 struct OnboardingView: View {
+    static let pageCount = 3
     var onFinish: () -> Void
+    @State private var page: Int
     @StateObject private var status = PermissionStatus()
+    @ObservedObject private var settings = AppSettings.shared
+
+    init(startPage: Int = 0, onFinish: @escaping () -> Void) {
+        self.onFinish = onFinish
+        _page = State(initialValue: min(max(0, startPage), Self.pageCount - 1))
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            header
-            VStack(spacing: 10) {
-                ForEach(Permission.allCases) { PermissionCard(permission: $0, granted: status.granted[$0] == true) }
+        ZStack(alignment: .top) {
+            OnboardingBackdrop(page: page)
+            Group {
+                switch page {
+                case 0: WelcomePage(next: next)
+                case 1: PermissionsPage(status: status, next: next)
+                default: ShortcutsPage(settings: settings, finish: onFinish)
+                }
             }
-            dropHint
-            Spacer(minLength: 0)
-            footer
+            .id(page)
+            .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 48)),
+                                    removal: .opacity.combined(with: .offset(x: -48))))
+            PagerDashes(count: Self.pageCount, page: $page).padding(.top, 18)
         }
-        .padding(.horizontal, 32)
-        .padding(.top, 40)
-        .padding(.bottom, 24)
-        .frame(width: 560, height: 640)
+        .frame(width: Onb.size.width, height: Onb.size.height)
+        .environment(\.colorScheme, .dark)
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            BrandBadge(size: 56)
-            Text("Give OpenSkydive a hand").font(.system(size: 26, weight: .bold))
-            Text("Three macOS approvals let it see, click and listen while it works in the background. You can take them back any time in System Settings.")
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var dropHint: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Not in the list?").font(.system(size: 13, weight: .semibold))
-                Text("Drag this tile into the app list that System Settings shows, then switch it on.")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
-            }
-            Spacer()
-            AppTile()
-        }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
-                .foregroundStyle(.tertiary)
-        )
-    }
-
-    private var remaining: Int { Permission.allCases.filter { status.granted[$0] != true }.count }
-
-    private var footer: some View {
-        HStack {
-            Group { remaining == 0 ? Text("All set.") : remaining == 1 ? Text("1 approval left") : Text("\(remaining) approvals left") }
-                .font(.system(size: 12)).foregroundStyle(.secondary)
-            Spacer()
-            Button(status.allGranted ? "Done" : "Finish later", action: onFinish)
-                .keyboardShortcut(.defaultAction)
-                .controlSize(.large)
-        }
-    }
-}
-
-struct PermissionCard: View {
-    let permission: Permission
-    let granted: Bool
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: permission.symbol)
-                .font(.system(size: 18, weight: .semibold))
-                .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.10)))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(permission.title).font(.system(size: 14, weight: .semibold))
-                Text(permission.detail).font(.system(size: 12)).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            if granted {
-                Label("Granted", systemImage: "checkmark.circle.fill")
-                    .labelStyle(.titleAndIcon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.green)
-            } else {
-                Button("Grant…") { permission.request() }
-                    .controlSize(.regular)
-            }
-        }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color.primary.opacity(0.05)))
-    }
-}
-
-/// The app bundle as a draggable tile; dropping it on a System Settings privacy list adds the app.
-struct AppTile: View {
-    var body: some View {
-        HStack(spacing: 8) {
-            BrandBadge(size: 28)
-            Text(verbatim: "OpenSkydive").font(.system(size: 13, weight: .semibold))
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
-        .onDrag { NSItemProvider(object: Bundle.main.bundleURL as NSURL) }
-        .help("Drag into the list in System Settings")
+    private func next() {
+        withAnimation(.easeInOut(duration: 0.45)) { page = min(page + 1, Self.pageCount - 1) }
     }
 }
