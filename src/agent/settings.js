@@ -33,9 +33,10 @@ export function agentSettings(rt) {
 // Persist decider settings (decider, provider, claudeModel, claudeEffort, reasoning: {provider, level}) to config.json while preserving
 // unrelated keys, and mirror them onto rt.cfg.agent so tests without a file work the same way.
 export function saveAgentSettings(rt, patch = {}) {
-  const next = { ...(rt.cfg.agent ?? {}) };
+  // The file wins when it reads: a key removed there (by hand or by the app's Settings) stays removed.
+  let next = { ...(rt.cfg.agent ?? {}) };
   if (rt.cfg.file && existsSync(rt.cfg.file)) {
-    try { Object.assign(next, JSON.parse(readFileSync(rt.cfg.file, "utf8")).agent ?? {}); } catch { /* ignore */ }
+    try { next = { ...(JSON.parse(readFileSync(rt.cfg.file, "utf8")).agent ?? {}) }; } catch { /* keep the copy in memory */ }
   }
   if (patch.decider !== undefined) {
     if (!DECIDERS.includes(patch.decider)) throw new Error(`decider must be one of ${DECIDERS.join(", ")}`);

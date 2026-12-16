@@ -2,7 +2,7 @@
 // what stays out of grounding, memory and intent requests, and which words switch at once.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { agentSettings, saveAgentSettings, plannerConfig } from "../src/agent/settings.js";
@@ -84,4 +84,14 @@ test("a typed switch changes the decider at once and ends without a model turn",
   assert.equal(runs.deciderInfo().claude_effort, "xhigh");
   await new Promise((ok) => setTimeout(ok, 5));
   assert.ok(events.some((e) => e.run_id === a.id && e.type === "final" && e.ok), "the HUD gets the run's final event");
+});
+
+test("a key removed from the file is not written back from memory", () => {
+  const r = rt();
+  saveAgentSettings(r, { reasoning: { provider: "deepseek-aisa", level: "high" } });
+  const root = JSON.parse(readFileSync(r.cfg.file, "utf8"));
+  delete root.agent.reasoning;
+  writeFileSync(r.cfg.file, JSON.stringify(root));
+  saveAgentSettings(r, { decider: "auto" });
+  assert.equal(JSON.parse(readFileSync(r.cfg.file, "utf8")).agent.reasoning, undefined);
 });
