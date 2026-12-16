@@ -115,7 +115,8 @@ permanent.
 A plan lasts 30 days; buying again extends it and carries unspent credits over. Payment activates the plan
 through the Stripe webhook, so the app polls `GET /api/openskydive/me` (Refresh). `credits` count billed
 hosted-model usage, 1 credit = US$0.01: Starter 190, Pro 2,690, Max 10,000. The hosted model is
-`gemini-3.5-flash-lite` with convention `norm1000yx`.
+`Mars-1.8 Ember`: `gateway.model` carries that product name, the gateway maps it to the model behind it, and
+no response names the vendor or its model id. It writes coordinates in convention `norm1000yx`.
 
 Prices are monthly. The server's `GET /api/openskydive/plans` is the source of truth; the website and the
 app read it and show these values only while it cannot be reached.
