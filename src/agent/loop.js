@@ -45,6 +45,7 @@ export class AgentRun {
     this.seen = new Map(); // app -> last AX state shown to the model
     this.latest = new Map(); // app -> newest AX state read, for naming element targets
     this.stats = { turns: 0, tool_calls: 0, model_ms: 0, started: Date.now() };
+    this.appsUsed = new Set(); // apps it acted on, for the usage log
   }
 
   // Start once `after` (the previous run on this thread) has settled: the log is touched by one
@@ -79,6 +80,7 @@ export class AgentRun {
     t.lastActive = Date.now();
     const ms = Date.now() - this.stats.started;
     this.result = { ok, text, state, ...this.stats, ms };
+    this.endMessage = message; // classified into an error code by the usage log, never sent
     this.emit({ type: "final", ok, text, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent }) });
     this.status(state, message);
     return this.result;
@@ -243,6 +245,12 @@ export class AgentRun {
     if (out.state) this.latest.set(out.app, out.state);
     const ok = !out.text.startsWith("error") && !out.text.startsWith("failed");
     if (ok && out.app) this.video?.watch(out.app);
+    const tool = p.observe ? "observe" : p.open ? "open_app" : p.plan ? "act" : null;
+    if (tool) {
+      const app = p.observe?.app ?? p.plan?.app ?? p.open;
+      this.appsUsed.add(app);
+      this.rt.usage?.action({ tool, app, steps: p.plan?.steps, ok, failed: out.failed, error: ok ? null : out.text, at: t0, ms: Date.now() - t0, client: "agent" });
+    }
     this.emit({ type: "tool", name, state: ok ? "done" : "failed", ms: Date.now() - t0, note: out.text.slice(0, 300) });
     return { call, ...out };
   }
@@ -256,7 +264,7 @@ export class AgentRun {
     const res = await this.rt.engine.plan(plan, { signal, onStep: (s) => this.onStep(s, slot) });
     const notes = res.events.map((e) => e.note).join("; ");
     const text = res.ok ? `ok: ${notes} (${res.total_ms} ms)` : `failed: ${res.failed.error}`;
-    return { app: plan.app, text, state: res.state, image: res.image };
+    return { app: plan.app, text, state: res.state, image: res.image, failed: res.failed };
   }
 
   // Step event for the HUD, with the target in global screen points and the planner's agent name.

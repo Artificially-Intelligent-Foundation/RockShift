@@ -36,10 +36,11 @@ export class Account {
     const s = this.store.load();
     const a = s.account ?? {};
     return {
-      signed_in: !!s.token, email: a.email ?? null, plan: a.plan ?? null, plan_ends_at: a.plan_ends_at ?? null,
+      signed_in: !!s.token, user_id: s.token ? a.user_id ?? null : null, email: a.email ?? null, plan: a.plan ?? null, plan_ends_at: a.plan_ends_at ?? null,
       credits: a.credits ?? null, hosted_model: a.gateway ? CLOUD_PROVIDER : null, use_hosted: s.use_hosted !== false,
       memory_sync: !!s.memory_sync, skills_synced: s.token ? countSyncedSkills(this.playbookDir) : 0, server: this.cfg.account.api,
       ...this.orders.view(),
+      ...(this.usage?.status() ?? { usage_log: false, usage_queued: 0 }),
     };
   }
 
@@ -111,6 +112,7 @@ export class Account {
 
   forget(why) {
     this.orders.stop();
+    this.usage?.clear(); // signed out: no usage record is kept
     this.store.clear();
     this.applyProvider();
     this.log(`account: ${why}`);

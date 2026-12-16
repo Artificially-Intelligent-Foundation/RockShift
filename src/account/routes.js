@@ -7,6 +7,7 @@
 //   GET  /account/logs             files a log upload would send; POST /account/logs {note} -> {id}
 //   GET  /account/memory           POST /account/memory {enabled}; DELETE /account/memory/<id>
 //   GET  /account/support-identity {app_id, user_id, token}; 401 signed out
+//   POST /account/usage-log {enabled}    share the usage log (docs/usage-log.md); off deletes the queue
 // A request with an Origin header is refused: only local programs (the app, the CLI) may call
 // these, never a web page that guessed the port. JSON bodies only, so a page cannot post a form.
 
@@ -66,6 +67,7 @@ export async function accountRoute(req, res, url, { account, cloud }) {
       return send(res, 200, { synced: r.synced, status: account.status() });
     }
     if (path === "/account/hosted" && m === "POST") return send(res, 200, account.setUseHosted(body.enabled));
+    if (path === "/account/usage-log" && m === "POST") { account.usage?.setEnabled(body.enabled); return send(res, 200, account.status()); }
     if (path === "/account/plans" && m === "GET") return send(res, 200, await cloud.plans());
     if (path === "/account/checkout" && m === "POST") return send(res, 200, await cloud.checkout(String(body.plan ?? ""), body.currency ?? "USD"));
     if (path === "/account/logs" && m === "GET") return send(res, 200, await cloud.preview());

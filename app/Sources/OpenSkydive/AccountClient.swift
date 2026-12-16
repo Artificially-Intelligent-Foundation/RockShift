@@ -3,6 +3,7 @@
 //   GET /account/plans, POST /account/checkout {plan, currency} -> {url}
 //   GET /account/logs (files to send), POST /account/logs {note} -> {id}
 //   GET /account/memory, POST /account/memory {enabled}, DELETE /account/memory/<id>
+//   POST /account/usage-log {enabled} (docs/usage-log.md)
 import Foundation
 
 struct AccountStatus: Decodable, Equatable {
@@ -10,6 +11,7 @@ struct AccountStatus: Decodable, Equatable {
     /// A checkout the service watches until paid (`pending_order`), or one paid in the last minutes (`paid_order`).
     struct Order: Decodable, Equatable { let orderNo: String; let plan: String? }
     var signedIn = false
+    var userId: String?
     var email: String?
     var plan: String?
     var planEndsAt: String?
@@ -17,6 +19,8 @@ struct AccountStatus: Decodable, Equatable {
     var hostedModel: String?
     var useHosted = true
     var memorySync = false
+    /// The usage log (docs/usage-log.md): on while signed in unless turned off.
+    var usageLog = false
     var skillsSynced: Int?
     var server: String?
     var pendingOrder: Order?
@@ -45,6 +49,7 @@ struct AccountClient {
     func logout() async throws -> AccountStatus { try await call("POST", "account/logout", [:]) }
     func useHosted(_ on: Bool) async throws -> AccountStatus { try await call("POST", "account/hosted", ["enabled": on]) }
     func memorySync(_ on: Bool) async throws -> AccountStatus { try await call("POST", "account/memory", ["enabled": on]) }
+    func usageLog(_ on: Bool) async throws -> AccountStatus { try await call("POST", "account/usage-log", ["enabled": on]) }
 
     func loginURL() async throws -> URL { try url(await call("POST", "account/login", [:]) as Link) }
     func checkoutURL(plan: String, currency: String) async throws -> URL {

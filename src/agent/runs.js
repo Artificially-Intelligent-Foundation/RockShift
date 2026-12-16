@@ -14,6 +14,7 @@ import { contextTokens } from "../config.js";
 import { Channel } from "./channel.js";
 import { wantsDraw, drawNote } from "./tools.js";
 import { isLocal } from "../status.js";
+import { isCloud } from "../account/index.js";
 import { agentName } from "../step.js";
 import { HeldTake, classifyIntent } from "./intent.js";
 import { Resident } from "./resident.js";
@@ -122,11 +123,18 @@ export class RunManager {
       system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (this.rt.cloud?.memoryBlock() ?? "") + (drawing ? drawNote(canDraw) : ""),
     });
     run.provider = p.name;
-    run.closed = run.start(prev?.closed).then(() => this.afterRun(run, settings, p, limits));
+    run.closed = run.start(prev?.closed).then(() => this.recordRun(run, p)).then(() => this.afterRun(run, settings, p, limits));
     this.runs.set(run.id, run);
     if (this.runs.size > KEEP_RUNS) this.runs.delete(this.runs.keys().next().value);
     this.active = run;
     return run;
+  }
+
+  // One usage-log record per built-in run (docs/usage-log.md): its outcome and counts, never its words.
+  recordRun(run, p) {
+    if (!run.result) return;
+    const planner = isCloud(p.name) ? `hosted:${p.model ?? p.name}` : isLocal(p) ? "local" : "byok";
+    this.rt.usage?.run({ result: run.result, message: run.endMessage, apps: [...run.appsUsed], planner, at: run.stats.started });
   }
 
   // A run decided by the attached MCP agent, on a thread picked like start() does. The built-in

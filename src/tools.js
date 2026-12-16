@@ -161,11 +161,14 @@ export class Runtime {
     const lane = laneOf(name, args);
     const label = `${client} ${name}${lane.app ? ` ${lane.app}` : ""}${lane.exclusive ? " (foreground)" : ""}`;
     const who = owner ?? `client:${client}`;
+    // The usage log (docs/usage-log.md) gets kinds and codes only; record.js drops every text.
+    const used = (o) => this.usage?.action({ tool: name, app: args?.app, steps: args?.steps, ...o, at: t0, ms: Date.now() - t0, client });
     try {
       const result = await this.run(async () => {
         if (name === "observe") {
           const { ax, text, png } = await observeApp(this.engine.x, args);
           if (args.app && ax) this.latest.set(args.app, ax);
+          used({ ok: true });
           const content = [{ type: "text", text }];
           if (png) content.push(sizeNote(png), image(png));
           return { content };
@@ -179,6 +182,7 @@ export class Runtime {
             },
           };
           const { image: img, ...rest } = await this.engine.plan(args, effective);
+          used({ ok: rest.ok, failed: rest.failed });
           if (args.app && rest.state && (!args.state || args.state === "full")) this.latest.set(args.app, rest.state);
           const shift = rest.ok && args.steps?.findLast?.((s) => s && "shift" in s);
           if (shift) this.lastShift = { app: args.app, step: shift, at: Date.now(), client };
@@ -192,6 +196,7 @@ export class Runtime {
       return result;
     } catch (e) {
       this.log(`${client} ${name} error ${e.message}`);
+      used({ ok: false, error: e.message });
       return { content: [{ type: "text", text: `openskydive ${name} failed: ${e.message}` }], isError: true };
     }
   }

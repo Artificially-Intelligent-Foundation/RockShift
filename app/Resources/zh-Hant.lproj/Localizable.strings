@@ -338,6 +338,10 @@
 "On: tasks run on OpenSkydive's hosted model and count against your plan. Off: the planner set in Model is used." = "開啟：任務在 OpenSkydive 託管模型上執行，計入方案用量。關閉：使用「模型」中設定的規劃模型。";
 "Troubleshooting" = "疑難排解";
 "Send logs to support…" = "傳送記錄檔給客服⋯";
+"User ID" = "使用者 ID";
+"Copied" = "已拷貝";
+"Share usage log" = "分享使用記錄";
+"Give support your User ID to have a problem looked at. The usage log records which kind of action ran on which app and whether it worked; it never sends what you type or say, what is on screen, or any file." = "把使用者 ID 提供給客服，即可排查問題。使用記錄只記下在哪個 App 上執行了哪類操作、是否成功；不會傳送你輸入或說的話、螢幕內容或任何檔案。";
 "Monthly. Each plan unlocks the hosted model, log upload and long-term memory; higher plans include more usage." = "按月訂閱。每個方案都包含託管模型、記錄檔上傳和長期記憶；方案越高，用量越多。";
 "/ month" = "/ 月";
 "Current plan" = "目前方案";

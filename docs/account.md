@@ -2,7 +2,9 @@
 
 Signing in is optional. Every local feature (the executor, local models, MCP) works without an account.
 An account adds three things: hosted model tokens from a paid plan, log upload for remote troubleshooting,
-and long-term memory kept across machines and reinstalls.
+and long-term memory kept across machines and reinstalls. A signed-in device also keeps a usage log (which kind of action ran on
+which app, and whether it worked; never text, screen contents or files), described in [usage-log.md](usage-log.md).
+
 
 Accounts are MarsDataAI accounts: the same sign-in (email code, phone, Google, Apple, WeChat) as
 <https://marsdata.ai>. The app never sees a password and never holds a MarsDataAI session. It holds only an
@@ -39,6 +41,7 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 | `POST /api/openskydive/checkout` | `{plan, currency}` (`usd` or `cny`, either case) | `{url, order_no}`; Stripe Checkout, with Alipay for `cny` |
 | `GET /api/openskydive/orders/:order_no` | none | `{order: {order_no, plan, currency, amount, status, created_at, paid_at, expires_at, checkout_url}, account}`; settles a pending order Stripe reports paid first; 404 for another account's order |
 | `POST /api/openskydive/logs` | `{reason, client, files: [{name, text}]}` (at most 4 MB) | `{id}`; a ticket support can read |
+| `POST /api/openskydive/usage` | `{device, records}` (at most 200 records, 256 KB) | `{accepted, duplicates}`; see [usage-log.md](usage-log.md) |
 | `GET /api/openskydive/memory` | none | `{notes: [{id, text, created_at}]}` |
 | `POST /api/openskydive/memory` | `{notes: [{text}]}` (at most 50 per call) | `{ids}` |
 | `DELETE /api/openskydive/memory/:id` | none | `{ok: true}` |
@@ -166,6 +169,11 @@ Off until the user sends logs. Each upload is one action the user starts in Sett
 sheet that lists what goes out: the service log (`openskydive.log`, last 2 MB), the MCP call log, the
 `doctor` report, the app and macOS versions, and an optional note. Screenshots and accessibility trees are
 never sent. The answer's `id` is what the user quotes to support.
+
+## Usage log
+
+On while signed in; Settings > Account > "Share usage log" turns it off. Settings > Account also shows the User ID
+(with Copy) that a user quotes to support. What it holds, and what it never holds: [usage-log.md](usage-log.md).
 
 ## Long-term memory
 

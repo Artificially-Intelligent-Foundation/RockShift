@@ -338,6 +338,10 @@
 "On: tasks run on OpenSkydive's hosted model and count against your plan. Off: the planner set in Model is used." = "打开：任务在 OpenSkydive 托管模型上运行，计入套餐用量。关闭：使用“模型”中设置的规划模型。";
 "Troubleshooting" = "问题排查";
 "Send logs to support…" = "向客服发送日志…";
+"User ID" = "用户 ID";
+"Copied" = "已拷贝";
+"Share usage log" = "共享使用日志";
+"Give support your User ID to have a problem looked at. The usage log records which kind of action ran on which app and whether it worked; it never sends what you type or say, what is on screen, or any file." = "把用户 ID 发给客服，即可排查问题。使用日志只记录在哪个 App 上执行了哪类操作、是否成功；不会发送你输入或说的话、屏幕内容或任何文件。";
 "Monthly. Each plan unlocks the hosted model, log upload and long-term memory; higher plans include more usage." = "按月订阅。每个套餐都包含托管模型、日志上传和长期记忆；套餐越高，用量越多。";
 "/ month" = "/ 月";
 "Current plan" = "当前套餐";

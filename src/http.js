@@ -5,6 +5,7 @@
 // an MCP agent that takes over its decisions attaches through /channel/* (agent/channel.js).
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Runtime, VERSION } from "./tools.js";
 import { RunManager } from "./agent/runs.js";
@@ -13,6 +14,8 @@ import { platform } from "./platform/index.js";
 import { mcpLine } from "./mcplog.js";
 import { modelStatus, noteClient } from "./status.js";
 import { Account } from "./account/index.js";
+import { UsageLog } from "./telemetry/usage.js";
+import { deviceInfo } from "./telemetry/device.js";
 import { Cloud } from "./account/cloud.js";
 import { accountRoute, accountCallback } from "./account/routes.js";
 import { doctorLines } from "./executor/native/doctor.js";
@@ -46,6 +49,14 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
   rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
   rt.cloud = new Cloud(rt.account, { logDir: rt.cfg.logDir, version: VERSION, doctor: () => doctorLines(rt.cfg.executor) });
+  // The usage log of a signed-in device (docs/usage-log.md): kinds and codes, never text.
+  rt.usage = new UsageLog({
+    account: rt.account, file: join(rt.cfg.logDir, "usage-queue.jsonl"), log: rt.log,
+    device: deviceInfo({ version: VERSION, executor: rt.cfg.executor.backend }),
+    deps: { everyMs: Number(process.env.OPENSKYDIVE_USAGE_FLUSH_MS) || undefined },
+  });
+  rt.account.usage = rt.usage;
+  rt.usage.start();
   rt.account.orders.resume(); // a checkout still waiting from before a restart
   rt.account.refresh()
     .then(() => Promise.all([rt.cloud.pullMemory(), rt.cloud.pullSkills()]))

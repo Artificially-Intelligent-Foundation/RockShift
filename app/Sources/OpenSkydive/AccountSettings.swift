@@ -129,9 +129,7 @@ struct AccountSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
-        Section("Troubleshooting") {
-            Button("Send logs to support…") { showLogs = true }
-        }
+        AccountSupportSection(model: model, showLogs: $showLogs)
         Section {
             LabeledContent("Synced skills", value: "\(model.status.skillsSynced ?? 0)")
             if let base = model.status.server, let url = URL(string: "\(base)/openskydive/console/skills") {
