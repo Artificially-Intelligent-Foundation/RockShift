@@ -1,7 +1,7 @@
 {
  "backend": "chatgpt",
- "at": "2026-12-16T15:51:21.043Z",
- "durationS": 308,
+ "at": "2026-12-16T21:04:03.649Z",
+ "durationS": 309,
  "reps": 5,
  "rows": [
   {
@@ -11,27 +11,27 @@
    "status": "pass",
    "detail": "display 42",
    "error": null,
-   "wallMs": 1290,
-   "resetMs": 113,
+   "wallMs": 14614,
+   "resetMs": 46,
    "ops": [
     {
      "op": "key",
-     "ms": 1259
+     "ms": 14593
     },
     {
      "op": "type",
-     "ms": 31
+     "ms": 20
     }
    ],
-   "tapsDuring": 25,
+   "tapsDuring": 20,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1357
+     "ms": 14734
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 82.2,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 40.3,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -41,11 +41,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 63.9,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 35.1,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "calculator-ax-clicks",
@@ -54,43 +54,43 @@
    "status": "pass",
    "detail": "display 42",
    "error": null,
-   "wallMs": 1400,
-   "resetMs": 75,
+   "wallMs": 1058,
+   "resetMs": 62,
    "ops": [
     {
      "op": "ax",
-     "ms": 1105
+     "ms": 909
     },
     {
      "op": "click",
-     "ms": 65
+     "ms": 29
     },
     {
      "op": "click",
-     "ms": 47
+     "ms": 32
     },
     {
      "op": "click",
-     "ms": 61
+     "ms": 26
     },
     {
      "op": "click",
-     "ms": 45
+     "ms": 22
     },
     {
      "op": "click",
-     "ms": 77
+     "ms": 41
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1506
+     "ms": 1091
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 54.1,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 27.6,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -100,11 +100,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 75.8,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 53.8,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "textedit-unicode",
@@ -113,23 +113,23 @@
    "status": "pass",
    "detail": "\"你好，世界 🚀\\n第二行 line two\\n第三行 ✅ émoji 👩‍💻\"",
    "error": null,
-   "wallMs": 1184,
-   "resetMs": 45,
+   "wallMs": 958,
+   "resetMs": 46,
    "ops": [
     {
      "op": "type",
-     "ms": 1184
+     "ms": 958
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 20,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1242
+     "ms": 1004
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 64.3,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 29.6,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -139,11 +139,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 73.3,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 40.4,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "settings-read-pane",
@@ -152,37 +152,37 @@
    "status": "pass",
    "detail": "wants \"Version 27.2.1\" and \"Apple M5 Ultra\" in 4505 chars",
    "error": null,
-   "wallMs": 1017,
-   "resetMs": 80,
+   "wallMs": 884,
+   "resetMs": 39,
    "ops": [
     {
      "op": "ax",
-     "ms": 1017
+     "ms": 884
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 17,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1019
+     "ms": 948
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 69.9,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 29.7,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
    "frontBefore": "other",
    "frontAfter": "other",
-   "frontChanged": true,
+   "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 79.1,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 33.2,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "preview-zoom",
@@ -191,31 +191,31 @@
    "status": "pass",
    "detail": "image 512,512 -> 768,768",
    "error": null,
-   "wallMs": 2311,
-   "resetMs": 712,
+   "wallMs": 1093,
+   "resetMs": 51,
    "ops": [
     {
      "op": "ax",
-     "ms": 2016
+     "ms": 738
     },
     {
      "op": "click",
-     "ms": 151
+     "ms": 123
     },
     {
      "op": "click",
-     "ms": 144
+     "ms": 232
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 2387
+     "ms": 1266
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 58.2,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 32.7,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -225,11 +225,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 61.6,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 54.2,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "stocks-catalyst-click",
@@ -238,27 +238,27 @@
    "status": "pass",
    "detail": "\"Apple Inc.\" row selected",
    "error": null,
-   "wallMs": 1522,
-   "resetMs": 201,
+   "wallMs": 897,
+   "resetMs": 76,
    "ops": [
     {
      "op": "ax",
-     "ms": 1399
+     "ms": 849
     },
     {
      "op": "click",
-     "ms": 122
+     "ms": 48
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1570
+     "ms": 904
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 63.2,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 23.4,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -268,11 +268,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 82.1,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 48.6,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "finder-scroll-list",
@@ -281,27 +281,27 @@
    "status": "fail",
    "detail": "scroll down: bar 0.24990597969161338 -> 0.007786724089638447",
    "error": null,
-   "wallMs": 4509,
-   "resetMs": 47,
+   "wallMs": 4242,
+   "resetMs": 60,
    "ops": [
     {
      "op": "ax",
-     "ms": 2017
+     "ms": 1932
     },
     {
      "op": "scroll",
-     "ms": 2492
+     "ms": 2310
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 17,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 4536
+     "ms": 4255
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 55.5,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 28.5,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -311,11 +311,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 69.4,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 38.1,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "calculator-keys",
@@ -324,27 +324,27 @@
    "status": "pass",
    "detail": "display 42",
    "error": null,
-   "wallMs": 794,
-   "resetMs": 54,
+   "wallMs": 617,
+   "resetMs": 85,
    "ops": [
     {
      "op": "key",
-     "ms": 769
+     "ms": 595
     },
     {
      "op": "type",
-     "ms": 25
+     "ms": 22
     }
    ],
-   "tapsDuring": 25,
+   "tapsDuring": 20,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 905
+     "ms": 699
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 58.8,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 20.3,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -354,11 +354,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 68.7,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 33.6,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "calculator-ax-clicks",
@@ -367,43 +367,43 @@
    "status": "pass",
    "detail": "display 42",
    "error": null,
-   "wallMs": 975,
-   "resetMs": 64,
+   "wallMs": 1065,
+   "resetMs": 86,
    "ops": [
     {
      "op": "ax",
-     "ms": 802
+     "ms": 900
     },
     {
      "op": "click",
-     "ms": 38
+     "ms": 35
     },
     {
      "op": "click",
-     "ms": 34
+     "ms": 46
     },
     {
      "op": "click",
-     "ms": 37
+     "ms": 26
     },
     {
      "op": "click",
-     "ms": 27
+     "ms": 22
     },
     {
      "op": "click",
-     "ms": 38
+     "ms": 36
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 995
+     "ms": 1156
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 51.2,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 24.1,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -413,11 +413,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 90.6,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 55.2,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "textedit-unicode",
@@ -426,23 +426,23 @@
    "status": "pass",
    "detail": "\"你好，世界 🚀\\n第二行 line two\\n第三行 ✅ émoji 👩‍💻\"",
    "error": null,
-   "wallMs": 1311,
-   "resetMs": 51,
+   "wallMs": 998,
+   "resetMs": 35,
    "ops": [
     {
      "op": "type",
-     "ms": 1311
+     "ms": 998
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 20,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1377
+     "ms": 1056
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 63.6,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 30.1,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -452,11 +452,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 73,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 35.2,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "settings-read-pane",
@@ -465,23 +465,23 @@
    "status": "pass",
    "detail": "wants \"Version 27.2.1\" and \"Apple M5 Ultra\" in 4505 chars",
    "error": null,
-   "wallMs": 1244,
-   "resetMs": 61,
+   "wallMs": 649,
+   "resetMs": 37,
    "ops": [
     {
      "op": "ax",
-     "ms": 1244
+     "ms": 649
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 17,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1265
+     "ms": 661
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 67.6,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 21.5,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -491,11 +491,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 73.7,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 33.4,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "preview-zoom",
@@ -504,31 +504,31 @@
    "status": "pass",
    "detail": "image 512,512 -> 768,768",
    "error": null,
-   "wallMs": 1087,
-   "resetMs": 77,
+   "wallMs": 1008,
+   "resetMs": 45,
    "ops": [
     {
      "op": "ax",
-     "ms": 780
+     "ms": 730
     },
     {
      "op": "click",
-     "ms": 135
+     "ms": 128
     },
     {
      "op": "click",
-     "ms": 171
+     "ms": 150
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1369
+     "ms": 1101
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 61.9,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 33.9,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -538,11 +538,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 67.5,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 58.2,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "stocks-catalyst-click",
@@ -551,27 +551,27 @@
    "status": "pass",
    "detail": "\"Apple Inc.\" row selected",
    "error": null,
-   "wallMs": 887,
-   "resetMs": 75,
+   "wallMs": 1219,
+   "resetMs": 68,
    "ops": [
     {
      "op": "ax",
-     "ms": 819
+     "ms": 1159
     },
     {
      "op": "click",
-     "ms": 67
+     "ms": 60
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 898
+     "ms": 1350
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 72.2,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 21,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -581,11 +581,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 78.9,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 54.7,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "finder-scroll-list",
@@ -594,27 +594,27 @@
    "status": "pass",
    "detail": "scroll down: bar 0.0077096652877021435 -> 1",
    "error": null,
-   "wallMs": 3921,
-   "resetMs": 57,
+   "wallMs": 5507,
+   "resetMs": 51,
    "ops": [
     {
      "op": "ax",
-     "ms": 1750
+     "ms": 1838
     },
     {
      "op": "scroll",
-     "ms": 2170
+     "ms": 3669
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 17,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 4020
+     "ms": 5612
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 58.8,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 27.8,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -624,11 +624,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 62.2,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 40.5,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "calculator-keys",
@@ -637,27 +637,27 @@
    "status": "pass",
    "detail": "display 42",
    "error": null,
-   "wallMs": 571,
-   "resetMs": 45,
+   "wallMs": 517,
+   "resetMs": 83,
    "ops": [
     {
      "op": "key",
-     "ms": 549
+     "ms": 503
     },
     {
      "op": "type",
-     "ms": 22
+     "ms": 14
     }
    ],
-   "tapsDuring": 25,
+   "tapsDuring": 20,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 669
+     "ms": 536
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 41.5,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 31.2,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -667,11 +667,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 47.1,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 40.6,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "calculator-ax-clicks",
@@ -680,42 +680,396 @@
    "status": "pass",
    "detail": "display 42",
    "error": null,
-   "wallMs": 867,
-   "resetMs": 45,
+   "wallMs": 827,
+   "resetMs": 76,
    "ops": [
     {
      "op": "ax",
-     "ms": 738
+     "ms": 700
     },
     {
      "op": "click",
-     "ms": 32
+     "ms": 30
     },
     {
      "op": "click",
-     "ms": 35
+     "ms": 28
     },
     {
      "op": "click",
-     "ms": 18
+     "ms": 21
     },
     {
      "op": "click",
-     "ms": 18
+     "ms": 21
+    },
+    {
+     "op": "click",
+     "ms": 27
+    }
+   ],
+   "tapsDuring": 19,
+   "frontSeen": [
+    {
+     "app": "other",
+     "ms": 898
+    }
+   ],
+   "tapsAfterReset": 17,
+   "wsIdlePct": 36.8,
+   "pointerMoved": 0,
+   "hidMouse": 0,
+   "hidKeys": 0,
+   "pointerMovedBySoftware": false,
+   "frontBefore": "other",
+   "frontAfter": "other",
+   "frontChanged": false,
+   "frontToTarget": false,
+   "keyWindowChanged": false,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
+   "leftover": [],
+   "wsCpuPct": 55,
+   "runAt": "2026-12-16T21:04:03.649Z"
+  },
+  {
+   "task": "textedit-unicode",
+   "app": "com.apple.TextEdit",
+   "rep": 3,
+   "status": "pass",
+   "detail": "\"你好，世界 🚀\\n第二行 line two\\n第三行 ✅ émoji 👩‍💻\"",
+   "error": null,
+   "wallMs": 974,
+   "resetMs": 39,
+   "ops": [
+    {
+     "op": "type",
+     "ms": 974
+    }
+   ],
+   "tapsDuring": 20,
+   "frontSeen": [
+    {
+     "app": "other",
+     "ms": 1031
+    }
+   ],
+   "tapsAfterReset": 17,
+   "wsIdlePct": 44,
+   "pointerMoved": 0,
+   "hidMouse": 0,
+   "hidKeys": 0,
+   "pointerMovedBySoftware": false,
+   "frontBefore": "other",
+   "frontAfter": "other",
+   "frontChanged": false,
+   "frontToTarget": false,
+   "keyWindowChanged": false,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
+   "leftover": [],
+   "wsCpuPct": 38.9,
+   "runAt": "2026-12-16T21:04:03.649Z"
+  },
+  {
+   "task": "settings-read-pane",
+   "app": "com.apple.systempreferences",
+   "rep": 3,
+   "status": "pass",
+   "detail": "wants \"Version 27.2.1\" and \"Apple M5 Ultra\" in 4505 chars",
+   "error": null,
+   "wallMs": 899,
+   "resetMs": 53,
+   "ops": [
+    {
+     "op": "ax",
+     "ms": 899
+    }
+   ],
+   "tapsDuring": 17,
+   "frontSeen": [
+    {
+     "app": "other",
+     "ms": 931
+    }
+   ],
+   "tapsAfterReset": 17,
+   "wsIdlePct": 35.7,
+   "pointerMoved": 0,
+   "hidMouse": 0,
+   "hidKeys": 0,
+   "pointerMovedBySoftware": false,
+   "frontBefore": "other",
+   "frontAfter": "other",
+   "frontChanged": false,
+   "frontToTarget": false,
+   "keyWindowChanged": false,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
+   "leftover": [],
+   "wsCpuPct": 40.1,
+   "runAt": "2026-12-16T21:04:03.649Z"
+  },
+  {
+   "task": "preview-zoom",
+   "app": "com.apple.Preview",
+   "rep": 3,
+   "status": "pass",
+   "detail": "image 512,512 -> 768,768",
+   "error": null,
+   "wallMs": 1005,
+   "resetMs": 58,
+   "ops": [
+    {
+     "op": "ax",
+     "ms": 755
+    },
+    {
+     "op": "click",
+     "ms": 127
+    },
+    {
+     "op": "click",
+     "ms": 123
+    }
+   ],
+   "tapsDuring": 19,
+   "frontSeen": [
+    {
+     "app": "other",
+     "ms": 1112
+    }
+   ],
+   "tapsAfterReset": 17,
+   "wsIdlePct": 35.4,
+   "pointerMoved": 0,
+   "hidMouse": 0,
+   "hidKeys": 0,
+   "pointerMovedBySoftware": false,
+   "frontBefore": "other",
+   "frontAfter": "other",
+   "frontChanged": false,
+   "frontToTarget": false,
+   "keyWindowChanged": false,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
+   "leftover": [],
+   "wsCpuPct": 59.9,
+   "runAt": "2026-12-16T21:04:03.649Z"
+  },
+  {
+   "task": "stocks-catalyst-click",
+   "app": "com.apple.stocks",
+   "rep": 3,
+   "status": "pass",
+   "detail": "\"Apple Inc.\" row selected",
+   "error": null,
+   "wallMs": 772,
+   "resetMs": 54,
+   "ops": [
+    {
+     "op": "ax",
+     "ms": 729
+    },
+    {
+     "op": "click",
+     "ms": 43
+    }
+   ],
+   "tapsDuring": 19,
+   "frontSeen": [
+    {
+     "app": "other",
+     "ms": 862
+    }
+   ],
+   "tapsAfterReset": 17,
+   "wsIdlePct": 31.7,
+   "pointerMoved": 0,
+   "hidMouse": 0,
+   "hidKeys": 0,
+   "pointerMovedBySoftware": false,
+   "frontBefore": "other",
+   "frontAfter": "other",
+   "frontChanged": false,
+   "frontToTarget": false,
+   "keyWindowChanged": false,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
+   "leftover": [],
+   "wsCpuPct": 59.6,
+   "runAt": "2026-12-16T21:04:03.649Z"
+  },
+  {
+   "task": "finder-scroll-list",
+   "app": "com.apple.finder",
+   "rep": 3,
+   "status": "pass",
+   "detail": "scroll up: bar 1 -> 0.00037979491074819596",
+   "error": null,
+   "wallMs": 6705,
+   "resetMs": 39,
+   "ops": [
+    {
+     "op": "ax",
+     "ms": 2180
+    },
+    {
+     "op": "scroll",
+     "ms": 4524
+    }
+   ],
+   "tapsDuring": 17,
+   "frontSeen": [
+    {
+     "app": "other",
+     "ms": 6712
+    }
+   ],
+   "tapsAfterReset": 17,
+   "wsIdlePct": 32.8,
+   "pointerMoved": 0,
+   "hidMouse": 0,
+   "hidKeys": 0,
+   "pointerMovedBySoftware": false,
+   "frontBefore": "other",
+   "frontAfter": "other",
+   "frontChanged": false,
+   "frontToTarget": false,
+   "keyWindowChanged": false,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
+   "leftover": [],
+   "wsCpuPct": 40.3,
+   "runAt": "2026-12-16T21:04:03.649Z"
+  },
+  {
+   "task": "calculator-keys",
+   "app": "com.apple.calculator",
+   "rep": 4,
+   "status": "pass",
+   "detail": "display 42",
+   "error": null,
+   "wallMs": 484,
+   "resetMs": 56,
+   "ops": [
+    {
+     "op": "key",
+     "ms": 471
+    },
+    {
+     "op": "type",
+     "ms": 13
+    }
+   ],
+   "tapsDuring": 20,
+   "frontSeen": [
+    {
+     "app": "other",
+     "ms": 532
+    }
+   ],
+   "tapsAfterReset": 17,
+   "wsIdlePct": 47.8,
+   "pointerMoved": 0,
+   "hidMouse": 0,
+   "hidKeys": 0,
+   "pointerMovedBySoftware": false,
+   "frontBefore": "other",
+   "frontAfter": "other",
+   "frontChanged": false,
+   "frontToTarget": false,
+   "keyWindowChanged": false,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
+   "leftover": [
+    "node(17723)"
+   ],
+   "wsCpuPct": 46.5,
+   "runAt": "2026-12-16T21:04:03.649Z"
+  },
+  {
+   "task": "calculator-ax-clicks",
+   "app": "com.apple.calculator",
+   "rep": 4,
+   "status": "pass",
+   "detail": "display 42",
+   "error": null,
+   "wallMs": 747,
+   "resetMs": 37,
+   "ops": [
+    {
+     "op": "ax",
+     "ms": 633
+    },
+    {
+     "op": "click",
+     "ms": 25
+    },
+    {
+     "op": "click",
+     "ms": 27
+    },
+    {
+     "op": "click",
+     "ms": 17
+    },
+    {
+     "op": "click",
+     "ms": 19
     },
     {
      "op": "click",
      "ms": 26
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 873
+     "ms": 751
     }
    ],
-   "tapsAfterReset": 22,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 34.7,
+   "pointerMoved": 0,
+   "hidMouse": 0,
+   "hidKeys": 0,
+   "pointerMovedBySoftware": false,
+   "frontBefore": "other",
+   "frontAfter": "other",
+   "frontChanged": false,
+   "frontToTarget": false,
+   "keyWindowChanged": false,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
+   "leftover": [],
+   "wsCpuPct": 54.8,
+   "runAt": "2026-12-16T21:04:03.649Z"
+  },
+  {
+   "task": "textedit-unicode",
+   "app": "com.apple.TextEdit",
+   "rep": 4,
+   "status": "pass",
+   "detail": "\"你好，世界 🚀\\n第二行 line two\\n第三行 ✅ émoji 👩‍💻\"",
+   "error": null,
+   "wallMs": 929,
+   "resetMs": 37,
+   "ops": [
+    {
+     "op": "type",
+     "ms": 929
+    }
+   ],
+   "tapsDuring": 20,
+   "frontSeen": [
+    {
+     "app": "other",
+     "ms": 1014
+    }
+   ],
+   "tapsAfterReset": 17,
    "wsIdlePct": 33.7,
    "pointerMoved": 0,
    "hidMouse": 0,
@@ -726,310 +1080,36 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 64.7,
-   "runAt": "2026-12-16T15:51:21.043Z"
-  },
-  {
-   "task": "textedit-unicode",
-   "app": "com.apple.TextEdit",
-   "rep": 3,
-   "status": "pass",
-   "detail": "\"你好，世界 🚀\\n第二行 line two\\n第三行 ✅ émoji 👩‍💻\"",
-   "error": null,
-   "wallMs": 1241,
-   "resetMs": 48,
-   "ops": [
-    {
-     "op": "type",
-     "ms": 1241
-    }
-   ],
-   "tapsDuring": 22,
-   "frontSeen": [
-    {
-     "app": "other",
-     "ms": 1313
-    }
-   ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 43.8,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
-   "pointerMovedBySoftware": false,
-   "frontBefore": "other",
-   "frontAfter": "other",
-   "frontChanged": false,
-   "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
-   "leftover": [],
-   "wsCpuPct": 50,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 40.6,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "settings-read-pane",
    "app": "com.apple.systempreferences",
-   "rep": 3,
+   "rep": 4,
    "status": "pass",
    "detail": "wants \"Version 27.2.1\" and \"Apple M5 Ultra\" in 4505 chars",
    "error": null,
-   "wallMs": 1168,
-   "resetMs": 76,
+   "wallMs": 712,
+   "resetMs": 39,
    "ops": [
     {
      "op": "ax",
-     "ms": 1168
+     "ms": 712
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 17,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1182
-    }
-   ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 35.1,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
-   "pointerMovedBySoftware": false,
-   "frontBefore": "other",
-   "frontAfter": "other",
-   "frontChanged": false,
-   "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
-   "leftover": [],
-   "wsCpuPct": 54.5,
-   "runAt": "2026-12-16T15:51:21.043Z"
-  },
-  {
-   "task": "preview-zoom",
-   "app": "com.apple.Preview",
-   "rep": 3,
-   "status": "pass",
-   "detail": "image 512,512 -> 768,768",
-   "error": null,
-   "wallMs": 932,
-   "resetMs": 235,
-   "ops": [
-    {
-     "op": "ax",
-     "ms": 765
-    },
-    {
-     "op": "click",
-     "ms": 25
-    },
-    {
-     "op": "click",
-     "ms": 142
-    }
-   ],
-   "tapsDuring": 24,
-   "frontSeen": [
-    {
-     "app": "other",
-     "ms": 987
-    }
-   ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 35,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
-   "pointerMovedBySoftware": false,
-   "frontBefore": "other",
-   "frontAfter": "other",
-   "frontChanged": false,
-   "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
-   "leftover": [],
-   "wsCpuPct": 58,
-   "runAt": "2026-12-16T15:51:21.043Z"
-  },
-  {
-   "task": "stocks-catalyst-click",
-   "app": "com.apple.stocks",
-   "rep": 3,
-   "status": "pass",
-   "detail": "\"Apple Inc.\" row selected",
-   "error": null,
-   "wallMs": 1033,
-   "resetMs": 60,
-   "ops": [
-    {
-     "op": "ax",
-     "ms": 975
-    },
-    {
-     "op": "click",
-     "ms": 57
-    }
-   ],
-   "tapsDuring": 24,
-   "frontSeen": [
-    {
-     "app": "other",
-     "ms": 1096
-    }
-   ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 38,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
-   "pointerMovedBySoftware": false,
-   "frontBefore": "other",
-   "frontAfter": "other",
-   "frontChanged": false,
-   "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
-   "leftover": [],
-   "wsCpuPct": 72.2,
-   "runAt": "2026-12-16T15:51:21.043Z"
-  },
-  {
-   "task": "finder-scroll-list",
-   "app": "com.apple.finder",
-   "rep": 3,
-   "status": "pass",
-   "detail": "scroll up: bar 1 -> 0.00037979491074819596",
-   "error": null,
-   "wallMs": 4223,
-   "resetMs": 47,
-   "ops": [
-    {
-     "op": "ax",
-     "ms": 1872
-    },
-    {
-     "op": "scroll",
-     "ms": 2351
-    }
-   ],
-   "tapsDuring": 22,
-   "frontSeen": [
-    {
-     "app": "other",
-     "ms": 4310
-    }
-   ],
-   "tapsAfterReset": 21,
-   "wsIdlePct": 40.2,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
-   "pointerMovedBySoftware": false,
-   "frontBefore": "other",
-   "frontAfter": "other",
-   "frontChanged": false,
-   "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
-   "leftover": [],
-   "wsCpuPct": 60.6,
-   "runAt": "2026-12-16T15:51:21.043Z"
-  },
-  {
-   "task": "calculator-keys",
-   "app": "com.apple.calculator",
-   "rep": 4,
-   "status": "pass",
-   "detail": "display 42",
-   "error": null,
-   "wallMs": 591,
-   "resetMs": 43,
-   "ops": [
-    {
-     "op": "key",
-     "ms": 581
-    },
-    {
-     "op": "type",
-     "ms": 11
-    }
-   ],
-   "tapsDuring": 25,
-   "frontSeen": [
-    {
-     "app": "other",
-     "ms": 656
-    }
-   ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 36.9,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
-   "pointerMovedBySoftware": false,
-   "frontBefore": "other",
-   "frontAfter": "other",
-   "frontChanged": false,
-   "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
-   "leftover": [],
-   "wsCpuPct": 46.1,
-   "runAt": "2026-12-16T15:51:21.043Z"
-  },
-  {
-   "task": "calculator-ax-clicks",
-   "app": "com.apple.calculator",
-   "rep": 4,
-   "status": "pass",
-   "detail": "display 42",
-   "error": null,
-   "wallMs": 998,
-   "resetMs": 64,
-   "ops": [
-    {
-     "op": "ax",
      "ms": 776
-    },
-    {
-     "op": "click",
-     "ms": 38
-    },
-    {
-     "op": "click",
-     "ms": 60
-    },
-    {
-     "op": "click",
-     "ms": 31
-    },
-    {
-     "op": "click",
-     "ms": 25
-    },
-    {
-     "op": "click",
-     "ms": 68
     }
    ],
-   "tapsDuring": 24,
-   "frontSeen": [
-    {
-     "app": "other",
-     "ms": 1198
-    }
-   ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 55.7,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 27.8,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -1039,89 +1119,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 78.6,
-   "runAt": "2026-12-16T15:51:21.043Z"
-  },
-  {
-   "task": "textedit-unicode",
-   "app": "com.apple.TextEdit",
-   "rep": 4,
-   "status": "pass",
-   "detail": "\"你好，世界 🚀\\n第二行 line two\\n第三行 ✅ émoji 👩‍💻\"",
-   "error": null,
-   "wallMs": 1238,
-   "resetMs": 47,
-   "ops": [
-    {
-     "op": "type",
-     "ms": 1238
-    }
-   ],
-   "tapsDuring": 22,
-   "frontSeen": [
-    {
-     "app": "other",
-     "ms": 1330
-    }
-   ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 60.5,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
-   "pointerMovedBySoftware": false,
-   "frontBefore": "other",
-   "frontAfter": "other",
-   "frontChanged": false,
-   "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
-   "leftover": [],
-   "wsCpuPct": 69.5,
-   "runAt": "2026-12-16T15:51:21.043Z"
-  },
-  {
-   "task": "settings-read-pane",
-   "app": "com.apple.systempreferences",
-   "rep": 4,
-   "status": "pass",
-   "detail": "wants \"Version 27.2.1\" and \"Apple M5 Ultra\" in 4505 chars",
-   "error": null,
-   "wallMs": 724,
-   "resetMs": 52,
-   "ops": [
-    {
-     "op": "ax",
-     "ms": 724
-    }
-   ],
-   "tapsDuring": 22,
-   "frontSeen": [
-    {
-     "app": "other",
-     "ms": 835
-    }
-   ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 71.7,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
-   "pointerMovedBySoftware": false,
-   "frontBefore": "other",
-   "frontAfter": "other",
-   "frontChanged": false,
-   "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
-   "leftover": [],
-   "wsCpuPct": 83.9,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 42.7,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "preview-zoom",
@@ -1130,31 +1132,31 @@
    "status": "pass",
    "detail": "image 512,512 -> 768,768",
    "error": null,
-   "wallMs": 1767,
-   "resetMs": 67,
+   "wallMs": 978,
+   "resetMs": 35,
    "ops": [
     {
      "op": "ax",
-     "ms": 1298
+     "ms": 656
     },
     {
      "op": "click",
-     "ms": 249
+     "ms": 120
     },
     {
      "op": "click",
-     "ms": 220
+     "ms": 201
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1840
+     "ms": 1097
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 86.9,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 38.5,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -1164,11 +1166,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 85.3,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 60.3,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "stocks-catalyst-click",
@@ -1177,27 +1179,27 @@
    "status": "pass",
    "detail": "\"Apple Inc.\" row selected",
    "error": null,
-   "wallMs": 1262,
-   "resetMs": 55,
+   "wallMs": 766,
+   "resetMs": 71,
    "ops": [
     {
      "op": "ax",
-     "ms": 1082
+     "ms": 722
     },
     {
      "op": "click",
-     "ms": 180
+     "ms": 44
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1376
+     "ms": 769
     }
    ],
-   "tapsAfterReset": 24,
-   "wsIdlePct": 71.9,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 31.1,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -1207,11 +1209,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 85.3,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 71.5,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "finder-scroll-list",
@@ -1220,27 +1222,27 @@
    "status": "pass",
    "detail": "scroll down: bar 0.000376081233546446 -> 1",
    "error": null,
-   "wallMs": 3951,
-   "resetMs": 47,
+   "wallMs": 5909,
+   "resetMs": 37,
    "ops": [
     {
      "op": "ax",
-     "ms": 1773
+     "ms": 2031
     },
     {
      "op": "scroll",
-     "ms": 2178
+     "ms": 3878
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 17,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 4026
+     "ms": 5969
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 72.3,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 34.2,
    "pointerMoved": 0,
    "hidMouse": 0,
    "hidKeys": 0,
@@ -1250,11 +1252,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 82.3,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 44.8,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "calculator-keys",
@@ -1263,29 +1265,29 @@
    "status": "pass",
    "detail": "display 42",
    "error": null,
-   "wallMs": 595,
+   "wallMs": 485,
    "resetMs": 46,
    "ops": [
     {
      "op": "key",
-     "ms": 577
+     "ms": 476
     },
     {
      "op": "type",
-     "ms": 17
+     "ms": 9
     }
    ],
-   "tapsDuring": 25,
+   "tapsDuring": 20,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 686
+     "ms": 530
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 78.6,
-   "pointerMoved": 0,
-   "hidMouse": 0,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 40.9,
+   "pointerMoved": 419,
+   "hidMouse": 138,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
    "frontBefore": "other",
@@ -1293,11 +1295,11 @@
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 80.6,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 48.1,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "calculator-ax-clicks",
@@ -1306,57 +1308,57 @@
    "status": "pass",
    "detail": "display 42",
    "error": null,
-   "wallMs": 1058,
-   "resetMs": 54,
+   "wallMs": 811,
+   "resetMs": 68,
    "ops": [
     {
      "op": "ax",
-     "ms": 814
+     "ms": 697
     },
     {
      "op": "click",
-     "ms": 62
+     "ms": 26
     },
     {
      "op": "click",
-     "ms": 70
+     "ms": 24
+    },
+    {
+     "op": "click",
+     "ms": 19
+    },
+    {
+     "op": "click",
+     "ms": 17
     },
     {
      "op": "click",
      "ms": 28
-    },
-    {
-     "op": "click",
-     "ms": 40
-    },
-    {
-     "op": "click",
-     "ms": 44
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1102
+     "ms": 884
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 86.4,
-   "pointerMoved": 0,
-   "hidMouse": 0,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 35.6,
+   "pointerMoved": 956,
+   "hidMouse": 94,
    "hidKeys": 0,
    "pointerMovedBySoftware": false,
    "frontBefore": "other",
    "frontAfter": "other",
-   "frontChanged": false,
+   "frontChanged": true,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 84.4,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 62.9,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "textedit-unicode",
@@ -1365,37 +1367,37 @@
    "status": "pass",
    "detail": "\"你好，世界 🚀\\n第二行 line two\\n第三行 ✅ émoji 👩‍💻\"",
    "error": null,
-   "wallMs": 4148,
-   "resetMs": 46,
+   "wallMs": 967,
+   "resetMs": 38,
    "ops": [
     {
      "op": "type",
-     "ms": 4148
+     "ms": 966
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 20,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 4262
+     "ms": 1012
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 68,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 38.9,
+   "pointerMoved": 18,
+   "hidMouse": 17,
+   "hidKeys": 4,
    "pointerMovedBySoftware": false,
    "frontBefore": "other",
    "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "keyWindowChanged": true,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 73.5,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 43.6,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "settings-read-pane",
@@ -1404,37 +1406,37 @@
    "status": "pass",
    "detail": "wants \"Version 27.2.1\" and \"Apple M5 Ultra\" in 4505 chars",
    "error": null,
-   "wallMs": 764,
-   "resetMs": 69,
+   "wallMs": 744,
+   "resetMs": 49,
    "ops": [
     {
      "op": "ax",
-     "ms": 764
+     "ms": 744
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 17,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 774
+     "ms": 759
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 75.3,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 29.6,
+   "pointerMoved": 475,
+   "hidMouse": 48,
+   "hidKeys": 1,
    "pointerMovedBySoftware": false,
    "frontBefore": "other",
    "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
-   "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "keyWindowChanged": true,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 74.9,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 65.7,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "preview-zoom",
@@ -1443,45 +1445,45 @@
    "status": "pass",
    "detail": "image 512,512 -> 768,768",
    "error": null,
-   "wallMs": 1604,
-   "resetMs": 95,
+   "wallMs": 1069,
+   "resetMs": 76,
    "ops": [
     {
      "op": "ax",
-     "ms": 1264
+     "ms": 816
     },
     {
      "op": "click",
-     "ms": 193
+     "ms": 128
     },
     {
      "op": "click",
-     "ms": 146
+     "ms": 125
     }
    ],
-   "tapsDuring": 24,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1639
+     "ms": 1224
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 70.8,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 50,
+   "pointerMoved": 1271,
+   "hidMouse": 196,
+   "hidKeys": 1,
    "pointerMovedBySoftware": false,
    "frontBefore": "other",
    "frontAfter": "other",
-   "frontChanged": false,
+   "frontChanged": true,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 79.2,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 70.1,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "stocks-catalyst-click",
@@ -1490,41 +1492,41 @@
    "status": "pass",
    "detail": "\"Apple Inc.\" row selected",
    "error": null,
-   "wallMs": 1155,
-   "resetMs": 65,
+   "wallMs": 1064,
+   "resetMs": 88,
    "ops": [
     {
      "op": "ax",
-     "ms": 998
+     "ms": 1004
     },
     {
      "op": "click",
-     "ms": 156
+     "ms": 59
     }
    ],
-   "tapsDuring": 25,
+   "tapsDuring": 19,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 1279
+     "ms": 1143
     }
    ],
-   "tapsAfterReset": 24,
-   "wsIdlePct": 72.5,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
+   "tapsAfterReset": 18,
+   "wsIdlePct": 44.3,
+   "pointerMoved": 211,
+   "hidMouse": 92,
+   "hidKeys": 2,
    "pointerMovedBySoftware": false,
    "frontBefore": "other",
    "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 18,
    "leftover": [],
-   "wsCpuPct": 92.5,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 71.2,
+   "runAt": "2026-12-16T21:04:03.649Z"
   },
   {
    "task": "finder-scroll-list",
@@ -1533,54 +1535,54 @@
    "status": "pass",
    "detail": "scroll up: bar 1 -> 0.00037979491074819596",
    "error": null,
-   "wallMs": 4189,
-   "resetMs": 46,
+   "wallMs": 7262,
+   "resetMs": 38,
    "ops": [
     {
      "op": "ax",
-     "ms": 1854
+     "ms": 2535
     },
     {
      "op": "scroll",
-     "ms": 2335
+     "ms": 4727
     }
    ],
-   "tapsDuring": 22,
+   "tapsDuring": 17,
    "frontSeen": [
     {
      "app": "other",
-     "ms": 4282
+     "ms": 7331
     }
    ],
-   "tapsAfterReset": 22,
-   "wsIdlePct": 65.4,
-   "pointerMoved": 0,
-   "hidMouse": 0,
-   "hidKeys": 0,
+   "tapsAfterReset": 17,
+   "wsIdlePct": 46,
+   "pointerMoved": 203,
+   "hidMouse": 107,
+   "hidKeys": 2,
    "pointerMovedBySoftware": false,
    "frontBefore": "other",
    "frontAfter": "other",
    "frontChanged": false,
    "frontToTarget": false,
    "keyWindowChanged": false,
-   "tapsBefore": 22,
-   "tapsAfter": 22,
+   "tapsBefore": 17,
+   "tapsAfter": 17,
    "leftover": [],
-   "wsCpuPct": 83.5,
-   "runAt": "2026-12-16T15:51:21.043Z"
+   "wsCpuPct": 41.6,
+   "runAt": "2026-12-16T21:04:03.649Z"
   }
  ],
  "afterClose": {
   "leftover": [],
-  "tapsBefore": 22,
-  "tapsAfter": 22
+  "tapsBefore": 17,
+  "tapsAfter": 17
  },
  "host": {
   "macos": "27.2.1",
   "logLines": 52
  },
  "stamp": {
-  "commit": "6e1c33db1885",
+  "commit": "695f03896daa",
   "dirty": false,
   "machine": {
    "model": "Mac17,15",

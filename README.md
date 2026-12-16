@@ -104,10 +104,10 @@ Each step is fast as well. The same seven background tasks ran through three too
 
 | | OpenSkydive | ChatGPT app runtime | agent-desktop (20k+ ★) |
 |---|---|---|---|
-| Runs passed | 34/34 (1 skipped: Finder was in front) | 34/35 | 35/35 |
+| Runs passed | 35/35 | 34/35 | 33/35 |
 | Fastest of the three (7 tasks) | 6 | 0 | 1 (Finder scroll) |
 | Pointer moved or front app changed | never | never | never |
-| Extra system event taps while working | 0 | 0 to 3 | 0 to 1 |
+| Extra system event taps while working | 0 to 1 | 0 to 3 | 0 |
 | Click on a pixel point | in the background | in the background | headless window-relative click; drag, hover and wheel need `--headed`, which moves the pointer |
 | Find a target described in words | built in (`locate_click`, any vision model) | no, the agent's model reads the screenshot | no, the agent reads the tree |
 | Needs | its own helper app | the ChatGPT desktop app | the CLI |
@@ -134,8 +134,9 @@ Accessibility and Screen Recording grants, and it talks to the service over a lo
   Chinese and emoji arrive intact while you keep typing elsewhere.
 - **Leaves no trace.** Every operation must leave the front app, the key window and the pointer as
   they were. An operation that would need focus fails instead of taking it. In the comparison runs
-  the count of system event taps stayed the same during every task; the ChatGPT runtime added up to
-  six while it worked.
+  the count of system event taps stayed the same during OpenSkydive's tasks (one run saw one extra
+  tap, which five reruns did not reproduce; the count is system-wide); the ChatGPT runtime added up
+  to six while it worked.
 
 Two exceptions are documented in [native-executor.md](docs/native-executor.md): an inactive Electron
 code editor takes focus for under a second and gets it back, and drawing on a canvas uses the real
