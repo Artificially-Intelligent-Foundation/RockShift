@@ -17,7 +17,7 @@
   "settings-read-pane": "native",
   "preview-zoom": "native",
   "stocks-catalyst-click": "native",
-  "finder-scroll-list": "agent-desktop"
+  "finder-scroll-list": "tool-a"
  },
  "tools": {
   "native": {
@@ -180,8 +180,8 @@
    },
    "fastestOn": 0
   },
-  "agent-desktop": {
-   "name": "agent-desktop",
+  "tool-a": {
+   "name": "Tool A",
    "at": "2026-12-15T18:28:21.215Z",
    "reps": 3,
    "stamp": {

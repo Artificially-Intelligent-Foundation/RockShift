@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>Benchmarks · OpenSkydive</title>
-  <meta name="description" content="Reproducible computer-use benchmark: OpenSkydive, the ChatGPT app runtime and agent-desktop on the same 7 background macOS tasks. Method, raw data and one command to rerun it.">
+  <meta name="description" content="Reproducible computer-use benchmark: OpenSkydive, the ChatGPT app runtime and an open-source tool (Tool A) on the same 7 background macOS tasks. Method, raw data and one command to rerun it.">
   <link rel="canonical" href="https://openskydive.bot/benchmarks.html">
   <link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks.html">
   <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks.html">
@@ -19,7 +19,7 @@
     try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
   <link rel="stylesheet" href="style.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive background computer-use benchmark","description":"The same 7 background desktop tasks run through OpenSkydive, ChatGPT app runtime, agent-desktop; pass by independent readback, wall time, pointer, front app and event-tap side effects.","url":"https://openskydive.bot/benchmarks.html","inLanguage":"en","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-15","isAccessibleForFree":true,"measurementTechnique":"Independent accessibility/AppleScript readback after each task; reproducible with npm run bench","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/scoreboard.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive background computer-use benchmark","description":"The same 7 background desktop tasks run through OpenSkydive, ChatGPT app runtime, Tool A; pass by independent readback, wall time, pointer, front app and event-tap side effects.","url":"https://openskydive.bot/benchmarks.html","inLanguage":"en","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-15","isAccessibleForFree":true,"measurementTechnique":"Independent accessibility/AppleScript readback after each task; reproducible with npm run bench","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/scoreboard.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
 </head>
 <body>
   <header class="nav">
@@ -61,7 +61,7 @@
           <ul class="legend">
             <li class="b-ours"><i></i>OpenSkydive</li>
             <li class="b-gray"><i></i>ChatGPT app runtime</li>
-            <li class="b-light"><i></i>agent-desktop</li>
+            <li class="b-light"><i></i>Tool A</li>
           </ul>
           <ul class="bars">
             <li><span class="bars-label">Calculator: type a formula</span>
@@ -101,7 +101,7 @@
             </li>
           </ul>
           <table class="chart-table">
-            <thead><tr><th></th><th>OpenSkydive</th><th>ChatGPT runtime</th><th>agent-desktop</th></tr></thead>
+            <thead><tr><th></th><th>OpenSkydive</th><th>ChatGPT runtime</th><th>Tool A</th></tr></thead>
             <tbody>
               <tr><th>Runs passed</th><td>21/21</td><td>20/21</td><td>21/21</td></tr>
               <tr><th>Fastest of the 3</th><td>6 of 7</td><td>0</td><td>1 of 7</td></tr>
@@ -112,7 +112,7 @@
         </figure>
       </div>
       <h2 style="margin-top: 56px">Per task</h2>
-          <table class="chart-table"><thead><tr><th>Task (median ms, passed/runs)</th><th>OpenSkydive</th><th>ChatGPT app runtime</th><th>agent-desktop</th></tr></thead><tbody>
+          <table class="chart-table"><thead><tr><th>Task (median ms, passed/runs)</th><th>OpenSkydive</th><th>ChatGPT app runtime</th><th>Tool A</th></tr></thead><tbody>
           <tr><th>Calculator: type a formula</th><td><b>371 (3/3)</b></td><td>423 (3/3)</td><td>1275 (3/3)</td></tr>
           <tr><th>Calculator: click buttons</th><td><b>85 (3/3)</b></td><td>668 (3/3)</td><td>1690 (3/3)</td></tr>
           <tr><th>TextEdit: type Chinese + emoji</th><td><b>86 (3/3)</b></td><td>869 (3/3)</td><td>149 (3/3)</td></tr>
@@ -129,7 +129,7 @@ npm run bench -- --results ~/openskydive-bench</code></pre>
         <a href="/benchmarks/scoreboard.json">ours</a>. What each column means, what every tool needs, the extended
         eleven-task suite and the known limits: <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>.
         Raw rows: <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>.
-        To add your own tool, write a backend like <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/bench/compare/agent-desktop.js">agent-desktop.js</a>
+        To add your own tool, write a backend and register it in <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/bench/compare/backends.js">backends.js</a>
         and send the result.</p>
     </section>
   </main>

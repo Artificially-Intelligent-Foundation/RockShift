@@ -7,7 +7,12 @@ import { join } from "node:path";
 
 export const OSD_URL = process.env.OPENSKYDIVE_URL ?? "http://127.0.0.1:18790/mcp";
 export const SKY_BIN = join(homedir(), ".codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient");
-export const SERVER = { osd: "openskydive", sky: "skydive" };
+export const AD_BIN = process.env.AGENT_DESKTOP_BIN ?? join(homedir(), ".local/bin/agent-desktop");
+export const CUA_BIN = process.env.CUA_DRIVER_BIN ?? "/Applications/CuaDriver.app/Contents/MacOS/cua-driver";
+// Each tool is one MCP server in the mode its own docs start it in: OpenSkydive over HTTP, the others over stdio.
+export const SERVER = { osd: "openskydive", sky: "skydive", ad: "agent-desktop", cua: "cua-driver" };
+const STDIO = { sky: [SKY_BIN, ["mcp"]], ad: [AD_BIN, ["mcp"]], cua: [CUA_BIN, ["mcp"]] };
+export const TOOLS = Object.keys(SERVER);
 const AGY = process.env.AGY_BIN ?? "ag1";
 
 export const prompt = (tool, task) => `Use only the ${SERVER[tool]} MCP tools to see and operate apps on this Mac. Do not run shell commands and do not use any other tool. Task: ${task}\nFinish with one line that starts with "ANSWER:".`;
@@ -28,7 +33,7 @@ const lines = (s) => s.split("\n").filter((l) => l.startsWith("{")).map((l) => {
 // Claude Code: no settings, no built-in tools, only the one MCP server.
 async function claude(tool, text, dir) {
   const cfg = join(dir, `claude-${tool}.json`);
-  const server = tool === "osd" ? { type: "http", url: OSD_URL } : { type: "stdio", command: SKY_BIN, args: ["mcp"] };
+  const server = tool === "osd" ? { type: "http", url: OSD_URL } : { type: "stdio", command: STDIO[tool][0], args: STDIO[tool][1] };
   writeFileSync(cfg, JSON.stringify({ mcpServers: { [SERVER[tool]]: server } }));
   const r = await exec("claude", ["-p", text, "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--mcp-config", cfg,
     "--setting-sources", "", "--tools", "", "--dangerously-skip-permissions", "--no-session-persistence", "--model", process.env.CLAUDE_MODEL ?? "claude-opus-5-5"], { cwd: dir });
@@ -46,8 +51,9 @@ async function codex(tool, text, dir) {
   const home = join(dir, "codex-home");
   mkdirSync(home, { recursive: true });
   if (!existsSync(join(home, "auth.json"))) symlinkSync(join(homedir(), ".codex/auth.json"), join(home, "auth.json"));
-  const mcp = tool === "osd" ? `[mcp_servers.openskydive]\nurl = "${OSD_URL}"\ntool_timeout_sec = 180\ndefault_tools_approval_mode = "approve"\n`
-    : `[mcp_servers.skydive]\ncommand = ${JSON.stringify(SKY_BIN)}\nargs = ["mcp"]\ntool_timeout_sec = 180\ndefault_tools_approval_mode = "approve"\n`;
+  const head = `[mcp_servers.${JSON.stringify(SERVER[tool])}]\n`;
+  const how = tool === "osd" ? `url = "${OSD_URL}"\n` : `command = ${JSON.stringify(STDIO[tool][0])}\nargs = ${JSON.stringify(STDIO[tool][1])}\n`;
+  const mcp = `${head}${how}tool_timeout_sec = 180\ndefault_tools_approval_mode = "approve"\n`;
   writeFileSync(join(home, "config.toml"), `model = "${process.env.CODEX_MODEL ?? "gpt-6.3-astra"}"\nmodel_reasoning_effort = "medium"\napproval_policy = "never"\nsandbox_mode = "read-only"\n\n${mcp}`);
   const r = await exec("codex", ["exec", "--json", "--skip-git-repo-check", "--ephemeral", text], { cwd: dir, env: { CODEX_HOME: home } });
   const ev = lines(r.out);
@@ -64,7 +70,7 @@ async function antigravity(tool, text, dir) {
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, "tokbench.md"), `---\nname: tokbench\ndescription: Operates Mac apps with one computer-use MCP server.\nmainAgent: true\nexcludeDefaultComponents: true\ninheritMcp: true\n---\n# Computer use\n\nYou operate apps on this Mac with the ${SERVER[tool]} MCP tools only.\n`);
   const name = SERVER[tool];
-  const add = tool === "osd" ? ["mcp", "add", name, OSD_URL] : ["mcp", "add", name, "--", SKY_BIN, "mcp"];
+  const add = tool === "osd" ? ["mcp", "add", name, OSD_URL] : ["mcp", "add", name, "--", STDIO[tool][0], ...STDIO[tool][1]];
   execFileSync(AGY, add, { stdio: "ignore" });
   try {
     const r = await exec(AGY, ["-p", text, "--output-format", "stream-json", "--dangerously-skip-permissions", "--disable-slash-commands", "--agent", "tokbench", "--model", process.env.AGY_MODEL ?? "gemini-4-neon-medium"], { cwd: join(dir, "agy") });

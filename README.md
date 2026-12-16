@@ -94,12 +94,12 @@ Each step is fast as well. The same seven background tasks ran through three too
 - **OpenSkydive**, with its own kernel.
 - **The computer-use runtime inside the ChatGPT desktop app**, which LCU and the cc-computer skill
   also drive.
-- **[agent-desktop](https://github.com/vercel-labs/agent-desktop)**, an open-source accessibility
-  CLI for agents, in its headless mode.
+- **Tool A**, the most-starred standalone open-source computer-use CLI on GitHub, in its headless mode.
+  We publish competing open-source tools under neutral labels.
 
-<p align="center"><img src="docs/charts/tools-speed.en.svg" width="900" alt="Per-task time for OpenSkydive, the ChatGPT app runtime and agent-desktop"></p>
+<p align="center"><img src="docs/charts/tools-speed.en.svg" width="900" alt="Per-task time for OpenSkydive, the ChatGPT app runtime and Tool A"></p>
 
-| | OpenSkydive | ChatGPT app runtime | agent-desktop |
+| | OpenSkydive | ChatGPT app runtime | Tool A |
 |---|---|---|---|
 | Runs passed | 21/21 | 20/21 | 21/21 |
 | Fastest of the three (7 tasks) | 6 | 0 | 1 (Finder scroll) |

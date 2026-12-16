@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>基准测试 · OpenSkydive</title>
-  <meta name="description" content="可复现的 computer use 基准测试：OpenSkydive、ChatGPT 应用运行时和 agent-desktop 执行同样 7 个 macOS 后台任务。公开测试方法、原始数据，一条命令即可复现。">
+  <meta name="description" content="可复现的 computer use 基准测试：OpenSkydive、ChatGPT 应用运行时和开源工具 A 执行同样 7 个 macOS 后台任务。公开测试方法、原始数据，一条命令即可复现。">
   <link rel="canonical" href="https://openskydive.bot/zh-CN/benchmarks.html">
   <link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks.html">
   <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks.html">
@@ -19,7 +19,7 @@
     try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
   <link rel="stylesheet" href="/style.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive background computer-use benchmark","description":"The same 7 background desktop tasks run through OpenSkydive, ChatGPT app runtime, agent-desktop; pass by independent readback, wall time, pointer, front app and event-tap side effects.","url":"https://openskydive.bot/zh-CN/benchmarks.html","inLanguage":"zh-CN","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-15","isAccessibleForFree":true,"measurementTechnique":"Independent accessibility/AppleScript readback after each task; reproducible with npm run bench","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/scoreboard.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive background computer-use benchmark","description":"The same 7 background desktop tasks run through OpenSkydive, ChatGPT app runtime, Tool A; pass by independent readback, wall time, pointer, front app and event-tap side effects.","url":"https://openskydive.bot/zh-CN/benchmarks.html","inLanguage":"zh-CN","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-15","isAccessibleForFree":true,"measurementTechnique":"Independent accessibility/AppleScript readback after each task; reproducible with npm run bench","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/scoreboard.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
 </head>
 <body>
   <header class="nav">
@@ -59,7 +59,7 @@
           <ul class="legend">
             <li class="b-ours"><i></i>OpenSkydive</li>
             <li class="b-gray"><i></i>ChatGPT 应用运行时</li>
-            <li class="b-light"><i></i>agent-desktop</li>
+            <li class="b-light"><i></i>工具 A</li>
           </ul>
           <ul class="bars">
             <li><span class="bars-label">计算器：输入算式</span>
@@ -99,7 +99,7 @@
             </li>
           </ul>
           <table class="chart-table">
-            <thead><tr><th></th><th>OpenSkydive</th><th>ChatGPT 运行时</th><th>agent-desktop</th></tr></thead>
+            <thead><tr><th></th><th>OpenSkydive</th><th>ChatGPT 运行时</th><th>工具 A</th></tr></thead>
             <tbody>
               <tr><th>通过次数</th><td>21/21</td><td>20/21</td><td>21/21</td></tr>
               <tr><th>3 者中最快</th><td>7 项中 6 项</td><td>0</td><td>7 项中 1 项</td></tr>
@@ -110,7 +110,7 @@
         </figure>
       </div>
       <h2 style="margin-top: 56px">逐项结果</h2>
-          <table class="chart-table"><thead><tr><th>任务（耗时中位数毫秒，通过/运行次数）</th><th>OpenSkydive</th><th>ChatGPT 应用运行时</th><th>agent-desktop</th></tr></thead><tbody>
+          <table class="chart-table"><thead><tr><th>任务（耗时中位数毫秒，通过/运行次数）</th><th>OpenSkydive</th><th>ChatGPT 应用运行时</th><th>工具 A</th></tr></thead><tbody>
           <tr><th>计算器：输入算式</th><td><b>371 (3/3)</b></td><td>423 (3/3)</td><td>1275 (3/3)</td></tr>
           <tr><th>计算器：点击按钮</th><td><b>85 (3/3)</b></td><td>668 (3/3)</td><td>1690 (3/3)</td></tr>
           <tr><th>文本编辑：输入中文和表情</th><td><b>86 (3/3)</b></td><td>869 (3/3)</td><td>149 (3/3)</td></tr>
@@ -124,7 +124,7 @@
       <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
 npm run bench -- --results ~/openskydive-bench</code></pre>
       <p>结果会写到 <code>~/openskydive-bench/scoreboard.json</code>，格式和<a href="/benchmarks/scoreboard.json">我们的</a>相同。每一列的含义、每种工具的依赖、扩展的 11 项任务和已知限制见
-        <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始数据：<a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，仿照 <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/bench/compare/agent-desktop.js">agent-desktop.js</a> 写一个后端，再把结果发给我们。</p>
+        <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始数据：<a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，写一个后端并在 <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/bench/compare/backends.js">backends.js</a> 里注册，再把结果发给我们。</p>
     </section>
   </main>
   <footer class="wrap">

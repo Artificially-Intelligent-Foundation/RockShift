@@ -9,8 +9,8 @@ export const LOCALES = {
       "preview-zoom": "Preview: zoom an image", "stocks-catalyst-click": "Stocks: click a list item",
       "finder-scroll-list": "Finder: scroll a long list",
     },
-    name: { native: "OpenSkydive", chatgpt: "ChatGPT app runtime", "agent-desktop": "agent-desktop" },
-    short: { native: "OpenSkydive", chatgpt: "ChatGPT runtime", "agent-desktop": "agent-desktop" },
+    name: { native: "OpenSkydive", chatgpt: "ChatGPT app runtime", "agent-desktop": "Tool A" },
+    short: { native: "OpenSkydive", chatgpt: "ChatGPT runtime", "agent-desktop": "Tool A" },
     ms: (v) => `${v} ms`,
     partial: (passed, runs) => `, ${passed} of ${runs} passed`,
     chartTitle: "Same background tasks, three computer-use tools",
@@ -24,7 +24,7 @@ export const LOCALES = {
     sideEffects: "Pointer moved / app brought to front",
     stat: "runs passed in the tool comparison",
     dateNote: "tool comparison ",
-    description: (n) => `Reproducible computer-use benchmark: OpenSkydive, the ChatGPT app runtime and agent-desktop on the same ${n} background macOS tasks. Method, raw data and one command to rerun it.`,
+    description: (n) => `Reproducible computer-use benchmark: OpenSkydive, the ChatGPT app runtime and an open-source tool (Tool A) on the same ${n} background macOS tasks. Method, raw data and one command to rerun it.`,
     eyebrow: "Benchmarks",
     h1: "Every number, and how to measure it yourself",
     lede: (n, reps) => `The same ${n} background tasks in Apple's own apps, run through each tool ${reps} times on one Mac. A separate process reads the result back; a tool's own "ok" never counts. These are our measurements, not an independent leaderboard, so the harness, the tasks and the raw rows are public.`,
@@ -37,7 +37,7 @@ export const LOCALES = {
         <a href="/benchmarks/scoreboard.json">ours</a>. What each column means, what every tool needs, the extended
         eleven-task suite and the known limits: <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>.
         Raw rows: <a href="${repo}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>.
-        To add your own tool, write a backend like <a href="${repo}/blob/main/bench/compare/agent-desktop.js">agent-desktop.js</a>
+        To add your own tool, write a backend and register it in <a href="${repo}/blob/main/bench/compare/backends.js">backends.js</a>
         and send the result.`,
   },
   "zh-CN": {
@@ -48,8 +48,8 @@ export const LOCALES = {
       "preview-zoom": "预览：缩放图片", "stocks-catalyst-click": "股市：点击列表项",
       "finder-scroll-list": "访达：滚动长列表",
     },
-    name: { native: "OpenSkydive", chatgpt: "ChatGPT 应用运行时", "agent-desktop": "agent-desktop" },
-    short: { native: "OpenSkydive", chatgpt: "ChatGPT 运行时", "agent-desktop": "agent-desktop" },
+    name: { native: "OpenSkydive", chatgpt: "ChatGPT 应用运行时", "agent-desktop": "工具 A" },
+    short: { native: "OpenSkydive", chatgpt: "ChatGPT 运行时", "agent-desktop": "工具 A" },
     ms: (v) => `${v} 毫秒`,
     partial: (passed, runs) => `，${runs} 次通过 ${passed} 次`,
     chartTitle: "同一批后台任务，三种 computer use 工具",
@@ -62,7 +62,7 @@ export const LOCALES = {
     sideEffects: "移动鼠标指针 / 切换前台应用",
     stat: "工具对比中通过的运行次数",
     dateNote: "工具对比 ",
-    description: (n) => `可复现的 computer use 基准测试：OpenSkydive、ChatGPT 应用运行时和 agent-desktop 执行同样 ${n} 个 macOS 后台任务。公开测试方法、原始数据，一条命令即可复现。`,
+    description: (n) => `可复现的 computer use 基准测试：OpenSkydive、ChatGPT 应用运行时和开源工具 A 执行同样 ${n} 个 macOS 后台任务。公开测试方法、原始数据，一条命令即可复现。`,
     eyebrow: "基准测试",
     h1: "每一个数字，以及如何自己测一遍",
     lede: (n, reps) => `同样 ${n} 个后台任务，都在 Apple 自带的应用里完成，每种工具在同一台 Mac 上各跑 ${reps} 次。结果由另一个进程独立读取核对，工具自己报告的“成功”不算数。这些是我们自己的测量，不是独立排行榜，所以测试代码、任务和原始数据全部公开。`,
@@ -72,7 +72,7 @@ export const LOCALES = {
     machine: (s) => `测试机器：${s.model}，${s.chip}，macOS ${s.macos}，${s.commit ? `代码提交 <code>${s.commit}</code>` : "未记录代码提交"}。`,
     rerun: "自己复现",
     rerunText: (repo) => `结果会写到 <code>~/openskydive-bench/scoreboard.json</code>，格式和<a href="/benchmarks/scoreboard.json">我们的</a>相同。每一列的含义、每种工具的依赖、扩展的 11 项任务和已知限制见
-        <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始数据：<a href="${repo}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，仿照 <a href="${repo}/blob/main/bench/compare/agent-desktop.js">agent-desktop.js</a> 写一个后端，再把结果发给我们。`,
+        <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始数据：<a href="${repo}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，写一个后端并在 <a href="${repo}/blob/main/bench/compare/backends.js">backends.js</a> 里注册，再把结果发给我们。`,
   },
   "zh-TW": {
     dir: "zh-TW/",
@@ -82,8 +82,8 @@ export const LOCALES = {
       "preview-zoom": "預覽程式：縮放影像", "stocks-catalyst-click": "股市：點按列表項目",
       "finder-scroll-list": "Finder：捲動長列表",
     },
-    name: { native: "OpenSkydive", chatgpt: "ChatGPT 應用程式執行環境", "agent-desktop": "agent-desktop" },
-    short: { native: "OpenSkydive", chatgpt: "ChatGPT 執行環境", "agent-desktop": "agent-desktop" },
+    name: { native: "OpenSkydive", chatgpt: "ChatGPT 應用程式執行環境", "agent-desktop": "工具 A" },
+    short: { native: "OpenSkydive", chatgpt: "ChatGPT 執行環境", "agent-desktop": "工具 A" },
     ms: (v) => `${v} 毫秒`,
     partial: (passed, runs) => `，${runs} 次通過 ${passed} 次`,
     chartTitle: "同一批背景任務，三種 computer use 工具",
@@ -96,7 +96,7 @@ export const LOCALES = {
     sideEffects: "移動滑鼠游標 / 切換前景應用程式",
     stat: "工具比較中通過的執行次數",
     dateNote: "工具比較 ",
-    description: (n) => `可重現的 computer use 基準測試：OpenSkydive、ChatGPT 應用程式執行環境和 agent-desktop 執行同樣 ${n} 個 macOS 背景任務。公開測試方法、原始資料，一行指令即可重現。`,
+    description: (n) => `可重現的 computer use 基準測試：OpenSkydive、ChatGPT 應用程式執行環境和開源工具 A 執行同樣 ${n} 個 macOS 背景任務。公開測試方法、原始資料，一行指令即可重現。`,
     eyebrow: "基準測試",
     h1: "每一個數字，以及如何自己測一遍",
     lede: (n, reps) => `同樣 ${n} 個背景任務，都在 Apple 內建的 App 裡完成，每種工具在同一台 Mac 上各跑 ${reps} 次。結果由另一個行程獨立讀取核對，工具自己回報的「成功」不算數。這些是我們自己的測量，不是獨立排行榜，所以測試程式、任務和原始資料全部公開。`,
@@ -106,6 +106,6 @@ export const LOCALES = {
     machine: (s) => `測試機器：${s.model}，${s.chip}，macOS ${s.macos}，${s.commit ? `程式碼提交 <code>${s.commit}</code>` : "未記錄程式碼提交"}。`,
     rerun: "自己重現",
     rerunText: (repo) => `結果會寫到 <code>~/openskydive-bench/scoreboard.json</code>，格式和<a href="/benchmarks/scoreboard.json">我們的</a>相同。每一欄的意義、每種工具的需求、延伸的 11 項任務和已知限制見
-        <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始資料：<a href="${repo}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，仿照 <a href="${repo}/blob/main/bench/compare/agent-desktop.js">agent-desktop.js</a> 寫一個後端，再把結果傳給我們。`,
+        <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始資料：<a href="${repo}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，寫一個後端並在 <a href="${repo}/blob/main/bench/compare/backends.js">backends.js</a> 裡註冊，再把結果傳給我們。`,
   },
 };

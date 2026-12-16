@@ -74,11 +74,11 @@ agent 就會把它帶到前面（必要時先啟動），讓你看清每一步�
 
 - **OpenSkydive**，使用自研核心。
 - **ChatGPT 桌面應用程式內建的 computer-use 執行環境**，LCU 和 cc-computer 技能底層用的也是它。
-- **[agent-desktop](https://github.com/vercel-labs/agent-desktop)**，給 agent 用的開源輔助使用命令列工具，使用無介面模式。
+- **工具 A**，GitHub 上星號最多的獨立開源 computer use 命令列工具，使用無介面模式。比較的開源工具一律以中性代號發布。
 
-<p align="center"><img src="docs/charts/tools-speed.zh-TW.svg" width="900" alt="OpenSkydive、ChatGPT 應用程式執行環境和 agent-desktop 各任務耗時"></p>
+<p align="center"><img src="docs/charts/tools-speed.zh-TW.svg" width="900" alt="OpenSkydive、ChatGPT 應用程式執行環境和工具 A 各任務耗時"></p>
 
-| | OpenSkydive | ChatGPT 應用程式執行環境 | agent-desktop |
+| | OpenSkydive | ChatGPT 應用程式執行環境 | 工具 A |
 |---|---|---|---|
 | 通過次數 | 21/21 | 20/21 | 21/21 |
 | 三者中最快的任務數（共 7 個） | 6 | 0 | 1（Finder 捲動） |

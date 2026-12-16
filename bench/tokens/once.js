@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 // One token-comparison run: set the task's app up, let one agent CLI do the task through one
 // computer-use MCP server, read the result back independently, restore the app, append a JSON line.
-//   node bench/tokens/once.js --agent claude|codex|antigravity --tool osd|sky --task <name> [--rep n] [--out file]
+//   node bench/tokens/once.js --agent claude|codex|antigravity --tool osd|sky|ad|cua --task <name> [--rep n] [--out file]
 // Run it inside `openskydive queue --app <bundle id> -- …` (drive.js does), so the app is approved
 // for the computer-use runtime and no other live test drives it meanwhile.
 import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { AGENTS, prompt } from "./agents.js";
+import { AGENTS, TOOLS, prompt } from "./agents.js";
 import { TASKS } from "./tasks.js";
 import { SCRATCH } from "../compare/apps.js";
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const agent = arg("agent"), tool = arg("tool"), rep = Number(arg("rep", 1));
 const task = TASKS.find((t) => t.name === arg("task"));
-if (!AGENTS[agent] || !["osd", "sky"].includes(tool) || !task) throw new Error("usage: --agent claude|codex|antigravity --tool osd|sky --task <name>");
+if (!AGENTS[agent] || !TOOLS.includes(tool) || !task) throw new Error(`usage: --agent claude|codex|antigravity --tool ${TOOLS.join("|")} --task <name>`);
 const out = arg("out", new URL("./results/runs.jsonl", import.meta.url).pathname);
 mkdirSync(join(out, ".."), { recursive: true });
 const dir = join(SCRATCH, "tokens");
