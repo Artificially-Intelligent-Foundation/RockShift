@@ -11,6 +11,7 @@ public sealed partial class HudModel
         IsListening = false;
         StartFresh = false;
         Expanded = false;
+        LastRunId = null;
         Text = "";
         Activity = "";
         transcript.Clear();

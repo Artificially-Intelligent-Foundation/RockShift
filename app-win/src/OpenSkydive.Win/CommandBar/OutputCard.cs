@@ -101,13 +101,14 @@ public sealed partial class OutputCard : Grid
         Grid.SetColumn(cardHost, 0);
         Children.Add(cardHost);
 
-        var closeHost = new Grid
+        var closeHost = new Grid { Width = 40, Height = 40 };
+        closeHost.Children.Add(new Ellipse
         {
             Width = 40,
             Height = 40,
-            CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
-        };
+            Fill = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
+            IsHitTestVisible = false,
+        });
         closeHost.Children.Add(new FontIcon { Glyph = "\uE711", FontSize = 14, Foreground = new SolidColorBrush(Colors.White) });
         closeDisc = ControlPalette.CreateBareButton();
         closeDisc.Width = 40;
