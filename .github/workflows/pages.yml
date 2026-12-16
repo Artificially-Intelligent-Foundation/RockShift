@@ -1,9 +1,7 @@
-# Publishes site/ to GitHub Pages (https://openskydive.bot) on every push to main that touches it.
+# Manual fallback only: publishes site/ to GitHub Pages. The live https://openskydive.bot is served from GCS by
+# site.yml, so this no longer runs on push (a flaky Pages deploy marked main red with the live site unaffected).
 name: Pages
 on:
-  push:
-    branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
