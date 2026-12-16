@@ -42,10 +42,18 @@ struct HUDView: View {
 
     @ViewBuilder private var input: some View {
         if model.isListening {
-            VStack(alignment: .leading, spacing: 1) {
-                Text("I'm all ears…").font(.system(size: 17, weight: .semibold))
-                let heard = model.text.isEmpty ? model.listeningLanguage : model.text
-                if !heard.isEmpty { Text(heard).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1) }
+            // One line: the prompt on the left; the take being recognised in the middle of the bar, or,
+            // between takes, the voice status ("Sent: …", "Checking: …") on the right, vertically centred.
+            HStack(spacing: 12) {
+                Text("I'm all ears…").font(.system(size: 17, weight: .semibold)).fixedSize()
+                if !model.text.isEmpty {
+                    Text(model.text).font(.system(size: 16, weight: .medium)).lineLimit(1).truncationMode(.head)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                } else {
+                    Text(model.listeningLanguage).font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
