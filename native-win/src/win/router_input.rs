@@ -24,7 +24,7 @@ impl Router {
             None => main(app)?,
         };
         let r = geom::frame_rect(h);
-        let win = Win { hwnd: h.0 as isize, pid: app.pid, rect: (r.left, r.top, r.right - r.left, r.bottom - r.top) };
+        let win = Win { hwnd: h.0 as isize, pid: app.pid, rect: (r.left, r.top, r.right - r.left, r.bottom - r.top), image: app.image.clone() };
         let size = size_of(req).or_else(|| self.frames.get(&win.hwnd).copied());
         Ok((win, size))
     }

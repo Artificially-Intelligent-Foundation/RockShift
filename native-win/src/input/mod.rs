@@ -5,10 +5,12 @@
 //! (the latter bring the target to the front); what cannot be done in the background answers
 //! `needs-focus: <why>`.
 
+mod brief_focus;
 mod coords;
 mod keyname;
 mod msaa;
 mod post;
+mod send;
 mod surface;
 
 use keyname::{Key, Mod};
@@ -23,6 +25,7 @@ pub struct Win {
     #[allow(dead_code)]
     pub pid: u32,
     pub rect: (i32, i32, i32, i32),
+    pub image: String,
 }
 
 pub type Reply = Result<Map<String, Value>, String>;
@@ -34,10 +37,6 @@ fn done(via: &str, note: String) -> Reply {
         m.insert("note".into(), Value::String(note));
     }
     Ok(m)
-}
-
-fn chromium(what: &str) -> String {
-    format!("needs-focus: Chromium and Electron windows ignore background {what} (spike: no posted message or MSAA action lands)")
 }
 
 fn mods_of(names: &[String]) -> Result<Vec<Mod>, String> {
@@ -82,7 +81,7 @@ fn click_screen(win: &Win, (x, y): (i32, i32), button: &str, count: u32, hold: u
                 Err(e) => Err(format!("needs-focus: XAML ignores background mouse messages and MSAA found no action ({e})")),
             }
         }
-        Kind::Chromium => Err(chromium("clicks")),
+        Kind::Chromium => brief_focus::click(win, (x, y), button, count, hold, mods),
     }
 }
 
@@ -96,37 +95,37 @@ pub fn drag(win: &Win, size: Option<(f64, f64)>, from: (f64, f64), to: (f64, f64
             done("message", surface::class(target))
         }
         Kind::Xaml => Err("needs-focus: XAML windows ignore background drags".into()),
-        Kind::Chromium => Err(chromium("drags")),
+        Kind::Chromium => brief_focus::drag(win, a, b, &mods_of(mods)?),
     }
 }
 
 pub fn scroll_element(el: &IUIAutomationElement, win: &Win, direction: &str, pages: f64) -> Reply {
     let p = element_centre(el)?;
-    scroll_screen(hwnd(win.hwnd), p, direction, pages)
+    scroll_screen(win, p, direction, pages)
 }
 
 pub fn scroll_point(win: &Win, size: Option<(f64, f64)>, pt: (f64, f64), direction: &str, pages: f64) -> Reply {
     let p = coords::to_screen(win.rect, size, pt)?;
-    scroll_screen(hwnd(win.hwnd), p, direction, pages)
+    scroll_screen(win, p, direction, pages)
 }
 
-fn scroll_screen(top: windows::Win32::Foundation::HWND, (x, y): (i32, i32), direction: &str, pages: f64) -> Reply {
-    let target = child_at(top, x, y);
+fn scroll_screen(win: &Win, (x, y): (i32, i32), direction: &str, pages: f64) -> Reply {
+    let target = child_at(hwnd(win.hwnd), x, y);
+    let notches = (pages.abs() * 5.0).round().clamp(1.0, 100.0) as u32;
     match kind(target) {
         Kind::Message => {
-            let notches = (pages.abs() * 5.0).round().clamp(1.0, 100.0) as u32;
             post::wheel(target, x, y, direction, notches)?;
             done("message", format!("{notches} wheel notches to {}", surface::class(target)))
         }
         Kind::Xaml => Err("needs-focus: XAML windows ignore background wheel messages".into()),
-        Kind::Chromium => Err(chromium("scrolling")),
+        Kind::Chromium => brief_focus::scroll(win, (x, y), direction, notches),
     }
 }
 
 pub fn type_text(win: &Win, text: &str) -> Reply {
     let f = focus_of(hwnd(win.hwnd));
     match kind(f) {
-        Kind::Chromium => Err(chromium("keys")),
+        Kind::Chromium => brief_focus::type_text(win, text),
         k => {
             if k == Kind::Xaml && text.contains(['\n', '\t']) {
                 return Err("needs-focus: XAML windows ignore background Return and Tab keys".into());
@@ -144,7 +143,7 @@ pub fn key(win: &Win, spec: &str) -> Reply {
     }
     let f = focus_of(hwnd(win.hwnd));
     match kind(f) {
-        Kind::Chromium => Err(chromium("keys")),
+        Kind::Chromium => brief_focus::key(win, &s),
         Kind::Xaml => {
             // XAML reads characters from WM_CHAR but ignores posted key-down messages
             let c = match (s.mods.is_empty(), s.key) {

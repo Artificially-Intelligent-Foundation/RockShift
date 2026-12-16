@@ -9,6 +9,7 @@ import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
 import { drawFrontWin, raiseWin } from "./pen-win.js";
+import { CdpBridge } from "./cdp.js";
 import { AppNames } from "./native/apps.js";
 import { scaleDown } from "./native/scale.js";
 import { Quits, notRunning } from "./native/quits.js";
@@ -28,7 +29,9 @@ export class NativeExecutor {
     // Windows: open_app front: true raises the running app's window (macOS activates the app itself).
     if (platform.name === "win32" || deps.raiseWin) this.raise = async (app) => (deps.raiseWin ?? raiseWin)((await this.op("window", { app }, 15000)).windowId);
     this.sizes = new Map();
+    this.scales = new Map(); // app -> frame scale (DPI / 96), for CDP CSS pixel mapping
     this.windows = new Map(); // app -> window of the last frame captured ({x, y, width, height, id})
+    this.cdp = deps.cdp !== undefined ? deps.cdp : (platform.name === "win32" ? new CdpBridge(log) : null);
     this.names = deps.names ?? new AppNames();
     this.dumps = new Map(); // app -> last AX dump, whose indices the helper still holds
     this.scaleDown = deps.scaleDown ?? scaleDown;
@@ -137,6 +140,7 @@ export class NativeExecutor {
       r.width = maxWidth;
     }
     if (r.width && r.height) this.sizes.set(app, { width: r.width, height: r.height });
+    if (r.scale) this.scales.set(app, r.scale);
     if (r.window) this.windows.set(app, r.window);
     return { png, width: r.width, height: r.height, window: r.window, text: r.text ?? [] };
   }
@@ -155,14 +159,17 @@ export class NativeExecutor {
     return w?.id && size ? { window: w.id, size } : {};
   }
 
+  async viaCdp(op, args) { return this.cdp ? this.cdp.tryOp(op, args, { scale: this.scales.get(args.app) }) : null; }
+
   async click(app, target, { button, count, holdMs, modifiers } = {}) {
+    if (await this.viaCdp("click", { app, target, button, count, modifiers })) return "ok";
     await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...this.measured(app, target) });
     return "ok";
   }
 
-  async type(app, text) { await this.op("type", { app, text }, Math.max(this.timeoutMs, 50 * text.length)); return "ok"; }
-  async key(app, key) { await this.op("key", { app, key }); return "ok"; }
-  async drag(app, from, to, { modifiers } = {}) { await this.op("drag", { app, from, to, ...(modifiers && { modifiers }), ...this.measured(app, from) }); return "ok"; }
+  async type(app, text) { if (await this.viaCdp("type", { app, text })) return "ok"; await this.op("type", { app, text }, Math.max(this.timeoutMs, 50 * text.length)); return "ok"; }
+  async key(app, key) { if (await this.viaCdp("key", { app, key })) return "ok"; await this.op("key", { app, key }); return "ok"; }
+  async drag(app, from, to, { modifiers } = {}) { if (await this.viaCdp("drag", { app, from, to, modifiers })) return "ok"; await this.op("drag", { app, from, to, ...(modifiers && { modifiers }), ...this.measured(app, from) }); return "ok"; }
 
   // Polylines: each segment is one background drag. Returns the number of segments drawn.
   async strokes(app, lines) {
@@ -171,10 +178,7 @@ export class NativeExecutor {
     return String(n);
   }
 
-  async scroll(app, target, direction = "down", pages = 1) {
-    await this.op("scroll", { app, target, direction, pages, ...this.measured(app, target) });
-    return "ok";
-  }
+  async scroll(app, target, direction = "down", pages = 1) { if (await this.viaCdp("scroll", { app, target, direction, pages })) return "ok"; await this.op("scroll", { app, target, direction, pages, ...this.measured(app, target) }); return "ok"; }
 
   // Main window in global screen points, or null (same shape as window.js).
   async windowFrame(app) {
@@ -277,6 +281,7 @@ export class NativeExecutor {
   }
 
   async close() {
+    this.cdp?.close();
     await this.reset();
     this.client.close();
     this.log("native: closed");
