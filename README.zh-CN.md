@@ -2,7 +2,7 @@
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a></p>
 
-<p align="center"><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/launch-film-20261216"><img src="docs/images/launch-film-cover.jpg" width="720" alt="OpenSkydive launch film"></a><br><sub>▶ 发布宣传片（2 分 17 秒，中文配字幕）：点击图片观看</sub></p>
+<p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="在命令栏输入“打开备忘录，画一只骑自行车的鹈鹕”，OpenSkydive 新建一条备忘录并一笔一笔画出图案"><br><sub>在命令栏输入 “Open Notes and draw a pelican riding a bicycle”（打开备忘录，画一只骑自行车的鹈鹕）。真实录屏，已加速。</sub></p>
 
 # OpenSkydive
 
@@ -98,14 +98,20 @@ OpenSkydive 不借用其他产品的运行时，macOS 内核在本仓库中自�
 [native-executor.md](docs/native-executor.md) 记录了两个例外：未激活的 Electron 代码编辑器会短暂获取焦点（不到 1 秒）后归还；
 在画布上绘图只在你要求画图时才使用真实鼠标。
 
-## 产品截图
+## 产品界面
 
-命令栏（Ctrl+Space）。任务“用计算器算 12 × 34 + 5”在后台完成，前后台应用没有变化。
+后台模式。在命令栏（Ctrl+Space）输入 “Use Calculator to work out 12 × 34 + 5, then 365 × 24”（用计算器算
+12 × 34 + 5，再算 365 × 24）。OpenSkydive 在文本编辑窗口后面操作计算器，前台的文本编辑一直在正常输入。
+真实录屏，开始执行前的部分已加速。
 
 <p align="center">
-  <img src="docs/images/command-bar-running.png" width="580" alt="任务执行中的命令栏：步骤说明和停止按钮"><br>
-  <img src="docs/images/command-bar-done.png" width="580" alt="任务完成后的命令栏：12 × 34 + 5 = 413"><br>
-  <img src="docs/images/command-bar-calculator.png" width="160" alt="计算器显示 413">
+  <img src="docs/images/demo-background-calculator.gif" width="880" alt="计算器依次算完两道题，停在 8,760，前台文本编辑窗口里的文字持续输入">
+</p>
+
+顶部动图里画画过程的特写：鹈鹕的每一笔，2.5 倍速。
+
+<p align="center">
+  <img src="docs/images/demo-pointer-closeup.gif" width="480" alt="指针一笔一笔画出车轮、车架和鹈鹕">
 </p>
 
 设置界面：快捷键、模型提供方，以及已接入服务的 agent。

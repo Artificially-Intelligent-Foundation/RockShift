@@ -2,7 +2,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b></p>
 
-<p align="center"><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/launch-film-20261216"><img src="docs/images/launch-film-cover.jpg" width="720" alt="OpenSkydive launch film"></a><br><sub>▶ 發布宣傳片（2 分 17 秒，中文配字幕）：點擊圖片觀看</sub></p>
+<p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="在指令列輸入「打開備忘錄，畫一隻騎腳踏車的鵜鶘」，OpenSkydive 新增一則備忘錄並一筆一筆畫出圖案"><br><sub>在指令列輸入 “Open Notes and draw a pelican riding a bicycle”（打開備忘錄，畫一隻騎腳踏車的鵜鶘）。真實錄影，已加速。</sub></p>
 
 # OpenSkydive
 
@@ -98,14 +98,20 @@ OpenSkydive 不借用其他產品的執行環境，macOS 核心在本儲存庫�
 [native-executor.md](docs/native-executor.md) 記錄了兩個例外：未啟用的 Electron 程式碼編輯器會短暫取得焦點（不到 1 秒）後歸還；
 在畫布上繪圖只在你要求畫圖時才使用真實滑鼠。
 
-## 產品截圖
+## 產品介面
 
-指令列（Ctrl+Space）。任務「用计算器算 12 × 34 + 5」（用計算機算 12 × 34 + 5）在背景完成，前景應用程式前後沒有變化。
+背景模式。在指令列（Ctrl+Space）輸入 “Use Calculator to work out 12 × 34 + 5, then 365 × 24”（用計算機算
+12 × 34 + 5，再算 365 × 24）。OpenSkydive 在文字編輯視窗後面操作計算機，前景的文字編輯一直在正常輸入。
+真實錄影，開始執行前的部分已加速。
 
 <p align="center">
-  <img src="docs/images/command-bar-running.png" width="580" alt="任務執行中的指令列：步驟說明和停止按鈕"><br>
-  <img src="docs/images/command-bar-done.png" width="580" alt="任務完成後的指令列：12 × 34 + 5 = 413"><br>
-  <img src="docs/images/command-bar-calculator.png" width="160" alt="計算機顯示 413">
+  <img src="docs/images/demo-background-calculator.gif" width="880" alt="計算機依次算完兩道題，停在 8,760，前景文字編輯視窗裡的文字持續輸入">
+</p>
+
+頂部動圖裡畫畫過程的特寫：鵜鶘的每一筆，2.5 倍速。
+
+<p align="center">
+  <img src="docs/images/demo-pointer-closeup.gif" width="480" alt="指標一筆一筆畫出車輪、車架和鵜鶘">
 </p>
 
 設定介面：快速鍵、模型提供者，以及已接入服務的 agent。

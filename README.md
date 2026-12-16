@@ -2,7 +2,7 @@
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
 
-<p align="center"><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/launch-film-20261216"><img src="docs/images/launch-film-cover.jpg" width="720" alt="OpenSkydive launch film"></a><br><sub>▶ Launch film (2:17, Chinese with subtitles): click the picture to watch</sub></p>
+<p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="The command bar takes &quot;Open Notes and draw a pelican riding a bicycle&quot;; OpenSkydive opens a note and draws the picture stroke by stroke"><br><sub>Typed into the command bar: “Open Notes and draw a pelican riding a bicycle”. A real recording, sped up.</sub></p>
 
 # OpenSkydive
 
@@ -124,15 +124,20 @@ Two exceptions are documented in [native-executor.md](docs/native-executor.md): 
 code editor takes focus for under a second and gets it back, and drawing on a canvas uses the real
 mouse only when you ask for a picture.
 
-## Screenshots
+## Product interface
 
-The command bar (Ctrl+Space). The task "用计算器算 12 × 34 + 5" (compute 12 × 34 + 5 in Calculator)
-ran in the background. The front app was the same before and after.
+Background mode. The command bar (Ctrl+Space) gets "Use Calculator to work out 12 × 34 + 5, then
+365 × 24". OpenSkydive works Calculator behind the TextEdit window, and typing in TextEdit goes on
+the whole time. A real recording; the part before the run is sped up.
 
 <p align="center">
-  <img src="docs/images/command-bar-running.png" width="580" alt="Command bar while the task runs: a step caption and a stop button"><br>
-  <img src="docs/images/command-bar-done.png" width="580" alt="Command bar after the task: 12 × 34 + 5 = 413"><br>
-  <img src="docs/images/command-bar-calculator.png" width="160" alt="Calculator showing 413">
+  <img src="docs/images/demo-background-calculator.gif" width="880" alt="Calculator works through both sums and ends at 8,760 while text keeps appearing in the TextEdit window in front">
+</p>
+
+Close-up of the drawing at the top: each stroke of the pelican, 2.5 times real speed.
+
+<p align="center">
+  <img src="docs/images/demo-pointer-closeup.gif" width="480" alt="The pointer draws the bicycle wheels, the frame and the pelican one stroke at a time">
 </p>
 
 Settings: shortcuts, the model provider and the agents connected to the service.
