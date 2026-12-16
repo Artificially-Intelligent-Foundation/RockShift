@@ -11,6 +11,8 @@
 //   openskydive claude [-- <args>]    start the Claude Code session that decides the command bar's
 //                                     tasks (a channel session; extra args go to claude)
 //   openskydive claude --args         write its config and print only its claude flags
+//   openskydive antigravity [-- <args>] the same decider on Antigravity (agy): one stream-json session
+//                                     fed from the channel (src/channel/antigravity.js)
 //   openskydive channel               the stdio channel bridge that session runs (src/channel/bridge.js)
 //   openskydive trust allow|revoke <bundle id | App.app> | list
 //                                     manage the apps the executor may control (approved
@@ -39,7 +41,7 @@ if (cmd === "serve") {
 } else if (cmd === "channel") {
   const { runBridge } = await import("../src/channel/bridge.js");
   const port = process.env.OPENSKYDIVE_PORT || 18790;
-  await runBridge({ base: `http://127.0.0.1:${port}`, log: (m) => process.stderr.write(`openskydive channel: ${m}\n`) });
+  await runBridge({ base: `http://127.0.0.1:${port}`, attach: !rest.includes("--tools-only"), log: (m) => process.stderr.write(`openskydive channel: ${m}\n`) });
 } else if (cmd === "claude") {
   const { launchClaude, printArgs } = await import("../src/channel/launch.js");
   if (rest[0] === "--args") {
@@ -48,6 +50,9 @@ if (cmd === "serve") {
   } else {
     process.exitCode = await launchClaude(rest[0] === "--" ? rest.slice(1) : rest);
   }
+} else if (cmd === "antigravity") {
+  const { launchAntigravity } = await import("../src/channel/antigravity.js");
+  process.exitCode = await launchAntigravity(rest[0] === "--" ? rest.slice(1) : rest);
 } else if (cmd === "doctor") {
   const cfg = loadConfig();
   const { doctorLines } = await import("../src/executor/native/doctor.js");
@@ -65,5 +70,5 @@ if (cmd === "serve") {
   const { trust } = await import("../src/trust.js");
   process.exitCode = trust(rest);
 } else {
-  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [--app <bundle id>]... [-- <command>] | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
+  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [--app <bundle id>]... [-- <command>] | claude [-- <claude args>] | antigravity [-- <agy args>] | channel [--tools-only] | doctor | trust allow|revoke <app> | trust list");
 }
