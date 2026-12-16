@@ -80,6 +80,7 @@
   <data name="Shortcuts_Stop" xml:space="preserve"><value>Stop the current task</value></data>
   <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>Voice input key</value></data>
   <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>Tap to talk and tap again to send, or hold while speaking.</value></data>
+  <data name="Shortcuts_Hint" xml:space="preserve"><value>Click a shortcut, then press the new keys (Esc cancels). Esc in the bar stops listening, then the task.</value></data>
   <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>Restore default shortcuts</value></data>
   <data name="Voice_Section" xml:space="preserve"><value>Speech input</value></data>
   <data name="Voice_Engine" xml:space="preserve"><value>Speech engine</value></data>

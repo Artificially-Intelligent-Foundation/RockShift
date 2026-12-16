@@ -433,7 +433,7 @@ public sealed class OnboardingWindow : Window
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
         foreach (var raw in combo.Split('+', StringSplitOptions.RemoveEmptyEntries))
         {
-            var label = raw switch { "LeftCtrl" => "L Ctrl", "RightAlt" => "R Alt", _ => raw };
+            var label = raw switch { "LeftCtrl" => "Left Ctrl", "RightAlt" => "Right Alt", _ => raw };
             sp.Children.Add(new Border
             {
                 Height = 22,

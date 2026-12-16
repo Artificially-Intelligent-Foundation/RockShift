@@ -280,19 +280,45 @@ public static class WindowChrome
         return grid;
     }
 
-    public static TextBox MakeMacTextField(string text, string placeholder = "", double width = 220) => new()
+    public static Button MakeMacButton(string text, Action onClick, bool enabled = true)
     {
-        Text = text,
-        PlaceholderText = placeholder,
-        Width = width,
-        FontSize = 13,
-        TextAlignment = TextAlignment.Right,
-        BorderThickness = new Thickness(0),
-        Background = new SolidColorBrush(Colors.Transparent),
-        Foreground = new SolidColorBrush(TextPrimary),
-        Padding = new Thickness(4, 3, 2, 3),
-        MinHeight = 24
-    };
+        var btn = new Button
+        {
+            Content = new TextBlock { Text = text, FontSize = 12, Foreground = new SolidColorBrush(TextPrimary), VerticalAlignment = VerticalAlignment.Center },
+            Height = 22,
+            MinHeight = 20,
+            Padding = new Thickness(10, 0, 10, 0),
+            CornerRadius = new CornerRadius(5),
+            BorderThickness = new Thickness(0),
+            Background = new SolidColorBrush(Hex(0x3A3A3C)),
+            IsEnabled = enabled,
+            UseSystemFocusVisuals = false,
+            IsTabStop = false
+        };
+        btn.Click += (_, _) => onClick();
+        return btn;
+    }
+
+    public static TextBox MakeMacTextField(string text, string placeholder = "", double width = 220)
+    {
+        var tb = new TextBox
+        {
+            Text = text,
+            PlaceholderText = placeholder,
+            Width = width,
+            FontSize = 13,
+            TextAlignment = TextAlignment.Right,
+            BorderThickness = new Thickness(0),
+            Background = new SolidColorBrush(Colors.Transparent),
+            Foreground = new SolidColorBrush(TextSecondary),
+            Padding = new Thickness(4, 2, 2, 2),
+            MinHeight = 22,
+            IsTabStop = false,
+            UseSystemFocusVisuals = false
+        };
+        tb.PointerPressed += (_, _) => tb.IsTabStop = true;
+        return tb;
+    }
 
     public static Border MakeCard(UIElement child, Thickness? padding = null, double radius = 10) => new()
     {
@@ -313,7 +339,7 @@ public static class WindowChrome
             if (!first)
                 stack.Children.Add(new Border { Height = 1, Margin = new Thickness(14, 0, 14, 0), Background = new SolidColorBrush(DividerColor) });
             first = false;
-            stack.Children.Add(new Border { MinHeight = 37, Padding = new Thickness(14, 7, 14, 7), Child = row });
+            stack.Children.Add(new Border { MinHeight = 31, Padding = new Thickness(14, 4, 14, 4), Child = row });
         }
         return new Border
         {
@@ -351,12 +377,21 @@ public static class WindowChrome
 
     public static Border MakeKeycap(string text) => new()
     {
+        Width = 113,
+        Height = 20,
         Background = new SolidColorBrush(Hex(0x2C2C2E)),
-        BorderBrush = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255)),
+        BorderBrush = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(6),
-        Padding = new Thickness(10, 4, 10, 4),
-        Child = new TextBlock { Text = text, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.Medium, Foreground = new SolidColorBrush(TextPrimary) }
+        CornerRadius = new CornerRadius(5),
+        Child = new TextBlock
+        {
+            Text = text,
+            FontSize = 12,
+            FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+            Foreground = new SolidColorBrush(TextPrimary),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        }
     };
 
     public static Grid MakeLabeledRow(string label, FrameworkElement control, string? subtitle = null)

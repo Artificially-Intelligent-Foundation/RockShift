@@ -80,6 +80,7 @@
   <data name="Shortcuts_Stop" xml:space="preserve"><value>停止当前任务</value></data>
   <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>语音输入键</value></data>
   <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>轻点开始说话，再点一下发送；也可以按住说话。</value></data>
+  <data name="Shortcuts_Hint" xml:space="preserve"><value>点按一个快捷键，然后按下新的组合键（Esc 取消）。在命令栏中按 Esc 先停止聆听，再按停止任务。</value></data>
   <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>恢复默认快捷键</value></data>
   <data name="Voice_Section" xml:space="preserve"><value>语音输入</value></data>
   <data name="Voice_Engine" xml:space="preserve"><value>语音引擎</value></data>

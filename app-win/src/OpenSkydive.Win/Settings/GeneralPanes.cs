@@ -78,8 +78,7 @@ internal static class GeneralPanes
         root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("General_MouseSpeedNote")));
 
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("General_HelpSection")));
-        var supportBtn = new Button { Content = Loc.T("Menu_ContactSupport"), UseSystemFocusVisuals = false };
-        supportBtn.Click += (_, _) => openSupport();
+        var supportBtn = WindowChrome.MakeMacButton(Loc.T("Menu_ContactSupport"), openSupport);
         root.Children.Add(WindowChrome.MakeGroupedCard([
             WindowChrome.MakeLabeledRow(Loc.T("General_HelpPrompt"), supportBtn)
         ]));
@@ -95,28 +94,28 @@ internal static class GeneralPanes
 
         var launcherCap = WindowChrome.MakeKeycap(prefs.LauncherHotkey);
         var stopCap = WindowChrome.MakeKeycap(prefs.StopHotkey);
-        string[] voiceKeys = ["LeftCtrl", "RightAlt", "Off"];
-        var voicePopup = WindowChrome.MakeMacPopup(voiceKeys, Math.Max(0, Array.IndexOf(voiceKeys, prefs.VoiceKey)), i =>
+        string[] voiceCodes = ["LeftCtrl", "RightAlt", "Off"];
+        string[] voiceLabels = ["Left Ctrl", "Right Alt", "Off"];
+        var voicePopup = WindowChrome.MakeMacPopup(voiceLabels, Math.Max(0, Array.IndexOf(voiceCodes, prefs.VoiceKey)), i =>
         {
-            prefs.VoiceKey = voiceKeys[i];
+            prefs.VoiceKey = voiceCodes[i];
             prefs.Save();
         });
 
-        var resetBtn = new Button { Content = Loc.T("Shortcuts_RestoreDefaults"), UseSystemFocusVisuals = false };
-        resetBtn.Click += (_, _) =>
+        var resetBtn = WindowChrome.MakeMacButton(Loc.T("Shortcuts_RestoreDefaults"), () =>
         {
             prefs.RestoreDefaultShortcuts();
             ((TextBlock)launcherCap.Child).Text = prefs.LauncherHotkey;
             ((TextBlock)stopCap.Child).Text = prefs.StopHotkey;
-        };
+        });
 
         root.Children.Add(WindowChrome.MakeGroupedCard([
             WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Launcher"), launcherCap),
             WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_Stop"), stopCap),
             WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_VoiceKey"), voicePopup),
+            WindowChrome.MakeCaption(Loc.T("Shortcuts_Hint"), 11),
             resetBtn
         ]));
-        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Shortcuts_VoiceKeyDetail")));
         return root;
     }
 

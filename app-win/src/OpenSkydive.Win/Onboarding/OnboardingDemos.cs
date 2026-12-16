@@ -87,7 +87,16 @@ internal sealed class WelcomeDemoView
         _canvas.Children.Add(_statusPill);
 
         _userCursor = MakePointerDot(Colors.White, 12);
-        _agentCursor = MakePointerDot(WindowChrome.Hex(0xFD6C26), 14);
+        var agentTag = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        agentTag.Children.Add(MakePointerDot(WindowChrome.Hex(0xFD6C26), 13));
+        agentTag.Children.Add(new Border
+        {
+            CornerRadius = new CornerRadius(999),
+            Padding = new Thickness(7, 2, 7, 2),
+            Background = new SolidColorBrush(WindowChrome.Hex(0xFD6C26)),
+            Child = new TextBlock { Text = "OpenSkydive", FontSize = 10, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) }
+        });
+        _agentCursor = new Border { Child = agentTag };
         _canvas.Children.Add(_userCursor);
         _canvas.Children.Add(_agentCursor);
         Update(0);
@@ -112,7 +121,7 @@ internal sealed class WelcomeDemoView
         }
 
         var visibleCount = loop < 4.3 ? 2 : loop < 5.8 ? 3 : loop < 8.5 ? 4 : 5;
-        if (_groceryItems.Children.Count != visibleCount)
+        if (_groceryItems.Children.Count != visibleCount + 1)
         {
             _groceryItems.Children.Clear();
             for (var i = 0; i < visibleCount; i++)
@@ -122,6 +131,14 @@ internal sealed class WelcomeDemoView
                 row.Children.Add(new TextBlock { Text = _items[i], FontSize = 12, Foreground = new SolidColorBrush(Color.FromArgb(220, 20, 20, 20)) });
                 _groceryItems.Children.Add(row);
             }
+            _groceryItems.Children.Add(new TextBlock
+            {
+                Text = "+ New item",
+                FontSize = 11,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(WindowChrome.Hex(0xD2541C)),
+                Margin = new Thickness(0, 6, 0, 0)
+            });
         }
 
         Canvas.SetLeft(_userCursor, 360 + 28 * Math.Sin(loop * 0.9));
@@ -136,11 +153,15 @@ internal sealed class WelcomeDemoView
         var grid = new Grid { Width = w, Height = h };
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(24) });
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var dotHex in new uint[] { 0xFF5F56, 0xFFBD2E, 0x27C93F })
+            titleRow.Children.Add(new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(3.5), Background = new SolidColorBrush(WindowChrome.Hex(dotHex)) });
+        titleRow.Children.Add(new TextBlock { Text = title, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(200, 30, 30, 30)), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         var bar = new Border
         {
             Background = new SolidColorBrush(Color.FromArgb(255, 232, 232, 235)),
-            Padding = new Thickness(10, 0, 10, 0),
-            Child = new TextBlock { Text = title, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(200, 30, 30, 30)), VerticalAlignment = VerticalAlignment.Center }
+            Padding = new Thickness(8, 0, 10, 0),
+            Child = titleRow
         };
         grid.Children.Add(bar);
         Grid.SetRow((FrameworkElement)body, 1);
@@ -183,6 +204,19 @@ internal sealed class ShortcutsDemoView
         canvas.Children.Add(shotsWin);
 
         _barText = new TextBlock { Text = Loc.T("Onb_DemoBarPrompt"), FontSize = 13, Foreground = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center };
+        var barGrid = new Grid { ColumnSpacing = 10 };
+        barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        barGrid.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = new SolidColorBrush(WindowChrome.Hex(0xFD6C26)), VerticalAlignment = VerticalAlignment.Center });
+        Grid.SetColumn(_barText, 1);
+        barGrid.Children.Add(_barText);
+        var meter = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var mh in new double[] { 6, 12, 16, 10, 6 })
+            meter.Children.Add(new Border { Width = 2.5, Height = mh, CornerRadius = new CornerRadius(1.2), Background = new SolidColorBrush(Color.FromArgb(190, 255, 255, 255)) });
+        Grid.SetColumn(meter, 2);
+        barGrid.Children.Add(meter);
+
         var bar = new Border
         {
             Width = 340,
@@ -191,8 +225,8 @@ internal sealed class ShortcutsDemoView
             Background = new SolidColorBrush(Color.FromArgb(242, 34, 34, 36)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255)),
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(16, 0, 16, 0),
-            Child = _barText
+            Padding = new Thickness(12, 0, 14, 0),
+            Child = barGrid
         };
         Canvas.SetLeft(bar, 70);
         Canvas.SetTop(bar, 134);
@@ -223,7 +257,7 @@ internal sealed class ShortcutsDemoView
         string[] keys = scene switch
         {
             0 => prefs.LauncherHotkey.Split('+', StringSplitOptions.RemoveEmptyEntries),
-            1 => [prefs.VoiceKey],
+            1 => [prefs.VoiceKey switch { "LeftCtrl" => "Left Ctrl", "RightAlt" => "Right Alt", _ => prefs.VoiceKey }],
             _ => prefs.StopHotkey.Split('+', StringSplitOptions.RemoveEmptyEntries)
         };
         _barText.Text = scene switch

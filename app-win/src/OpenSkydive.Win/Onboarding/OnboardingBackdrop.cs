@@ -100,16 +100,19 @@ internal sealed class OnboardingBackdrop
                 var dist = MathF.Sqrt(dx * dx + dy * dy);
                 if (dist > 0.98f) continue;
 
-                var hash = ((c * 73856093) ^ (r * 19349663)) & 7;
-                if (hash < 3) continue;
+                // Smooth pseudo-random hash at ~80% density (no visible periodic tiling; V4)
+                var seed = MathF.Sin(c * 127.1f + r * 311.7f) * 43758.5453f;
+                var rand = seed - MathF.Floor(seed);
+                if (rand < 0.20f) continue;
 
                 var wave = 0.10f * MathF.Sin(c * 0.45f + t * 1.8f) * MathF.Cos(r * 0.5f - t * 1.3f);
-                var intensity = Math.Clamp(MathF.Pow(1.0f - dist, 1.35f) + wave, 0f, 1f);
-                if (intensity <= 0.08f) continue;
+                var intensity = Math.Clamp(MathF.Pow(1.0f - dist, 1.25f) + wave, 0f, 1f);
+                if (intensity <= 0.06f) continue;
 
                 var color = SampleRamp(intensity);
-                var alpha = (byte)(Math.Clamp(intensity * 0.92f, 0f, 0.95f) * 255);
-                var glyph = ((c * 7 + r * 13 + (int)(_elapsed * 1.6)) & 1) == 0 ? "0" : "1";
+                var alpha = (byte)(Math.Clamp(intensity * 0.90f, 0f, 0.94f) * 255);
+                var gSeed = MathF.Sin((c + MathF.Floor(t * 2f)) * 269.5f + r * 183.3f) * 17583.3f;
+                var glyph = (gSeed - MathF.Floor(gSeed)) > 0.5f ? "1" : "0";
                 ds.DrawText(glyph, new Vector2(px + 4, py), Color.FromArgb(alpha, color.R, color.G, color.B), _font);
             }
         }
