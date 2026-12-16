@@ -159,7 +159,7 @@
   <data name="Onb_ShortcutsTitle" xml:space="preserve"><value>Call it from anywhere</value></data>
   <data name="Onb_ShortcutsSubtitle" xml:space="preserve"><value>Change these keys any time in Settings › Shortcuts.</value></data>
   <data name="Onb_KeyOpen" xml:space="preserve"><value>Open or close the command bar from any app</value></data>
-  <data name="Onb_KeyVoice" xml:space="preserve"><value>Tap to talk and tap again to send, or hold while speaking</value></data>
+  <data name="Onb_KeyVoice" xml:space="preserve"><value>Tap to talk and tap again to send, or hold it while you speak</value></data>
   <data name="Onb_KeyStop" xml:space="preserve"><value>Stop a running task at once</value></data>
   <data name="Onb_StartUsing" xml:space="preserve"><value>Start using OpenSkydive</value></data>
   <data name="WhatsNew_Title" xml:space="preserve"><value>What's New</value></data>

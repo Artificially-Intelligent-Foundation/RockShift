@@ -287,9 +287,9 @@ public sealed class OnboardingWindow : Window
         mid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var rows = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.LauncherHotkey), Loc.T("Onb_KeyOpen"), 0));
-        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.VoiceKey), Loc.T("Onb_KeyVoice"), 1));
-        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.StopHotkey), Loc.T("Onb_KeyStop"), 2));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.LauncherHotkey), Loc.T("Onb_KeyOpen"), 0, textMaxWidth: 175));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.VoiceKey), Loc.T("Onb_KeyVoice"), 1, textMaxWidth: 175));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(prefs.StopHotkey), Loc.T("Onb_KeyStop"), 2, textMaxWidth: 175));
         Grid.SetColumn(rows, 0);
         mid.Children.Add(rows);
 
@@ -308,7 +308,7 @@ public sealed class OnboardingWindow : Window
         return grid;
     }
 
-    private Border AddSceneRow(FrameworkElement lead, string title, int sceneIndex)
+    private Border AddSceneRow(FrameworkElement lead, string title, int sceneIndex, double textMaxWidth = 220)
     {
         var titleBlock = new TextBlock
         {
@@ -317,7 +317,7 @@ public sealed class OnboardingWindow : Window
             FontWeight = Microsoft.UI.Text.FontWeights.Medium,
             Foreground = new SolidColorBrush(Secondary),
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 220,
+            MaxWidth = textMaxWidth,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center
         };
