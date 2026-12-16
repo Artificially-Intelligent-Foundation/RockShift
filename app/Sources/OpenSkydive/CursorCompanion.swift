@@ -20,44 +20,31 @@ final class CursorCompanion {
         cursors[id]?.dismiss(after: seconds)
     }
 
-    /// For scripted screenshots: show two distinct agent cursors at once.
+    /// For scripted screenshots: one cursor per agent family, plus a second Claude cursor that
+    /// shows the fallback colour when a theme colour is already on screen.
     func preview() {
         guard let screen = NSScreen.main else { return }
         let top = (NSScreen.screens.first?.frame.height ?? screen.frame.height) - screen.visibleFrame.maxY
-        follow(id: "preview-claude", agent: "Claude Code", point: CGPoint(x: screen.visibleFrame.midX - 60, y: top + 200), label: "")
-        follow(id: "preview-codex", agent: "Codex", point: CGPoint(x: screen.visibleFrame.midX + 80, y: top + 240), label: "")
+        let agents = ["Claude Code", "DeepSeek", "Codex", "WorkBuddy", "Grok Bot", "Claude Code · plan 2"]
+        for (i, agent) in agents.enumerated() {
+            let point = CGPoint(x: screen.visibleFrame.midX - 260 + CGFloat(i % 3) * 200, y: top + 200 + CGFloat(i / 3) * 90)
+            follow(id: "preview-\(i)", agent: agent, point: point, label: "")
+        }
     }
 
     private func makeCursor(id: String, agent: String) -> AgentCursor {
         let index = cursors.count
-        let cursor = AgentCursor(agent: agent, color: Self.accentColor(for: agent), slot: index) { [weak self] in
+        let tint = CursorTint.assign(agent: agent, taken: cursors.values.map(\.tint))
+        let cursor = AgentCursor(agent: agent, tint: tint, slot: index) { [weak self] in
             self?.cursors.removeValue(forKey: id)
         }
         cursors[id] = cursor
         return cursor
     }
 
-    /// Distinct, readable pill colour per agent name so simultaneous cursors stay easy to tell apart.
+    /// The agent's colour when it is alone on screen (its theme colour); see CursorTint.
     static func accentColor(for agent: String) -> Color {
-        switch agent.lowercased() {
-        case "claude code": return Color(red: 0.85, green: 0.45, blue: 0.32)
-        case "codex": return Color(red: 0.08, green: 0.62, blue: 0.48)
-        case "grok", "grok bot": return Color(red: 0.34, green: 0.39, blue: 0.85)
-        case "workbuddy": return Color(red: 0.16, green: 0.46, blue: 0.88)
-        case "doubao": return Color(red: 0.07, green: 0.58, blue: 0.84)
-        case "deepseek": return Color(red: 0.29, green: 0.36, blue: 0.88)
-        default:
-            let palette: [Color] = [
-                Color(red: 0.16, green: 0.46, blue: 0.88),
-                Color(red: 0.56, green: 0.32, blue: 0.82),
-                Color(red: 0.08, green: 0.60, blue: 0.56),
-                Color(red: 0.84, green: 0.44, blue: 0.24),
-                Color(red: 0.78, green: 0.28, blue: 0.46),
-                Color(red: 0.24, green: 0.54, blue: 0.32),
-            ]
-            let hash = agent.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) }
-            return palette[abs(hash) % palette.count]
-        }
+        CursorTint.preferred(for: agent).color
     }
 }
 
@@ -71,6 +58,7 @@ private final class AgentCursor {
     private let panel: CursorPanel
     private let state: AgentCursorState
     private let slot: Int
+    let tint: CursorTint
     private let onDismiss: () -> Void
     private var hideWork: DispatchWorkItem?
 
@@ -78,8 +66,11 @@ private final class AgentCursor {
     /// Pointer tip offset from the panel's top-left corner (matches AgentCursorView layout).
     static let tipOffset = CGPoint(x: 9, y: 9)
 
-    init(agent: String, color: Color, slot: Int, onDismiss: @escaping () -> Void) {
-        self.state = AgentCursorState(agent: agent, accent: color)
+    init(agent: String, tint: CursorTint, slot: Int, onDismiss: @escaping () -> Void) {
+        self.tint = tint
+        let state = AgentCursorState(agent: agent, accent: tint.color)
+        state.fill = tint.gradient == nil ? nil : tint.fill
+        self.state = state
         self.slot = slot
         self.onDismiss = onDismiss
         panel = CursorPanel(contentRect: NSRect(origin: .zero, size: Self.size),
@@ -137,6 +128,8 @@ private final class AgentCursor {
 
 private final class AgentCursorState: ObservableObject {
     @Published var agent: String
+    /// Multi-colour fill (the rainbow tint); nil fills with `accent`.
+    var fill: AnyShapeStyle?
     let accent: Color
     init(agent: String, accent: Color) {
         self.agent = agent
@@ -148,7 +141,7 @@ private struct AgentCursorView: View {
     @ObservedObject var state: AgentCursorState
 
     var body: some View {
-        AgentCursorGlyph(agent: state.agent, accent: state.accent)
+        AgentCursorGlyph(agent: state.agent, accent: state.accent, fill: state.fill)
             .frame(width: AgentCursor.size.width, height: AgentCursor.size.height, alignment: .topLeading)
     }
 }

@@ -39,13 +39,15 @@ struct PointerStyle {
 struct AgentCursorGlyph: View {
     let agent: String
     let accent: Color
+    /// Optional multi-colour fill for the pointer and name tag; nil fills with `accent`.
+    var fill: AnyShapeStyle? = nil
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let style = PointerStyle.forScheme(scheme)
         ZStack(alignment: .topLeading) {
             AgentPointerShape()
-                .fill(accent)
+                .fill(fill ?? AnyShapeStyle(accent))
                 .overlay(AgentPointerShape().stroke(style.edge, lineWidth: 0.75))
                 .frame(width: 22, height: 23)
                 .shadow(color: style.shadow, radius: 2.5, x: 0, y: 1.5)
@@ -59,7 +61,7 @@ struct AgentCursorGlyph: View {
                     .truncationMode(.tail)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3.5)
-                    .background(accent, in: Capsule())
+                    .background(fill ?? AnyShapeStyle(accent), in: Capsule())
                     .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 0.6))
                     .shadow(color: .black.opacity(0.28), radius: 3, x: 0, y: 1.5)
                     .frame(maxWidth: 168, alignment: .leading)
