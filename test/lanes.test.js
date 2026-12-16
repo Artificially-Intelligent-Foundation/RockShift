@@ -161,7 +161,8 @@ test("agent: one turn's calls on two apps run at once, then reset each app once"
     { calls: [tc("a", "type_text", { app: "Calculator", text: "1" }), tc("b", "type_text", { app: "TextEdit", text: "a" })] },
     { text: "Done." },
   ]);
-  const run = new AgentRun({ id: "r", instruction: "both", brain, rt, emit() {} });
+  const steps = [];
+  const run = new AgentRun({ id: "r", instruction: "both", brain, rt, emit: (e) => e.type === "step" && steps.push(e.agent_id) });
   const done = run.start();
   await tick();
   assert.deepEqual(x.log.slice(0, 3), ["type Calculator 1", "type TextEdit a", "typed TextEdit"]);
@@ -169,4 +170,5 @@ test("agent: one turn's calls on two apps run at once, then reset each app once"
   const res = await done;
   assert.equal(res.ok, true);
   assert.deepEqual(x.log.filter((l) => l.startsWith("reset")).sort(), ["reset Calculator", "reset TextEdit"]);
+  assert.deepEqual(steps.sort(), ["planner:OpenSkydive", "planner:OpenSkydive#2"], "the second call has its own cursor");
 });

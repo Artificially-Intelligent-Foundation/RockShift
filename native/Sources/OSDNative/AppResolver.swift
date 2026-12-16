@@ -87,9 +87,23 @@ enum AppResolver {
             let path = app.bundleURL?.path ?? ""
             return name == query || disp == query || path == query || name.lowercased() == lower || disp.lowercased() == lower
         }
-        guard let app = pick(matches) else { return nil }
+        guard let app = pick(matches.isEmpty ? partialMatches(query) : matches) else { return nil }
         let disp = displayName(for: app, fallback: app.localizedName ?? "")
         return ResolvedApp(pid: app.processIdentifier, name: disp.isEmpty ? query : disp, bundleID: app.bundleIdentifier ?? query, runningApp: app)
+    }
+
+    /// No exact name: running apps whose name contains the query ("剪映" for 剪映专业版), when they
+    /// are all one app (one bundle id) with a regular, Dock-visible process among them.
+    private static func partialMatches(_ query: String) -> [NSRunningApplication] {
+        let lower = query.lowercased()
+        guard lower.count >= 2 else { return [] }
+        let found = NSWorkspace.shared.runningApplications.filter { app in
+            let names = [app.localizedName ?? "", displayName(for: app, fallback: ""), app.bundleURL?.deletingPathExtension().lastPathComponent ?? ""]
+            return names.contains { !$0.isEmpty && $0.lowercased().contains(lower) }
+        }
+        let ids = Set(found.map { $0.bundleIdentifier ?? "pid:\($0.processIdentifier)" })
+        guard ids.count == 1, found.contains(where: { $0.activationPolicy == .regular }) else { return [] }
+        return found
     }
 
     /// Several processes may share a bundle id or name (a main app beside its tray helper and

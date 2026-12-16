@@ -4,7 +4,7 @@
 //        {type: task|steer, run_id, thread_id?, text} for the agent. The newest attached bridge
 //        receives; others stay idle. `bridge` is fixed for the life of one bridge process, so a
 //        reattach of the same session keeps what it was told about each thread (sendTask).
-//   GET  /channel/tools   the tools the bridge offers its agent (observe, act, open_app, open_settings, reply)
+//   GET  /channel/tools   the tools the bridge offers its agent (observe, act, act_together, open_app, open_settings, reply)
 //   POST /channel/call    {name, arguments} -> MCP CallToolResult. reply {standby: true} waits for the
 //        user's next words and returns them (standby.js). Calls are attributed to the
 //        newest delegated run (reply names its run_id). Once that run has ended (stopped by the
@@ -19,12 +19,14 @@ import { join } from "node:path";
 import { TOOLS } from "../tools.js";
 import { SETTINGS_HELP } from "./tools.js";
 import { DelegateRun, CLIENT } from "./delegate.js";
+import { TOGETHER_TOOL, togetherPlans, drawsIn, actTogether } from "./together.js";
 import { withContext } from "./thread.js";
 import { taskText } from "./carry.js";
 import { Standby, STANDBY_MS, channelTag } from "./standby.js";
 
 export const CHANNEL_TOOLS = [
   ...TOOLS,
+  TOGETHER_TOOL,
   {
     name: "open_app",
     description: "Launch an app in the background (it is not brought to the front unless front: true, which only the user may ask for).",
@@ -228,6 +230,11 @@ export class Channel {
     if (run instanceof DelegateRun) return run.call(name, args);
     if (name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s)) {
       return { content: [{ type: "text", text: "not run: draw needs a command-bar task that asked for a drawing." }], isError: true };
+    }
+    if (name === "act_together") {
+      const t = togetherPlans(args);
+      if (t.error || drawsIn(t.plans)) return { content: [{ type: "text", text: t.error ? `error: ${t.error}` : "not run: draw needs a command-bar task that asked for a drawing." }], isError: true };
+      return actTogether(t.plans, (plan) => this.rt.call("act", plan, CLIENT));
     }
     if (name === "reply") return this.lostReply(args);
     if (name === "open_app") return this.run({ id: "direct", instruction: "", emit: () => {} }).open(args);

@@ -3,10 +3,10 @@
 // decision; this service only executes its observe/act/open_app calls (local vision grounding,
 // local waits) and reports them to the HUD as the same status/tool/step/text/final events.
 // A channel message reaches a busy agent only on its next turn, so steer and stop act here:
-//   steer  aborts the act in flight and returns the user's words as its tool result; a call that
+//   steer  aborts the acts in flight and returns the user's words as its tool result; a call that
 //          starts while words are unread is not run and returns them instead; words nobody picked
 //          up in STEER_PUSH_MS are pushed over the channel
-//   stop   aborts the act in flight and ends the run; later calls for it are refused
+//   stop   aborts the acts in flight and ends the run; later calls for it are refused
 // Like a built-in run, a delegated run works on a thread (thread.js): its instruction, steers, tool
 // calls with their results and its answer join the thread log (carry.js), and the task sent to the
 // agent carries the thread's memory when the agent may not have it (channel.js taskFor).
@@ -14,6 +14,7 @@ import { withContext } from "./thread.js";
 import { logCall } from "./carry.js";
 import { openApp, openSettings, wantsDraw } from "./tools.js";
 import { agentName, resolveStep } from "../step.js";
+import { togetherPlans, drawsIn, actTogether } from "./together.js";
 
 export const CLIENT = "claude-code-channel"; // log name of calls that come through the bridge
 const STEER_PUSH_MS = 4000;
@@ -30,6 +31,13 @@ export class DelegateRun {
     this.latest = new Map(); // app -> newest AX text, for naming element targets in step events
     this.stats = { turns: 0, tool_calls: 0, model_ms: 0, started: Date.now() };
     this.settled = new Promise((ok) => (this.settle = ok));
+    this.ctls = new Set(); // one per tool call in flight (act_together runs several plans under one)
+  }
+
+  abortAll(reason) {
+    if (!this.ctls.size) return false;
+    for (const c of this.ctls) c.abort(new Error(reason));
+    return true;
   }
 
   status(state, message) { this.emit({ type: "status", state, ...(message && { message }) }); }
@@ -76,11 +84,11 @@ export class DelegateRun {
     this.inbox.push(withContext(t, context));
     this.thread?.push({ role: "user", content: withContext(t, context) }, { kind: "steer", run: this.id });
     this.status("planning", "steered");
-    if (this.ctl) return this.ctl.abort(new Error("steered by the user"));
+    if (this.abortAll("steered by the user")) return;
     clearTimeout(this.push);
     this.push = setTimeout(() => {
       if (this.result || !this.inbox.length) return;
-      if (this.ctl) return this.ctl.abort(new Error("steered by the user"));
+      if (this.abortAll("steered by the user")) return;
       this.hub.send({ type: "steer", run_id: this.id, text: this.takeInbox() });
     }, STEER_PUSH_MS).unref();
   }
@@ -88,7 +96,7 @@ export class DelegateRun {
   stop() {
     if (this.result) return;
     this.stopped = true;
-    this.ctl?.abort(new Error("stopped by the user"));
+    this.abortAll("stopped by the user");
     this.finish(false, "Stopped.", "stopped");
   }
 
@@ -138,22 +146,28 @@ export class DelegateRun {
 
   async execute(name, args) {
     if (this.inbox.length) return text(`not run: the user spoke before this ${name} started.`, true);
+    const together = name === "act_together" ? togetherPlans(args) : null;
+    if (together?.error) return text(`error: ${together.error}`, true);
     // draw takes the real mouse and the front app: only for a task where the user asked for a picture.
-    if (name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s) && !wantsDraw(this.said.map((content) => ({ role: "user", content })))) {
+    const draws = name === "act" ? Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s) : !!together && drawsIn(together.plans);
+    if (draws && !wantsDraw(this.said.map((content) => ({ role: "user", content })))) {
       return text("not run: draw moves the user's mouse and front app; use it only when the user asks for a drawing.", true);
     }
     this.stats.tool_calls++;
     this.emit({ type: "tool", name, args, state: "started" });
     this.status("acting", name);
     const t0 = Date.now();
-    this.ctl = new AbortController();
-    const signal = this.ctl.signal;
+    const ctl = new AbortController();
+    this.ctls.add(ctl);
+    const signal = ctl.signal;
     let result;
     try {
-      result = name === "open_app" ? await this.open(args) : name === "open_settings" ? await this.settings() : await this.rt.call(name, args, CLIENT, { signal, onStep: (s) => this.onStep(s) });
+      result = name === "open_app" ? await this.open(args) : name === "open_settings" ? await this.settings()
+        : together ? await actTogether(together.plans, (plan, cursor) => this.rt.call("act", plan, CLIENT, { signal, onStep: (s) => this.onStep(s, cursor) }))
+          : await this.rt.call(name, args, CLIENT, { signal, onStep: (s) => this.onStep(s) });
     } catch (e) {
       result = text(`error: ${e.message}`, true);
-    } finally { this.ctl = null; }
+    } finally { this.ctls.delete(ctl); }
     if (signal.aborted) result = text(`interrupted: ${signal.reason?.message ?? "aborted"} before the step finished.`, true);
     const note = result.content?.find((c) => c.type === "text")?.text ?? "";
     this.remember(name, args, note);
@@ -194,10 +208,11 @@ export class DelegateRun {
     }
   }
 
-  // Step event in global screen points, with the attached channel agent's name.
-  async onStep(step) {
+  // Step event in global screen points, with the attached channel agent's name; a plan of
+  // act_together adds its cursor name, so each plan has its own cursor on screen.
+  async onStep(step, cursor) {
     const ev = await resolveStep(this.rt.engine.x, this.latest.get(step.app), step);
     const raw = this.hub.label();
-    this.emit({ ...ev, agent: agentName(raw), agent_id: `channel:${raw}` });
+    this.emit({ ...ev, agent: cursor ? `${agentName(raw)} · ${cursor}` : agentName(raw), agent_id: `channel:${raw}${cursor ? `#${cursor}` : ""}` });
   }
 }

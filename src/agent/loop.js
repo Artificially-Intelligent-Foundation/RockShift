@@ -129,7 +129,8 @@ export class AgentRun {
           onToolCall: (call) => {
             const app = laneApp(call)?.toLowerCase();
             const after = app ? Promise.all([barrier, onApp.get(app)]) : Promise.all(execs);
-            const p = after.then(() => this.exec(call, signal));
+            const slot = execs.length; // the turn's second call on gets its own cursor
+            const p = after.then(() => this.exec(call, signal, slot));
             execs.push(p);
             if (app) onApp.set(app, p);
             else barrier = p;
@@ -186,7 +187,7 @@ export class AgentRun {
   tools() { return toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing }); }
 
   // Run one tool call; never throws (errors go back to the model as the tool result).
-  async exec(call, signal) {
+  async exec(call, signal, slot = 0) {
     const name = call.function.name;
     if (signal.aborted) return { call, text: "cancelled: the user interrupted before this ran" };
     let args;
@@ -211,7 +212,7 @@ export class AgentRun {
         out = { text: "ok: OpenSkydive Settings is open in front of the user" };
       }
       else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), { ...KEEP, app: p.observe.app });
-      else out = await this.rt.run(() => this.plan(p.plan, signal), { ...KEEP, ...laneOf("act", p.plan) });
+      else out = await this.rt.run(() => this.plan(p.plan, signal, slot), { ...KEEP, ...laneOf("act", p.plan) });
     } catch (e) {
       out = { text: `error: ${e.message}` };
     }
@@ -226,17 +227,18 @@ export class AgentRun {
     return { app, text: `ok: state of ${app} follows`, state, image: png };
   }
 
-  async plan(plan, signal) {
-    const res = await this.rt.engine.plan(plan, { signal, onStep: (s) => this.onStep(s) });
+  async plan(plan, signal, slot = 0) {
+    const res = await this.rt.engine.plan(plan, { signal, onStep: (s) => this.onStep(s, slot) });
     const notes = res.events.map((e) => e.note).join("; ");
     const text = res.ok ? `ok: ${notes} (${res.total_ms} ms)` : `failed: ${res.failed.error}`;
     return { app: plan.app, text, state: res.state, image: res.image };
   }
 
   // Step event for the HUD, with the target in global screen points and the planner's agent name.
-  async onStep(step) {
+  // Calls after the first in a turn may run at the same time, so each shows its own cursor.
+  async onStep(step, slot = 0) {
     const ev = await resolveStep(this.rt.engine.x, this.latest.get(step.app), step);
-    this.emit({ ...ev, agent: this.agent, agent_id: `planner:${this.agent}` });
+    this.emit({ ...ev, agent: slot ? `${this.agent} ${slot + 1}` : this.agent, agent_id: `planner:${this.agent}${slot ? `#${slot + 1}` : ""}` });
   }
 }
 
