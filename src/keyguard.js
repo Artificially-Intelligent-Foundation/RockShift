@@ -1,10 +1,9 @@
 // Apps OpenSkydive only reads (observe) and never drives. On 2026-12-16 Mac WeChat 4.2 forced a
 // "For account security, log in again." logout 0.65 s after the native helper posted "你好" and a
 // background Return into the File Transfer chat (Return posted at 14:12:38.666, notifications cleared
-// at 14:12:39.316); getting back in needs a confirmation on the phone. While logged out its main
-// window is blank and excluded from screen capture (kCGWindowSharingState 0), so observe reads
-// nothing and the user's own screenshots show the wallpaper. Clicks had run for days without a
-// logout, but the founder chose (2026-12-16) to stop all synthesized input to WeChat and keep reading.
+// at 14:12:39.316); getting back in needs a confirmation on the phone. Clicks had run for days
+// without a logout, but the founder chose (2026-12-16) to stop all synthesized input to WeChat and
+// keep reading.
 const GUARDED = [
   {
     label: "WeChat",
@@ -40,8 +39,8 @@ export function keyboardRefusal(app, steps = []) {
   if (i < 0) return null;
   return {
     i,
-    error: `OpenSkydive only reads ${label}: it sends no clicks, scrolls or keys there, because ${label} logs the ` +
-      `account out and blocks screen capture after synthesized input (nothing in this plan ran). Use observe to ` +
+    error: `OpenSkydive only reads ${label}: it sends no clicks, scrolls or keys there, because ${label} has logged the ` +
+      `account out after synthesized input (nothing in this plan ran). Use observe to ` +
       `read it, and ask the user to click, scroll or type in ${label} themselves.`,
   };
 }
