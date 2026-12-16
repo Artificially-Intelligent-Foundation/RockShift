@@ -106,7 +106,9 @@ default `UTC`); `to` defaults to today and `from` to 29 days before `to`; a rang
 
 `key` is `{id, kind, name, prefix, created_at, last_used_at}`; `kind` is `device` (its `name` is the device name)
 or `api_key`; `prefix` is null for a device signed in before API keys existed. In usage `keys` a key also carries
-`revoked_at` (null while it works). Deleting a file bundle or a note is permanent.
+`revoked_at` (null while it works). An upload's `client` is the object the app sent with `POST /api/openskydive/logs`,
+kept as sent (today `{app, macos}`; anything that is not an object reads `{}`). Deleting a file bundle or a note is
+permanent.
 
 ## Plans
 
