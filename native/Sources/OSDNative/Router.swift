@@ -41,14 +41,17 @@ final class Router {
             // Element indices stay valid across requests (a client observes in one request and
             // clicks in the next) until the next ax of the app replaces them; dead apps are dropped.
             // With `app`, only that app's request ended: other apps' requests may still be running.
+            // A menu the request left open would block its app (MenuGuard): close it.
             axStore.prune { NSRunningApplication(processIdentifier: $0) != nil }
             if let q = req["app"] as? String, !q.isEmpty {
                 if let app = AppResolver.findRunning(q) {
+                    MenuGuard.closeOpen(pid: app.pid)
                     clearFrameState(pid: app.pid)
                     await ShareIndicator.shared.clear(pid: app.pid)
                 }
                 return [:]
             }
+            Set(axStore.pids() + MenuGuard.apps()).forEach { MenuGuard.closeOpen(pid: $0) }
             clearFrameState()
             await ShareIndicator.shared.clear()
             return [:]

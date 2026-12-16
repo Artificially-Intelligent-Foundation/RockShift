@@ -58,10 +58,17 @@ export const TASKS = [
     async check() {
       const t = await until(async () => { const v = await applescript(`tell application id ${asq(TE)} to get text of ${teDoc}`); return v.trim() === TE_TEXT ? v : null; }, 3000)
         ?? await applescript(`tell application id ${asq(TE)} to get text of ${teDoc}`).catch((e) => e.message);
-      return { ok: String(t).trim() === TE_TEXT, detail: JSON.stringify(t).slice(0, 120) };
+      const ok = String(t).trim() === TE_TEXT;
+      // A failure keeps the whole error (a timeout reads as "Command failed" too) and every document,
+      // so text that landed in another window shows up in the row.
+      if (ok) return { ok, detail: JSON.stringify(t).slice(0, 120) };
+      const docs = await applescript(`tell application id ${asq(TE)} to get name of every document`).catch((e) => `unreadable: ${e.message}`);
+      return { ok, detail: `${JSON.stringify(String(t).slice(-300))}; documents: ${docs}` };
     },
     async cleanup(s) {
-      await applescript(`tell application id ${asq(TE)} to close ${teDoc} saving no`).catch(() => {});
+      // A close that fails (TextEdit busy in a menu or a sheet) leaves the document open for the next
+      // run: report it instead of swallowing it.
+      await applescript(`tell application id ${asq(TE)} to close ${teDoc} saving no`).catch((e) => { throw new Error(`close ${TE_FILE}: ${e.message}`); });
       await quitIfStarted(TE, s.was);
     },
   },

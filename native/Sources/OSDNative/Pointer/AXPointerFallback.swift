@@ -40,6 +40,8 @@ enum AXPointerFallback {
         let wantAction = isRight ? (kAXShowMenuAction as String) : (kAXPressAction as String)
 
         for _ in 0..<6 {
+            // Never open a menu bar title (MenuGuard): the open menu would block the app.
+            if axString(cur, kAXRoleAttribute) == MenuGuard.menuBarItemRole { return false }
             let acts = axActions(cur)
             if acts.contains(wantAction) {
                 let clicks = isRight ? 1 : max(1, count)

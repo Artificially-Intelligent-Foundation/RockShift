@@ -8,6 +8,7 @@ final class AXStore {
     func set(pid: pid_t, elements: [Int: AXUIElement]) { lock.withLock { byPID[pid] = elements } }
     func element(pid: pid_t, index: Int) -> AXUIElement? { lock.withLock { byPID[pid]?[index] } }
     func allElements(pid: pid_t) -> [Int: AXUIElement] { lock.withLock { byPID[pid] ?? [:] } }
+    func pids() -> [pid_t] { lock.withLock { Array(byPID.keys) } }
     func prune(keep: (pid_t) -> Bool) { lock.withLock { byPID = byPID.filter { keep($0.key) } } }
     func clear(pid: pid_t? = nil) {
         lock.withLock { if let pid { byPID.removeValue(forKey: pid) } else { byPID.removeAll() } }

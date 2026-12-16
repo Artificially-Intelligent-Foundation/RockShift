@@ -18,10 +18,13 @@ enum AXActions {
         guard let el = store.element(pid: pid, index: index) else {
             throw NativeError.notFound("element index \(index) not in last ax snapshot")
         }
+        try MenuGuard.refuseMenuTitle(el)
         let available = Set(AXHelpers.actions(el))
         if button == "right" {
             if available.contains("AXShowMenu") {
-                return AXUIElementPerformAction(el, "AXShowMenu" as CFString) == .success
+                guard AXUIElementPerformAction(el, "AXShowMenu" as CFString) == .success else { return false }
+                MenuGuard.opened(el, pid: pid)
+                return true
             }
             return false
         }
@@ -38,6 +41,7 @@ enum AXActions {
         let candidates = ["AXPress", "AXConfirm", "AXPick", "AXOpen"]
         for action in candidates where available.contains(action) {
             if AXUIElementPerformAction(el, action as CFString) == .success {
+                MenuGuard.opened(el, pid: pid) // a pop-up or menu button opens its menu
                 return true
             }
         }
