@@ -33,7 +33,7 @@ enum TextInput {
                    NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
                     throw NativeError.needsFocus("inactive Electron editor requires brief focus")
                 }
-            } else if setSelectedText(el, text: text) {
+            } else if insertLanded(el, text: text) {
                 return
             }
         }
@@ -112,7 +112,7 @@ enum TextInput {
             if isElectron {
                 let before = AXHelpers.str(el, kAXValueAttribute)
                 if insertAndVerify(el, text: text, before: before) { return }
-            } else if setSelectedText(el, text: text) {
+            } else if insertLanded(el, text: text) {
                 return
             }
         }
@@ -123,6 +123,34 @@ enum TextInput {
         let role = AXHelpers.str(el, kAXRoleAttribute)
         if role == "AXTextArea" { return true }
         return AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased() == "editor"
+    }
+
+    /// Inserts text through AXSelectedText and reads the value back. Some controls answer success to
+    /// the write and ignore it: when the value is readable and did not change within 250 ms, nothing
+    /// landed and the caller posts key events instead. A value that changed counts as landed even if
+    /// it does not contain the text verbatim (autocorrect, input filters), so text is never typed twice.
+    /// Unreadable values (secure fields) and a selection that already equals the text cannot be checked
+    /// and are taken at the write's word.
+    static func insertLanded(_ el: AXUIElement, text: String, timeoutMs: Int = 250) -> Bool {
+        let before = readValue(el)
+        let selected = readString(el, kAXSelectedTextAttribute)
+        guard setSelectedText(el, text: text) else { return false }
+        guard let before, selected != text else { return true }
+        let deadline = Date().addingTimeInterval(Double(timeoutMs) / 1000.0)
+        while true {
+            if let after = readValue(el), after != before { return true }
+            if Date() >= deadline { return false }
+            usleep(20_000)
+        }
+    }
+
+    /// The element's value when it has a readable string value, else nil (absent, secure or not text).
+    static func readValue(_ el: AXUIElement) -> String? { readString(el, kAXValueAttribute) }
+
+    private static func readString(_ el: AXUIElement, _ attr: String) -> String? {
+        var v: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(el, attr as CFString, &v) == .success else { return nil }
+        return v as? String
     }
 
     /// Insert text at the current selection of an editable text control.

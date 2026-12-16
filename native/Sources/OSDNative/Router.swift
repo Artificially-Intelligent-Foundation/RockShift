@@ -35,6 +35,7 @@ final class Router {
                 "accessibility": AXIsProcessTrusted(),
                 "screenRecording": CGPreflightScreenCaptureAccess(),
                 "pid": ProcessInfo.processInfo.processIdentifier,
+                "cachedWindows": WindowCache.shared.count,
             ]
         case "reset":
             // Element indices stay valid across requests (a client observes in one request and
@@ -219,8 +220,8 @@ final class Router {
         return win
     }
 
-    private func clearFrameState() { stateLock.withLock { lastFrameSize.removeAll(); lastWindow.removeAll() } }
-    private func clearFrameState(pid: pid_t) { stateLock.withLock { lastFrameSize[pid] = nil; lastWindow[pid] = nil } }
+    private func clearFrameState() { stateLock.withLock { lastFrameSize.removeAll(); lastWindow.removeAll() }; WindowCache.shared.clear() }
+    private func clearFrameState(pid: pid_t) { stateLock.withLock { lastFrameSize[pid] = nil; lastWindow[pid] = nil }; WindowCache.shared.clear(pid: pid) }
     private func recordFrame(pid: pid_t, size: CGSize, window: WindowInfo) {
         stateLock.withLock { lastFrameSize[pid] = size; lastWindow[pid] = window }
     }
