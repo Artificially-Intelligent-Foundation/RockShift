@@ -144,7 +144,7 @@ private final class AgentCursorState: ObservableObject {
     }
 }
 
-/// Small white rounded-triangle pointer (tip at top-left, soft rounded corners, subtle concave tail).
+/// Small rounded-triangle pointer (tip at top-left, soft rounded corners, subtle concave tail).
 private struct AgentPointerShape: Shape {
     func path(in rect: CGRect) -> Path {
         let w = rect.width
@@ -163,16 +163,32 @@ private struct AgentPointerShape: Shape {
     }
 }
 
+/// Pointer colours per system appearance: white by day (light mode), near-black by night (dark mode).
+/// Each keeps a contrasting hairline so it stays visible on content of its own colour.
+private struct PointerStyle {
+    let fill: Color
+    let edge: Color
+    let shadow: Color
+
+    static func forScheme(_ scheme: ColorScheme) -> PointerStyle {
+        scheme == .dark
+            ? PointerStyle(fill: Color(white: 0.09), edge: .white.opacity(0.62), shadow: .black.opacity(0.45))
+            : PointerStyle(fill: .white, edge: .black.opacity(0.22), shadow: .black.opacity(0.32))
+    }
+}
+
 private struct AgentCursorView: View {
     @ObservedObject var state: AgentCursorState
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let style = PointerStyle.forScheme(scheme)
         ZStack(alignment: .topLeading) {
             AgentPointerShape()
-                .fill(Color.white)
-                .overlay(AgentPointerShape().stroke(Color.black.opacity(0.22), lineWidth: 0.75))
+                .fill(style.fill)
+                .overlay(AgentPointerShape().stroke(style.edge, lineWidth: 0.75))
                 .frame(width: 22, height: 23)
-                .shadow(color: .black.opacity(0.32), radius: 2.5, x: 0, y: 1.5)
+                .shadow(color: style.shadow, radius: 2.5, x: 0, y: 1.5)
                 .offset(x: 6, y: 6)
 
             if !state.agent.isEmpty {
