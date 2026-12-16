@@ -73,7 +73,7 @@ internal sealed class AgentCursorWindow : IDisposable
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern nint GetModuleHandle(string? lpModuleName);
 
     readonly DispatcherQueue dispatcher;
-    readonly Color accent;
+    readonly CursorTint tint;
     readonly int slot;
     readonly Action onDismiss;
     nint hwnd;
@@ -86,10 +86,12 @@ internal sealed class AgentCursorWindow : IDisposable
     bool visible;
     DispatcherQueueTimer? glideTimer, hideTimer;
 
-    public AgentCursorWindow(DispatcherQueue dispatcher, string agent, Color accent, int slot, Action onDismiss)
+    public CursorTint Tint => tint;
+
+    public AgentCursorWindow(DispatcherQueue dispatcher, string agent, CursorTint tint, int slot, Action onDismiss)
     {
         this.dispatcher = dispatcher;
-        this.accent = accent;
+        this.tint = tint;
         this.slot = slot;
         this.onDismiss = onDismiss;
         EnsureClass();
@@ -180,7 +182,7 @@ internal sealed class AgentCursorWindow : IDisposable
 
     void RenderBitmap(uint dpi)
     {
-        var (pixels, w, h) = AgentCursorRenderer.Render(currentAgent, currentCaption, accent, DesignTheme.IsDark, dpi);
+        var (pixels, w, h) = AgentCursorRenderer.Render(currentAgent, currentCaption, tint, DesignTheme.IsDark, dpi);
         widthPx = w; heightPx = h;
         var screenDc = GetDC(0);
         var memDc = CreateCompatibleDC(screenDc);
