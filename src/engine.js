@@ -7,6 +7,7 @@
 // target in frame pixels when the step has one (the HUD's cursor companion moves there).
 import { shiftStep } from "./shift.js";
 import { stateFor } from "./state.js";
+import { keyboardRefusal } from "./keyguard.js";
 
 const q = (v) => JSON.stringify(v);
 // Warm executor kernel overhead is ~3-13 ms/call; 12 code points per chunk keeps overhead
@@ -239,7 +240,13 @@ export class Engine {
     let baseline = null;
     let failed = null;
     let pre = [];
-    for (const [i, step] of all.entries()) {
+    // Apps that log the account out on synthesized keys refuse the whole plan before any step runs.
+    const refused = keyboardRefusal(app, all);
+    if (refused) {
+      failed = { ...refused, step: brief(all[refused.i]), aborted: false };
+      events.push({ i: refused.i, step: q(all[refused.i]).slice(0, 120), ms: 0, note: `REFUSED: ${refused.error}` });
+    }
+    for (const [i, step] of (refused ? [] : all.entries())) {
       const s0 = Date.now();
       try {
         checkAbort(hooks.signal);

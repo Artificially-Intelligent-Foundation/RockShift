@@ -45,6 +45,7 @@ export const TOOLS = [
       "px_per_unit is in the last screenshot's pixels; the measured scale is kept for the next shift of that element), " +
       "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
+      "WeChat logs the account out on synthesized keyboard input, so a WeChat plan with type or key is refused before any step runs; clicks and scrolls work there. " +
       "Returns per-step timings, the AX tree after the plan (see state), and a screenshot when asked or on failure.",
     inputSchema: {
       type: "object", required: ["app", "steps"],

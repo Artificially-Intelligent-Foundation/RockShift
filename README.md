@@ -258,6 +258,10 @@ OpenRouter and others. Configuration, coordinate conventions and examples: [docs
   `{drag}`, `{strokes}`, `{draw}`, `{locate_click: description}` or `{wait: condition}`. A condition is `{ax_contains}`, `{ax_absent}`,
   `{screen_changed: true}` or `{vision: question}`. Always follow a `locate_click` with a wait: vision
   answers are leads, not proof.
+- WeChat. Mac WeChat 4.x logs the account out ("For account security, log in again.") when it receives
+  synthesized keyboard input, and logging back in needs the phone. `act` therefore refuses a WeChat plan
+  that holds a `type` or `key` step before any step runs (`src/keyguard.js`); clicks, scrolls and
+  `observe` work. Type and send WeChat messages yourself.
 - Drawing. `{strokes: [[[x, y], ...], ...]}` drags in the background, which PencilKit canvases (Notes
   drawings, Markup, Freeform) take as taps. `{draw: [[[x, y], ...], ...]}` draws the same polylines,
   in window screenshot pixels, with the real mouse: the app comes to the front, each line is posted
