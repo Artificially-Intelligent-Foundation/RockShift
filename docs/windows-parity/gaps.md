@@ -56,3 +56,13 @@ macOS captures halved to the same logical size. Each gap names the spec section 
 
 1. Launched through the desktop bridge the app runs at high integrity, so onboarding reports "Running at high integrity". Acceptance runs use an interactive scheduled task at normal integrity.
 2. A fresh checkout needs `npm ci` before the app can start the bundled service; without it the service log shows `ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk`.
+
+## Round 2 (2026-12-16, main e85e475 to 9e78589)
+
+| # | Finding | Owner | Status |
+|---|---|---|---|
+| R1 | From e85e475 on, Settings, onboarding and What's New open at the right visible size (A1 met: 780 × 648, 1000 × 688) but the whole client area is solid black, on screen as well as in window captures. Still black at 9e78589 (after the dac52d0 fix), launched both through the desktop bridge and by an interactive normal-integrity scheduled task | WIN·外壳 | open, blocks B, C, D re-check |
+| R2 | At e85e475 `--show hud` placed the bar at the top centre with the right geometry (560 × 56 bar, 40 pt pills, 8 pt gaps); every other preview state showed nothing (E2) | WIN·命令栏 | E2 fix in 322c886 |
+| R3 | At e85e475 the glass read far too transparent and unblurred, the mic glyph was a microphone, pills had a light outline, the MCP glyph was wrong (F1-F4) | WIN·命令栏 | fixes in 322c886, not yet verified |
+| R4 | At 322c886 `--show hud` showed no bar anywhere on the 2560 × 1440 screen | WIN·命令栏 | open |
+| R5 | A2: the maximize glyph is still drawn (disabled); Windows 11 draws it while minimize is enabled | WIN·外壳 | open; custom caption buttons or hide minimize |
