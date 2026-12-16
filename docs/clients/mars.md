@@ -1,13 +1,13 @@
 # Mars over MCP
 
-Status: verified end to end on 2026-12-16 with a development build of the Mars macOS app and its helper, against a Mars test environment: a Mars conversation read Calculator, ran `12*34+5=` and answered `413`; the switch off, OpenSkydive unreachable and a refused app (Safari, Terminal) each gave the expected answer.
+Status: verified end to end on 2026-12-16 with a development build of the Mars macOS app and its helper, against a Mars test environment: a Mars conversation read Calculator, ran `12*34+5=` and answered `413`; the switch off, OpenSkydive unreachable and a refused app (Safari, Terminal) each gave the expected answer. On 2026-12-17 a Mars conversation handed a whole task to the built-in agent (`POST /agent/task`), which answered `413`; a second run that came while a task was in progress was refused as busy, and a held `cmd+delete` step ran only after the user's answer.
 
 | Item | Value |
 |---|---|
 | Client | Mars (MarsDataAI), the website (DMG) build for macOS; its background helper is the MCP client |
 | Transport | Native Streamable HTTP, stateless: one `tools/call` per request to `http://127.0.0.1:18790/mcp` |
 | Client name | `Mars` (header `X-OpenSkydive-Client: Mars`), shown on the HUD |
-| Tools used | `observe`, `act` |
+| Tools used | `observe`, `act`; whole tasks through `POST /agent/task` ([agent-task.md](../agent-task.md)) |
 | Install | Separate: Mars never bundles or installs OpenSkydive |
 
 ## How it works
@@ -53,7 +53,10 @@ ask again: Mars asks you to install or open OpenSkydive.
 ## Known limits
 
 - macOS only. Mars does not drive OpenSkydive on Windows.
-- Mars does not use the built-in agent endpoints (`/agent`, `/events`): a run there stops the run in progress,
-  can take longer than one Mars request, and would skip Mars's confirmation of sensitive steps.
+- For a task of many steps Mars hands the whole task over with `POST /agent/task`, never `POST /agent`: the task names
+  the apps it may use (the apps Mars refuses are never named), has a turn cap and a 10-minute deadline, holds every
+  input step until Mars allows it, and never stops a run the user started. Mars allows ordinary steps at once and
+  asks its user before a step that sends, pays, deletes, posts or types a password. Turning the switch off stops the
+  task.
 - Coordinate clicks (`click: [x, y]`) and drags are not classified for confirmation; element clicks, located
   clicks, typing and keys are.
