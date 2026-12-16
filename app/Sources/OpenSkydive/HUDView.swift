@@ -127,49 +127,8 @@ struct HUDView: View {
             }
             .frame(maxWidth: 560)
         } else {
-            outputCard
+            OutputCard(model: model, symbol: statusSymbol)
         }
-    }
-
-    /// The run output as wide as the bar: two lines while closed, the whole transcript once opened
-    /// (the panel grows downward); a click on the card toggles it.
-    private var outputCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: statusSymbol).font(.system(size: 12, weight: .semibold)).padding(.top, 2)
-                if model.expanded {
-                    Text("Output").font(.system(size: 13, weight: .semibold))
-                } else {
-                    Text(model.activity).font(.system(size: 13, weight: .semibold)).lineLimit(2).truncationMode(.tail)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(model.expanded ? 180 : 0)).padding(.top, 3)
-            }
-            if model.expanded {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(Array(model.transcript.enumerated()), id: \.offset) { i, line in
-                                Text(line).font(.system(size: 12)).textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading).id(i)
-                            }
-                        }
-                    }
-                    .frame(maxHeight: HUDController.expandedExtra - 70)
-                    .onChange(of: model.transcript.count) { proxy.scrollTo(model.transcript.count - 1, anchor: .bottom) }
-                    .onChange(of: model.transcript.last) { proxy.scrollTo(model.transcript.count - 1, anchor: .bottom) }
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(maxWidth: 560, alignment: .leading)
-        .darkGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay { if model.phase == .running { RunSweep(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)) } }
-        .contentShape(Rectangle())
-        .onTapGesture { withAnimation(.easeOut(duration: 0.18)) { model.expanded.toggle() } }
-        .help(model.expanded ? "Collapse the output" : "Expand the output")
     }
 
     private var settingsCapsule: some View {

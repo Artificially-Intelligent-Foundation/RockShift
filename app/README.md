@@ -42,7 +42,7 @@ Node 20 or later for the build.
 | `OPENSKYDIVE_PORT` | Service port (default 18790) |
 | `OPENSKYDIVE_CONFIG` | Config file the settings read and write |
 | `OPENSKYDIVE_HOME` | Use a service checkout instead of the bundled copy |
-| `--show onboarding\|hud\|listening\|running\|settings\|companion\|draghelper` | Open one surface without activating the app |
+| `--show onboarding\|hud\|listening\|running\|failed\|settings\|companion\|draghelper` | Open one surface without activating the app |
 | `--settings-tab general\|model\|agents\|service` | First settings tab |
 | `--run "<task>"` | Send a task from the command bar (end-to-end checks; the bar does not take the keyboard) |
 | `--voice` | Start voice mode in the command bar; with `OPENSKYDIVE_VOICE_FILE` (audio paths joined by `:`) each take plays the next file instead of the microphone |

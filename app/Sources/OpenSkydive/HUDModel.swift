@@ -120,6 +120,17 @@ final class HUDModel: ObservableObject {
         focusRequest += 1
     }
 
+    /// The output card's close button: a finished, failed or queued result goes and the bar is idle again
+    /// (the thread is kept; a queued instruction is dropped). Never closes a running task.
+    func dismissOutput() {
+        guard phase != .running && phase != .idle else { return }
+        queued.removeAll()
+        phase = .idle
+        activity = ""
+        expanded = false
+        focusRequest += 1
+    }
+
     private func begin(_ line: String) {
         // A run this one replaces (a new task while running) must not finish it with its late events.
         if let runID { ended.insert(runID) }
@@ -253,36 +264,6 @@ final class HUDModel: ObservableObject {
         }
     }
 
-    static func displayAgent(_ raw: String?) -> String {
-        let s = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if s.isEmpty || s == "unknown" { return "MCP Agent" }
-        let base = s.split(separator: "/", maxSplits: 1).first.map(String.init)?.lowercased() ?? s.lowercased()
-        switch base {
-        case "claude-code", "claude-code-channel", "claude": return "Claude Code"
-        case "codex", "codex-cli", "openai-codex": return "Codex"
-        case "grok", "grok-cli": return "Grok"
-        case "grok-bot": return "Grok Bot"
-        case "workbuddy", "work-buddy": return "WorkBuddy"
-        case "doubao", "doubao-work": return "Doubao"
-        case "dsh", "dsh-mcp-client", "deepseek-harness": return "DeepSeek"
-        case "opencode", "opencode-cli": return "OpenCode"
-        case "omp", "omp-coding-agent", "oh-my-pi": return "Oh My Pi"
-        case "openclaw", "openclaw-bundle-mcp", "openclaw-mcp": return "OpenClaw"
-        case "hermes", "hermes-agent": return "Hermes"
-        case "cindy", "cindy-desktop": return "Cindy"
-        case "antigravity", "agy": return "Antigravity"
-        default: return s
-        }
-    }
-
-    /// "Click in TextEdit", or the step's own label when it says more than an element index.
-    static func describe(action: String?, app: String?, label: String?) -> String {
-        let verb = (action ?? "step").replacingOccurrences(of: "_", with: " ").capitalized
-        let place = app.map { " in \($0)" } ?? ""
-        guard let label, !label.isEmpty, !label.hasPrefix("element ") else { return verb + place }
-        return action == "type" ? "Typing \u{201C}\(label)\u{201D}\(place)" : "\(verb) \u{201C}\(label)\u{201D}\(place)"
-    }
-
     /// An event belongs to the current run; before its id is known, any run that has not ended here.
     private func mine(_ run: String?) -> Bool {
         guard let run else { return true }
@@ -305,19 +286,5 @@ final class HUDModel: ObservableObject {
         self.text = rest.map(\.text).joined(separator: "\n")
         pointer = nil
         submit()
-    }
-
-    // MARK: Previews for scripted screenshots (no audio, no service call)
-
-    func previewListening() {
-        isListening = true
-        text = "Open Calculator and add 12 and 44"
-        levels = [0.35, 0.8, 0.55, 0.95, 0.45]
-    }
-
-    func previewRunning() {
-        phase = .running
-        activity = "Clicking “+” in Calculator"
-        onStep?("preview-claude", "Claude Code", nil, activity)
     }
 }

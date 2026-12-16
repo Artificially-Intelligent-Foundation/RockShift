@@ -83,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "hud": hud.show(takeKey: false)
         case "listening": hud.show(takeKey: false); hud.model.previewListening()
         case "running": hud.show(takeKey: false); hud.model.previewRunning()
+        case "failed": hud.show(takeKey: false); hud.model.previewFailed()
         case "companion": hud.companion.preview()
         case "draghelper":
             NSWorkspace.shared.open(Permission.accessibility.settingsURL, configuration: Self.background)
