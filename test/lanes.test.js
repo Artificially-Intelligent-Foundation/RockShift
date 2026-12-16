@@ -56,6 +56,9 @@ test("laneOf: draw runs alone; pointer-only plans share their app; keys and elem
   assert.equal(lane("act", { steps: [{ click: 17 }] }).shared, false, "element indices change with any AX dump");
   assert.equal(lane("act", { steps: [{ click: 17 }] }).indexed, true);
   assert.equal(lane("act", { steps: [{ click: [1, 2] }] }).indexed, false);
+  for (const app of ["Device Hub", "com.apple.dt.Devices", "/Applications/Device Hub.app"]) {
+    assert.equal(laneOf("act", { app, steps: [{ click: [10, 20] }] }).shared, false, `${app}: one phone screen is never shared`);
+  }
   assert.equal(lane("act", { steps: [{ scroll: { target: 4, direction: "down", pages: 1 } }] }).shared, false);
   assert.equal(lane("act", { steps: [{ click: [1, 1] }, { type: "hi" }] }).shared, false, "typing goes to the app's focus");
   assert.equal(lane("act", { steps: [{ key: "Return" }] }).shared, false);

@@ -150,6 +150,7 @@ export class Runtime {
     args = this.keepWidth(name, args);
     const lane = laneOf(name, args);
     const label = `${client} ${name}${lane.app ? ` ${lane.app}` : ""}${lane.exclusive ? " (foreground)" : ""}`;
+    const who = owner ?? `client:${client}`;
     try {
       const result = await this.run(async () => {
         if (name === "observe") {
@@ -176,8 +177,8 @@ export class Runtime {
           return { content, isError: !rest.ok };
         }
         throw new Error(`unknown tool ${name}`);
-      }, { ...lane, label, signal: queued, owner: owner ?? `client:${client}` });
-      this.log(`${client} ${name} ${args.app} ok=${!result.isError} ${Date.now() - t0}ms`);
+      }, { ...lane, label, signal: queued, owner: who });
+      this.log(`${client} ${name} ${args.app} ok=${!result.isError} ${Date.now() - t0}ms owner=${who.slice(0, 20)}`);
       return result;
     } catch (e) {
       this.log(`${client} ${name} error ${e.message}`);
@@ -203,13 +204,22 @@ export class Runtime {
 // real mouse; shared with other plans on the app when every step is pointer-only (coordinates,
 // drags, vision clicks, shifts by AX text, waits). Typing and keys go to the app's focused
 // element, and element indices change with any AX dump of the app, so those plans run alone on it
-// (indexed: the indices must come from this agent's own last read of the app).
+// (indexed: the indices must come from this agent's own last read of the app). A single-screen app
+// (Device Hub streams one physical iPhone) is never shared: every tap changes the one screen the
+// other agent's plan was made for, so its plans run whole, one after another.
 export function laneOf(name, args = {}) {
   const steps = name === "act" && Array.isArray(args.steps) ? args.steps.filter((s) => s && typeof s === "object") : [];
   const exclusive = steps.some((s) => "draw" in s);
-  const shared = name === "act" && !exclusive && steps.length > 0 && steps.every(pointerOnly);
+  const shared = name === "act" && !exclusive && steps.length > 0 && steps.every(pointerOnly) && !singleScreen(args.app);
   const indexed = steps.some((s) => ("click" in s && !Array.isArray(s.click)) || ("scroll" in s && !Array.isArray(s.scroll?.target)));
   return { app: typeof args.app === "string" && args.app ? args.app : null, exclusive, shared, indexed };
+}
+
+const SINGLE_SCREEN = ["com.apple.dt.devices", "device hub", "devicehub"];
+export function singleScreen(app) {
+  const s = String(app ?? "").trim().toLowerCase();
+  const base = (s.split("/").filter(Boolean).pop() ?? "").replace(/\.app$/, "");
+  return SINGLE_SCREEN.includes(s) || SINGLE_SCREEN.includes(base);
 }
 
 function pointerOnly(s) {
