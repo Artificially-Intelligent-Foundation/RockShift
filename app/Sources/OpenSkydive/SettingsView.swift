@@ -1,4 +1,5 @@
 // Settings window: General (hotkeys, focus, voice language, mouse speed), Model, Agents and Service.
+// The window is Liquid Glass (WindowGlass) and a glass capsule tab bar picks the page.
 import SwiftUI
 
 struct SettingsView: View {
@@ -6,6 +7,14 @@ struct SettingsView: View {
     var onboarding: () -> Void
     @StateObject private var config = ConfigFile()
     @State private var tab = Self.initialTab
+    @State private var agentReloads = 0
+
+    static let tabs = [
+        SettingsTab(id: "general", title: "General", symbol: "gearshape"),
+        SettingsTab(id: "model", title: "Model", symbol: "cpu"),
+        SettingsTab(id: "agents", title: "Agents", symbol: "person.2.wave.2"),
+        SettingsTab(id: "service", title: "Service", symbol: "server.rack"),
+    ]
 
     /// `--settings-tab general|model|agents|service` picks the first tab (for scripted screenshots).
     static var initialTab: String {
@@ -14,18 +23,33 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        TabView(selection: $tab) {
-            GeneralSettings(onboarding: onboarding)
-                .tabItem { Label("General", systemImage: "gearshape") }.tag("general")
-            ModelSettings(config: config, supervisor: supervisor)
-                .tabItem { Label("Model", systemImage: "cpu") }.tag("model")
-            AgentsSettings()
-                .tabItem { Label("Agents", systemImage: "person.2.wave.2") }.tag("agents")
-            ServiceSettings(supervisor: supervisor)
-                .tabItem { Label("Service", systemImage: "server.rack") }.tag("service")
+        page
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Forms draw on the window's glass instead of their own opaque backdrop.
+            .scrollContentBackground(.hidden)
+            .background(WindowGlass())
+            .frame(width: 640, height: 600)
+            // One toolbar on every tab, so the window keeps its height: the tab bar in the middle and,
+            // on Agents, a refresh button at the trailing edge.
+            .toolbar {
+                ToolbarItem(placement: .principal) { GlassTabBar(tabs: Self.tabs, selection: $tab) }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { agentReloads += 1 } label: { Label("Reload", systemImage: "arrow.clockwise") }
+                        .labelStyle(.iconOnly)
+                        .help("Reload the connected agents")
+                        .opacity(tab == "agents" ? 1 : 0)
+                        .disabled(tab != "agents")
+                }
+            }
+    }
+
+    @ViewBuilder private var page: some View {
+        switch tab {
+        case "model": ModelSettings(config: config, supervisor: supervisor)
+        case "agents": AgentsSettings(reloads: agentReloads)
+        case "service": ServiceSettings(supervisor: supervisor)
+        default: GeneralSettings(onboarding: onboarding)
         }
-        .padding(.top, 28)
-        .frame(width: 640, height: 600)
     }
 }
 
@@ -64,6 +88,8 @@ struct GeneralSettings: View {
 }
 
 struct AgentsSettings: View {
+    /// Bumped by the refresh button in the Settings toolbar.
+    var reloads = 0
     @State private var agents: [AgentUsage] = []
 
     var body: some View {
@@ -93,7 +119,7 @@ struct AgentsSettings: View {
         }
         .formStyle(.grouped)
         .onAppear { agents = ConnectedAgents.load() }
-        .toolbar { Button("Reload") { agents = ConnectedAgents.load() } }
+        .onChange(of: reloads) { agents = ConnectedAgents.load() }
     }
 }
 
