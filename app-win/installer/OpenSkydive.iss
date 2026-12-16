@@ -110,17 +110,20 @@ end;
 
 // Stops every process whose executable lives under the install directory: the app, its node service and the
 // detached native helper, which Restart Manager does not see. Other node.exe processes are left alone.
+// Setup and the uninstaller are 32-bit: {sysnative} runs the 64-bit PowerShell, and Win32_Process.ExecutablePath
+// (unlike Get-Process .Path, empty for a 64-bit process seen from a 32-bit one) names every process's image.
 procedure StopInstalledProcesses(Dir: String);
 var
   Code: Integer;
   Script: String;
 begin
   if not DirExists(Dir) then Exit;
-  Script := '$d = ''' + AddBackslash(Dir) + '''; Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($d, ' +
-    '[StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue';
-  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -NonInteractive -Command "' + Script + '"',
+  Script := '$d = ''' + AddBackslash(Dir) + '''; Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and ' +
+    '$_.ExecutablePath.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { ' +
+    'Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }';
+  Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -NonInteractive -Command "' + Script + '"',
     '', SW_HIDE, ewWaitUntilTerminated, Code);
-  Sleep(500);
+  Sleep(1000);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
