@@ -57,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// openskydive://settings (the agents' open_settings tool, a link or `open` in a shell) and
-    /// openskydive://permissions come to the front: the user asked for them. openskydive://bar opens the
+    /// openskydive://permissions and openskydive://support come to the front: the user asked for them. openskydive://bar opens the
     /// command bar like a scripted open, without taking typing from the front app; a click on it does.
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == "openskydive" {
@@ -65,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "settings": showSettings()
             case "permissions": showOnboarding(page: 1)
             case "onboarding": showOnboarding()
+            case "support": SupportWindow.shared.show()
             case "bar", "hud": if !hud.isVisible { hud.show(takeKey: false) } // an open bar keeps its focus
             default: NSLog("OpenSkydive: unknown link \(url)")
             }
@@ -82,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "onboarding": showOnboarding(activate: false, page: Int(launchOption("--onboarding-page") ?? "") ?? 0)
         case "settings": showSettings(activate: false)
         case "hud": hud.show(takeKey: false)
+        case "support": SupportWindow.shared.show(activate: false)
         case "listening": hud.show(takeKey: false); hud.model.previewListening()
         case "running": hud.show(takeKey: false); hud.model.previewRunning()
         case "failed": hud.show(takeKey: false); hud.model.previewFailed()
@@ -188,6 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Permissions…"), #selector(openOnboarding)))
         menu.addItem(item(String(localized: "Settings…"), #selector(openSettings), key: ","))
+        menu.addItem(item(String(localized: "Contact Support…"), #selector(contactSupport)))
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Quit OpenSkydive"), #selector(quit), key: "q"))
     }
@@ -202,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func stopRun() { hud.model.stop() }
     @objc func openOnboarding() { showOnboarding(page: 1) }
     @objc func openSettings() { showSettings() }
+    @objc func contactSupport() { SupportWindow.shared.show() }
     @objc private func quit() { NSApp.terminate(nil) }
 
     // MARK: Launch options

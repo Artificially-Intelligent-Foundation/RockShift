@@ -61,6 +61,13 @@ struct GeneralSettings: View {
                 Text("Reserved: today every click happens in the background and the pointer never moves.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("Help") {
+                LabeledContent("Questions or problems?") {
+                    Button("Contact Support") { SupportWindow.shared.show() }
+                }
+                Text("Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a guest.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

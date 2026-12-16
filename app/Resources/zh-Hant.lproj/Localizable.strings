@@ -300,3 +300,15 @@
 "Access Token saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing." = "Access Token 已存入鑰匙圈。語音使用豆包串流語音辨識 2.0，具二次校正和語意順滑。";
 "Vocabulary" = "詞庫";
 "Rewrite what I say before sending" = "傳送前改寫我說的話";
+
+/* Support */
+"Contact Support…" = "聯絡客服…";
+"Contact Support" = "聯絡客服";
+"OpenSkydive Support" = "OpenSkydive 客服";
+"Help" = "說明";
+"Questions or problems?" = "有問題或遇到狀況？";
+"Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a guest." = "與 OpenSkydive 團隊線上溝通。登入後客服能看到你的帳號；未登入則以訪客身分溝通。";
+"Connecting to support…" = "正在連線客服…";
+"Support chat couldn't load" = "無法載入客服對話";
+"Check your internet connection, then try again." = "請檢查網路連線，然後再試一次。";
+"Try Again" = "再試一次";

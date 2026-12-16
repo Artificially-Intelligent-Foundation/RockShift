@@ -1,8 +1,11 @@
 # OpenSkydive homepage
 
 Live at <https://openskydive.bot>. A static page with no build step and no external fonts or libraries:
-`index.html`, `style.css`, `assets/` and `CNAME`. Its only script is the light/dark toggle: the page follows the
+`index.html`, `style.css`, `assets/` and `CNAME`. Its own script is the light/dark toggle: the page follows the
 system theme (`prefers-color-scheme`) until the toggle pins one on `<html data-theme>` (saved in `localStorage`).
+The one outside script is the Intercom support launcher (workspace `ehh8276t`, loaded after `load`): it boots
+as a visitor only, takes `--orange` as its colour and follows the theme toggle; the shared workspace brand in its header is swapped for “OpenSkydive Support”
+(exact text match only). Signed-in support is in the app.
 It has four parts: the introduction with the drawing demo, the background-mode demo, how it works (with the
 measured numbers and two comparison charts in HTML bars that take their colours from the theme variables), and
 getting started.

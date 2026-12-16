@@ -16,6 +16,8 @@ enum MainMenu {
         bar.target = target
         let perms = app.addItem(withTitle: String(localized: "Permissions…"), action: #selector(AppDelegate.openOnboarding), keyEquivalent: "")
         perms.target = target
+        let support = app.addItem(withTitle: String(localized: "Contact Support…"), action: #selector(AppDelegate.contactSupport), keyEquivalent: "")
+        support.target = target
         app.addItem(.separator())
         app.addItem(withTitle: String(localized: "Hide OpenSkydive"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let others = app.addItem(withTitle: String(localized: "Hide Others"), action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
