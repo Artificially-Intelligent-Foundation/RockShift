@@ -41,10 +41,11 @@ public sealed partial class OutputCard : Grid
             IsHitTestVisible = false,
         };
 
-        statusIcon = new FontIcon { FontSize = 15, Foreground = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center };
+        statusIcon = new FontIcon { FontSize = 16, Foreground = new SolidColorBrush(Colors.White), VerticalAlignment = VerticalAlignment.Center };
         headerText = new TextBlock
         {
-            FontSize = 15,
+            FontFamily = new FontFamily("Segoe UI Variable Text"),
+            FontSize = 16,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Colors.White),
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -59,7 +60,7 @@ public sealed partial class OutputCard : Grid
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        var headerRow = new Grid { Height = 40, ColumnSpacing = 8, Padding = new Thickness(16, 0, 14, 0) };
+        var headerRow = new Grid { Height = 40, ColumnSpacing = 8, Padding = new Thickness(16, 0, 16, 0) };
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -74,7 +75,7 @@ public sealed partial class OutputCard : Grid
         headerBtn.Content = headerRow;
         headerBtn.Click += (_, _) => this.onToggleExpand();
 
-        transcriptList = new StackPanel { Spacing = 4, Padding = new Thickness(16, 0, 16, 12) };
+        transcriptList = new StackPanel { Spacing = 4, Padding = new Thickness(16, 0, 16, 16) };
         transcriptScroll = new ScrollViewer
         {
             MaxHeight = 230,
@@ -137,8 +138,9 @@ public sealed partial class OutputCard : Grid
                 transcriptList.Children.Add(new TextBlock
                 {
                     Text = line,
+                    FontFamily = new FontFamily("Segoe UI Variable Text"),
                     FontSize = 12,
-                    Foreground = new SolidColorBrush(Color.FromArgb(230, 242, 242, 247)),
+                    Foreground = new SolidColorBrush(Color.FromArgb(255, 0xE9, 0xE9, 0xE9)),
                     TextWrapping = TextWrapping.Wrap,
                     IsTextSelectionEnabled = true,
                 });

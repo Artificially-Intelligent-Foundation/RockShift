@@ -12,8 +12,8 @@ namespace OpenSkydive.Companion;
 /// </summary>
 internal static class AgentCursorRenderer
 {
-    public const float DipWidth = 240f;
-    public const float DipHeight = 76f;
+    public const float DipWidth = 210f;
+    public const float DipHeight = 64f;
     public const float TipDipX = 9f;
     public const float TipDipY = 9f;
 
@@ -54,65 +54,33 @@ internal static class AgentCursorRenderer
         using var shadowGeo = geo.Transform(Matrix3x2.CreateTranslation(0f, 1.5f));
         ds.FillGeometry(shadowGeo, Color.FromArgb(dark ? (byte)115 : (byte)80, 0, 0, 0));
 
-        var fill = dark ? Color.FromArgb(255, 23, 23, 24) : Color.FromArgb(255, 255, 255, 255);
-        var edge = dark ? Color.FromArgb(160, 255, 255, 255) : Color.FromArgb(56, 0, 0, 0);
+        var fill = dark ? Color.FromArgb(255, 23, 23, 23) : Color.FromArgb(255, 255, 255, 255);
+        var edge = dark ? Color.FromArgb(158, 255, 255, 255) : Color.FromArgb(56, 0, 0, 0);
         ds.FillGeometry(geo, fill);
-        ds.DrawGeometry(geo, edge, 0.85f);
+        ds.DrawGeometry(geo, edge, 0.75f);
     }
 
     static void DrawBadge(CanvasDrawingSession ds, string agent, string? caption, Color accent)
     {
         if (string.IsNullOrWhiteSpace(agent)) return;
-        const float bx = 24f, by = 24f, padX = 9f, padY = 4f, maxW = 196f;
+        const float bx = 24f, by = 24f, padX = 8f, padY = 3.5f, maxW = 168f;
 
         using var nameFmt = new CanvasTextFormat
         {
-            FontFamily = "Segoe UI Variable Text",
-            FontSize = 11.5f,
+            FontFamily = "Segoe UI Variable Small",
+            FontSize = 11f,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             WordWrapping = CanvasWordWrapping.NoWrap,
             TrimmingGranularity = CanvasTextTrimmingGranularity.Character,
         };
-        using var nameLayout = new CanvasTextLayout(ds, agent, nameFmt, maxW - padX * 2, 20f);
-        var hasCaption = !string.IsNullOrWhiteSpace(caption);
-        CanvasTextLayout? capLayout = null;
-        if (hasCaption)
-        {
-            using var capFmt = new CanvasTextFormat
-            {
-                FontFamily = "Segoe UI Variable Text",
-                FontSize = 10.5f,
-                FontWeight = Microsoft.UI.Text.FontWeights.Normal,
-                WordWrapping = CanvasWordWrapping.NoWrap,
-                TrimmingGranularity = CanvasTextTrimmingGranularity.Character,
-            };
-            capLayout = new CanvasTextLayout(ds, caption!, capFmt, maxW - padX * 2, 18f);
-        }
+        using var nameLayout = new CanvasTextLayout(ds, agent, nameFmt, maxW - padX * 2, 18f);
+        var pillW = Math.Min(maxW, Math.Max(36f, (float)nameLayout.LayoutBounds.Width + padX * 2));
+        var pillH = (float)nameLayout.LayoutBounds.Height + padY * 2;
+        var radius = pillH / 2f;
 
-        try
-        {
-            var contentW = (float)nameLayout.LayoutBounds.Width;
-            var contentH = (float)nameLayout.LayoutBounds.Height;
-            if (capLayout is not null)
-            {
-                contentW = Math.Max(contentW, (float)capLayout.LayoutBounds.Width);
-                contentH += 2f + (float)capLayout.LayoutBounds.Height;
-            }
-            var pillW = Math.Min(maxW, Math.Max(42f, contentW + padX * 2));
-            var pillH = contentH + padY * 2;
-            var radius = hasCaption ? 11f : pillH / 2f;
-
-            ds.FillRoundedRectangle(bx, by + 1.5f, pillW, pillH, radius, radius, Color.FromArgb(72, 0, 0, 0));
-            ds.FillRoundedRectangle(bx, by, pillW, pillH, radius, radius, accent with { A = 235 });
-            ds.DrawRoundedRectangle(bx, by, pillW, pillH, radius, radius, Color.FromArgb(76, 255, 255, 255), 0.75f);
-
-            ds.DrawTextLayout(nameLayout, bx + padX, by + padY - 1f, Color.FromArgb(255, 255, 255, 255));
-            if (capLayout is not null)
-                ds.DrawTextLayout(capLayout, bx + padX, by + padY + (float)nameLayout.LayoutBounds.Height + 1f, Color.FromArgb(220, 255, 255, 255));
-        }
-        finally
-        {
-            capLayout?.Dispose();
-        }
+        ds.FillRoundedRectangle(bx, by + 1.5f, pillW, pillH, radius, radius, Color.FromArgb(72, 0, 0, 0));
+        ds.FillRoundedRectangle(bx, by, pillW, pillH, radius, radius, accent);
+        ds.DrawRoundedRectangle(bx, by, pillW, pillH, radius, radius, Color.FromArgb(72, 255, 255, 255), 0.6f);
+        ds.DrawTextLayout(nameLayout, bx + padX, by + padY - 1f, Color.FromArgb(255, 255, 255, 255));
     }
 }

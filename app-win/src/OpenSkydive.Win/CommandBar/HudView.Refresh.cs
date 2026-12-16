@@ -88,12 +88,13 @@ public sealed partial class HudView
     {
         var host = new Grid { Height = 40, MaxWidth = maxWidth };
         host.Children.Add(new GlassSurface { Family = GlassFamily.CommandBar, UseHostBackdrop = true, CornerRadius = new CornerRadius(20), IsHitTestVisible = false });
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(14, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14, Foreground = new SolidColorBrush(Colors.White) });
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(16, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new SolidColorBrush(Colors.White) });
         row.Children.Add(new TextBlock
         {
             Text = text,
-            FontSize = 14,
+            FontFamily = new FontFamily("Segoe UI Variable Text"),
+            FontSize = 16,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Colors.White),
             TextTrimming = TextTrimming.CharacterEllipsis,

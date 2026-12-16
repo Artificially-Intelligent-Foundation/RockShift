@@ -46,8 +46,10 @@ public sealed partial class HudView : Grid
         this.onOpenSettings = onOpenSettings;
         this.onLayoutChanged = onLayoutChanged;
         RequestedTheme = ElementTheme.Dark;
+        // 1% black fill so clicks in gaps between capsules still reach the panel.
+        Background = new SolidColorBrush(Color.FromArgb(3, 0, 0, 0));
         Padding = new Thickness(14);
-        Width = 588;
+        Width = 600;
 
         var rootStack = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
 
@@ -64,17 +66,20 @@ public sealed partial class HudView : Grid
 
         captionBlock = new TextBlock
         {
+            FontFamily = new FontFamily("Segoe UI Variable Small"),
             FontSize = 11,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(Color.FromArgb(170, 255, 255, 255)),
+            Foreground = new SolidColorBrush(Color.FromArgb(255, 0x74, 0x74, 0x74)),
             Visibility = Visibility.Collapsed,
         };
         inputBox = new TextBox
         {
             PlaceholderText = "Describe a task for your PC",
+            FontFamily = new FontFamily("Segoe UI Variable Text"),
             FontSize = 17,
             FontWeight = Microsoft.UI.Text.FontWeights.Medium,
             Foreground = new SolidColorBrush(Colors.White),
+            PlaceholderForeground = new SolidColorBrush(Color.FromArgb(255, 0x68, 0x68, 0x68)),
             Background = new SolidColorBrush(Colors.Transparent),
             BorderThickness = new Thickness(0),
             Padding = new Thickness(0, 2, 0, 2),
@@ -136,7 +141,7 @@ public sealed partial class HudView : Grid
             else model.ToggleListening();
         };
 
-        var barRow = new Grid { ColumnSpacing = 10, Padding = new Thickness(22, 0, 9, 0) };
+        var barRow = new Grid { ColumnSpacing = 12, Padding = new Thickness(22, 0, 8, 0) };
         barRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         barRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         barRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

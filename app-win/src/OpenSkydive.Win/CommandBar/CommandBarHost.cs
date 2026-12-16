@@ -30,24 +30,11 @@ public sealed class CommandBarHost : ICommandBarHost, IDisposable
 
     public void ShowPreview(string surface)
     {
-        switch (surface.Trim().ToLowerInvariant())
-        {
-            case "gallery":
-            case "design-gallery":
-                ShowGallery();
-                break;
-            case "companion":
-                hud.Show(takeKey: false);
-                hud.PreviewCompanions();
-                break;
-            case "voice":
-                hud.Show(takeKey: false);
-                hud.Model.StartVoice(continuous: false);
-                break;
-            default:
-                hud.Show(takeKey: false);
-                break;
-        }
+        var key = surface.Trim().ToLowerInvariant();
+        if (key is "gallery" or "design-gallery") { ShowGallery(); return; }
+        hud.Show(takeKey: false);
+        if (key == "companion") { hud.PreviewCompanions(); return; }
+        hud.ApplyPreviewState(key);
     }
 
     public void ShowGallery()

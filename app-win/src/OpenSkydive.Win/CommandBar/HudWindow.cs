@@ -49,9 +49,9 @@ sealed class TransparentBackdrop : SystemBackdrop
 /// </summary>
 public sealed class HudWindow : IDisposable
 {
-    const double BaseWidth = 588;
+    const double BaseWidth = 600;
     const double BaseHeight = 136;
-    const double ExpandedExtra = 260;
+    const double ExpandedExtra = 300;
 
     readonly Window window;
     readonly nint hwnd;
@@ -132,6 +132,11 @@ public sealed class HudWindow : IDisposable
             }
         };
         Model.RunEnded += id => { if (id is not null) companion.Dismiss(id, 1.8); };
+        window.Activated += (_, e) =>
+        {
+            if (e.WindowActivationState == WindowActivationState.Deactivated && visible && !Model.IsBusy && string.IsNullOrEmpty(Model.Text))
+                Hide();
+        };
     }
 
     public void Toggle() { if (visible) Hide(); else Show(takeKey: true); }
@@ -178,6 +183,13 @@ public sealed class HudWindow : IDisposable
     }
 
     public void PreviewCompanions() => companion.Preview();
+
+    public void ApplyPreviewState(string state)
+    {
+        Model.ApplyPreview(state, board);
+        view.Refresh();
+        ResizeForContent();
+    }
 
     void HandleEscape() { if (Model.IsBusy) Model.Stop(); else Hide(); }
 
