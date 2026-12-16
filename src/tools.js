@@ -20,6 +20,7 @@ import { observeApp } from "./screentext.js";
 import { Lanes } from "./lanes.js";
 import { holdDesk } from "./desk.js";
 import { listPatterns } from "./sheet.js";
+import { SHEET_STEPS } from "./sheetwrite.js";
 
 export const VERSION = "0.1.0";
 // Named pictures for act {fill} (skills/<name>/pattern.json), listed in its description.
@@ -55,6 +56,10 @@ export const TOOLS = [
       "px_per_unit is in the last screenshot's pixels; the measured scale is kept for the next shift of that element), " +
       "{fill: {pattern: name} | {grid: [strings], palette: {char: \"#RRGGBB\"}}, cell?, row_ms?} (Microsoft Excel only: paints a pixel picture into square cells row by row, centred in the window, in about 3 s, through Excel's scripting interface with no focus or pointer; a sheet that already holds anything is kept and the picture goes on a new sheet; one grid character per cell, \".\" empty; " +
       `named pictures: ${PATTERNS}. A Christmas tree in Excel is {fill: {pattern: \"christmas-tree\"}}, as the whole plan), ` +
+      "{write: {at: \"B2\", rows: [[...], ...], header?, format?, cell_ms?}} (Microsoft Excel only: real values into the active sheet cell by cell; a string starting with = is a formula; header: true styles the first row; format: a number format such as \"#,##0\" for the rows below it), " +
+      "{chart: {data: \"A1:B8\", type: column|bar|line|pie|doughnut|area, at: \"E2\", to: \"K16\", title?}} (Excel: a native chart drawn out from cell at to cell to; it follows its data while other cursors still write it), " +
+      "{note: {text, at, to, fill?, size?}} (Excel: a text box drawn out over at..to, then its text written in). write, chart and note use Excel's scripting interface, never focus, keys or the real pointer, " +
+      "and move the plan's cursor onto each cell or box as it lands; plans of only these steps share Excel in act_together, so several cursors build one sheet at once (give each its own cells), " +
       "{quit: true} (macOS: quits the app as its Quit menu command does, so a browser closes with all its tabs; a background app ignores cmd+w, and a cmd+q key step runs as quit; the app is then not started again by a read for a while), " +
       "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
@@ -225,7 +230,8 @@ export function singleScreen(app) {
 function pointerOnly(s) {
   if ("click" in s) return Array.isArray(s.click);
   if ("scroll" in s) return Array.isArray(s.scroll?.target);
-  return ["drag", "strokes", "locate_click", "shift", "wait"].some((k) => k in s);
+  // Excel content steps: each Excel call is atomic and needs no focus, so agents writing one sheet interleave.
+  return ["drag", "strokes", "locate_click", "shift", "wait", ...SHEET_STEPS].some((k) => k in s);
 }
 
 // The pixel size of a screenshot, stated beside it: click, drag and draw coordinates are read in

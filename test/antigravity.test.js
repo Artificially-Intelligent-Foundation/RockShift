@@ -18,7 +18,11 @@ test("every decider reads one instruction text; only the platform's words differ
   const macNames = "An app is named by its bundle id, its name or part of its name (剪映 is 剪映专业版, bundle id com.lemon.lvpro).";
   const winNames = "An app is named by its image name (mspaint.exe), its Start menu name or part of it (剪映 is 剪映专业版, 画图 is Paint) or its AppUserModelID.";
   assert.ok(mac.includes(macNames) && win.includes(winNames));
-  assert.equal(tail(win).replace(/剪映 on a Mac/g, "剪映").replace(winNames, macNames), tail(mac));
+  // The Excel content steps (write, chart, note) exist only on macOS.
+  const macSheet = mac.slice(mac.indexOf("\nSpreadsheets in Microsoft Excel"), mac.indexOf(" " + macNames));
+  assert.match(macSheet, /act_together runs such plans at the same time/);
+  assert.doesNotMatch(win, /Spreadsheets in Microsoft Excel/);
+  assert.equal(tail(win).replace(/剪映 on a Mac/g, "剪映").replace(winNames, macNames), tail(mac).replace(macSheet, ""));
   // OpenSkydive's Settings window exists only in the macOS app.
   assert.match(mac, /call open_settings/);
   assert.doesNotMatch(win, /open_settings/);

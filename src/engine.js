@@ -9,6 +9,7 @@ import { shiftStep } from "./shift.js";
 import { stateFor } from "./state.js";
 import { keyboardRefusal } from "./keyguard.js";
 import { fillStep } from "./sheet.js";
+import { isSheetStep, sheetStep } from "./sheetwrite.js";
 import { isQuitStep, quitStep } from "./quit.js";
 
 const q = (v) => JSON.stringify(v);
@@ -198,6 +199,7 @@ export class Engine {
       return `clicked ${q(r.point)} from vision in ${r.ms} ms${r.aborted ? " (stream stopped early)" : ""}`;
     }
     if ("fill" in step) { checkAbort(sig); return fillStep(app, step.fill, { signal: sig, onStep: on }); }
+    if (isSheetStep(step)) { checkAbort(sig); return sheetStep(app, step, { signal: sig, onStep: on, frame: () => this.x.windowFrame?.(app) }); }
     throw new Error(`unknown step ${q(step)}`);
   }
 
