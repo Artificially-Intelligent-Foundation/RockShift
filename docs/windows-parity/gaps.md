@@ -179,3 +179,13 @@ eye with no open gap.
 |---|---|---|---|
 | R9-1 | `--show companion`: no agent cursor is on screen 5 s after launch (full-screen capture, display awake), so the cursor look still cannot be compared | WIN·命令栏 | command-bar.md §7 |
 | R9-2 | Idle bar: the gear's 40 pt dark disc is still not visible against a light or blue backdrop (the output close disc is) | WIN·命令栏 | command-bar.md §3 |
+
+## Round 10 (2026-12-17, main 02c57cc)
+
+R9-1 verified: launched by an interactive normal-integrity task and captured 4 s later, both preview cursors show
+with no bar (my earlier captures came after the preview timeout because the desktop bridge launch returns late).
+R9-2 withdrawn: the gear's dark 40 pt disc is drawn; my sample point fell on the backdrop beside it.
+
+| # | Gap | Owner | Spec |
+|---|---|---|---|
+| R10-1 | Cursor colours follow the old per-agent table (Claude coral 0.85/0.45/0.32, Codex teal). macOS moved to family theme colours with collision fallbacks in 0e2a78b (Codex/GPT purple, DeepSeek blue, WorkBuddy green, Grok rainbow) and its preview now shows six cursors | WIN·命令栏 | command-bar.md §7 (updated) |
