@@ -45,8 +45,8 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 | `GET /api/openskydive/support/identity` | none | `{app_id, user_id, token}`; signed Intercom identity |
 | `POST /api/openskydive/v1/chat/completions` | OpenAI Chat Completions, streaming | OpenAI-compatible; metered against the plan |
 
-`account` is `{user_id, email, plan, plan_ends_at, credits: {used, limit}, gateway}`. `plan` is `null`
-without a paid plan. `gateway` is `null` until a plan is active, then
+`account` is `{user_id, email, plan, plan_ends_at, credits: {used, limit}, gateway}`. `plan` is `trial` during the
+free trial (below), a plan id while a paid plan runs, and `null` otherwise. `gateway` is `null` until a plan is active, then
 `{base_url, model, convention, context_tokens, models}`. `models` lists every hosted model as
 `{id, convention, reasoning_style, default_reasoning, context_tokens}`, default first: `Mars-1.8 Ember`,
 `Mars-2.0 Flare` and `Mars-2.0 Blaze`, each with `reasoning_style` `openai` (`reasoning_effort` low, medium or
@@ -129,6 +129,14 @@ hosted-model usage, 1 credit = US$0.01: Starter 190, Pro 2,690, Max 10,000. The 
 `Mars-1.8 Ember` (default), `Mars-2.0 Flare` and `Mars-2.0 Blaze`, all with thinking level `low` unless the user
 picks another. Model ids are these product names: the gateway maps each to the model behind it, and no response
 names the vendor or its model id.
+
+### Free trial
+
+Every account gets one free trial: plan `trial`, 30 days, 2,000 credits, metered like a paid plan. The server grants
+it on the first read of the account (the sign-in exchange, `GET /api/openskydive/me` or the web console), so the
+sign-in answer already carries `plan: "trial"` and a `gateway`, and the hosted models work at once. It is granted once
+per account and never returns after it ends. It is not sold, so `GET /api/openskydive/plans` does not list it; buying a
+plan during the trial carries the unspent trial credits over.
 
 Prices are monthly. The server's `GET /api/openskydive/plans` is the source of truth; the website and the
 app read it and show these values only while it cannot be reached.

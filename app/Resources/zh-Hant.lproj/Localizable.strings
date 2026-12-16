@@ -325,6 +325,8 @@
 "Plan" = "方案";
 "No plan" = "未訂閱";
 "%@, renews %@" = "%1$@，%2$@ 續訂";
+"Free trial" = "免費試用";
+"Free trial, ends %@" = "免費試用，%@ 到期";
 "Usage this month" = "本月用量";
 "Choose a plan" = "選擇方案";
 "Change plan" = "變更方案";

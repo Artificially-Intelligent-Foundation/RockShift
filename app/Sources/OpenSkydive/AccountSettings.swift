@@ -87,7 +87,7 @@ struct AccountSettings: View {
                 }
             }
             HStack {
-                Button(model.status.plan == nil ? String(ui: "Choose a plan") : String(ui: "Change plan")) { showPlans = true }
+                Button(model.status.plan == nil || model.status.plan == "trial" ? String(ui: "Choose a plan") : String(ui: "Change plan")) { showPlans = true }
                 Button("Refresh") { Task { await model.run { try await model.client.refresh() } } }
                 Spacer()
                 Button("Sign out", role: .destructive) { Task { await model.run { try await model.client.logout() } } }
@@ -122,6 +122,11 @@ struct AccountSettings: View {
 
     private var planLabel: String {
         guard let p = model.status.plan else { return String(ui: "No plan") }
+        // The free trial (docs/account.md) ends; it does not renew.
+        if p == "trial" {
+            guard let end = model.status.planEndsAt?.prefix(10) else { return String(ui: "Free trial") }
+            return String(ui: "Free trial, ends \(String(end))")
+        }
         guard let end = model.status.planEndsAt?.prefix(10) else { return p.capitalized }
         return String(ui: "\(p.capitalized), renews \(String(end))")
     }
