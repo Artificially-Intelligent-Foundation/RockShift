@@ -6,23 +6,20 @@ import { readFileSync, writeFileSync, rmSync, mkdirSync, chmodSync, existsSync }
 import { execFileSync } from "node:child_process";
 import { dirname } from "node:path";
 
-let sid = null;
-// The current user's SID, from `whoami /user` ("domain\\user","S-1-5-21-…").
-function userSid(run) {
-  sid ??= /"(S-1-[\d-]+)"/.exec(run("whoami", ["/user", "/fo", "csv", "/nh"], { windowsHide: true, timeout: 10000 }).toString())?.[1] ?? null;
-  return sid;
-}
+// Windows ignores the mode bits. The file gets a protected DACL with one entry, the current user's:
+// no inherited entries and no explicit ones (a runner's temp folder adds SYSTEM and Administrators).
+const ACL = `$u = [Security.Principal.WindowsIdentity]::GetCurrent().User
+$a = New-Object Security.AccessControl.FileSecurity
+$a.SetAccessRuleProtection($true, $false)
+$a.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($u, 'FullControl', 'Allow')))
+[IO.File]::SetAccessControl($args[0], $a)`;
 
-// Windows ignores the mode bits: drop the inherited entries (SYSTEM, Administrators) and grant the
-// user alone. A failure leaves the file in the user's own profile, readable by that user and admins.
 export function restrictToUser(file, { os = process.platform, run = execFileSync } = {}) {
   if (os !== "win32") return false;
   try {
-    const s = userSid(run);
-    if (!s) return false;
-    run("icacls", [file, "/inheritance:r", "/grant:r", `*${s}:F`], { windowsHide: true, timeout: 10000, stdio: "ignore" });
+    run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `& { ${ACL} } '${String(file).replaceAll("'", "''")}'`], { windowsHide: true, timeout: 15000, stdio: "ignore" });
     return true;
-  } catch { return false; }
+  } catch { return false; } // the file stays in the user's own profile, readable by that user and admins
 }
 
 export class AccountStore {
