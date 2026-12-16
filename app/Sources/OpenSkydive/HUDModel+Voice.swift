@@ -1,7 +1,9 @@
 // Voice input for the command bar. Voice mode (the mic button, a voice-key tap, listen-on-open) stays
 // on until the user stops it: each take ends after a pause, the next one starts at once, and the take
 // is sent only if the service says it is meant for the agent (POST /agent/intent), so talk with
-// other people and filler words are left out. A voice-key hold is push-to-talk: one take, sent as is.
+// other people and filler words are left out. A voice-key hold is push-to-talk: one take, never left out.
+// Every take is corrected with the user's fixed vocabulary fixes as it is heard and, with "Rewrite"
+// on, sent as the service's rewrite (recognition errors fixed, fillers dropped) from the same call.
 // Listening runs beside the run phase: a running task keeps receiving events while the user speaks,
 // and a take is sent like typed text (a steer while a run is going, a follow-up after it ends).
 import Foundation
@@ -20,6 +22,8 @@ final class VoiceSession {
     var quickEmptyTakes = 0
     /// The last take being checked; the next one waits for it, so takes are sent in the order spoken.
     var delivery: Task<Void, Never>?
+    /// The vocabulary of the take in progress, also given to the rewrite.
+    var vocabulary: [String] = []
 }
 
 extension HUDModel {
@@ -31,10 +35,6 @@ extension HUDModel {
     /// `continuous` false is push-to-talk (a voice-key hold): one take, sent without the intent check.
     func startVoice(continuous: Bool) {
         guard !isListening else { return }
-        if settings.speechEngine == "doubao", DoubaoASR.credentials(appID: settings.doubaoAppID) == nil {
-            voiceFailed("Doubao voice needs an App ID and Access Token in Settings")
-            return
-        }
         voice.continuous = continuous
         voice.checksIntent = continuous
         voice.quickEmptyTakes = 0
@@ -54,31 +54,40 @@ extension HUDModel {
     }
 
     private var languageLine: String {
-        if settings.speechEngine == "doubao" { return "Listening · Doubao (Volcengine)" }
+        if case .doubao = engine { return "Listening · Doubao (Volcengine)" }
         let locale = SpeechLanguage.locale(for: settings.speechLanguage)
-        return locale.map { "Listening in \(SpeechLanguage.displayName($0))" } ?? ""
+        return locale.map { "Listening in \(SpeechLanguage.displayName($0)) · on this Mac" } ?? ""
+    }
+
+    /// Doubao when it is chosen and has credentials; otherwise Apple's recognizer on this Mac, so a
+    /// Doubao choice without an App ID and token still listens instead of failing.
+    private var engine: SpeechEngine {
+        if settings.speechEngine == "doubao", let credentials = DoubaoASR.credentials(appID: settings.doubaoAppID) {
+            return .doubao(credentials)
+        }
+        return .apple(SpeechLanguage.locale(for: settings.speechLanguage) ?? Locale(identifier: "en-US"))
     }
 
     private func listen() {
         capturePointer()
         text = ""
         voice.takeStarted = Date()
-        let doubao = settings.speechEngine == "doubao" ? DoubaoASR.credentials(appID: settings.doubaoAppID) : nil
-        let hotwords = doubao != nil ? DoubaoHotwords.collect(extra: settings.doubaoHotwords) : []
+        voice.vocabulary = Vocabulary.collect(extra: settings.vocabulary)
+        let fixes = settings.vocabulary
         voice.speech.start(
-            locale: SpeechLanguage.locale(for: settings.speechLanguage),
-            doubao: doubao,
-            hotwords: hotwords,
+            engine: engine,
+            vocabulary: voice.vocabulary,
             continuous: voice.continuous,
-            onPartial: { [weak self] in self?.text = $0 },
+            onPartial: { [weak self] in self?.text = Vocabulary.correct($0, extra: fixes) },
             onUtterance: { [weak self] in self?.utteranceHeard($0) },
             onLevel: { [weak self] in self?.push(level: $0) },
             onEnd: { [weak self] final, error in self?.takeEnded(final, error: error) })
     }
 
-    /// Server-VAD finalized utterance in continuous Doubao mode: deliver while the mic stays live.
+    /// A finished utterance in continuous mode (Doubao's server VAD, or AppleASR segments joined at a pause):
+    /// deliver while the mic stays live.
     private func utteranceHeard(_ raw: String) {
-        let heard = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let heard = Vocabulary.correct(raw, extra: settings.vocabulary).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !heard.isEmpty else { return }
         capturePointer()
         voice.quickEmptyTakes = 0
@@ -86,7 +95,7 @@ extension HUDModel {
     }
 
     private func takeEnded(_ final: String?, error: String?) {
-        let heard = (final ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let heard = Vocabulary.correct(final ?? "", extra: settings.vocabulary).trimmingCharacters(in: .whitespacesAndNewlines)
         let age = Date().timeIntervalSince(voice.takeStarted)
         voice.quickEmptyTakes = heard.isEmpty && age < 1.5 ? voice.quickEmptyTakes + 1 : 0
         if !heard.isEmpty { deliver(heard) }
@@ -102,28 +111,43 @@ extension HUDModel {
         if let error { voiceFailed(error) } else if voice.quickEmptyTakes >= 3 { voiceFailed("Voice input keeps stopping") }
     }
 
-    /// Push-to-talk sends at once; in voice mode the service first says whether the take is meant for the agent.
+    /// In voice mode the service first says whether the take is meant for the agent; push-to-talk is
+    /// always sent. With Rewrite on, both send the rewrite from that call (push-to-talk waits at most 3 s).
     private func deliver(_ heard: String) {
-        guard voice.checksIntent else { submit(heard); return }
+        NSLog("OpenSkydive: voice take heard: \(heard)")
+        let rewrite = settings.voiceRewrite, vocabulary = voice.vocabulary
+        guard voice.checksIntent else {
+            guard rewrite else { submit(heard); return }
+            listeningLanguage = "Rewriting: \(heard)"
+            let previous = voice.delivery
+            voice.delivery = Task {
+                await previous?.value
+                let verdict = await client.intent(heard, rewrite: true, vocabulary: vocabulary, timeout: 3)
+                submit(verdict?.text ?? heard)
+            }
+            return
+        }
         listeningLanguage = "Checking: \(heard)"
         let previous = voice.delivery
         voice.delivery = Task {
             await previous?.value
-            var verdict = await client.intent(heard)
+            var verdict = await client.intent(heard, rewrite: rewrite, vocabulary: vocabulary)
             // The service restarts with the app: wait for it rather than send a take nobody checked.
             var waited = 0
             while verdict == nil, waited < 20 {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 waited += 1
-                verdict = await client.intent(heard)
+                verdict = await client.intent(heard, rewrite: rewrite, vocabulary: vocabulary)
             }
             if verdict?.instruction == false {
                 listeningLanguage = "Not for me: \(heard)"
                 NSLog("OpenSkydive: voice take left out (\(verdict?.reason ?? ""))")
                 return
             }
-            listeningLanguage = "Sent: \(heard)"
-            submit(heard)
+            let sent = verdict?.text ?? heard
+            listeningLanguage = "Sent: \(sent)"
+            if sent != heard { NSLog("OpenSkydive: voice take rewritten: \(heard) -> \(sent)") }
+            submit(sent)
         }
     }
 

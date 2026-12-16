@@ -146,7 +146,8 @@ export class RunManager {
 
   // Is a voice take meant for the agent (intent.js)? Uses the memory provider, else the planner's,
   // with reasoning off; the task in progress and the agent's last reply give the take its context.
-  async intent(text) {
+  // `options` { rewrite, vocabulary }: the same call also returns the take cleaned up (intent.js).
+  async intent(text, options = {}) {
     let brain = null;
     if (this.brains.intent) brain = this.brains.intent();
     else {
@@ -157,15 +158,15 @@ export class RunManager {
         const cfg = p && !p.realtime ? plannerConfig(p, { reasoning: "off" }) : null;
         // temperature 0: the same take gets the same verdict (a sampled "false" once dropped a clear command).
         const extra = { ...(cfg?.agentExtraBody ?? cfg?.extraBody ?? {}), temperature: 0 };
-        if (cfg) brain = new ChatBrain({ ...cfg, agentExtraBody: extra, agentMaxTokens: 256, timeoutMs: 10000 });
+        if (cfg) brain = new ChatBrain({ ...cfg, agentExtraBody: extra, agentMaxTokens: options.rewrite ? 1024 : 256, timeoutMs: 10000 });
       } catch (e) { this.rt.log?.(`agent: intent check has no model: ${e.message}`); }
     }
     const a = this.active;
     const running = a && !a.result ? (a.said ?? [a.instruction]).join(" / ") : null;
     const lastAnswer = a?.result?.text ?? this.memory.load().at(-1)?.answer ?? null;
     const t0 = Date.now();
-    const verdict = await classifyIntent(brain, text, { running, lastAnswer });
-    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by} ${Date.now() - t0}ms${verdict.by === "fallback" ? ` (${verdict.reason})` : ""}`);
+    const verdict = await classifyIntent(brain, text, { running, lastAnswer }, options);
+    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by} ${Date.now() - t0}ms${verdict.text !== undefined && verdict.text !== text.trim() ? " (rewritten)" : ""}${verdict.by === "fallback" ? ` (${verdict.reason})` : ""}`);
     return verdict;
   }
 

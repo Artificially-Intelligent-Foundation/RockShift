@@ -5,6 +5,9 @@
 // short answer to the agent ("按等号", "yes, send it") still counts. Any failure (no model, a
 // timeout, an unreadable answer) counts the take as an instruction: losing a command is worse than
 // running one the user can stop.
+// With `rewrite`, the same call also returns the take cleaned up for the agent ("text"): recognition
+// errors fixed against the user's vocabulary, punctuation added, fillers and false starts dropped. One
+// call does both, so on-device speech recognition plus this rewrite costs no extra round trip.
 
 export const INTENT_PROMPT = `You sit between an always-on microphone and an agent that operates the user's Mac.
 Decide whether the user's latest utterance is meant for the agent.
@@ -17,9 +20,23 @@ for the agent, whatever the earlier conversation was about.
 
 It is not meant for the agent (instruction: false) when it is talk with another person, a phone call, thinking
 aloud, a song or video playing, filler words, or words that make no sense as a request.
-When unsure, answer true: a missed request is worse than one the user can stop.
+When unsure, answer true: a missed request is worse than one the user can stop.`;
+
+const VERDICT_FORMAT = `
 
 Answer with exactly one JSON object and nothing else: {"instruction": true or false, "reason": "<a few words>"}`;
+
+export const REWRITE_PROMPT = `
+
+Also rewrite the utterance into the clean text the agent should receive, in "text". It came from on-device
+speech recognition, so it may contain misheard words: fix words that sound like a term in the user's
+vocabulary (use the vocabulary's exact spelling) and homophones that do not fit the request (检查日子 → 检查日志,
+"open sky dive" → OpenSkydive when it is in the vocabulary), add punctuation, drop filler words, and when the user
+corrects themselves keep only the corrected version. Keep the user's language, meaning and wording otherwise:
+never add details, answer the request or translate it. When nothing needs fixing, return it unchanged.
+
+Answer with exactly one JSON object and nothing else, keys in this order:
+{"instruction": true or false, "reason": "<a few words>", "text": "<the rewritten utterance>"}`;
 
 const FILLER = /^(?:[嗯唔啊呃额哦噢喔哈呵诶欸哎唉嘿哼]|um+|uh+|hm+|mm+|ah+|oh+|er+|erm|huh|hmm+)$/i;
 const TIMEOUT_MS = 8000;
@@ -31,8 +48,18 @@ export function isFiller(text) {
   return words.every((w) => FILLER.test(w) || [...w].every((c) => FILLER.test(c)));
 }
 
-/** Reads {"instruction": bool} out of a model reply; null when the reply does not say. */
+/** Reads {"instruction": bool, "text"?: string} out of a model reply; null when the reply does not say. */
 export function parseVerdict(reply) {
+  const raw = String(reply);
+  const block = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+  try {
+    const o = JSON.parse(block);
+    if (typeof o?.instruction === "boolean") {
+      const out = { instruction: o.instruction, reason: typeof o.reason === "string" ? o.reason : "" };
+      if (typeof o.text === "string") out.text = o.text;
+      return out;
+    }
+  } catch { /* a truncated or chatty reply: fall back to the patterns below */ }
   const m = /"instruction"\s*:\s*(true|false)/i.exec(String(reply));
   if (!m) return null;
   const reason = /"reason"\s*:\s*"([^"]*)"/.exec(String(reply))?.[1] ?? "";
@@ -42,20 +69,38 @@ export function parseVerdict(reply) {
 /**
  * `brain`: a ChatBrain (or a fake with the same turn()), or null when none can classify.
  * `context`: { running?: the instruction in progress, lastAnswer?: the agent's last reply }.
- * Resolves { instruction, reason, by: "filler" | "model" | "fallback" }.
+ * `options`: { rewrite?: also return the cleaned-up take as `text`, vocabulary?: terms to spell right }.
+ * Resolves { instruction, reason, by: "filler" | "model" | "fallback", text? } (text only with rewrite).
  */
-export async function classifyIntent(brain, text, context = {}) {
+export async function classifyIntent(brain, text, context = {}, options = {}) {
+  const verdict = await classify(brain, text, context, options);
+  const { text: rewritten, ...rest } = verdict;
+  return options.rewrite ? { ...rest, text: acceptRewrite(text, rewritten) } : rest;
+}
+
+/** The rewrite when it is plausible, else the take as heard: a rewrite never loses or invents a command. */
+export function acceptRewrite(heard, rewritten) {
+  const original = String(heard ?? "").trim();
+  const t = typeof rewritten === "string" ? rewritten.trim() : "";
+  if (!t || t.length > original.length * 2 + 20) return original;
+  return t;
+}
+
+async function classify(brain, text, context, options) {
   if (typeof text !== "string" || !text.trim()) return { instruction: false, reason: "empty", by: "filler" };
   if (isFiller(text)) return { instruction: false, reason: "filler words", by: "filler" };
   if (!brain) return { instruction: true, reason: "no model to check with", by: "fallback" };
   const lines = [];
   if (context.running) lines.push(`Task in progress: ${String(context.running).slice(0, 300)}`);
   if (context.lastAnswer) lines.push(`The agent's last message to the user: ${String(context.lastAnswer).slice(0, 400)}`);
+  const vocabulary = (options.vocabulary ?? []).filter((w) => typeof w === "string" && w.trim()).slice(0, 100);
+  if (options.rewrite && vocabulary.length) lines.push(`The user's vocabulary: ${vocabulary.join(", ")}`);
   lines.push(`The user's latest utterance: ${text.trim().slice(0, 600)}`);
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   try {
     const out = await brain.turn({
-      messages: [{ role: "system", content: INTENT_PROMPT }, { role: "user", content: lines.join("\n") }],
+      messages: [{ role: "system", content: INTENT_PROMPT + (options.rewrite ? REWRITE_PROMPT : VERDICT_FORMAT) },
+        { role: "user", content: lines.join("\n") }],
       signal,
     });
     const verdict = parseVerdict(out.text);

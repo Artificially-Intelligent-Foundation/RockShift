@@ -25,12 +25,14 @@ final class AppSettings: ObservableObject {
     @Published var listenOnOpen: Bool { didSet { d.set(listenOnOpen, forKey: "listenOnOpen") } }
     /// Voice input language: a locale identifier such as "zh-CN", or "" (SpeechLanguage.automatic).
     @Published var speechLanguage: String { didSet { d.set(speechLanguage, forKey: "speechLanguage") } }
-    /// Voice engine: "apple" (Speech framework) or "doubao" (Volcengine Doubao streaming ASR).
+    /// Voice engine: "apple" (on-device Speech framework, the default) or "doubao" (Volcengine Doubao streaming ASR).
     @Published var speechEngine: String { didSet { d.set(speechEngine, forKey: "speechEngine") } }
     /// Volcengine speech App ID; its Access Token is in the Keychain (DoubaoASR).
     @Published var doubaoAppID: String { didSet { d.set(doubaoAppID, forKey: "doubaoAppID") } }
-    /// Extra comma- or newline-separated hotwords sent to Doubao ASR alongside running app names.
-    @Published var doubaoHotwords: String { didSet { d.set(doubaoHotwords, forKey: "doubaoHotwords") } }
+    /// The user's voice vocabulary (Vocabulary): comma- or newline-separated terms and "heard => meant" fixes.
+    @Published var vocabulary: String { didSet { d.set(vocabulary, forKey: "voiceVocabulary") } }
+    /// Voice takes are rewritten (recognition errors fixed, fillers dropped) in the intent check's model call.
+    @Published var voiceRewrite: Bool { didSet { d.set(voiceRewrite, forKey: "voiceRewrite") } }
     /// Reserved: the executor moves no visible pointer today; kept for a future native backend.
     @Published var mouseSpeed: Double { didSet { d.set(mouseSpeed, forKey: "mouseSpeed") } }
     @Published var onboardingDone: Bool { didSet { d.set(onboardingDone, forKey: "onboardingDone") } }
@@ -53,7 +55,9 @@ final class AppSettings: ObservableObject {
         speechLanguage = d.string(forKey: "speechLanguage") ?? SpeechLanguage.automatic
         speechEngine = d.string(forKey: "speechEngine") ?? "apple"
         doubaoAppID = d.string(forKey: "doubaoAppID") ?? ""
-        doubaoHotwords = d.string(forKey: "doubaoHotwords") ?? ""
+        // "doubaoHotwords" is the vocabulary's key from when only Doubao took hotwords.
+        vocabulary = d.string(forKey: "voiceVocabulary") ?? d.string(forKey: "doubaoHotwords") ?? ""
+        voiceRewrite = d.object(forKey: "voiceRewrite") as? Bool ?? true
         mouseSpeed = d.object(forKey: "mouseSpeed") as? Double ?? 1.0
         onboardingDone = d.bool(forKey: "onboardingDone")
         showInDock = d.object(forKey: "showInDock") as? Bool ?? true

@@ -5,8 +5,8 @@
 //   POST /agent/steer  {run_id?, text, context?}            -> {run_id, thread_id}  (a finished run
 //                      continues: the text starts a new run on the same thread)
 //   POST /agent/stop   {run_id?}                            -> {run_id, stopped}
-//   POST /agent/intent {text}                               -> {instruction, reason, by}  (is a voice
-//                      take meant for the agent? intent.js; never starts a run)
+//   POST /agent/intent {text, rewrite?, vocabulary?}        -> {instruction, reason, by, text?}  (is a
+//                      voice take meant for the agent? with rewrite, also the take cleaned up; never starts a run)
 //   POST /agent/memory/reset {}                             -> {reset: true}  (clears agent-memory.json,
 //                      the thread and its observations)
 //   GET  /agent/thread  -> {thread_id, observations, current_task, raw_messages (count), observed_until, ...}
@@ -54,7 +54,8 @@ export async function agentRoute(req, res, url, runs) {
     }
     if (url.pathname === "/agent/intent") {
       if (typeof body.text !== "string") throw new Error("text is required");
-      return json(res, 200, await runs.intent(body.text));
+      const vocabulary = Array.isArray(body.vocabulary) ? body.vocabulary.filter((w) => typeof w === "string") : [];
+      return json(res, 200, await runs.intent(body.text, { rewrite: body.rewrite === true, vocabulary }));
     }
     if (url.pathname === "/agent/decider") {
       return json(res, 200, runs.setDecider(body));

@@ -1,5 +1,6 @@
 // Settings > General > Voice: listen on open, the engine (Apple on this Mac, or Doubao on Volcengine),
-// Apple's recognition language, and Doubao's App ID and Access Token (saved to the Keychain).
+// Apple's recognition language, Doubao's App ID and Access Token (saved to the Keychain), and for both
+// engines the vocabulary and the rewrite.
 import SwiftUI
 
 struct VoiceSettingsSection: View {
@@ -11,7 +12,7 @@ struct VoiceSettingsSection: View {
         Section("Voice") {
             Toggle("Start listening when the command bar opens", isOn: $settings.listenOnOpen)
             Picker("Engine", selection: $settings.speechEngine) {
-                Text("Apple (on this Mac)").tag("apple")
+                Text("Apple (on this Mac, streaming)").tag("apple")
                 Text("Doubao (Volcengine, cloud)").tag("doubao")
             }
             if settings.speechEngine == "doubao" {
@@ -25,8 +26,7 @@ struct VoiceSettingsSection: View {
                     }
                     .disabled(token.isEmpty || settings.doubaoAppID.isEmpty)
                 }
-                TextField("Extra hotwords (comma-separated)", text: $settings.doubaoHotwords)
-                Text(tokenSaved ? "Access Token saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction, semantic smoothing, and automatic hotwords from running apps."
+                Text(tokenSaved ? "Access Token saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing."
                      : "From the Volcengine speech console: an app with Doubao streaming ASR 2.0 enabled. Speech is sent to Volcengine.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
@@ -35,9 +35,16 @@ struct VoiceSettingsSection: View {
                     Divider()
                     ForEach(SpeechLanguage.choices, id: \.id) { Text($0.name).tag($0.id) }
                 }
-                Text("Speech is recognised in one language per take. Automatic uses the keyboard input source that is active when listening starts: Pinyin listens in Chinese, ABC in English.")
+                Text("Speech is recognised on this Mac as you talk, in one language per take. Automatic uses the keyboard input source that is active when listening starts: Pinyin listens in Chinese, ABC in English.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            TextField("Vocabulary", text: $settings.vocabulary, prompt: Text("OpenSkydive, Device Hub, divide help => Device Hub"), axis: .vertical)
+                .lineLimit(1...4)
+            Text("Names and terms to recognise, separated by commas or lines; running apps are added automatically. Write \"heard => meant\" to always replace a word the recogniser gets wrong.")
+                .font(.caption).foregroundStyle(.secondary)
+            Toggle("Rewrite what I say before sending", isOn: $settings.voiceRewrite)
+            Text("The agent's model fixes misheard words against the vocabulary, adds punctuation and drops filler words, in the same call that checks a take is meant for the agent.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .onAppear(perform: refresh)
         .onChange(of: settings.doubaoAppID) { refresh() }

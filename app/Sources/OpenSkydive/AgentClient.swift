@@ -47,18 +47,21 @@ struct AgentClient {
 
     /// Is a voice take meant for the agent? nil while the service is unreachable (the caller waits and
     /// asks again); a service without the check (an older one) or a refusal counts it as an instruction.
-    func intent(_ text: String) async -> (instruction: Bool, reason: String)? {
-        guard let (status, json) = try? await post("agent/intent", ["text": text]) else { return nil }
-        guard (200..<300).contains(status), let instruction = json["instruction"] as? Bool else { return (true, "HTTP \(status)") }
-        return (instruction, json["reason"] as? String ?? "")
+    /// With `rewrite`, `text` is the take cleaned up against `vocabulary` (nil from an older service).
+    func intent(_ text: String, rewrite: Bool = false, vocabulary: [String] = [],
+                timeout: TimeInterval = 10) async -> (instruction: Bool, reason: String, text: String?)? {
+        let body: [String: Any] = ["text": text, "rewrite": rewrite, "vocabulary": vocabulary]
+        guard let (status, json) = try? await post("agent/intent", body, timeout: timeout) else { return nil }
+        guard (200..<300).contains(status), let instruction = json["instruction"] as? Bool else { return (true, "HTTP \(status)", nil) }
+        return (instruction, json["reason"] as? String ?? "", json["text"] as? String)
     }
 
     func stop(_ runID: String?) async {
         _ = try? await post("agent/stop", runID.map { ["run_id": $0] } ?? [:])
     }
 
-    private func post(_ path: String, _ body: [String: Any]) async throws -> (Int, [String: Any]) {
-        var req = URLRequest(url: base.appendingPathComponent(path), timeoutInterval: 10)
+    private func post(_ path: String, _ body: [String: Any], timeout: TimeInterval = 10) async throws -> (Int, [String: Any]) {
+        var req = URLRequest(url: base.appendingPathComponent(path), timeoutInterval: timeout)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "content-type")
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
