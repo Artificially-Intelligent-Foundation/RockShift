@@ -41,7 +41,7 @@ export class ChatBrain {
         if (!choice) continue;
         const d = choice.delta ?? {};
         if (d.content || d.tool_calls || d.reasoning_content || d.reasoning) firstTokenMs ??= Date.now() - t0;
-        const thought = d.reasoning_content ?? d.reasoning ?? (d.extra_content?.google?.thought ? d.content : null);
+        const thought = d.reasoning_content ?? d.reasoning ?? (isThought(d.extra_content) ? d.content : null);
         if (thought) onThought?.(thought);
         else if (d.content) { text += d.content; const v = d.content.replace(/<\/?thought>/g, ""); if (v) onText?.(v); }
         for (const tc of d.tool_calls ?? []) acc.add(tc);
@@ -143,3 +143,7 @@ function complete(c) {
   if (!c.function.name || !a.endsWith("}")) return false;
   try { return typeof JSON.parse(a) === "object"; } catch { return false; }
 }
+
+// Thought parts flagged under any vendor key of extra_content: Google's own API uses
+// extra_content.google.thought, the OpenSkydive gateway renames that key to "mars".
+export const isThought = (x) => !!x && typeof x === "object" && Object.values(x).some((v) => !!v?.thought);
