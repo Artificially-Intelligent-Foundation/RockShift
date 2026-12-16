@@ -1,8 +1,9 @@
 // MCP surface shared by the stdio entry and the HTTP app: `observe` and `act`.
-// One Runtime serves every connected agent. Requests on one app run one at a time; requests on
-// different apps run at the same time when the executor allows it (lanes.js), so several agents
-// (and their cursors) work side by side. Each request ends by dropping that app's bindings, so no
-// capture stream outlives a request.
+// One Runtime serves every connected agent. Requests on different apps run at the same time when
+// the executor allows it (lanes.js), and so do pointer-only plans on one app (two agents dragging
+// in one window), so several agents and their cursors work side by side. A request that types,
+// presses keys or names AX element indices has its app to itself. Each request ends by dropping
+// that app's bindings, so no capture stream outlives a request.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { appendFileSync, mkdirSync } from "node:fs";
@@ -78,11 +79,11 @@ export class Runtime {
   // with exclusive (drawing with the real mouse), or on an executor whose calls cannot overlap
   // (executor.concurrent unset), it runs alone. The built-in agent passes reset: false for the tool
   // calls inside one model turn and ends the turn with endTurn(apps).
-  async run(fn, { reset = true, app = null, exclusive = false } = {}) {
+  async run(fn, { reset = true, app = null, exclusive = false, shared = false } = {}) {
     const key = await this.laneKey(app, exclusive);
     return this.lanes.run(key, async () => {
       try { return await fn(); } finally { if (reset) await this.executor.reset(...(key === null ? [] : [app])); }
-    });
+    }, { shared });
   }
 
   laneKey(app, exclusive = false) {
@@ -151,10 +152,21 @@ export class Runtime {
   }
 }
 
-// The lane of one observe or act: its app, alone when a step draws with the real mouse.
+// The lane of one observe or act: its app; alone on the whole desktop when a step draws with the
+// real mouse; shared with other plans on the app when every step is pointer-only (coordinates,
+// drags, vision clicks, shifts by AX text, waits). Typing and keys go to the app's focused
+// element, and element indices change with any AX dump of the app, so those plans run alone on it.
 export function laneOf(name, args = {}) {
-  const exclusive = name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && typeof s === "object" && "draw" in s);
-  return { app: typeof args.app === "string" && args.app ? args.app : null, exclusive };
+  const steps = name === "act" && Array.isArray(args.steps) ? args.steps.filter((s) => s && typeof s === "object") : [];
+  const exclusive = steps.some((s) => "draw" in s);
+  const shared = name === "act" && !exclusive && steps.length > 0 && steps.every(pointerOnly);
+  return { app: typeof args.app === "string" && args.app ? args.app : null, exclusive, shared };
+}
+
+function pointerOnly(s) {
+  if ("click" in s) return Array.isArray(s.click);
+  if ("scroll" in s) return Array.isArray(s.scroll?.target);
+  return ["drag", "strokes", "locate_click", "shift", "wait"].some((k) => k in s);
 }
 
 function image(buf) {

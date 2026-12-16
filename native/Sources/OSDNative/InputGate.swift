@@ -29,3 +29,23 @@ final class InputGate {
         return try body()
     }
 }
+
+/// One gesture at a time per process. An app has one mouse and one keyboard stream: two agents'
+/// gestures on one app (allowed by the service for pointer-only plans) alternate whole, so a drag's
+/// down, moves and up never interleave with another drag's events. Different apps never wait.
+final class GestureLocks {
+    private let lock = NSLock()
+    private var locks: [pid_t: NSLock] = [:]
+
+    func with<T>(_ pid: pid_t, _ body: () throws -> T) rethrows -> T {
+        let l = lock.withLock { () -> NSLock in
+            if let l = locks[pid] { return l }
+            let l = NSLock()
+            locks[pid] = l
+            return l
+        }
+        l.lock()
+        defer { l.unlock() }
+        return try body()
+    }
+}

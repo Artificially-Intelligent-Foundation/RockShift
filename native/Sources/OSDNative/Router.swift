@@ -11,6 +11,7 @@ final class Router {
     /// Requests run concurrently (SocketServer): background key and text input share this gate, and
     /// briefly taking the front for an inactive Electron editor (ElectronFocus) holds it alone.
     private let inputGate = InputGate()
+    private let gestures = GestureLocks()
 
     func handle(_ req: [String: Any]) async -> [String: Any] {
         let id = req["id"]
@@ -106,56 +107,62 @@ final class Router {
             let count = intVal(req["count"]) ?? 1
             let holdMs = min(max(intVal(req["hold_ms"]) ?? 22, 0), 5000)
             let mods = req["modifiers"] as? [String]
-            if let idx = intVal(req["target"]) {
-                if try AXActions.clickElement(pid: app.pid, index: idx, button: button, count: count, store: axStore) {
+            return try gestures.with(app.pid) { () throws -> [String: Any] in
+                if let idx = intVal(req["target"]) {
+                    if try AXActions.clickElement(pid: app.pid, index: idx, button: button, count: count, store: axStore) {
+                        return [:]
+                    }
+                    let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
+                    let (win, size) = try windowAndSize(app, req)
+                    let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
+                    try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, button: button, count: count, holdMs: holdMs, flags: WindowEventPoster.modifierFlags(mods ?? [], bundleID: app.bundleID))
                     return [:]
                 }
-                let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
-                let (win, size) = try windowAndSize(app, req)
-                let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
-                try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, button: button, count: count, holdMs: holdMs, flags: WindowEventPoster.modifierFlags(mods ?? [], bundleID: app.bundleID))
-                return [:]
+                if let pt = pointVal(req["target"]) {
+                    let (win, size) = try windowAndSize(app, req)
+                    try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, button: button, count: count, holdMs: holdMs, flags: WindowEventPoster.modifierFlags(mods, bundleID: app.bundleID))
+                    return [:]
+                }
+                throw NativeError.invalidArgs("click target must be an element index or [x, y]")
             }
-            if let pt = pointVal(req["target"]) {
-                let (win, size) = try windowAndSize(app, req)
-                try PointerLocator.shared.click(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, button: button, count: count, holdMs: holdMs, flags: WindowEventPoster.modifierFlags(mods, bundleID: app.bundleID))
-                return [:]
-            }
-            throw NativeError.invalidArgs("click target must be an element index or [x, y]")
         case "drag":
             let app = try await requireApp(req)
             guard let from = pointVal(req["from"]), let to = pointVal(req["to"]) else {
                 throw NativeError.invalidArgs("drag requires from [x, y] and to [x, y]")
             }
             let (win, size) = try windowAndSize(app, req)
-            try PointerLocator.shared.drag(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, from: from, to: to, flags: WindowEventPoster.modifierFlags(req["modifiers"] as? [String], bundleID: app.bundleID))
+            try gestures.with(app.pid) {
+                try PointerLocator.shared.drag(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, from: from, to: to, flags: WindowEventPoster.modifierFlags(req["modifiers"] as? [String], bundleID: app.bundleID))
+            }
             return [:]
         case "scroll":
             let app = try await requireApp(req)
             let direction = (req["direction"] as? String) ?? "down"
             let pages = doubleVal(req["pages"]) ?? 1.0
-            if let idx = intVal(req["target"]) {
-                if try AXActions.scrollElement(pid: app.pid, index: idx, direction: direction, pages: pages, store: axStore) {
+            return try gestures.with(app.pid) { () throws -> [String: Any] in
+                if let idx = intVal(req["target"]) {
+                    if try AXActions.scrollElement(pid: app.pid, index: idx, direction: direction, pages: pages, store: axStore) {
+                        return [:]
+                    }
+                    let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
+                    let (win, size) = try windowAndSize(app, req)
+                    let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
+                    try PointerLocator.shared.scroll(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, direction: direction, pages: pages)
                     return [:]
                 }
-                let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
-                let (win, size) = try windowAndSize(app, req)
-                let local = toFramePixels(global: CGPoint(x: pt.x, y: pt.y), windowFrame: win.frame, frameSize: size)
-                try PointerLocator.shared.scroll(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: local, direction: direction, pages: pages)
-                return [:]
+                if let pt = pointVal(req["target"]) {
+                    let (win, size) = try windowAndSize(app, req)
+                    try PointerLocator.shared.scroll(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, direction: direction, pages: pages)
+                    return [:]
+                }
+                throw NativeError.invalidArgs("scroll target must be an element index or [x, y]")
             }
-            if let pt = pointVal(req["target"]) {
-                let (win, size) = try windowAndSize(app, req)
-                try PointerLocator.shared.scroll(pid: app.pid, windowID: win.id, windowFrame: win.frame, frameSize: size, point: pt, direction: direction, pages: pages)
-                return [:]
-            }
-            throw NativeError.invalidArgs("scroll target must be an element index or [x, y]")
         case "type":
             let app = try await requireApp(req)
             guard let text = req["text"] as? String else {
                 throw NativeError.invalidArgs("type requires text")
             }
-            let typed: [String: Any]? = try inputGate.shared {
+            let typed: [String: Any]? = try inputGate.shared { try gestures.with(app.pid) { () throws -> [String: Any]? in
                 let prevFront = NSWorkspace.shared.frontmostApplication
                 let beforeSnap = windowSnapshot(pid: app.pid)
                 do {
@@ -164,7 +171,7 @@ final class Router {
                     return nil
                 }
                 return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: 60, allowNewPanel: false)
-            }
+            } }
             if let typed { return typed }
             return try inputGate.exclusive { try ElectronFocus.typeWithBriefFocus(app: app, text: text) }
         case "key":
@@ -175,13 +182,13 @@ final class Router {
             if AppResolver.isElectron(pid: app.pid), NSWorkspace.shared.frontmostApplication?.processIdentifier != app.pid {
                 return try inputGate.exclusive { try ElectronFocus.keyWithBriefFocus(app: app, spec: key) }
             }
-            return try inputGate.shared {
+            return try inputGate.shared { try gestures.with(app.pid) {
                 let prevFront = NSWorkspace.shared.frontmostApplication
                 let beforeSnap = windowSnapshot(pid: app.pid)
                 try KeyInput.press(pid: app.pid, spec: key)
                 let hasCmd = key.lowercased().contains("super+") || key.lowercased().contains("cmd+") || key.lowercased().contains("command+")
                 return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: hasCmd ? 300 : 30, allowNewPanel: hasCmd)
-            }
+            } }
         default:
             throw NativeError.invalidArgs("unknown op: \(op)")
         }

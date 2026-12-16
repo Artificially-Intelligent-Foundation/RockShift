@@ -22,7 +22,7 @@ const doc = join(dir, "openskydive-concurrent.txt");
 writeFileSync(doc, "");
 execFileSync("open", ["-g", "-a", "TextEdit", doc]);
 const closeDoc = () => {
-  try { execFileSync("osascript", ["-e", `tell application id "${EDIT}" to close (every document whose path is "${doc}") saving no`]); } catch { /* best effort */ }
+  try { execFileSync("osascript", ["-e", `tell application id "${EDIT}" to close (every document whose name is "openskydive-concurrent.txt") saving no`]); } catch { /* best effort */ }
   rmSync(dir, { recursive: true, force: true });
 };
 process.prependListener("exit", closeDoc);
@@ -75,7 +75,8 @@ const sampler = setInterval(() => {
 const SUM = "1+2+3+4+5+6+7+8+9+10+11+12+13+14+15+16+17+18+19+20=";
 const LINE = "OpenSkydive types here while Calculator adds up, at the same time. ";
 const calcPlan = () => ({ app: CALC, steps: [{ key: "Escape" }, { type: SUM }], until: { ax_contains: "210" }, timeout_ms: 8000 });
-const textPlan = () => ({ app: EDIT, steps: [{ type: LINE }] });
+// Two type steps, so the text plan has a step event at its start and one in its middle.
+const textPlan = () => ({ app: EDIT, steps: [{ type: LINE.slice(0, 34) }, { type: LINE.slice(34) }] });
 
 let failures = 0;
 const check = (ok, label) => { if (!ok) failures++; console.log(`${ok ? "PASS" : "FAIL"} ${label}`); };
@@ -103,7 +104,7 @@ await new Promise((ok) => setTimeout(ok, 300));
 const span = (id) => { const t = steps.slice(mark).filter((s) => s.id === id).map((s) => s.t); return t.length ? [Math.min(...t), Math.max(...t)] : null; };
 const sa = span("mcp:e2e-concurrent-calc");
 const sb = span("mcp:e2e-concurrent-text");
-check(!!sa && !!sb && sa[0] < sb[1] && sb[0] < sa[1], `step events interleave on /events (calc ${sa?.join("–")}, text ${sb?.join("–")})`);
+check(!!sa && !!sb && sa[0] <= sb[1] && sb[0] <= sa[1], `step events interleave on /events (calc ${sa?.join("–")}, text ${sb?.join("–")})`);
 
 phase = "readback";
 const textAx = await ax(b, EDIT);

@@ -47,11 +47,33 @@ test("lanes: a failing request settles its caller and frees its lane", async () 
   assert.deepEqual(lanes.snapshot(), { running: [], waiting: [] });
 });
 
-test("laneOf: act with a draw step runs alone; other requests run in their app's lane", () => {
-  assert.deepEqual(laneOf("observe", { app: "Notes" }), { app: "Notes", exclusive: false });
-  assert.deepEqual(laneOf("act", { app: "Notes", steps: [{ click: 3 }] }), { app: "Notes", exclusive: false });
-  assert.deepEqual(laneOf("act", { app: "Notes", steps: [{ draw: [[[0, 0], [1, 1]]] }] }), { app: "Notes", exclusive: true });
-  assert.deepEqual(laneOf("act", {}), { app: null, exclusive: false });
+test("laneOf: draw runs alone; pointer-only plans share their app; keys and element indices do not", () => {
+  const lane = (name, args) => laneOf(name, { app: "剪映", ...args });
+  assert.deepEqual(lane("observe", {}), { app: "剪映", exclusive: false, shared: false });
+  assert.deepEqual(lane("act", { steps: [{ draw: [[[0, 0], [1, 1]]] }] }), { app: "剪映", exclusive: true, shared: false });
+  assert.equal(lane("act", { steps: [{ click: [10, 20] }, { drag: { from: [1, 2], to: [3, 4] } }, { locate_click: "OK" }, { wait: { ax_contains: "x" } }] }).shared, true);
+  assert.equal(lane("act", { steps: [{ shift: { target: "MTLSAudioP:ding", by: 3, px_per_unit: 26 } }, { scroll: { target: [5, 5], direction: "down", pages: 1 } }] }).shared, true);
+  assert.equal(lane("act", { steps: [{ click: 17 }] }).shared, false, "element indices change with any AX dump");
+  assert.equal(lane("act", { steps: [{ scroll: { target: 4, direction: "down", pages: 1 } }] }).shared, false);
+  assert.equal(lane("act", { steps: [{ click: [1, 1] }, { type: "hi" }] }).shared, false, "typing goes to the app's focus");
+  assert.equal(lane("act", { steps: [{ key: "Return" }] }).shared, false);
+  assert.equal(lane("act", { steps: [] }).shared, false);
+  assert.deepEqual(laneOf("act", {}), { app: null, exclusive: false, shared: false });
+});
+
+test("lanes: shared requests on one key overlap; an exclusive one on that key waits, and later shared ones wait behind it", async () => {
+  const lanes = new Lanes();
+  const log = [];
+  const a = gate();
+  const p1 = lanes.run("jy", async () => { log.push("drag A"); await a.p; log.push("drag A end"); }, { shared: true });
+  const p2 = lanes.run("jy", async () => { log.push("drag B"); }, { shared: true });
+  const p3 = lanes.run("jy", async () => { log.push("type"); });
+  const p4 = lanes.run("jy", async () => { log.push("drag C"); }, { shared: true });
+  await tick();
+  assert.deepEqual(log, ["drag A", "drag B"]);
+  a.open();
+  await Promise.all([p1, p2, p3, p4]);
+  assert.deepEqual(log, ["drag A", "drag B", "drag A end", "type", "drag C"]);
 });
 
 // An executor whose type() holds until its gate opens, recording what runs when.
@@ -64,6 +86,7 @@ class GatedExecutor {
   hold(app) { const g = gate(); this.gates.set(app, g); return g; }
   laneKey(app) { return Promise.resolve(/calculator/i.test(app) ? "pid:1" : `pid:${app}`); }
   async type(app, text) { this.log.push(`type ${app} ${text}`); await this.gates.get(app)?.p; this.log.push(`typed ${app}`); }
+  async drag(app, from) { this.log.push(`drag ${app} ${from[0]}`); await this.gates.get(`${app}:${from[0]}`)?.p; this.log.push(`dragged ${app} ${from[0]}`); }
   async ax(app) { return `0 window ${app}`; }
   async reset(app) { this.log.push(app ? `reset ${app}` : "reset all"); }
 }
@@ -99,6 +122,22 @@ test("runtime: two names of one app share its lane", async () => {
   g.open();
   await Promise.all([p1, p2]);
   assert.equal(x.log.indexOf("type com.apple.calculator 2") > x.log.indexOf("reset Calculator"), true);
+});
+
+test("runtime: two agents' pointer-only plans on one app overlap; a typing plan waits for both", async () => {
+  const x = new GatedExecutor();
+  const rt = rtWith(x);
+  const g = x.hold("剪映:10");
+  const drag = (client, at) => rt.call("act", { app: "剪映", steps: [{ drag: { from: [at, 5], to: [at + 50, 5] } }], state: "none" }, client);
+  const p1 = drag("agent-a", 10);
+  const p2 = drag("agent-b", 90);
+  const p3 = act(rt, "剪映", "x");
+  await tick();
+  assert.deepEqual(x.log.slice(0, 3), ["drag 剪映 10", "drag 剪映 90", "dragged 剪映 90"], "B finished while A still held its drag");
+  assert.ok(!x.log.some((l) => l.startsWith("type")), "the typing plan waits");
+  g.open();
+  await Promise.all([p1, p2, p3]);
+  assert.ok(x.log.indexOf("type 剪映 x") > x.log.lastIndexOf("dragged 剪映 10"));
 });
 
 test("runtime: an executor that cannot overlap keeps one request at a time and resets globally", async () => {
