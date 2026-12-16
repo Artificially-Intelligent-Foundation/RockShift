@@ -37,7 +37,7 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 | `GET /api/openskydive/me` | none | `{account}` |
 | `GET /api/openskydive/plans` | none (no token needed) | `{plans: [plan]}` |
 | `POST /api/openskydive/checkout` | `{plan, currency}` (`usd` or `cny`, either case) | `{url, order_no}`; Stripe Checkout, with Alipay for `cny` |
-| `GET /api/openskydive/orders/:order_no` | none | `{order: {order_no, plan, currency, amount, status, created_at, paid_at}, account}`; settles a pending order Stripe reports paid first; 404 for another account's order |
+| `GET /api/openskydive/orders/:order_no` | none | `{order: {order_no, plan, currency, amount, status, created_at, paid_at, expires_at, checkout_url}, account}`; settles a pending order Stripe reports paid first; 404 for another account's order |
 | `POST /api/openskydive/logs` | `{reason, client, files: [{name, text}]}` (at most 4 MB) | `{id}`; a ticket support can read |
 | `GET /api/openskydive/memory` | none | `{notes: [{id, text, created_at}]}` |
 | `POST /api/openskydive/memory` | `{notes: [{text}]}` (at most 50 per call) | `{ids}` |
