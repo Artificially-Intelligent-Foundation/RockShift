@@ -129,3 +129,28 @@ test("a ticket stamped earlier but written later waits for the holder", async ()
   const start = Number(readFileSync(out, "utf8").split("\n")[0].split(" ")[2]);
   assert.ok(start >= freed, `B started ${freed - start} ms before A released`);
 });
+
+test("queue --app approves and starts apps for the run and revokes only what it added", async () => {
+  const dir = scratch();
+  const approvals = join(scratch(), "approvals.json");
+  writeFileSync(approvals, JSON.stringify({ approvedBundleIdentifiers: ["com.example.kept"] }));
+  const launched = [];
+  const seen = join(scratch(), "seen");
+  const probe = `require("fs").writeFileSync(${JSON.stringify(seen)}, require("fs").readFileSync(${JSON.stringify(approvals)}, "utf8"))`;
+  const code = await queueCommand(["--app", "com.example.kept", "--app", "com.example.new", "--", process.execPath, "-e", probe], { dir, approvals, launch: (id) => launched.push(id) });
+  assert.equal(code, 0);
+  assert.deepEqual(launched, ["com.example.kept", "com.example.new"]);
+  assert.deepEqual(JSON.parse(readFileSync(seen, "utf8")).approvedBundleIdentifiers, ["com.example.kept", "com.example.new"]);
+  assert.deepEqual(JSON.parse(readFileSync(approvals, "utf8")).approvedBundleIdentifiers, ["com.example.kept"]);
+  assert.deepEqual(listQueue(dir), []);
+});
+
+test("queue --app refuses a high-risk app and runs nothing", async () => {
+  const dir = scratch();
+  const approvals = join(scratch(), "approvals.json");
+  const launched = [];
+  const code = await queueCommand(["--app", "com.apple.Terminal", "--", process.execPath, "-e", "process.exit(0)"], { dir, approvals, launch: (id) => launched.push(id) });
+  assert.equal(code, 2);
+  assert.deepEqual(launched, []);
+  assert.deepEqual(listQueue(dir), []);
+});

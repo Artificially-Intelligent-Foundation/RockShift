@@ -4,7 +4,9 @@
 //   openskydive mcp                   stdio MCP server (for agents without HTTP MCP support)
 //   openskydive restart [--port 18790] restart the service (OpenSkydive.app starts it again) and wait;
 //                                     waits first for a live test in the queue to finish
-//   openskydive queue [-- <command>]   show the live-test queue, or run a command holding it
+//   openskydive queue [--app <bundle id>]... [-- <command>]
+//                                     show the live-test queue, or run a command holding it; --app
+//                                     approves and starts that app for the run, revoked on exit
 //   openskydive doctor                check the executor and the vision provider
 //   openskydive claude [-- <args>]    start the Claude Code session that decides the command bar's
 //                                     tasks (a channel session; extra args go to claude)
@@ -63,5 +65,5 @@ if (cmd === "serve") {
   const { trust } = await import("../src/trust.js");
   process.exitCode = trust(rest);
 } else {
-  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [-- <command>] | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
+  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [--app <bundle id>]... [-- <command>] | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
 }

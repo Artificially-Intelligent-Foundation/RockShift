@@ -34,13 +34,16 @@ reports whether the app is usable. Keep this true: do not make the executor depe
 - The app service listens on `127.0.0.1:18790` (`/mcp`, `/health`). On this host OpenSkydive.app hosts it (founder
   2026-12-15), so the service runs under the app's Accessibility and Screen Recording grants (`/health` ax_trusted true);
   the app opens at login and runs this checkout's service (`defaults read fun.brezza.openskydive.app serviceHome`).
-  After a change under `src/`, run `openskydive restart` (the app starts the service again within about 1 s), then
+  After a change under `src/`, run `openskydive restart` (the app starts the service again within about 1 s; it waits for
+  `/health` from the new process and prints its pid, start time and ax_trusted, so add no `sleep` or `curl /health`), then
   `node test/e2e-http.js`. The LaunchAgent `fun.brezza.openskydive` is retired: never bootstrap or kickstart it, since a
   launchd-started node may not post mouse events.
 - Tests: `npm test` (unit) uses fakes, temp dirs and port 0, so it runs any time, in parallel. Live tests (anything that
   drives real apps, the pointer, the approvals list or the service: `test/e2e-*.js`, `bench/*`) and `openskydive
   restart` wait their turn in one host-wide FIFO queue (`src/live-queue.js`); they join it themselves. See it with
-  `openskydive queue`; wrap a sequence the scripts do not queue themselves in `openskydive queue -- <command>`. Never
+  `openskydive queue`; wrap a sequence the scripts do not queue themselves in `openskydive queue -- <command>`, and add
+  `--app <bundle id>` (repeatable) for each app it drives: the queue approves and starts it in the background and revokes
+  what it added on exit, so never chain `trust allow`, `open -g -a` and a revoke trap by hand. Never
   start a live test outside it. `node test/e2e-http.js` drives Calculator: it approves and starts it in the background
   (`open -g`) and revokes the approval it added on exit, so do not trust or revoke Calculator by hand around it.
 - Every request must end with the executor's `reset()` (`turn_ended`, then `js_reset`). A turn that never ends keeps the
