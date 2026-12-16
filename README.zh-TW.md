@@ -227,6 +227,10 @@ OpenSkydive 不需要帳號。登入後（設定 > 帳號 >「前往官網登入
 模型設定見 [docs/models.md](docs/models.md)，工具參數見英文版 [README.md](README.md#tools)；內建 agent 的 HTTP API、事件、agent 設定和多目標定位見
 [docs/built-in-agent.md](docs/built-in-agent.md)。
 
+## 參與貢獻
+
+歡迎外部貢獻，提交前請先閱讀 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
+
 ## 授權條款
 
 MIT，見 [LICENSE](LICENSE)。

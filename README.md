@@ -362,6 +362,10 @@ The HTTP API, its events, the agent settings and multi-target grounding are desc
 - [x] Multi-target grounding in one request
 - [x] Native macOS executor without the ChatGPT app (default; Electron apps still to do)
 
+## Contributing
+
+Outside contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
