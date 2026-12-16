@@ -17,7 +17,7 @@ OpenSkydive exposes two MCP tools, `observe` and `act`, at `http://127.0.0.1:187
 - [Native executor](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/native-executor.md): how background control works and its exceptions
 - [Models](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/models.md): vision and planner model setup
 - [Context hub](https://openskydive.bot/context-hub.html): one memory and local file index shared with every MCP agent (in development; today long-term memory serves the command bar only); [design](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/context-hub.md)
-- [Pricing](https://openskydive.bot/pricing.html): free to run; optional hosted-model plans
+- [Pricing](https://openskydive.bot/pricing.html): Free plan forever (your own agent over MCP, local model or own API key, no account); optional hosted-model plans
 
 ## 中文 / Chinese
 

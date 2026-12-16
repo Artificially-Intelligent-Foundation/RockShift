@@ -52,7 +52,7 @@
     <section class="hero wrap price-hero">
       <p class="eyebrow">价格</p>
       <h1>免费使用。<span class="accent">只为托管模型付费。</span></h1>
-      <p class="lede">OpenSkydive 采用 MIT 许可证，配合你自己的本地或云端模型免费使用。套餐提供我们的托管模型，不需要 API key，还包括给客服上传日志和跨 Mac 的长期记忆。</p>
+      <p class="lede">OpenSkydive 是基础设施，基础设施永久免费。用你自己的 agent 通过 MCP 调用，或配合本地模型、你自己的 API key 使用，不用账户，也不限次数。套餐提供我们的托管模型，不需要 API key，还包括给客服上传日志和跨 Mac 的长期记忆。</p>
       <div class="currency" role="group" aria-label="货币">
         <button type="button" data-currency="usd">US$ 美元</button>
         <button type="button" data-currency="cny">¥ 人民币</button>
@@ -61,6 +61,18 @@
 
     <section class="wrap plans-section">
       <div class="plans" id="plans">
+        <article class="plan free" data-plan="free">
+          <p class="badge">永久免费</p>
+          <h3>Free</h3>
+          <p class="who">基础设施免费。用你自己的 agent 和你自己的模型。</p>
+          <p class="price"><span class="amount" data-usd="0" data-cny="0">¥0</span><span class="per">/ 永久</span></p>
+          <ul class="perks">
+            <li>通过 MCP 接入任意 agent：Claude Code、Codex、Antigravity、OpenCode 等</li>
+            <li>本地模型或你自己的 API key</li>
+            <li>所有应用、所有操作，不用注册账户</li>
+          </ul>
+          <a class="btn btn-ghost buy" href="./#start">开始使用</a>
+        </article>
         <article class="plan" data-plan="starter">
           <h3>Starter</h3>
           <p class="who">在轻量的日常任务上试用托管模型。</p>
@@ -81,11 +93,11 @@
           <a class="btn btn-ghost buy" href="#">选择 Max</a>
         </article>
       </div>
-      <p class="note">套餐越高，每月包含的托管模型用量越多。可以用银行卡付款，用人民币付款时也可以用支付宝。随时可以取消。</p>
+      <p class="note">Free 永不过期，也不用登录。付费套餐越高，每月包含的托管模型用量越多。可以用银行卡付款，用人民币付款时也可以用支付宝。随时可以取消。</p>
     </section>
 
     <section class="wrap">
-      <p class="eyebrow">每个套餐都包含</p>
+      <p class="eyebrow">每个付费套餐都包含</p>
       <h2>开源应用的全部功能，再加上云端服务。</h2>
       <div class="cards includes">
         <article><h3>托管模型</h3><p>任务在我们的视觉模型上运行。不需要 API key，也不用安装本地模型。</p></article>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>Pricing · OpenSkydive</title>
-  <meta name="description" content="OpenSkydive is free and open source. Plans add a hosted model, so you need no API key, plus log upload for support and a long-term memory across Macs. From US$1.9 a month.">
+  <meta name="description" content="OpenSkydive is free and open source: the infrastructure costs nothing with your own agent and model. Plans add a hosted model, so you need no API key, plus log upload for support and a long-term memory across Macs. From US$1.9 a month.">
   <link rel="canonical" href="https://openskydive.bot/pricing.html">
   <link rel="alternate" hreflang="en" href="https://openskydive.bot/pricing.html">
   <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/pricing.html">
@@ -52,8 +52,9 @@
     <section class="hero wrap price-hero">
       <p class="eyebrow">Pricing</p>
       <h1>Free to run. <span class="accent">Pay only for hosted models.</span></h1>
-      <p class="lede">OpenSkydive is MIT licensed and works with your own local or hosted models at no cost. A plan adds
-        our hosted model, so you need no API key, plus log upload for support and a long-term memory across Macs.</p>
+      <p class="lede">OpenSkydive is infrastructure, and the infrastructure is free. Drive it from your own agent over
+        MCP, or with a local model or your own API key, with no account and no limit. A plan adds our hosted model, so
+        you need no API key, plus log upload for support and a long-term memory across Macs.</p>
       <div class="currency" role="group" aria-label="Currency">
         <button type="button" data-currency="usd">US$</button>
         <button type="button" data-currency="cny">¥ CNY</button>
@@ -62,6 +63,18 @@
 
     <section class="wrap plans-section">
       <div class="plans" id="plans">
+        <article class="plan free" data-plan="free">
+          <p class="badge">Free forever</p>
+          <h3>Free</h3>
+          <p class="who">The infrastructure is free. Bring your own agent and your own model.</p>
+          <p class="price"><span class="amount" data-usd="0" data-cny="0">US$0</span><span class="per">/ forever</span></p>
+          <ul class="perks">
+            <li>Any agent over MCP: Claude Code, Codex, Antigravity, OpenCode and more</li>
+            <li>A local model or your own API key</li>
+            <li>Every app, every action, no account</li>
+          </ul>
+          <a class="btn btn-ghost buy" href="./#start">Get started</a>
+        </article>
         <article class="plan" data-plan="starter">
           <h3>Starter</h3>
           <p class="who">Try the hosted model on light daily tasks.</p>
@@ -82,12 +95,12 @@
           <a class="btn btn-ghost buy" href="#">Choose Max</a>
         </article>
       </div>
-      <p class="note">Higher plans include more hosted-model usage each month. Pay by card, or with Alipay
+      <p class="note">Free never expires and needs no sign-in. Higher plans include more hosted-model usage each month. Pay by card, or with Alipay
         when you pay in yuan. Cancel any time.</p>
     </section>
 
     <section class="wrap">
-      <p class="eyebrow">Every plan includes</p>
+      <p class="eyebrow">Every paid plan includes</p>
       <h2>Everything the open-source app does, plus the cloud.</h2>
       <div class="cards includes">
         <article><h3>Hosted model</h3><p>Tasks run on our vision model. No API key, no local model to install.</p></article>

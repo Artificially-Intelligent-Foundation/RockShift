@@ -25,6 +25,7 @@
     document.querySelectorAll('.plan').forEach((card) => {
       const amount = card.querySelector('.amount');
       amount.textContent = currency === 'cny' ? `¥${fmt(amount.dataset.cny)}` : `US$${fmt(amount.dataset.usd)}`;
+      if (card.dataset.plan === 'free') return; // links to Get started, never to checkout
       const q = new URLSearchParams({ plan: card.dataset.plan, currency });
       card.querySelector('.buy').href = `${API}/openskydive/checkout?${q}`;
     });

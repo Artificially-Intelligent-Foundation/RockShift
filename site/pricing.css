@@ -4,22 +4,30 @@
 .currency button { padding: 7px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .currency button[aria-pressed="true"] { background: var(--chip-hover); color: var(--text); }
 .plans-section { padding-top: 48px; }
-.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+.plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .plan { position: relative; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
 .plan.featured { border-color: transparent; box-shadow: 0 0 0 1.5px var(--orange), 0 24px 60px -24px var(--glow); }
 .plan .badge { position: absolute; top: -12px; left: 28px; margin: 0; padding: 2px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
 .plan h3 { font-size: 20px; }
 .plan .who { color: var(--muted); font-size: 15px; margin-top: 6px; min-height: 48px; }
 .plan .price { display: flex; align-items: baseline; gap: 6px; margin: 18px 0 24px; }
-.plan .amount { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.plan .per { color: var(--muted); font-size: 15px; }
+.plan .amount { font-size: 38px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.plan .per { color: var(--muted); font-size: 15px; white-space: nowrap; }
 .plan .buy { margin-top: auto; text-align: center; }
+.plan.free { border-color: var(--orange); }
+.plan.free .badge { background: var(--chip-hover); color: var(--text); }
+.plan .perks { margin: -8px 0 24px; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+.plan .perks li { position: relative; padding-left: 20px; margin-top: 8px; }
+.plan .perks li::before { content: "✓"; position: absolute; left: 0; color: var(--orange); font-weight: 700; }
 .includes { grid-template-columns: repeat(4, 1fr); }
 .faq details { max-width: 760px; border-bottom: 1px solid var(--line); padding: 18px 0; }
 .faq details:first-of-type { margin-top: 32px; border-top: 1px solid var(--line); }
 .faq summary { cursor: pointer; font-weight: 600; }
 .faq details p { color: var(--muted); }
 .nav nav a[aria-current="page"] { color: var(--text); }
+@media (max-width: 1100px) {
+  .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
   .plans { grid-template-columns: 1fr; max-width: 460px; }
   .includes { grid-template-columns: repeat(2, 1fr); }
