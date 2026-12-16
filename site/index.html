@@ -1,206 +1,132 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenSkydive: computer use for any AI agent, in the background or the foreground</title>
-<meta name="description" content="Open-source computer use for any MCP agent. One call per intent, local waits, background by default and foreground when you ask. Works with Claude Code, DeepSeek Harness, WorkBuddy, Doubao and more.">
-<link rel="icon" type="image/png" href="assets/favicon-64.png">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenSkydive: fast computer use for any AI agent</title>
+  <meta name="description" content="Open-source computer use for any MCP agent. One call per intent, local waits, and every action in the background: your pointer and your front app never move.">
+  <link rel="canonical" href="https://openskydive.bot/">
+  <meta property="og:title" content="OpenSkydive: fast computer use for any AI agent">
+  <meta property="og:description" content="One call per intent, local waits, and every action in the background. MIT licensed, for macOS.">
+  <meta property="og:image" content="https://openskydive.bot/assets/demo/demo-notes-pelican.jpg">
+  <meta property="og:url" content="https://openskydive.bot/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/openskydive-512.png">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav>
-  <div class="wrap">
-    <a class="brand" href="#top"><img src="assets/openskydive-512.png" alt="">OpenSkydive</a>
-    <div class="links">
-      <a href="#modes">Modes</a>
-      <a href="#platforms">Platforms</a>
-      <a href="#how">How it works</a>
-      <a href="#connect">Connect</a>
+  <header class="nav">
+    <div class="wrap nav-row">
+      <a class="brand" href="#top"><img src="assets/openskydive-512.png" alt="" width="28" height="28">OpenSkydive</a>
+      <nav>
+        <a href="#demo">Demo</a>
+        <a href="#how">How it works</a>
+        <a href="#start">Get started</a>
+        <a class="btn btn-small" href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>
+      </nav>
     </div>
-  </div>
-</nav>
+  </header>
 
-<main id="top">
-  <div class="wrap hero">
-    <div>
-      <div class="eyebrow">Open-source computer use for any AI agent</div>
-      <h1>Your agent works the apps. <span class="glow-text">You keep the screen.</span></h1>
-      <p class="lede">OpenSkydive gives any MCP agent one call per intent. Plans run and wait on your Mac, in the
-        background by default and in the foreground only when you ask. Vision runs on the model you choose:
-        local, open-weight or streaming.</p>
+  <main id="top">
+    <section class="hero wrap">
+      <p class="eyebrow">Open source · MIT · macOS</p>
+      <h1>Computer use for any AI agent.<br><span class="accent">In the background.</span></h1>
+      <p class="lede">OpenSkydive gives your agent one call per intent. It runs the whole plan on your Mac,
+        checks each step locally and answers once. Your pointer and your front app never move.</p>
       <div class="cta">
-        <a class="btn primary" href="#connect">Connect your agent</a>
-        <a class="btn" href="#modes">Background and foreground</a>
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive">View on GitHub</a>
+        <a class="btn btn-ghost" href="#start">Get started</a>
       </div>
-      <div class="chips">
-        <span class="chip">MCP over HTTP and stdio</span>
-        <span class="chip">Local Qwen4, Ollama or any OpenAI-compatible model</span>
-        <span class="chip">MIT licensed</span>
-      </div>
-    </div>
-    <div class="stage" aria-hidden="true">
-      <img class="orb" src="assets/openskydive-512.png" alt="">
-      <div class="step">act · Calculator · <b>display = 62</b></div>
-      <div class="bar">
-        <img src="assets/openskydive-512.png" alt="">
-        <span class="typed">Compute 8 × 7 + 6 in Calculator</span>
-        <span class="mic"></span>
-      </div>
-    </div>
-  </div>
+      <figure class="demo demo-hero">
+        <video src="assets/demo/demo-notes-pelican.mp4" poster="assets/demo/demo-notes-pelican.jpg"
+          autoplay muted loop playsinline preload="metadata" width="720" height="582"
+          aria-label="The command bar takes a typed request, then OpenSkydive opens a note and draws a pelican riding a bicycle stroke by stroke"></video>
+        <figcaption>Typed into the command bar: “Open Notes and draw a pelican riding a bicycle”. A real recording, sped up.</figcaption>
+      </figure>
+    </section>
 
-  <section id="modes">
-    <div class="wrap">
-      <div class="eyebrow">Two modes</div>
-      <h2>Background by default. Foreground when you say so.</h2>
-      <p class="lede">Both modes share one engine, the same steps and the same local waits. The only difference is
-        whether the app comes to the front.</p>
-      <div class="modes">
-        <article class="mode default">
-          <header><h3>Background mode</h3><span class="tag">Default</span></header>
-          <p class="sum">The agent works in an app behind your windows while you keep typing in yours.</p>
-          <div class="scene" aria-hidden="true">
-            <div class="win you"><div class="lines"><i></i><i style="width:80%"></i><i style="width:60%"></i><i style="width:70%"></i></div>
-              <span class="label">Your editor: you keep working</span></div>
-            <div class="win app"><div class="keys"><i></i><i></i><i></i><i></i><i></i><i class="hit"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <span class="label">Calculator</span></div>
-            <div class="ring" style="left:73%;top:41%"></div>
-            <div class="ptr" style="left:44%;top:36%"></div>
-            <div class="note" style="left:30%;top:54%">your pointer stays here</div>
-          </div>
-          <ul>
-            <li>Captures one app window, not your whole screen.</li>
-            <li>Clicks and types through the accessibility tree. Your pointer and your front app never move.</li>
-            <li>Waits run on your Mac: accessibility text, frame hashes or a small local vision model.</li>
-            <li>Every MCP call (<code>observe</code>, <code>act</code>) and every built-in agent run starts here.</li>
-          </ul>
-          <div class="say"><code>compute 8 × 7 + 6 in Calculator</code><code>打开计算器算 6 × 7</code></div>
+    <section id="demo" class="wrap split">
+      <div class="split-text">
+        <p class="eyebrow">Background mode</p>
+        <h2>It works behind your windows. You keep typing.</h2>
+        <p>The command bar gets “Use Calculator to work out 12 × 34 + 5, then 365 × 24”. Calculator
+          works through both sums behind the TextEdit window, and the typing in TextEdit never stops.</p>
+        <ul class="ticks">
+          <li>Captures one app window, not your whole screen.</li>
+          <li>Clicks and types through accessibility, straight to that app.</li>
+          <li>Brings an app to the front only when you ask for it.</li>
+        </ul>
+      </div>
+      <figure class="demo">
+        <video src="assets/demo/demo-background-calculator.mp4" poster="assets/demo/demo-background-calculator.jpg"
+          autoplay muted loop playsinline preload="metadata" width="880" height="524"
+          aria-label="Calculator works through both sums and ends at 8,760 while text keeps appearing in the TextEdit window in front"></video>
+        <figcaption>A real recording; the part before the run is sped up.</figcaption>
+      </figure>
+    </section>
+
+    <section id="how" class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2>One call, not one model turn per click.</h2>
+      <div class="cards">
+        <article>
+          <h3>One call per intent</h3>
+          <p>Two MCP tools, <code>observe</code> and <code>act</code>. One <code>act</code> carries a whole
+            plan: clicks, keys, typing, scrolling, dragging and waits.</p>
         </article>
-        <article class="mode">
-          <header><h3>Foreground mode</h3><span class="tag soft">On request</span></header>
-          <p class="sum">Ask for an app in front and the agent brings it forward, so you can watch every step.</p>
-          <div class="scene" aria-hidden="true">
-            <div class="win you" style="opacity:.45"><div class="lines"><i></i><i style="width:80%"></i><i style="width:60%"></i></div></div>
-            <div class="win app front"><div class="keys"><i></i><i></i><i class="hit"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <span class="label">Calculator, now in front</span></div>
-            <div class="ring" style="left:48%;top:22%"></div>
-            <div class="note" style="left:6%;top:8%">“把计算器切到前台”</div>
-          </div>
-          <ul>
-            <li>Say it in words, in English or Chinese. The command bar takes typing or voice.</li>
-            <li>The built-in agent calls <code>activate_app</code>, launching the app if needed, then works where you can see it.</li>
-            <li>Never chosen on its own: an unrequested switch is refused and the work stays in the background.</li>
-            <li>Steer or stop at any moment. A new message replans; Esc stops the run.</li>
-          </ul>
-          <div class="say"><code>bring Calculator to the front</code><code>switch to Notes</code><code>把计算器切到前台</code></div>
+        <article>
+          <h3>Local waits</h3>
+          <p>Each step is checked on your Mac with accessibility text, frame hashes or a small local
+            vision model. No round trip to the agent per click.</p>
+        </article>
+        <article>
+          <h3>Any vision model</h3>
+          <p>Local Qwen4, Ollama, LM Studio, vLLM or any OpenAI-compatible endpoint with image input.
+            With streaming, a target is used as soon as it arrives.</p>
+        </article>
+        <article>
+          <h3>Its own macOS kernel</h3>
+          <p>A small helper app with its own Accessibility and Screen Recording grants. No other
+            product's runtime, account or sign-in.</p>
         </article>
       </div>
-      <p class="both"><img src="assets/companion-128.png" alt="">In both modes the cursor companion glides to the
-        target of each step with a caption. Your real pointer never moves.</p>
-    </div>
-  </section>
+      <dl class="stats">
+        <div><dt>3 <span>vs 7</span></dt><dd>model turns on the same task</dd></div>
+        <div><dt>$0.17 <span>vs $0.43</span></dt><dd>cost per task, Claude headless</dd></div>
+        <div><dt>21/21</dt><dd>runs passed in the tool comparison</dd></div>
+      </dl>
+      <p class="note">Measured on macOS against step-by-step computer use, 2026-12-15.
+        <a href="https://github.com/Mars-CRM-Agent/OpenSkydive#speed-against-traditional-computer-use">Method and raw results</a>.</p>
+    </section>
 
-  <section id="platforms">
-    <div class="wrap">
-      <div class="eyebrow">Compatible platforms</div>
-      <h2>Bring the agent you already use.</h2>
-      <p class="lede">OpenSkydive speaks MCP at <code>http://127.0.0.1:18790/mcp</code> and over stdio. The clients
-        marked verified were connected and checked end to end; any other MCP client connects the same way.</p>
-      <div class="grid">
-        <div class="client"><div class="ico tile"><img src="assets/clients/claude-code.svg" alt="Claude Code"></div>
-          <div><h3>Claude Code</h3><div class="kind">Terminal agent</div><div class="how">MCP over HTTP, one command</div>
-            <span class="badge ok">Verified · benchmarked</span></div></div>
-        <div class="client"><div class="ico tile light"><img src="assets/clients/deepseek.svg" alt="DeepSeek"></div>
-          <div><h3>DeepSeek Harness</h3><div class="kind">Terminal agent (<code>dsh</code>)</div><div class="how">Streamable HTTP, DeepSeek V4 models</div>
-            <span class="badge ok">Verified 2026-12-15</span></div></div>
-        <div class="client"><div class="ico"><img src="assets/clients/workbuddy.png" alt="WorkBuddy"></div>
-          <div><h3>WorkBuddy</h3><div class="kind">Desktop app</div><div class="how">Custom connector, native HTTP</div>
-            <span class="badge ok">Verified 2026-12-15</span></div></div>
-        <div class="client"><div class="ico"><img src="assets/clients/doubao.png" alt="Doubao"></div>
-          <div><h3>豆包工作 · Doubao</h3><div class="kind">Desktop app, work mode</div><div class="how">Custom connector over HTTP</div>
-            <span class="badge ok">Verified 2026-12-15</span></div></div>
-        <div class="client"><div class="ico"><img src="assets/clients/grok-bot.png" alt="Grok Bot"></div>
-          <div><h3>Grok Bot</h3><div class="kind">Desktop app, cloud agent</div><div class="how">Calls the endpoint from this computer, each command approved</div>
-            <span class="badge ok">Verified 2026-12-15</span></div></div>
-        <div class="client"><div class="ico"><img src="assets/clients/antigravity.png" alt="Antigravity"></div>
-          <div><h3>Antigravity</h3><div class="kind">Agent IDE</div><div class="how"><code>mcp_config.json</code> entry</div>
-            <span class="badge cfg">Standard MCP config</span></div></div>
-        <div class="client"><div class="ico tile mono">&gt;_</div>
-          <div><h3>Codex CLI</h3><div class="kind">Terminal agent</div><div class="how"><code>config.toml</code> entry</div>
-            <span class="badge cfg">Standard MCP config</span></div></div>
-        <div class="client"><div class="ico tile"><img src="assets/clients/grok.svg" alt="Grok"></div>
-          <div><h3>Grok CLI</h3><div class="kind">Terminal agent</div><div class="how"><code>config.toml</code> entry</div>
-            <span class="badge cfg">Standard MCP config</span></div></div>
-        <div class="client"><div class="ico tile"><img src="assets/clients/mcp.svg" alt="Model Context Protocol"></div>
-          <div><h3>Any MCP client</h3><div class="kind">HTTP or stdio</div><div class="how"><code>openskydive mcp</code> for stdio-only clients</div>
-            <span class="badge cfg">Open protocol</span></div></div>
-      </div>
-      <div class="os">
-        <div><b>macOS · available now</b>Service, MCP endpoint and the menu-bar app with the command bar (preview).</div>
-        <div><b>Native executors · planned</b>Today's macOS executor uses the computer-use runtime in the ChatGPT desktop app.</div>
-        <div><b>Linux · planned</b>Same tools and engine behind a new executor in <code>src/executor/</code>.</div>
-      </div>
-    </div>
-  </section>
-
-  <section id="how">
-    <div class="wrap">
-      <div class="eyebrow">How it works</div>
-      <h2>One call per intent, not one turn per click.</h2>
-      <div class="flow">
-        <div><h3>Send one plan</h3><p>The agent sends the whole intent: press these keys, type this, then wait until
-          the display says 62.</p></div>
-        <div><h3>Run it locally</h3><p>OpenSkydive runs each step and checks it on your Mac, without a model round
-          trip per action.</p></div>
-        <div><h3>Get one answer</h3><p>It replies once, with timings and the final state, instead of a screenshot
-          after every click.</p></div>
-      </div>
-      <div class="stats">
-        <div class="stat"><div class="v glow-text">3 vs 7</div><div class="k">model turns for the same pixel-only task (median)</div></div>
-        <div class="stat"><div class="v glow-text">$0.17</div><div class="k">per run, against $0.43 for step-by-step computer use</div></div>
-        <div class="stat"><div class="v glow-text">557 ms</div><div class="k">local grounding, streaming median, 20 of 20 buttons hit</div></div>
-        <div class="stat"><div class="v glow-text">≈1 s</div><div class="k">key, type and wait in one accessibility plan</div></div>
-      </div>
-      <p class="fine">Measured on an M5 Ultra Mac on 2026-12-15: headless Claude, 4 runs per side; grounding with
-        Qwen4-35B-A3B on oMLX.</p>
-    </div>
-  </section>
-
-  <section id="connect">
-    <div class="wrap">
-      <div class="eyebrow">Connect</div>
-      <h2>Start the service, add one line.</h2>
-      <div class="connect">
-        <div><h3>Run the service</h3>
-<pre>npm install
+    <section id="start" class="wrap">
+      <p class="eyebrow">Get started</p>
+      <h2>Install, then connect your agent.</h2>
+      <pre><code><span class="c"># install and start the service</span>
+git clone https://github.com/Mars-CRM-Agent/OpenSkydive.git && cd OpenSkydive && npm install
 node bin/openskydive.js doctor
-node bin/openskydive.js serve</pre></div>
-        <div><h3>Claude Code</h3>
-<pre>claude mcp add --transport http \
-  openskydive http://127.0.0.1:18790/mcp</pre></div>
-        <div><h3>Codex CLI and Grok CLI (config.toml)</h3>
-<pre>[mcp_servers.openskydive]
-url = "http://127.0.0.1:18790/mcp"</pre></div>
-        <div><h3>WorkBuddy, Doubao and other desktop apps</h3>
-<pre>Custom connector · HTTP
-http://127.0.0.1:18790/mcp</pre></div>
-      </div>
-      <p class="fine">Step-by-step guides for DeepSeek Harness, WorkBuddy, Doubao and Grok Bot are in
-        <code>docs/clients/</code>. Set <code>OPENSKYDIVE_TOKEN</code> to require a bearer token.</p>
-    </div>
-  </section>
-</main>
+node bin/openskydive.js serve        <span class="c"># http://127.0.0.1:18790/mcp</span>
 
-<footer>
-  <div class="wrap">
-    <div>OpenSkydive · MIT License</div>
-    <div>OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or connected to
-      OpenAI.</div>
-    <div>Claude Code, DeepSeek, WorkBuddy, Doubao (豆包), Grok, Antigravity, Codex and ChatGPT are trademarks of their
-      respective owners. Their names and icons appear here only to identify compatible clients and imply no
-      endorsement.</div>
-  </div>
-</footer>
+<span class="c"># connect Claude Code (any MCP client works the same way)</span>
+claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code></pre>
+      <p class="muted">Checked end to end with</p>
+      <ul class="chips">
+        <li>Claude Code</li><li>DeepSeek Harness</li><li>WorkBuddy</li><li>豆包工作 · Doubao</li>
+        <li>Grok Bot</li><li>OpenCode</li><li>Oh My Pi</li><li>OpenClaw</li><li>Hermes Agent</li><li>Cindy</li>
+      </ul>
+      <p class="muted">Codex CLI, Grok CLI, Antigravity and any other MCP client connect over HTTP or stdio.
+        <a href="https://github.com/Mars-CRM-Agent/OpenSkydive#connect-an-agent">Configuration for each client</a>.</p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
+      connected to OpenAI or any client named on this page; their names identify compatible software only.</p>
+  </footer>
 </body>
 </html>
