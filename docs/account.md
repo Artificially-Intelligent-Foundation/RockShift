@@ -72,16 +72,28 @@ A signed-in page on the website where the account holder manages what the app's 
 API keys. It lives in the MarsDataAI web app, beside the connect and checkout pages, at
 `https://marsdata.ai/openskydive/console/<page>`; `https://openskydive.bot` links to it ("Console"). An anonymous
 visit goes through the website's normal sign-in and comes back. The layout is the MarsDataAI settings shell
-(a grouped sidebar on the left, the page on the right), with its own list of pages:
+(a grouped sidebar on the left, the page on the right), grouped like the MarsDataAI settings: Information, then
+Settings. Profile, My orders and Appearance are the MarsDataAI settings pages themselves, with the same layout:
 
 | Page | Path | Shows |
 |---|---|---|
+| Profile | `profile` | avatar and name, bind phone, bind email (shown masked, e.g. `b****@example.com`), set or change password, the user ID with a copy button, contact us, sign out. Each step opens under `profile/` (`phone`, `email`, `…/verify`, `…/merge`, `password`) |
 | Usage | `usage` | credits used of the plan's limit, daily credits and tokens for a date range, split by model and by key |
 | API keys | `keys` | API keys (create, name, revoke; the secret is shown once) and the signed-in devices (sign one out) |
 | Billing | `billing` | current plan and its end date, buy or extend a plan (checkout), the order history |
+| My orders | `orders` | every order by day (paid, pending, expired), searchable by order number; `orders/<order_no>` opens one: a paid order's receipt, a pending order's pay sheet (time left, continue to Stripe Checkout, the page switches by itself once paid), an expired order's notice leading back to Billing |
 | Memory | `memory` | long-term memory notes: add, edit, delete |
 | Skills | `skills` | account skills (list, create, edit, enable/disable, delete) and built-in skills (read-only) |
+| Appearance | `appearance` | light or dark, or follow the system; applies to the whole console and is kept in the browser |
 | Logs | `logs` | log bundles the app uploaded for support to troubleshoot: list, open a file's text, delete. The name Files and the `files` path are reserved for the multi-device file index and self-evolving skills |
+
+### User ID
+
+Profile shows the account's user ID, the MarsDataAI account id (a UUID) by its first group, for example `7be031e2`;
+the copy button copies the whole id. It is the same id every OpenSkydive record is filed under (devices and keys,
+orders, usage, memory, skills, log uploads), so a user reads it to support and support finds the account, its usage
+and its uploaded logs by it. The id only locates an account; it grants nothing, and every console call reads the
+caller from the session.
 
 ### API keys
 
