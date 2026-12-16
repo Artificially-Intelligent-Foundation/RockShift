@@ -2,9 +2,9 @@
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
 
-<p align="center"><img src="docs/images/demo-jianying-five-cursors.gif" width="720" alt="Five named cursors place clips on the CapCut timeline, then all five drag clips at once in a close-up"><br><sub>Spoken to the command bar: “Use five mouse cursors to re-edit yesterday’s video in CapCut”. Five cursors work on one timeline; the close-up is real speed. A real recording from two runs; the first part is sped up.</sub></p>
+<p align="center"><img src="docs/images/demo-jianying-five-cursors-en.gif" width="720" alt="Five named cursors place clips on the CapCut timeline; the view pushes in on all five dragging clips at once, then pulls back"><br><sub>Typed into the command bar: “Use five mouse cursors to re-edit yesterday’s video in CapCut”. Five cursors (Voice, Music, SFX, Transitions, Accents) put the clips on one timeline; the close-up shows all five dragging at once, at real speed. A real Retina 2× recording; the first part is sped up.</sub></p>
 
-<p align="center"><img src="docs/images/demo-excel-five-cursors.gif" width="720" alt="Five cursors fill one Excel sheet at once with products, figures, highlights and icons, then a chart appears"><br><sub>Five cursors fill one Excel sheet at the same time, one MCP client each. A real recording at 2.2× speed.</sub></p>
+<p align="center"><img src="docs/images/demo-excel-five-cursors-en.gif" width="720" alt="Five cursors fill one Excel sheet at once with products, figures, highlights and icons, then a chart appears"><br><sub>Five cursors fill one Excel sheet at the same time: Products, Figures, Highlights, Icons and Totals, then a chart. Five MCP clients, one cursor each. A real Retina 2× recording, sped up.</sub></p>
 
 <p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="The command bar takes &quot;Open Notes and draw a pelican riding a bicycle&quot;; OpenSkydive opens a note and draws the picture stroke by stroke"><br><sub>Typed into the command bar: “Open Notes and draw a pelican riding a bicycle”. A real recording, sped up.</sub></p>
 
