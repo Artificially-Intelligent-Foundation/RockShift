@@ -3,17 +3,28 @@
 import SwiftUI
 
 struct SettingsIcon: View {
+    @Environment(\.colorScheme) private var colorScheme
     let pane: SettingsPane
     var size: CGFloat = 22
 
     var body: some View {
+        let rimOpacity = colorScheme == .dark ? 0.14 : 0.24
         Canvas { ctx, s in
             let r = CGRect(origin: .zero, size: s)
-            let tile = Path(roundedRect: r, cornerRadius: s.width * 0.235, style: .continuous)
-            ctx.fill(tile, with: .linearGradient(Gradient(colors: [pane.tint.top, pane.tint.bottom]),
-                                                 startPoint: .zero, endPoint: CGPoint(x: 0, y: s.height)))
-            // A faint light rim on the upper edge, as on a lit glass tile.
-            ctx.stroke(tile.offsetBy(dx: 0, dy: 0.5), with: .color(.white.opacity(0.28)), lineWidth: max(0.5, s.width / 64))
+            let radius = s.width * 0.235
+            let tile = Path(roundedRect: r, cornerRadius: radius, style: .continuous)
+            ctx.clip(to: tile)
+            ctx.fill(Path(r), with: .linearGradient(Gradient(colors: [pane.tint.top, pane.tint.bottom]),
+                                                    startPoint: .zero, endPoint: CGPoint(x: 0, y: s.height)))
+            // A faint light rim clipped strictly inside the upper edge, fading out before the sides/bottom
+            // so dark mode never gets a white fringe around the rounded-square perimeter.
+            let rimWidth = max(0.5, s.width / 64)
+            let inset = rimWidth / 2
+            let rim = Path(roundedRect: r.insetBy(dx: inset, dy: inset),
+                           cornerRadius: max(0, radius - inset), style: .continuous)
+            ctx.stroke(rim, with: .linearGradient(Gradient(colors: [.white.opacity(rimOpacity), .clear]),
+                                                  startPoint: .zero, endPoint: CGPoint(x: 0, y: radius)),
+                       lineWidth: rimWidth)
             ctx.drawLayer { layer in
                 layer.translateBy(x: s.width * 0.5, y: s.height * 0.5)
                 layer.scaleBy(x: s.width, y: s.height)
