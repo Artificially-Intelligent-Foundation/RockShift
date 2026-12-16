@@ -7,6 +7,8 @@ import SwiftUI
 struct HUDView: View {
     @ObservedObject var model: HUDModel
     @ObservedObject var supervisor: ServiceSupervisor
+    /// The other tasks acting on the Mac, one row each under the status row (TaskList).
+    @ObservedObject var board: TaskBoard
     /// Opens the Settings window (the gear capsule in the status row).
     var openSettings: () -> Void = {}
     @FocusState private var focused: Bool
@@ -15,6 +17,7 @@ struct HUDView: View {
         VStack(spacing: 8) {
             bar
             status
+            TaskList(board: board)
         }
         // Liquid Glass is drawn by the compositor, so the panel's own pixels under a glass capsule are
         // fully transparent, and macOS passes clicks on such pixels to the window below: without this

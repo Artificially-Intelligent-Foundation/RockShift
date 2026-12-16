@@ -1,7 +1,7 @@
 // The command bar's light: VoiceGlowKit's voice glow (Libraries.dev, vendored in Sources/VoiceGlowKit)
 // along the bottom edge, with the configuration tuned in the Libraries.dev Studio kept exactly:
-// type .standard, cornerRadius 20, the dark theme's palette. Listening drives it with the mic level;
-// a running task shows its idle breath.
+// type .standard, cornerRadius 20, the dark theme's palette. Only listening shows it, driven by the mic
+// level; a running task shows a text shimmer instead (TextShimmer).
 import SwiftUI
 import VoiceGlowKit
 
@@ -34,12 +34,6 @@ struct BottomGlow<S: Shape>: View {
         guard let level, level > 0.121 else { return 0 }
         return min(1, Double(level) * 15.5 / 12)
     }
-}
-
-/// The light of a running task (used by the output card): the glow at rest, breathing.
-struct RunSweep<S: Shape>: View {
-    var shape: S
-    var body: some View { BottomGlow(shape: shape, level: nil) }
 }
 
 /// Listening: the glow follows the mic level.

@@ -42,6 +42,8 @@ final class HUDPanel: NSPanel {
 final class HUDController {
     let model: HUDModel
     let companion = CursorCompanion()
+    /// The other tasks acting on the Mac (MCP agents, runs of other clients), listed under the bar.
+    let board = TaskBoard()
     /// Set by AppDelegate: the gear capsule in the status row opens the Settings window.
     var onOpenSettings: (() -> Void)?
     private let settings: AppSettings
@@ -54,6 +56,7 @@ final class HUDController {
     /// Extra panel height while the output card is open; the panel grows downward, its top stays put.
     static let expandedExtra: CGFloat = 300
     private var expandSub: AnyCancellable?
+    private var boardSub: AnyCancellable?
     /// Top-left corner the app last placed the bar at; a move away from it, outside a flight, is a user drag.
     private var placedTopLeft: NSPoint?
 
@@ -71,7 +74,7 @@ final class HUDController {
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let view = HUDView(model: model, supervisor: supervisor, openSettings: { [weak self] in self?.onOpenSettings?() })
+        let view = HUDView(model: model, supervisor: supervisor, board: board, openSettings: { [weak self] in self?.onOpenSettings?() })
             .modifier(FlightEffect(state: flight.state))
         let host = NSHostingView(rootView: view)
         panel.contentView = host
@@ -91,11 +94,23 @@ final class HUDController {
             MainActor.assumeIsolated { self?.noteMove() }
         }
 
+        // @Published sinks run before the property changes, so they pass the new value on.
         expandSub = model.$expanded.removeDuplicates().sink { [weak self] open in
             MainActor.assumeIsolated { self?.resize(expanded: open) }
         }
+        boardSub = board.$items.map(TaskBoard.height(for:)).removeDuplicates().sink { [weak self] rows in
+            MainActor.assumeIsolated { self?.resize(rows: rows) }
+        }
         model.onStep = { [weak self] id, agent, point, label in
-            self?.companion.follow(id: id, agent: agent, point: point, label: label)
+            guard let self else { return }
+            self.companion.follow(id: id, agent: agent, point: point, label: label)
+            // A direct MCP agent (`mcp:<client>`) is always its own task; any other step while the bar
+            // runs is the bar's run (its planner or delegated agent), shown in the output card.
+            if self.model.phase == .running, !id.hasPrefix("mcp:") {
+                self.board.remove(id: id)
+            } else {
+                self.board.step(id: id, agent: agent, line: label)
+            }
         }
         model.onRunStarted = { [weak self] in
             // Voice mode keeps the bar up, so its stop button stays in reach.
@@ -194,8 +209,13 @@ final class HUDController {
         if model.isBusy { model.stop() } else { hide() }
     }
 
-    private func resize(expanded: Bool) {
-        let h = Self.size.height + (expanded ? Self.expandedExtra : 0)
+    /// The bar, the output card (taller while open) and one row per other task.
+    private func panelHeight(expanded: Bool? = nil, rows: CGFloat? = nil) -> CGFloat {
+        Self.size.height + ((expanded ?? model.expanded) ? Self.expandedExtra : 0) + (rows ?? TaskBoard.height(for: board.items))
+    }
+
+    private func resize(expanded: Bool? = nil, rows: CGFloat? = nil) {
+        let h = panelHeight(expanded: expanded, rows: rows)
         var f = panel.frame
         guard abs(f.height - h) > 0.5 else { return }
         f.origin.y = f.maxY - h
@@ -205,7 +225,7 @@ final class HUDController {
 
     /// Where the user last dragged the bar, else top centre of the screen under the pointer (HUDPlacement).
     private func position() {
-        let size = NSSize(width: Self.size.width, height: Self.size.height + (model.expanded ? Self.expandedExtra : 0))
+        let size = NSSize(width: Self.size.width, height: panelHeight())
         let f = HUDPlacement.frame(for: size)
         placedTopLeft = NSPoint(x: f.minX, y: f.maxY)
         panel.setFrame(f, display: true)

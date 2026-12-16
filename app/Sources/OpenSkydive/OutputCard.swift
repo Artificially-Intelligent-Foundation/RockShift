@@ -24,6 +24,8 @@ struct OutputCard: View {
                         Text(model.expanded ? "Output" : model.activity)
                             .font(.system(size: 13, weight: .semibold)).lineLimit(2).truncationMode(.tail)
                             .multilineTextAlignment(.leading)
+                            // Running: light sweeps across the text, left to right (the rainbow is for listening only).
+                            .shimmer(model.phase == .running && !model.expanded)
                         Spacer(minLength: 0)
                     }
                     .frame(minHeight: 28)
@@ -68,6 +70,5 @@ struct OutputCard: View {
         .padding(.vertical, 8)
         .frame(maxWidth: 560, alignment: .leading)
         .darkGlass(in: shape)
-        .overlay { if model.phase == .running { RunSweep(shape: shape) } }
     }
 }
