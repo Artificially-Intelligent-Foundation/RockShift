@@ -13,6 +13,7 @@ import { SYSTEM_PROMPT, toPlan, openApp, openSettings, toolsFor, wantsFront, wan
 import { resolveStep } from "../step.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
 import { RealtimeBrain } from "./realtime.js";
+import { videoFor } from "./video.js";
 import { Thread, withContext } from "./thread.js";
 import { limitsFor } from "./projection.js";
 import { record } from "./record.js";
@@ -70,6 +71,7 @@ export class AgentRun {
 
   finish(ok, text, state = ok ? "done" : "error", message) {
     if (this.result) return this.result;
+    if (this.video) { this.stats.video_frames = this.video.sent; this.video.stop().catch(() => {}); }
     this.brain.close?.(); // a realtime brain holds a session per run
     const t = this.thread;
     if (this.runStart !== undefined) t.push({ role: "assistant", content: state === "stopped" ? STOPPED : text }, { kind: "answer", run: this.id });
@@ -77,7 +79,7 @@ export class AgentRun {
     t.lastActive = Date.now();
     const ms = Date.now() - this.stats.started;
     this.result = { ok, text, state, ...this.stats, ms };
-    this.emit({ type: "final", ok, text, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id });
+    this.emit({ type: "final", ok, text, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent }) });
     this.status(state, message);
     return this.result;
   }
@@ -104,6 +106,7 @@ export class AgentRun {
     t.lastActive = Date.now();
     t.activate();
     this.runStart = t.log.length;
+    this.video = videoFor(this.brain, this.rt); // live frames of the app being worked on (video.js)
     t.push({ role: "user", content: withContext(this.instruction, this.context) }, { kind: "instruction", run: this.id });
     this.status("planning");
     const budget = new Budget(this.maxTurns);
@@ -127,6 +130,7 @@ export class AgentRun {
       let r = null;
       let err = null;
       try {
+        await this.video?.flush();
         r = await this.brain.turn({
           messages: this.view(), tools: this.tools(), signal,
           onText: (delta) => this.emit({ type: "text", delta }),
@@ -238,6 +242,7 @@ export class AgentRun {
     }
     if (out.state) this.latest.set(out.app, out.state);
     const ok = !out.text.startsWith("error") && !out.text.startsWith("failed");
+    if (ok && out.app) this.video?.watch(out.app);
     this.emit({ type: "tool", name, state: ok ? "done" : "failed", ms: Date.now() - t0, note: out.text.slice(0, 300) });
     return { call, ...out };
   }

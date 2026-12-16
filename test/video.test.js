@@ -1,0 +1,188 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { FakeExecutor } from "./fake-llm.js";
+import { tc } from "./fake-brain.js";
+import { AgentRun } from "../src/agent/loop.js";
+import { RealtimeBrain, VIDEO_NOTE, VIDEO_TURN } from "../src/agent/realtime.js";
+import { VideoPump, videoFor } from "../src/agent/video.js";
+import { limitsFor } from "../src/agent/projection.js";
+import { Engine } from "../src/engine.js";
+
+const CALC = "com.apple.calculator";
+const manual = () => ({ setInterval: () => ({}), clearInterval() {} }); // ticks are driven by the test
+
+test("the pump sends a frame only when it changed, follows the newest app and stops cleanly", async () => {
+  const frames = { a: ["A1", "A1", "A2"], b: ["B1"] };
+  const sent = [];
+  const resets = [];
+  const p = new VideoPump({
+    send: (png) => { sent.push(png); return true; },
+    capture: async (app) => frames[app].shift() ?? "same",
+    reset: async (app) => { resets.push(app); },
+    timers: manual(),
+  });
+  p.watch("a"); await p.tick(); // watch() already started a tick, so this one is skipped as busy
+  await new Promise((r) => setImmediate(r));
+  await p.tick();
+  await p.tick();
+  assert.deepEqual(sent, ["A1", "A2"], "the unchanged A1 is not sent twice");
+  p.watch("b");
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(sent, ["A1", "A2", "B1"]);
+  await p.stop();
+  await p.tick();
+  assert.equal(sent.length, 3, "no frame after stop");
+  assert.deepEqual(resets.sort(), ["a", "b"], "every watched app is reset");
+  assert.equal(p.sent, 3);
+});
+
+test("a frame the session could not take is sent again on the next tick", async () => {
+  let open = false;
+  const sent = [];
+  const p = new VideoPump({ send: (png) => (open ? (sent.push(png), true) : false), capture: async () => "F", timers: manual() });
+  p.watch("a");
+  await new Promise((r) => setImmediate(r));
+  open = true;
+  await p.tick();
+  assert.deepEqual(sent, ["F"]);
+});
+
+test("a failing capture is logged once and never throws", async () => {
+  const logs = [];
+  const p = new VideoPump({ send: () => true, capture: async () => { throw new Error("no window"); }, log: (m) => logs.push(m), timers: manual() });
+  p.watch("a");
+  await p.tick();
+  await p.tick();
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /no window/);
+});
+
+test("sendFrame writes realtimeInput video into an open session only", () => {
+  const b = new RealtimeBrain({ name: "rt", model: "m" });
+  assert.equal(b.sendFrame("QUJD"), false);
+  const out = [];
+  b.ws = { readyState: 1, send: (m) => out.push(JSON.parse(m)) };
+  assert.equal(b.sendFrame("QUJD"), true);
+  assert.deepEqual(out, [{ realtimeInput: { video: { data: "QUJD", mimeType: "image/png" } } }]);
+  assert.deepEqual(new RealtimeBrain({ name: "rt", model: "m", video: { fps: 2, maxWidth: 800 } }).video, { fps: 2, maxWidth: 800 });
+  assert.equal(new RealtimeBrain({ name: "rt", model: "m", video: false }).video, null);
+});
+
+async function setupOf(cfg) {
+  const sent = [];
+  const saved = globalThis.WebSocket;
+  globalThis.WebSocket = class {
+    constructor() { this.readyState = 1; setImmediate(() => this.onopen?.()); }
+    send(m) { sent.push(JSON.parse(m)); setImmediate(() => this.onmessage?.({ data: JSON.stringify({ setupComplete: {} }) })); }
+    close() {}
+  };
+  try {
+    const b = new RealtimeBrain({ name: "rt", model: "m", ...cfg });
+    await b.connect([{ role: "system", content: "SYS" }], []);
+    b.close();
+    return sent[0].setup;
+  } finally { globalThis.WebSocket = saved; }
+}
+
+test("with video the session gets a sliding context window and the video note; without, neither", async () => {
+  const on = await setupOf({});
+  assert.deepEqual(on.contextWindowCompression, { slidingWindow: {} });
+  assert.equal(on.systemInstruction.parts[0].text, `SYS\n\n${VIDEO_NOTE}`);
+  const off = await setupOf({ video: false });
+  assert.equal(off.contextWindowCompression, undefined);
+  assert.equal(off.systemInstruction.parts[0].text, "SYS");
+});
+
+class FrameExecutor extends FakeExecutor {
+  constructor() { super(); this.concurrent = true; this.frames = 0; this.resets = []; }
+  async op(op, args) { assert.equal(op, "frame"); assert.equal(args.max_width, 1024); return { png: `P${++this.frames}` }; }
+  async reset(app) { if (app) this.resets.push(app); }
+}
+
+test("videoFor needs a brain with video and an executor that captures alongside other requests", () => {
+  const rt = (x) => ({ engine: { x }, log() {} });
+  assert.ok(videoFor(new RealtimeBrain({ name: "rt", model: "m" }), rt(new FrameExecutor())));
+  assert.equal(videoFor(new RealtimeBrain({ name: "rt", model: "m", video: false }), rt(new FrameExecutor())), null);
+  assert.equal(videoFor(new RealtimeBrain({ name: "rt", model: "m" }), rt(new FakeExecutor())), null, "no op/concurrent: no video");
+  assert.equal(videoFor({ turn() {} }, rt(new FrameExecutor())), null, "a chat brain takes no frames");
+});
+
+test("a realtime run streams the app it observed, counts the frames and resets the app at the end", async () => {
+  class FakeLive extends RealtimeBrain {
+    constructor() { super({ name: "rt", model: "m" }); this.frames = []; this.n = 0; }
+    sendFrame(png) { this.frames.push(png); return true; }
+    async turn({ onToolCall }) {
+      if (++this.n === 1) { const c = tc("o", "observe", { app: CALC }); onToolCall(c); return { text: "", toolCalls: [c], ms: 1 }; }
+      await new Promise((r) => setTimeout(r, 30)); // the model "watches" for a moment
+      return { text: "Done.", toolCalls: [], ms: 1 };
+    }
+    close() {}
+  }
+  const x = new FrameExecutor();
+  const brain = new FakeLive();
+  const rt = { run: (fn) => fn(), engine: new Engine(x, null, { pollMs: 20 }), log() {} };
+  const run = new AgentRun({ id: "r", instruction: "look", brain, rt, emit() {}, limits: limitsFor(4000) });
+  const res = await run.start();
+  assert.ok(brain.frames.length >= 1, "at least the first frame after observe");
+  assert.equal(brain.frames[0], "P1");
+  assert.equal(res.video_frames, brain.frames.length);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(x.resets.filter((a) => a === CALC).length >= 1, true, "the watched app is reset when the run ends");
+});
+
+test("flush waits for the first frame of a newly watched app, and is free once one was sent", async () => {
+  let release;
+  const sent = [];
+  let captures = 0;
+  const p = new VideoPump({
+    send: (png) => { sent.push(png); return true; },
+    capture: () => { captures++; return captures === 1 ? new Promise((r) => (release = () => r("F1"))) : Promise.resolve("F1"); },
+    timers: manual(),
+  });
+  p.watch("a");
+  const done = p.flush();
+  let flushed = false;
+  done.then(() => (flushed = true));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(flushed, false, "flush waits for the capture in flight");
+  release();
+  await done;
+  assert.deepEqual(sent, ["F1"]);
+  await p.flush();
+  assert.equal(captures, 1, "no capture once the app has a frame");
+});
+
+// A brain with an open fake session: records what it sends and ends each turn with a reply.
+function liveWith(reply = "ok") {
+  const b = new RealtimeBrain({ name: "rt", model: "m" });
+  b.out = [];
+  b.ws = { readyState: 1, send: (m) => { b.out.push(JSON.parse(m)); if (JSON.parse(m).clientContent || JSON.parse(m).toolResponse) setImmediate(() => b.handlers?.({ serverContent: { outputTranscription: { text: reply }, turnComplete: true } })); } };
+  b.names = { c1: "observe" };
+  b.sent = 2;
+  return b;
+}
+const toolTurn = [{ role: "system", content: "S" }, { role: "user", content: "look" }, { role: "tool", tool_call_id: "c1", content: "ok: state" }];
+
+test("tool responses after new frames are followed by a user turn, after the frame's lead time", async () => {
+  const b = liveWith();
+  b.sendFrame("F");
+  const t0 = Date.now();
+  await b.turn({ messages: toolTurn, tools: [] });
+  const kinds = b.out.map((m) => Object.keys(m)[0]);
+  assert.deepEqual(kinds, ["realtimeInput", "toolResponse", "clientContent"]);
+  assert.equal(b.out[2].clientContent.turns[0].parts[0].text, VIDEO_TURN);
+  assert.ok(Date.now() - t0 >= 140, "the user turn waits for the frame to land");
+  assert.equal(b.frameAt, null);
+});
+
+test("without a new frame, tool responses go alone", async () => {
+  const b = liveWith();
+  await b.turn({ messages: toolTurn, tools: [] });
+  assert.deepEqual(b.out.map((m) => Object.keys(m)[0]), ["toolResponse"]);
+});
+
+test("a larger frame waits longer before the user turn that takes it in", async () => {
+  const { frameLead } = await import("../src/agent/realtime.js");
+  assert.equal(frameLead("x".repeat(600)), 151);
+  assert.ok(frameLead("x".repeat(310000)) >= 600, "a 230 KB PNG waits at least 600 ms (500 ms measured 3/3)");
+});

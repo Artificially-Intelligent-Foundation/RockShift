@@ -7,6 +7,17 @@
 // Live models answer in audio only (TEXT is refused at setup), so the default is AUDIO with
 // output transcription, which arrives as the text stream. Smoke-tested 2026-12-15 on
 // gemini-3.1-flash-live-preview: three tool calls in the first turn, final answer in the second.
+// Live video (on unless the provider sets `"video": false`; `{ "fps": 1, "maxWidth": 1024 }` tunes
+// it): while a run works on an app, video.js sends its window as realtimeInput video frames.
+// Live takes video into a user turn only: frames that arrive while a tool call waits are ignored by
+// the answer to its tool response. So when new frames arrived since the last user turn, the tool
+// responses are followed by a short user turn (VIDEO_TURN), sent once the newest frame has had time
+// to land (frameLead: a 230 KB frame was in the turn 3/3 after 500 ms, 2/3 after 300 ms, 0/2 after
+// 150 ms); its answer replaces the interrupted one (the same path as a steer). Frames never trigger a
+// turn themselves, and the session uses a sliding context window, since audio-video sessions end
+// after about 2 minutes without one. Probed 2026-12-17 (a code word shown only in a frame):
+// gemini-3.1-flash-live-preview and gemini-3.8-live read it 3/3 with the user turn, and answered
+// with an invented word 0/2 without it (the frame sent while the tool call waited).
 import { resolveApiKey } from "../config.js";
 
 const URL_BASE = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
@@ -21,17 +32,29 @@ export class RealtimeBrain {
     this.ws = null;
     this.sent = 0; // messages already in the session
     this.handlers = null;
+    this.video = cfg.video === false ? null : { fps: cfg.video?.fps ?? 1, maxWidth: cfg.video?.maxWidth ?? 1024 };
+  }
+
+  // One video frame (base64 PNG) into the open session; false while there is none.
+  sendFrame(png) {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    this.ws.send(JSON.stringify({ realtimeInput: { video: { data: png, mimeType: "image/png" } } }));
+    this.frameAt = Date.now(); // a frame the next user turn takes in
+    this.frameLead = frameLead(png);
+    return true;
   }
 
   async connect(messages, tools) {
     if (this.ws) return;
     const ws = new WebSocket(`${this.url}?key=${encodeURIComponent(this.apiKey ?? "")}`);
     await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = () => fail(new Error(`${this.name}: websocket failed`)); });
-    const system = messages.find((m) => m.role === "system")?.content;
+    const base = messages.find((m) => m.role === "system")?.content;
+    const system = base && this.video ? `${base}\n\n${VIDEO_NOTE}` : base;
     const setup = {
       model: this.model,
       generationConfig: { responseModalities: [this.modality] },
       ...(this.modality === "AUDIO" && { outputAudioTranscription: {} }),
+      ...(this.video && { contextWindowCompression: { slidingWindow: {} } }),
       ...(system && { systemInstruction: { parts: [{ text: system }] } }),
       tools: [{ functionDeclarations: tools.map((t) => ({ name: t.function.name, description: t.function.description, parameters: t.function.parameters })) }],
     };
@@ -44,6 +67,7 @@ export class RealtimeBrain {
     ws.onclose = (e) => { this.ws = null; this.handlers?.({ closed: `${e.code} ${e.reason}` }); };
     if (this.closed) { ws.close(); throw new Error(`${this.name}: closed`); }
     this.ws = ws;
+    this.frameAt = null; // frames of an earlier session are not in this one
     this.sent = messages.findIndex((m) => m.role !== "system");
   }
 
@@ -65,9 +89,15 @@ export class RealtimeBrain {
     // A new session (first turn, or after an interrupt closed the old one) has no pending tool
     // calls, so earlier tool results travel as user text instead of tool responses.
     const responses = reconnect ? [] : fresh.filter((m) => m.role === "tool").map((m) => ({ id: m.tool_call_id, name: this.names?.[m.tool_call_id] ?? "tool", response: { result: m.content } }));
-    if (responses.length) this.ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
     const parts = fresh.filter((m) => m.role === "user" || (reconnect && m.role === "tool"))
       .flatMap((m) => (m.role === "tool" ? [{ text: `Tool result: ${m.content}` }] : toParts(m.content)));
+    if (this.video && this.frameAt && responses.length && !parts.length) parts.push({ text: VIDEO_TURN });
+    if (parts.length && this.frameAt) {
+      const lead = this.frameAt + this.frameLead - Date.now();
+      if (lead > 0) await new Promise((r) => setTimeout(r, lead));
+      this.frameAt = null;
+    }
+    if (responses.length) this.ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
     if (parts.length) this.ws.send(JSON.stringify({ clientContent: { turns: [{ role: "user", parts }], turnComplete: true } }));
     let out = "";
     let firstTokenMs = null;
@@ -104,6 +134,16 @@ export class RealtimeBrain {
   // Ends the session; also one still being set up, which closes itself when setup completes.
   close() { this.closed = true; this.ws?.close(); this.ws = null; }
 }
+
+export const VIDEO_TURN = "(Tool results are in; the live video shows the app as it is now. Continue.)";
+// How long a frame of this size (base64 characters) takes to reach the session: 150 ms plus about
+// 1 ms per 600 characters, so about 670 ms for a 230 KB PNG.
+export const frameLead = (b64) => 150 + Math.round(b64.length / 600);
+
+export const VIDEO_NOTE = "Live video: once you have read or acted on an app, you also receive its window as video " +
+  "frames, about one per second, showing it as it is now. Use them to see what changed and whether a step worked, " +
+  "and observe again only when you need element numbers or a screenshot to click pixels on: pixel coordinates " +
+  "always refer to the last screenshot an observe or action returned, never to a video frame.";
 
 async function text(data) { return typeof data === "string" ? data : Buffer.from(await data.arrayBuffer?.() ?? data).toString("utf8"); }
 
