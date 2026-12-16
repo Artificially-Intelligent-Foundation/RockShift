@@ -9,7 +9,8 @@ attached.
 ## Start the deciding session
 
 ```sh
-openskydive claude            # extra claude flags after --, e.g. openskydive claude -- --model opus
+openskydive claude                      # uses agent.claudeModel from config.json if set
+openskydive claude -- --model sonnet    # extra claude flags after -- (sonnet is much faster than opus)
 ```
 
 This starts an interactive Claude Code session in `~/.local/state/openskydive/claude`. The session
@@ -109,13 +110,21 @@ run refuses `draw` when the user's words do not ask for a picture.
 
 ## Choosing the decider
 
-`agent.decider` in `config.json` sets who decides:
+`agent.decider` in `config.json` sets who decides, and you can switch it live from the command bar's
+`Agent · …` capsule menu, from **Settings → Model → Agent**, or via `GET/POST /agent/decider`
+(`{decider?, provider?, bridge_id?, claude_model?}`):
 
 | Value | Who decides |
 |---|---|
 | `auto` (default) | The attached agent; with none attached, the built-in planner |
 | `mcp` | Always the agent; a task fails with a clear message when none is attached |
-| `local` | Always the built-in planner |
+| `local` | Always the built-in planner (`agent.provider`, or the active vision provider) |
+
+To switch the Claude Code model itself: set `agent.claudeModel` (for example `"sonnet"`) in
+`config.json` or **Settings → Model → Agent** for new `openskydive claude` / `openskydive claude --args`
+launches, or run `/model sonnet` inside a running Claude Code session. If multiple channel sessions
+are attached (for example one on Sonnet and one on Opus), pick between them from the HUD's `Agent`
+capsule or `POST /agent/decider` with `bridge_id`.
 
 A request that names `provider` (for example `node test/e2e-agent.js --provider local-qwen4`) always
 uses the built-in planner. Benchmarks of the local planner must pass it.

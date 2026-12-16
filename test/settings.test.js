@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, existsSync } from "node:fs";
+import { mkdtempSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { agentSettings, plannerConfig, systemPrompt, AgentMemory } from "../src/agent/settings.js";
+import { agentSettings, saveAgentSettings, plannerConfig, systemPrompt, AgentMemory } from "../src/agent/settings.js";
 import { parseAxLine } from "../src/executor/axframe.js";
 import { toScreen } from "../src/executor/window.js";
 
@@ -40,4 +40,19 @@ test("AX lines give the element's identifier, text and label", () => {
 test("window pixels map to global screen points on a 2x window", () => {
   assert.deepEqual(toScreen([176, 530], { width: 460, height: 816 }, { x: -1730, y: 719, width: 230, height: 408 }), [-1642, 984]);
   assert.equal(toScreen(null, null, null), null);
+});
+
+test("saveAgentSettings updates decider, provider and claudeModel while preserving other config keys", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "osd-cfg-")), "config.json");
+  writeFileSync(file, JSON.stringify({ provider: "q", pollMs: 300, providers: [qwen] }));
+  const rt = { cfg: { file, provider: qwen, providers: [qwen], agent: {} } };
+  const s = saveAgentSettings(rt, { decider: "local", provider: "q", claudeModel: "sonnet" });
+  assert.equal(s.decider, "local");
+  assert.equal(s.provider, "q");
+  assert.equal(s.claudeModel, "sonnet");
+  const saved = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(saved.pollMs, 300);
+  assert.deepEqual(saved.agent, { decider: "local", provider: "q", claudeModel: "sonnet" });
+  assert.throws(() => saveAgentSettings(rt, { decider: "invalid" }), /decider must be/);
+  assert.throws(() => saveAgentSettings(rt, { provider: "missing" }), /unknown provider/);
 });

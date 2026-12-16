@@ -48,7 +48,8 @@ export class Channel {
   constructor(rt, runs) {
     this.rt = rt;
     this.runs = runs; // RunManager: delegated runs live in runs.runs like built-in ones
-    this.bridges = []; // newest last: {id, client, write}
+    this.bridges = []; // newest last: {id, client, bridge, model?, write}
+    this.selected = null; // explicitly chosen bridge id, else newest
     this.ids = 0;
     this.waiters = new Set();
     this.delivered = new Map(); // bridge id -> {thread, observations} last given to that agent
@@ -61,7 +62,27 @@ export class Channel {
 
   touch() { try { if (this.alive) writeFileSync(this.alive, new Date().toISOString()); } catch { /* best effort */ } }
 
-  attached() { return this.bridges.at(-1) ?? null; }
+  attached() {
+    if (this.selected != null) {
+      const b = this.bridges.find((x) => x.id === this.selected);
+      if (b) return b;
+      this.selected = null;
+    }
+    return this.bridges.at(-1) ?? null;
+  }
+
+  select(id) {
+    if (id == null || id === "") { this.selected = null; return this.attached(); }
+    const b = this.bridges.find((x) => x.id === Number(id));
+    if (!b) throw new Error(`unknown bridge ${id}`);
+    this.selected = b.id;
+    return b;
+  }
+
+  bridgesInfo() {
+    const active = this.attached();
+    return this.bridges.map((b) => ({ id: b.id, client: b.client, ...(b.model && { model: b.model }), active: b === active }));
+  }
 
   // Resolves with the attached bridge, or null after ms.
   waitAttach(ms = WAIT_MS) {
@@ -82,7 +103,11 @@ export class Channel {
     if (!(await this.waitAttach())) run.finish(false, "The MCP agent disconnected before finishing the task.", "error");
   }
 
-  label() { return this.attached()?.client ?? "MCP agent"; }
+  label() {
+    const b = this.attached();
+    if (!b) return "MCP agent";
+    return b.model ? `${b.client} (${b.model})` : b.client;
+  }
 
   // To the agent: as the result of its standby reply when it waits, else pushed over the channel.
   send(msg) {
@@ -150,8 +175,9 @@ export class Channel {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive", "x-accel-buffering": "no" });
     res.write(": openskydive channel\n\n");
     const id = ++this.ids;
+    const model = (url.searchParams.get("model") || "").trim().slice(0, 60);
     const b = { id, client: (url.searchParams.get("client") || "MCP agent").slice(0, 60), bridge: (url.searchParams.get("bridge") || `attach-${id}`).slice(0, 80),
-      write: (m) => res.write(`data: ${JSON.stringify(m)}\n\n`) };
+      ...(model && { model }), write: (m) => res.write(`data: ${JSON.stringify(m)}\n\n`) };
     this.bridges.push(b);
     this.rt.log?.(`channel attach ${b.id} ${b.client}`);
     for (const w of [...this.waiters]) w(b);

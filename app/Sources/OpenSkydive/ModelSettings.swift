@@ -29,6 +29,23 @@ struct ModelSettings: View {
                 }
             }
             Section("Agent") {
+                Picker("Decider", selection: $config.decider) {
+                    Text("Auto (attached MCP agent, else built-in)").tag("auto")
+                    Text("Attached MCP agent").tag("mcp")
+                    Text("Built-in planner").tag("local")
+                }
+                Picker("Planner provider", selection: $config.agentProvider) {
+                    Text("Same as vision provider").tag("")
+                    ForEach(config.providers) { Text("\($0.name) (\($0.model))").tag($0.name) }
+                }
+                Picker("Claude Code model", selection: $config.claudeModel) {
+                    Text("Default (Claude Code setting)").tag("")
+                    Text("Sonnet (faster)").tag("sonnet")
+                    Text("Opus").tag("opus")
+                    Text("Haiku (fastest)").tag("haiku")
+                }
+                Text("Decider and planner provider take effect on the next task after Save. Claude Code model applies when launching `openskydive claude` (use `/model sonnet` inside a running session).")
+                    .font(.caption).foregroundStyle(.secondary)
                 Picker("Model speed", selection: $config.speed) {
                     Text("Fast").tag("fast")
                     Text("Balanced").tag("balanced")

@@ -40,7 +40,12 @@ if (cmd === "serve") {
   await runBridge({ base: `http://127.0.0.1:${port}`, log: (m) => process.stderr.write(`openskydive channel: ${m}\n`) });
 } else if (cmd === "claude") {
   const { launchClaude, printArgs } = await import("../src/channel/launch.js");
-  process.exitCode = rest[0] === "--args" ? printArgs() : await launchClaude(rest[0] === "--" ? rest.slice(1) : rest);
+  if (rest[0] === "--args") {
+    const extra = rest[1] === "--" ? rest.slice(2) : rest.slice(1);
+    process.exitCode = printArgs(extra);
+  } else {
+    process.exitCode = await launchClaude(rest[0] === "--" ? rest.slice(1) : rest);
+  }
 } else if (cmd === "doctor") {
   const cfg = loadConfig();
   const { doctorLines } = await import("../src/executor/native/doctor.js");

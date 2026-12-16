@@ -31,9 +31,14 @@ struct ProviderEntry: Identifiable, Equatable {
 final class ConfigFile: ObservableObject {
     static let conventions = ["norm1000", "norm1", "pixels"]
     static let speeds = ["fast", "balanced", "thorough"]
+    static let deciders = ["auto", "mcp", "local"]
+    static let claudeModels = ["", "sonnet", "opus", "haiku"]
 
     @Published var providers: [ProviderEntry] = []
     @Published var active = ""
+    @Published var decider = "auto"
+    @Published var agentProvider = ""
+    @Published var claudeModel = ""
     @Published var speed = "balanced"
     @Published var instructions = ""
     @Published private(set) var savedAt: Date?
@@ -62,6 +67,9 @@ final class ConfigFile: ObservableObject {
         providers = (root["providers"] as? [[String: Any]])?.map(ProviderEntry.init(raw:)) ?? [.localDefault]
         active = root["provider"] as? String ?? providers.first?.name ?? ""
         let agent = root["agent"] as? [String: Any] ?? [:]
+        decider = agent["decider"] as? String ?? "auto"
+        agentProvider = agent["provider"] as? String ?? ""
+        claudeModel = agent["claudeModel"] as? String ?? ""
         speed = agent["speed"] as? String ?? "balanced"
         instructions = agent["instructions"] as? String ?? ""
     }
@@ -71,6 +79,9 @@ final class ConfigFile: ObservableObject {
         root["providers"] = providers.map(\.raw)
         root["provider"] = active
         var agent = root["agent"] as? [String: Any] ?? [:]
+        agent["decider"] = decider
+        if agentProvider.isEmpty { agent.removeValue(forKey: "provider") } else { agent["provider"] = agentProvider }
+        if claudeModel.isEmpty { agent.removeValue(forKey: "claudeModel") } else { agent["claudeModel"] = claudeModel }
         agent["speed"] = speed
         agent["instructions"] = instructions
         root["agent"] = agent

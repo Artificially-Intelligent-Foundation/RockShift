@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { AgentRun } from "./loop.js";
 import { ChatBrain } from "./chat.js";
 import { RealtimeBrain } from "./realtime.js";
-import { agentSettings, plannerConfig, systemPrompt, AgentMemory } from "./settings.js";
+import { agentSettings, saveAgentSettings, plannerConfig, systemPrompt, AgentMemory } from "./settings.js";
 import { Threads } from "./thread.js";
 import { limitsFor } from "./projection.js";
 import { scheduleObservation } from "./observer.js";
@@ -191,6 +191,31 @@ export class RunManager {
   }
 
   resetMemory() { this.threads.reset(); }
+
+  deciderInfo() {
+    const s = agentSettings(this.rt);
+    const providers = (this.rt.cfg.providers ?? []).map((x) => ({
+      name: x.name, model: x.model, kind: x.realtime ? "streaming" : isLocal(x) ? "local" : "hosted",
+    }));
+    return {
+      decider: s.decider ?? "auto",
+      provider: s.provider ?? this.rt.cfg.provider.name,
+      claude_model: s.claudeModel ?? "",
+      delegating: this.channel.delegates(s),
+      bridges: this.channel.bridgesInfo(),
+      providers,
+    };
+  }
+
+  setDecider({ decider, provider, bridge_id, claude_model } = {}) {
+    if (bridge_id !== undefined) this.channel.select(bridge_id);
+    const patch = {};
+    if (decider !== undefined) patch.decider = decider;
+    if (provider !== undefined) patch.provider = provider;
+    if (claude_model !== undefined) patch.claudeModel = claude_model;
+    if (Object.keys(patch).length) saveAgentSettings(this.rt, patch);
+    return this.deciderInfo();
+  }
 
   threadInfo() {
     const t = this.threads.current;

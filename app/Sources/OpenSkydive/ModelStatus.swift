@@ -61,3 +61,25 @@ struct ModelStatus: Decodable, Equatable {
         }
     }
 }
+
+struct DeciderStatus: Decodable, Equatable {
+    struct Bridge: Decodable, Equatable, Identifiable {
+        var id: Int
+        var client: String
+        var model: String?
+        var active: Bool
+        var label: String { model.map { "\(client) (\($0))" } ?? client }
+    }
+    struct Provider: Decodable, Equatable, Identifiable {
+        var name: String
+        var model: String
+        var kind: String
+        var id: String { name }
+    }
+    var decider: String
+    var provider: String
+    var claude_model: String?
+    var delegating: Bool
+    var bridges: [Bridge]
+    var providers: [Provider]
+}

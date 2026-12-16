@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { RunManager } from "../src/agent/runs.js";
 import { DelegateRun } from "../src/agent/delegate.js";
 import { modelStatus } from "../src/status.js";
-import { claudeArgs } from "../src/channel/launch.js";
+import { claudeArgs, writeConfig, extractModel } from "../src/channel/launch.js";
+import { readFileSync } from "node:fs";
 
 // A runtime whose act waits until aborted (or `release` is called), recording each call.
 function fakeRuntime(agent = {}) {
@@ -182,4 +183,32 @@ test("openskydive claude --args quotes each flag for a shell", async () => {
   assert.equal(shellQuote("server:openskydive"), "server:openskydive");
   assert.equal(shellQuote("/a b/mcp.json"), "'/a b/mcp.json'");
   assert.equal(shellQuote("it's"), "'it'\\''s'");
+});
+
+test("openskydive claude forwards configured model to args and bridge mcp.json without duplicating --model", () => {
+  assert.deepEqual(claudeArgs("/x/mcp.json", [], { model: "sonnet" }).slice(-2), ["--model", "sonnet"]);
+  assert.deepEqual(claudeArgs("/x/mcp.json", ["--model", "haiku"], { model: "sonnet" }).filter((x) => x === "--model").length, 1);
+  assert.equal(extractModel(["--model=sonnet"]), "sonnet");
+  const dir = mkdtempSync(join(tmpdir(), "osd-claude-"));
+  const cfg = JSON.parse(readFileSync(writeConfig(dir, { model: "sonnet" }), "utf8"));
+  assert.equal(cfg.mcpServers.openskydive.env.OPENSKYDIVE_CLAUDE_MODEL, "sonnet");
+});
+
+test("multiple attached bridges report their models and setDecider switches between bridges and local planner", () => {
+  const rt = fakeRuntime();
+  const runs = new RunManager(rt);
+  const req = { on() {} };
+  const res = { writeHead() {}, write() {} };
+  runs.channel.attach(req, res, new URL("http://h/channel/attach?client=claude-code/2&model=opus"));
+  runs.channel.attach(req, res, new URL("http://h/channel/attach?client=claude-code/2&model=sonnet"));
+  assert.equal(runs.channel.label(), "claude-code/2 (sonnet)");
+  assert.equal(runs.deciderInfo().bridges.length, 2);
+  const firstId = runs.deciderInfo().bridges[0].id;
+  runs.setDecider({ bridge_id: firstId });
+  assert.equal(runs.channel.label(), "claude-code/2 (opus)");
+  const info = runs.setDecider({ decider: "local", provider: "local", claude_model: "sonnet" });
+  assert.equal(info.decider, "local");
+  assert.equal(info.delegating, false);
+  assert.equal(info.claude_model, "sonnet");
+  assert.equal(modelStatus(rt, {}, runs.channel).agent.kind, "local");
 });

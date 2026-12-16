@@ -33,6 +33,7 @@ export async function agentRoute(req, res, url, runs) {
   if (req.headers.origin) return json(res, 403, { error: "browser requests are not accepted" });
   if (req.method === "GET" && url.pathname === "/events") return events(req, res, url, runs);
   if (req.method === "GET" && url.pathname === "/agent/thread") return json(res, 200, runs.threadInfo());
+  if (req.method === "GET" && url.pathname === "/agent/decider") return json(res, 200, runs.deciderInfo());
   if (req.method !== "POST") return json(res, 405, { error: "method not allowed" });
   if (!/^application\/json\b/i.test(req.headers["content-type"] ?? "")) return json(res, 415, { error: "content-type must be application/json" });
   let body;
@@ -54,6 +55,9 @@ export async function agentRoute(req, res, url, runs) {
     if (url.pathname === "/agent/intent") {
       if (typeof body.text !== "string") throw new Error("text is required");
       return json(res, 200, await runs.intent(body.text));
+    }
+    if (url.pathname === "/agent/decider") {
+      return json(res, 200, runs.setDecider(body));
     }
     if (url.pathname === "/agent/memory/reset") {
       runs.resetMemory();

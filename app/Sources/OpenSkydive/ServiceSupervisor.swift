@@ -15,6 +15,7 @@ struct ServiceHealth: Decodable, Equatable {
     var provider: String?
     var model: String?
     var models: ModelStatus?
+    var decider: DeciderStatus?
 }
 
 @MainActor
@@ -157,6 +158,16 @@ final class ServiceSupervisor: ObservableObject {
     func restartOwnedService() {
         stopOwnedService()
         spawn()
+    }
+
+    /// Switches the command bar's decider or planner provider live via POST /agent/decider.
+    func setDecider(_ body: [String: Any]) async {
+        var req = URLRequest(url: baseURL.appendingPathComponent("agent/decider"), timeoutInterval: 3)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        _ = try? await URLSession.shared.data(for: req)
+        if let h = await probe() { health = h }
     }
 
     // MARK: Locations

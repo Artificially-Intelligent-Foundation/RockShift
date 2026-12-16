@@ -10,6 +10,8 @@ Reference for the command bar's built-in agent ([README](../README.md#built-in-a
 | `POST /agent/steer` | `{run_id?, text}` | `{run_id}`. A finished run starts a new one. |
 | `POST /agent/stop` | `{run_id?}` | `{run_id, stopped}` |
 | `POST /agent/memory/reset` | `{}` | `{reset: true}` |
+| `GET /agent/decider` | — | `{decider, provider, claude_model, delegating, bridges, providers}` |
+| `POST /agent/decider` | `{decider?, provider?, bridge_id?, claude_model?}` | Updates the decider live (persisted to `config.json`) and returns the new state |
 | `GET /events` | `?run_id=`, `Last-Event-ID` | SSE stream, one JSON object per `data:` line |
 
 Events carry `type` and `run_id`:

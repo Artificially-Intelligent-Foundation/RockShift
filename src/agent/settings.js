@@ -6,11 +6,12 @@
 //   agent.memoryProvider  provider for the observer and reflector (default: the planner's)
 // and the agent memory (~/.local/state/openskydive/agent-memory.json): the last runs and the
 // current thread, shown to the planner as context. POST /agent/memory/reset clears it.
-import { readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { loadConfig } from "../config.js";
 import { SYSTEM_PROMPT } from "./tools.js";
 
+export const DECIDERS = ["auto", "mcp", "local"];
 export const SPEEDS = {
   fast: { reasoning: "off", maxTurns: 40 },
   balanced: { reasoning: "low", maxTurns: 60 },
@@ -21,10 +22,42 @@ const MEMORY_RUNS = 8;
 export function agentSettings(rt) {
   let agent = rt.cfg.agent ?? {};
   if (rt.cfg.file) {
-    try { agent = loadConfig().agent ?? agent; } catch (e) { rt.log?.(`agent: config not re-read: ${e.message}`); }
+    try { agent = loadConfig({ ...process.env, OPENSKYDIVE_CONFIG: rt.cfg.file }).agent ?? agent; } catch (e) { rt.log?.(`agent: config not re-read: ${e.message}`); }
   }
   const speed = SPEEDS[agent.speed] ? agent.speed : "fast";
   return { ...agent, speed, ...SPEEDS[speed], maxTurns: agent.maxTurns ?? SPEEDS[speed].maxTurns };
+}
+
+// Persist decider settings (decider, provider, claudeModel) to config.json while preserving
+// unrelated keys, and mirror them onto rt.cfg.agent so tests without a file work the same way.
+export function saveAgentSettings(rt, patch = {}) {
+  const next = { ...(rt.cfg.agent ?? {}) };
+  if (rt.cfg.file && existsSync(rt.cfg.file)) {
+    try { Object.assign(next, JSON.parse(readFileSync(rt.cfg.file, "utf8")).agent ?? {}); } catch { /* ignore */ }
+  }
+  if (patch.decider !== undefined) {
+    if (!DECIDERS.includes(patch.decider)) throw new Error(`decider must be one of ${DECIDERS.join(", ")}`);
+    next.decider = patch.decider;
+  }
+  if (patch.provider !== undefined) {
+    const name = String(patch.provider).trim();
+    if (!name) delete next.provider;
+    else if (!rt.cfg.providers?.some((p) => p.name === name)) throw new Error(`unknown provider "${name}"`);
+    else next.provider = name;
+  }
+  if (patch.claudeModel !== undefined) {
+    const m = String(patch.claudeModel).trim();
+    if (!m) delete next.claudeModel;
+    else next.claudeModel = m;
+  }
+  rt.cfg.agent = next;
+  if (rt.cfg.file) {
+    const root = existsSync(rt.cfg.file) ? JSON.parse(readFileSync(rt.cfg.file, "utf8")) : {};
+    root.agent = next;
+    mkdirSync(dirname(rt.cfg.file), { recursive: true });
+    writeFileSync(rt.cfg.file, JSON.stringify(root, null, 2) + "\n");
+  }
+  return agentSettings(rt);
 }
 
 // Provider config for the planner at this speed. Reasoning is set only where the provider

@@ -60,7 +60,9 @@ export async function runBridge({ base = "http://127.0.0.1:18790", token = proce
       try {
         const v = server.getClientVersion();
         const client = encodeURIComponent(v ? `${v.name}/${v.version}` : "MCP agent");
-        const r = await fetch(`${base}/channel/attach?client=${client}&bridge=${bridgeId}`, { headers: { ...headers, accept: "text/event-stream" }, signal: ctl.signal });
+        const model = process.env.OPENSKYDIVE_CLAUDE_MODEL?.trim();
+        const mq = model ? `&model=${encodeURIComponent(model)}` : "";
+        const r = await fetch(`${base}/channel/attach?client=${client}&bridge=${bridgeId}${mq}`, { headers: { ...headers, accept: "text/event-stream" }, signal: ctl.signal });
         if (r.ok) {
           log("attached");
           let buf = "";

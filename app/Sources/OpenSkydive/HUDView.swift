@@ -106,12 +106,62 @@ struct HUDView: View {
         if let models = supervisor.health?.models, model.phase == .idle {
             HStack(spacing: 8) {
                 capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp)
-                capsule(models.agentSymbol, "Agent · " + models.agentLabel)
-                    .help("The command bar's agent plans with \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
+                agentCapsule(models)
             }
             .frame(maxWidth: 560)
         } else {
             capsule(statusSymbol, statusText)
+        }
+    }
+
+    @ViewBuilder private func agentCapsule(_ models: ModelStatus) -> some View {
+        if let d = supervisor.health?.decider {
+            Menu {
+                Section("Decider mode") {
+                    deciderItem("Auto (MCP agent if attached)", checked: d.decider == "auto") { ["decider": "auto"] }
+                    deciderItem("MCP agent only", checked: d.decider == "mcp") { ["decider": "mcp"] }
+                    deciderItem("Built-in planner", checked: d.decider == "local") { ["decider": "local"] }
+                }
+                if !d.bridges.isEmpty {
+                    Section("Attached MCP agents") {
+                        ForEach(d.bridges) { b in
+                            deciderItem(b.label, checked: d.delegating && b.active) { ["decider": "auto", "bridge_id": b.id] }
+                        }
+                    }
+                }
+                if !d.providers.isEmpty {
+                    Section("Built-in planner model") {
+                        ForEach(d.providers) { p in
+                            deciderItem("\(p.model) · \(p.kind) (\(p.name))", checked: !d.delegating && d.provider == p.name) {
+                                ["decider": "local", "provider": p.name]
+                            }
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: models.agentSymbol).font(.system(size: 12, weight: .semibold))
+                    Text("Agent · " + models.agentLabel).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .glass(in: Capsule())
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Click to switch the command bar's decision model. Current: \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
+        } else {
+            capsule(models.agentSymbol, "Agent · " + models.agentLabel)
+                .help("The command bar's agent plans with \(models.agent?.model ?? "?") (\(models.agent?.provider ?? "?")).")
+        }
+    }
+
+    private func deciderItem(_ title: String, checked: Bool, body: @escaping () -> [String: Any]) -> some View {
+        Button {
+            Task { await supervisor.setDecider(body()) }
+        } label: {
+            if checked { Label(title, systemImage: "checkmark") } else { Text(title) }
         }
     }
 
