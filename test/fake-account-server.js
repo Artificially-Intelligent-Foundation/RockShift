@@ -15,7 +15,13 @@ export function fakeAccountServer({ plan = "pro" } = {}) {
   const account = () => ({
     user_id: "u-test", email: "test@example.com", plan: state.plan, plan_ends_at: state.plan ? "2027-01-16T00:00:00Z" : null,
     credits: { used: 10, limit: 1000 },
-    gateway: state.plan ? { base_url: `${server.base}/api/openskydive/v1`, model: "fake-vision", convention: "norm1000", context_tokens: 65536 } : null,
+    gateway: state.plan ? {
+      base_url: `${server.base}/api/openskydive/v1`, model: "fake-vision", convention: "norm1000", context_tokens: 65536,
+      models: [
+        { id: "fake-vision", convention: "norm1000", reasoning_style: "openai", default_reasoning: "low" },
+        { id: "Fake-2.0 Flare", convention: "norm1000yx", reasoning_style: "openai", default_reasoning: "low", context_tokens: 131072 },
+      ],
+    } : null,
   });
   const json = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
   const server = createServer(async (req, res) => {

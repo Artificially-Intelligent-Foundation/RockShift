@@ -60,10 +60,18 @@ export class RunManager {
 
   provider(name, settings = {}) {
     const cfg = this.rt.cfg;
-    const wanted = name ?? this.rt.account?.hostedProvider() ?? settings.provider ?? cfg.agent?.provider ?? cfg.provider.name;
+    const wanted = name ?? this.plannerName(settings);
     const p = cfg.providers.find((x) => x.name === wanted);
     if (!p) throw new Error(`unknown provider "${wanted}"`);
     return p;
+  }
+
+  // The planner provider when the run names none: a hosted model while a plan is active, else the
+  // saved pick. A saved pick that is gone (a hosted model after sign-out) falls back to the default.
+  plannerName(settings = {}) {
+    const cfg = this.rt.cfg;
+    const known = (n) => n && cfg.providers.some((x) => x.name === n) ? n : undefined;
+    return this.rt.account?.hostedProvider(settings.provider) ?? known(settings.provider) ?? known(cfg.agent?.provider) ?? cfg.provider.name;
   }
 
   brain(p, settings = {}) {
@@ -210,7 +218,7 @@ export class RunManager {
     }));
     return {
       decider: s.decider ?? "auto",
-      provider: s.provider ?? this.rt.cfg.provider.name,
+      provider: this.plannerName(s),
       claude_model: s.claudeModel ?? "",
       claude_effort: s.claudeEffort ?? DEFAULT_CLAUDE_EFFORT,
       claude_models: CLAUDE_MODELS,

@@ -38,10 +38,12 @@ export class Account {
 
   // The planner provider while a plan is active and the user keeps "Use hosted model" on (the
   // default once they pay); null otherwise, so the Model settings decide as before.
-  hostedProvider() {
+  // `preferred`: the provider the user picked; a hosted one they picked wins over the default.
+  hostedProvider(preferred) {
     const s = this.store.load();
     if (!s.token || s.use_hosted === false) return null;
-    return this.cfg.providers?.some((p) => p.name === CLOUD_PROVIDER) ? CLOUD_PROVIDER : null;
+    const names = (this.cfg.providers ?? []).map((p) => p.name).filter(isCloud);
+    return names.includes(preferred) ? preferred : names.includes(CLOUD_PROVIDER) ? CLOUD_PROVIDER : null;
   }
 
   setUseHosted(enabled) {
@@ -106,17 +108,30 @@ export class Account {
     this.log(`account: ${why}`);
   }
 
-  // The hosted model of an active plan, as the provider "openskydive-cloud" (in memory only; the
-  // token never reaches the config file). Removed again when the plan or the sign-in ends.
+  // The hosted models of an active plan as providers (in memory only; the token never reaches the
+  // config file): the default as "openskydive-cloud", the others as "openskydive-cloud-<word>".
+  // Removed again when the plan or the sign-in ends.
   applyProvider(cfg = this.cfg) {
     if (!Array.isArray(cfg.providers)) return;
     const s = this.store.load();
     const g = s.token ? s.account?.gateway : null;
-    cfg.providers = cfg.providers.filter((p) => p.name !== CLOUD_PROVIDER);
-    if (!g?.base_url || !g?.model) return;
-    cfg.providers.push({
-      name: CLOUD_PROVIDER, baseUrl: g.base_url, model: g.model, convention: g.convention ?? "norm1000", stream: true,
-      apiKey: s.token, ...(g.context_tokens && { contextTokens: g.context_tokens }),
-    });
+    cfg.providers = cfg.providers.filter((p) => !isCloud(p.name));
+    if (!g?.base_url) return;
+    for (const [i, m] of cloudModels(g).entries()) {
+      const levels = { ...(m.reasoning_style && { reasoningStyle: m.reasoning_style }), ...(m.default_reasoning && { reasoningDefault: m.default_reasoning }) };
+      const context = m.context_tokens ?? g.context_tokens;
+      cfg.providers.push({
+        name: cloudName(m.id, i), baseUrl: g.base_url, model: m.id, convention: m.convention ?? g.convention ?? "norm1000",
+        stream: true, apiKey: s.token, ...levels, ...(context && { contextTokens: context }),
+      });
+    }
   }
 }
+
+// gateway.models, default first; a server that sends only gateway.model has one model.
+export function cloudModels(g) {
+  const list = Array.isArray(g?.models) ? g.models.filter((m) => m?.id) : [];
+  return list.length ? list : g?.model ? [{ id: g.model, convention: g.convention }] : [];
+}
+export const cloudName = (id, i) => i === 0 ? CLOUD_PROVIDER : `${CLOUD_PROVIDER}-${String(id).trim().split(/\s+/).pop().toLowerCase().replace(/[^a-z0-9.-]/g, "")}`;
+export const isCloud = (name) => name === CLOUD_PROVIDER || String(name ?? "").startsWith(`${CLOUD_PROVIDER}-`);

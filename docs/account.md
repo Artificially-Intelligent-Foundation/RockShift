@@ -46,9 +46,14 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 
 `account` is `{user_id, email, plan, plan_ends_at, credits: {used, limit}, gateway}`. `plan` is `null`
 without a paid plan. `gateway` is `null` until a plan is active, then
-`{base_url, model, convention, context_tokens}`: the service adds it as the provider `openskydive-cloud`
-with the device token as its API key. `convention` is how the model writes coordinates
-([models.md](models.md)).
+`{base_url, model, convention, context_tokens, models}`. `models` lists every hosted model as
+`{id, convention, reasoning_style, default_reasoning, context_tokens}`, default first: `Mars-1.8 Ember`,
+`Mars-2.0 Flare` and `Mars-2.0 Blaze`, each with `reasoning_style` `openai` (`reasoning_effort` low, medium or
+high) and `default_reasoning` `low`. `model` and `convention` repeat the default model, for clients that read
+only those. The service adds each model as a provider with the device token as its API key: the default as
+`openskydive-cloud`, the others as `openskydive-cloud-<last word of the id, lowercased>` (`-flare`, `-blaze`).
+A planner with no thinking level picked sends `default_reasoning`. `convention` is how the model writes
+coordinates ([models.md](models.md)).
 
 A plan is `{id, name, usd, cny, period, credits, features: [text]}`.
 
@@ -114,9 +119,10 @@ permanent.
 
 A plan lasts 30 days; buying again extends it and carries unspent credits over. Payment activates the plan
 through the Stripe webhook, so the app polls `GET /api/openskydive/me` (Refresh). `credits` count billed
-hosted-model usage, 1 credit = US$0.01: Starter 190, Pro 2,690, Max 10,000. The hosted model is
-`Mars-1.8 Ember`: `gateway.model` carries that product name, the gateway maps it to the model behind it, and
-no response names the vendor or its model id. It writes coordinates in convention `norm1000yx`.
+hosted-model usage, 1 credit = US$0.01: Starter 190, Pro 2,690, Max 10,000. The hosted models are
+`Mars-1.8 Ember` (default), `Mars-2.0 Flare` and `Mars-2.0 Blaze`, all with thinking level `low` unless the user
+picks another. Model ids are these product names: the gateway maps each to the model behind it, and no response
+names the vendor or its model id.
 
 Prices are monthly. The server's `GET /api/openskydive/plans` is the source of truth; the website and the
 app read it and show these values only while it cannot be reached.

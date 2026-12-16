@@ -34,12 +34,13 @@ export function reasoningStyle(p) {
 export const reasoningLevels = (p) => STYLES[reasoningStyle(p)] ?? [];
 
 // The level the planner runs at on provider p: the user's pick for it, else (template providers)
-// the speed's level, else null (send nothing).
+// the speed's level, else the provider's reasoningDefault (hosted models: low), else null (send nothing).
 export function reasoningLevel(p, settings = {}) {
   const levels = reasoningLevels(p);
   const picked = settings.reasoningBy?.[p.name];
   if (levels.includes(picked)) return picked;
-  return reasoningStyle(p) === "template" && levels.includes(settings.reasoning) ? settings.reasoning : null;
+  if (reasoningStyle(p) === "template" && levels.includes(settings.reasoning)) return settings.reasoning;
+  return levels.includes(p.reasoningDefault) ? p.reasoningDefault : null;
 }
 
 // Provider config with the level in agentExtraBody (and a turn budget that fits it).

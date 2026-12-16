@@ -4,7 +4,8 @@ import { mkdtempSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
-import { Account, CLOUD_PROVIDER } from "../src/account/index.js";
+import { Account, CLOUD_PROVIDER, cloudModels, isCloud } from "../src/account/index.js";
+import { reasoningLevel } from "../src/agent/reasoning.js";
 import { Cloud, redact, FALLBACK_PLANS } from "../src/account/cloud.js";
 import { accountRoute, accountCallback } from "../src/account/routes.js";
 import { fakeAccountServer } from "./fake-account-server.js";
@@ -137,5 +138,23 @@ test("routes: web pages are refused, support identity is 401 signed out, callbac
   const co = await (await fetch(`${base}/account/checkout`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"plan":"pro","currency":"CNY"}' })).json();
   assert.match(co.url, /\/pay\/pro$/);
   svc.close();
+  fake.close();
+});
+
+test("every hosted model becomes a provider; a picked one wins and thinks at low by default", async () => {
+  const { fake, cfg, account } = await setup();
+  await signIn(account);
+  const flare = cfg.providers.find((x) => x.name === `${CLOUD_PROVIDER}-flare`);
+  assert.equal(flare.model, "Fake-2.0 Flare");
+  assert.equal(flare.convention, "norm1000yx");
+  assert.equal(flare.contextTokens, 131072);
+  assert.equal(reasoningLevel(flare), "low");
+  assert.equal(reasoningLevel(flare, { reasoningBy: { [flare.name]: "high" } }), "high");
+  assert.equal(account.hostedProvider(), CLOUD_PROVIDER);
+  assert.equal(account.hostedProvider(flare.name), flare.name);
+  assert.equal(account.hostedProvider("local-qwen4"), CLOUD_PROVIDER);
+  await account.logout();
+  assert.equal(cfg.providers.some((x) => isCloud(x.name)), false);
+  assert.deepEqual(cloudModels({ model: "m", convention: "pixels" }), [{ id: "m", convention: "pixels" }]);
   fake.close();
 });
