@@ -62,6 +62,9 @@ sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NO/" "$APP_DIR/Support/I
 # so compile it here; without it the glow draws only its band.
 xcrun metal -std=metal3.1 -mmacosx-version-min=14.0 -O3 \
   -o "$OUT/Contents/Resources/VoiceGlowKit.metallib" "$APP_DIR/Sources/VoiceGlowKit/VoiceGlowShaders.metal"
+# The onboarding backdrop's ASCII glow (OnboardingBackdrop.swift); without it the stage draws a plain glow.
+xcrun metal -std=metal3.1 -mmacosx-version-min=14.0 -O3 \
+  -o "$OUT/Contents/Resources/OnboardingASCII.metallib" "$APP_DIR/Shaders/OnboardingASCII.metal"
 
 # 3. Interface strings (en, zh-Hans, zh-Hant): app/Resources/<lang>.lproj. l10n.js warns about strings the
 #    code uses that a table lacks; it does not stop the build.

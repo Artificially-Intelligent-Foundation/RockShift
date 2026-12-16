@@ -47,7 +47,9 @@ struct ShortcutsPage: View {
         TimelineView(.animation) { ctx in
             let t = loopTime(ctx.date, since: start, period: ShortcutScene.period)
             VStack(spacing: 0) {
-                Spacer(minLength: 56)
+                OnbHeader(title: String(localized: "Call it from anywhere"),
+                          subtitle: String(localized: "Change these keys any time in Settings › Shortcuts."))
+                Spacer(minLength: 20)
                 HStack(alignment: .center, spacing: 44) {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(ShortcutScene.allCases) { scene in
@@ -61,14 +63,15 @@ struct ShortcutsPage: View {
                     .frame(width: 380)
                     ShortcutDemo(t: t, keys: ShortcutScene.at(t).keys(settings))
                 }
-                Spacer(minLength: 28)
-                OnbFooter(title: String(localized: "Call it from anywhere"),
-                          subtitle: String(localized: "Change these keys any time in Settings › Shortcuts.")) {
+                Spacer(minLength: 20)
+                HStack {
+                    Spacer()
                     OnbPrimaryButton(title: String(localized: "Start using OpenSkydive"), action: finish)
                 }
             }
+            .padding(.top, 60)
             .padding(.horizontal, 48)
-            .padding(.bottom, 40)
+            .padding(.bottom, 36)
         }
     }
 }

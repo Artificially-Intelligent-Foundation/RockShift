@@ -1,5 +1,5 @@
-// The onboarding look: a dark stage lit by the brand ring's warm colours (BrandMark.ringColours),
-// pager dashes, the primary capsule button, the feature rows beside each demo and the demo clock.
+// The onboarding look: the brand ring's warm colours (BrandMark.ringColours) for the stage
+// (OnboardingBackdrop), pager dashes, the primary capsule button, the feature rows beside each demo and the demo clock.
 import SwiftUI
 
 enum Onb {
@@ -43,30 +43,6 @@ func track(_ t: Double, _ keys: [(Double, CGPoint)]) -> CGPoint {
 /// Seconds into a looping demo of `period` seconds that started at `start`.
 func loopTime(_ now: Date, since start: Date, period: Double) -> Double {
     max(0, now.timeIntervalSince(start)).truncatingRemainder(dividingBy: period)
-}
-
-/// The dark backdrop. Its warm glow drifts to a new place on each page.
-struct OnboardingBackdrop: View {
-    var page: Int
-    var body: some View {
-        GeometryReader { g in
-            let w = g.size.width, h = g.size.height
-            let x = [-0.18, 0.2, 0.05][min(page, 2)] * w
-            ZStack {
-                LinearGradient(colors: [Color(hex: 0x0b0b0d), Color(hex: 0x120f0e), Color(hex: 0x1a1210)],
-                               startPoint: .top, endPoint: .bottom)
-                Ellipse().fill(Onb.flame.opacity(0.42)).frame(width: w * 1.1, height: h * 0.8)
-                    .blur(radius: 110).offset(x: x, y: h * 0.5)
-                Ellipse().fill(Onb.ember.opacity(0.5)).frame(width: w * 0.6, height: h * 0.5)
-                    .blur(radius: 90).offset(x: x * 0.6 - w * 0.08, y: h * 0.38)
-                Ellipse().fill(Onb.peach.opacity(0.22)).frame(width: w * 0.32, height: h * 0.26)
-                    .blur(radius: 70).offset(x: -x * 0.5 + w * 0.18, y: h * 0.3)
-            }
-            .frame(width: w, height: h)
-        }
-        .animation(.easeInOut(duration: 1.1), value: page)
-        .ignoresSafeArea()
-    }
 }
 
 /// One dash per page; the current one is longer and bright. A click on a dash goes to its page.
@@ -150,24 +126,21 @@ struct FeatureRow<Lead: View>: View {
     }
 }
 
-/// The bottom line of a demo page: the mark, the headline and its subtitle on the left, the action on the right.
-struct OnbFooter<Action: View>: View {
+/// The top of a demo page, under the pager dashes: the mark, the headline and its subtitle. It sits
+/// above the stage's glow so it always reads; the page's action goes bottom right.
+struct OnbHeader: View {
     let title: String
     let subtitle: String
-    @ViewBuilder let action: Action
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 24) {
-            HStack(alignment: .center, spacing: 20) {
-                BrandBadge(size: 68)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(Onb.title).tracking(-1.4).foregroundStyle(Onb.headline)
-                    Text(subtitle).font(.system(size: 15)).foregroundStyle(Onb.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        HStack(alignment: .center, spacing: 20) {
+            BrandBadge(size: 64)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(Onb.title).tracking(-1.4).foregroundStyle(Onb.headline)
+                Text(subtitle).font(.system(size: 15)).foregroundStyle(Onb.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 16)
-            action
+            Spacer(minLength: 0)
         }
     }
 }

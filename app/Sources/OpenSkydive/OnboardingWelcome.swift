@@ -37,7 +37,9 @@ struct WelcomePage: View {
         TimelineView(.animation) { ctx in
             let t = loopTime(ctx.date, since: start, period: WelcomeScene.period)
             VStack(spacing: 0) {
-                Spacer(minLength: 56)
+                OnbHeader(title: String(localized: "Hand it the busywork"),
+                          subtitle: String(localized: "Say or type a task. OpenSkydive does it in the apps you already use, while you keep working."))
+                Spacer(minLength: 20)
                 HStack(alignment: .center, spacing: 44) {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(WelcomeScene.allCases) { scene in
@@ -51,14 +53,15 @@ struct WelcomePage: View {
                     .frame(width: 380)
                     WelcomeDemo(t: t)
                 }
-                Spacer(minLength: 28)
-                OnbFooter(title: String(localized: "Hand it the busywork"),
-                          subtitle: String(localized: "Say or type a task. OpenSkydive does it in the apps you already use, while you keep working.")) {
+                Spacer(minLength: 20)
+                HStack {
+                    Spacer()
                     OnbPrimaryButton(title: String(localized: "Next"), action: next)
                 }
             }
+            .padding(.top, 60)
             .padding(.horizontal, 48)
-            .padding(.bottom, 40)
+            .padding(.bottom, 36)
         }
     }
 }
