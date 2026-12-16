@@ -54,6 +54,8 @@ final class HUDController {
     /// Extra panel height while the output card is open; the panel grows downward, its top stays put.
     static let expandedExtra: CGFloat = 300
     private var expandSub: AnyCancellable?
+    /// Top-left corner the app last placed the bar at; a move away from it, outside a flight, is a user drag.
+    private var placedTopLeft: NSPoint?
 
     init(settings: AppSettings, supervisor: ServiceSupervisor) {
         self.settings = settings
@@ -82,6 +84,11 @@ final class HUDController {
                 guard let self, !self.model.isBusy, self.model.text.isEmpty else { return }
                 self.hide()
             }
+        }
+
+        // A drag of the bar is remembered: the next open puts it in the same place.
+        NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.noteMove() }
         }
 
         expandSub = model.$expanded.removeDuplicates().sink { [weak self] open in
@@ -196,13 +203,21 @@ final class HUDController {
         panel.setFrame(f, display: true, animate: false)
     }
 
-    /// Top centre of the screen under the pointer, just below the menu bar.
+    /// Where the user last dragged the bar, else top centre of the screen under the pointer (HUDPlacement).
     private func position() {
-        let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main ?? NSScreen.screens[0]
         let size = NSSize(width: Self.size.width, height: Self.size.height + (model.expanded ? Self.expandedExtra : 0))
-        let vf = screen.visibleFrame
-        panel.setFrame(NSRect(x: vf.midX - size.width / 2, y: vf.maxY - size.height - 24,
-                              width: size.width, height: size.height), display: true)
+        let f = HUDPlacement.frame(for: size)
+        placedTopLeft = NSPoint(x: f.minX, y: f.maxY)
+        panel.setFrame(f, display: true)
+    }
+
+    /// Stores the bar's corner after a user drag. Moves made by position(), resize() (the top stays) and the
+    /// Dock flight are skipped.
+    private func noteMove() {
+        guard panel.isVisible, !flight.isFlying else { return }
+        let corner = NSPoint(x: panel.frame.minX, y: panel.frame.maxY)
+        if let placed = placedTopLeft, abs(placed.x - corner.x) < 0.5, abs(placed.y - corner.y) < 0.5 { return }
+        placedTopLeft = corner
+        HUDPlacement.save(topLeft: corner)
     }
 }

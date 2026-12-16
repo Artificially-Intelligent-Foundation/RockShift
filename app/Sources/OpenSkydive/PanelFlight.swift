@@ -45,6 +45,8 @@ final class PanelFlight: NSObject {
     /// When the bar last finished closing, so a Dock click that closed it is not read as a request to reopen.
     private(set) var landedAt = Date.distantPast
     private(set) var isLanding = false
+    /// True from prepare() until a launch or landing ends: the window moves then are the flight's, not the user's.
+    var isFlying: Bool { link != nil || state.morph < 1 }
     private var link: CADisplayLink?
     private var tick: ((Double) -> Bool)?
 
