@@ -1,21 +1,26 @@
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using OpenSkydive.Design.Controls;
+using OpenSkydive.Win.Shell;
 using Windows.Foundation;
 using Windows.UI;
-using OpenSkydive.Win.Shell;
 
 namespace OpenSkydive.CommandBar;
 
 /// <summary>
-/// Output card below the command bar: full 560 DIP dark glass capsule while closed, expanding
-/// downward to fill the +300 DIP panel when open, with a 40 DIP circular close disc once finished.
+/// Floating output card matching macOS <c>OutputCard.swift</c>: hugs the text width (up to 560 DIP) while collapsed,
+/// expands to full width (560 DIP) when the transcript is open, with a 40 DIP circular close disc once finished.
 /// </summary>
 public sealed partial class OutputCard : Grid
 {
+    const double MaxTotalWidth = 560;
+    const double DiscSize = 40;
+    const double Gap = 8;
+
     readonly Grid cardHost;
     readonly Grid iconHost;
     readonly TextBlock headerText;
@@ -25,16 +30,23 @@ public sealed partial class OutputCard : Grid
     readonly Button closeDisc;
     readonly Action onToggleExpand;
     readonly Action onDismiss;
+    readonly Action? onDragStarted;
+    readonly Action? onRequestFocus;
+    Point? dragOrigin;
+    bool dragged;
 
-    public OutputCard(Action onToggleExpand, Action onDismiss)
+    public OutputCard(Action onToggleExpand, Action onDismiss, Action? onDragStarted = null, Action? onRequestFocus = null)
     {
         this.onToggleExpand = onToggleExpand;
         this.onDismiss = onDismiss;
-        Width = 560;
-        HorizontalAlignment = HorizontalAlignment.Center;
+        this.onDragStarted = onDragStarted;
+        this.onRequestFocus = onRequestFocus;
+
+        MaxWidth = MaxTotalWidth;
+        HorizontalAlignment = HorizontalAlignment.Left;
         VerticalAlignment = VerticalAlignment.Top;
-        ColumnSpacing = 8;
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        ColumnSpacing = Gap;
+        ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         iconHost = new Grid { Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Center };
@@ -58,9 +70,8 @@ public sealed partial class OutputCard : Grid
 
         var headerRow = new Grid
         {
-            Height = 40,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            ColumnSpacing = 8,
+            Height = DiscSize,
+            ColumnSpacing = Gap,
             Padding = new Thickness(16, 0, 16, 0),
         };
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -77,9 +88,10 @@ public sealed partial class OutputCard : Grid
         headerBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
         headerBtn.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         headerBtn.Content = headerRow;
-        headerBtn.Click += (_, _) => this.onToggleExpand();
+        headerBtn.Click += (_, _) => { if (!dragged) this.onToggleExpand(); dragged = false; };
 
         transcriptList = new StackPanel { Spacing = 4, Padding = new Thickness(16, 0, 16, 16) };
+        transcriptList.AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => this.onRequestFocus?.Invoke()), true);
         transcriptScroll = new ScrollViewer
         {
             MaxHeight = 230,
@@ -94,27 +106,48 @@ public sealed partial class OutputCard : Grid
 
         cardHost = new Grid
         {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalAlignment = HorizontalAlignment.Left,
             CornerRadius = new CornerRadius(20),
         };
         HudGlass.Dress(cardHost, 20);
         cardHost.Children.Add(bodyStack);
+        cardHost.AddHandler(PointerPressedEvent, new PointerEventHandler(OnCardPointerPressed), true);
+        cardHost.AddHandler(PointerMovedEvent, new PointerEventHandler(OnCardPointerMoved), true);
+        cardHost.AddHandler(PointerReleasedEvent, new PointerEventHandler((_, _) => dragOrigin = null), true);
         Grid.SetColumn(cardHost, 0);
         Children.Add(cardHost);
 
-        var closeHost = new Grid { Width = 40, Height = 40 };
-        var closeFill = new Ellipse { Width = 40, Height = 40, IsHitTestVisible = false };
+        var closeHost = new Grid { Width = DiscSize, Height = DiscSize };
+        var closeFill = new Ellipse { Width = DiscSize, Height = DiscSize, IsHitTestVisible = false };
         HudGlass.Dress(closeFill);
         closeHost.Children.Add(closeFill);
         closeHost.Children.Add(CreateCloseGlyph());
         closeDisc = ControlPalette.CreateBareButton();
-        closeDisc.Width = closeDisc.MinWidth = 40;
-        closeDisc.Height = closeDisc.MinHeight = 40;
+        closeDisc.Width = closeDisc.MinWidth = DiscSize;
+        closeDisc.Height = closeDisc.MinHeight = DiscSize;
         closeDisc.VerticalAlignment = VerticalAlignment.Top;
         closeDisc.Content = closeHost;
         closeDisc.Click += (_, _) => this.onDismiss();
         Grid.SetColumn(closeDisc, 1);
         Children.Add(closeDisc);
+    }
+
+    void OnCardPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(cardHost).Properties.IsLeftButtonPressed) return;
+        dragOrigin = e.GetCurrentPoint(cardHost).Position;
+        dragged = false;
+    }
+
+    void OnCardPointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (dragOrigin is not { } start || onDragStarted is null) return;
+        if (!e.GetCurrentPoint(cardHost).Properties.IsLeftButtonPressed) { dragOrigin = null; return; }
+        var cur = e.GetCurrentPoint(cardHost).Position;
+        if (Math.Abs(cur.X - start.X) < 5 && Math.Abs(cur.Y - start.Y) < 5) return;
+        dragOrigin = null;
+        dragged = true;
+        onDragStarted();
     }
 
     public void Update(HudModel model)
@@ -129,16 +162,21 @@ public sealed partial class OutputCard : Grid
             _ => new FontIcon { Glyph = "\uE950", FontSize = 16, Foreground = new SolidColorBrush(Colors.White) },
         });
 
-        headerText.Text = model.Expanded ? Loc.T("Bar_Output") : model.Activity;
-        chevron.Glyph = model.Expanded ? "\uE70E" : "\uE70D";
+        var open = model.OutputOpen;
+        var closable = model.Phase is not (HudPhase.Running or HudPhase.Idle);
+        var maxCardW = closable ? MaxTotalWidth - DiscSize - Gap : MaxTotalWidth;
+
+        headerText.Text = open ? Loc.T("Bar_Output") : model.Activity;
+        chevron.Glyph = open ? "\uE70E" : "\uE70D";
         chevron.Visibility = model.Phase == HudPhase.Running ? Visibility.Visible : Visibility.Collapsed;
 
-        var closable = model.Phase is not (HudPhase.Running or HudPhase.Idle);
         closeDisc.Visibility = closable ? Visibility.Visible : Visibility.Collapsed;
-        transcriptScroll.Visibility = model.Expanded ? Visibility.Visible : Visibility.Collapsed;
-        cardHost.MinHeight = model.Expanded ? 286 : 40;
+        transcriptScroll.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        cardHost.MaxWidth = maxCardW;
+        cardHost.Width = open ? maxCardW : double.NaN;
+        cardHost.MinHeight = open ? 286 : DiscSize;
 
-        if (model.Expanded)
+        if (open)
         {
             transcriptList.Children.Clear();
             var lines = model.Transcript.Count > 0 ? model.Transcript : [model.Activity];
@@ -160,7 +198,6 @@ public sealed partial class OutputCard : Grid
 
     internal static FrameworkElement CreateSparkleGlyph()
     {
-        // Filled 4-point sparkle matching SF Symbol `sparkle`.
         var fig = new PathFigure { StartPoint = new Point(8, 0.5), IsClosed = true, IsFilled = true };
         fig.Segments.Add(new QuadraticBezierSegment { Point1 = new Point(8.8, 7.2), Point2 = new Point(15.5, 8) });
         fig.Segments.Add(new QuadraticBezierSegment { Point1 = new Point(8.8, 8.8), Point2 = new Point(8, 15.5) });

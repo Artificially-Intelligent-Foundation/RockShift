@@ -13,7 +13,8 @@ namespace OpenSkydive.CommandBar;
 
 /// <summary>
 /// Command bar layout matching the macOS HUD: 560x56 dark liquid-glass capsule (input, level meter,
-/// mic/stop control), 40 DIP status row (MCP &amp; Agent capsules + Settings gear, or OutputCard), and TaskBoard rows.
+/// mic/stop control), 40 DIP status row (MCP &amp; Agent capsules + Settings gear), and TaskBoard rows.
+/// The run's result floats separately in <see cref="OutputFloat"/>.
 /// </summary>
 public sealed partial class HudView : Grid
 {
@@ -29,7 +30,6 @@ public sealed partial class HudView : Grid
     readonly Grid micGlyph, stopGlyph;
     readonly Grid statusIdleRow;
     readonly StackPanel idleCapsules;
-    readonly OutputCard outputCard;
     readonly AgentMenuCard agentMenuCard;
     readonly StackPanel taskRows;
     readonly Action onOpenSettings;
@@ -207,11 +207,6 @@ public sealed partial class HudView : Grid
         statusIdleRow.Children.Add(idleCapsules);
         statusIdleRow.Children.Add(gearBtn);
 
-        outputCard = new OutputCard(
-            onToggleExpand: () => { model.Expanded = !model.Expanded; Refresh(); onLayoutChanged(); },
-            onDismiss: () => { model.DismissOutput(); onLayoutChanged(); })
-        { Visibility = Visibility.Collapsed };
-
         agentMenuCard = new AgentMenuCard(
             onSelect: body => _ = model.SetDeciderAsync(body),
             onClose: () => SetAgentMenuOpen(false))
@@ -222,7 +217,6 @@ public sealed partial class HudView : Grid
         rootStack.Children.Add(barHost);
         rootStack.Children.Add(statusIdleRow);
         rootStack.Children.Add(agentMenuCard);
-        rootStack.Children.Add(outputCard);
         rootStack.Children.Add(taskRows);
         Children.Add(rootStack);
 

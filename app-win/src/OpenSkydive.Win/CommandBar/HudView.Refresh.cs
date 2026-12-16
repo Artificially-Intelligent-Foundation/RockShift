@@ -55,14 +55,10 @@ public sealed partial class HudView
             listenText.Foreground = new SolidColorBrush(hasTake ? Colors.White : Color.FromArgb(190, 255, 255, 255));
         }
 
-        var isIdle = model.Phase == HudPhase.Idle;
-        statusIdleRow.Visibility = isIdle ? Visibility.Visible : Visibility.Collapsed;
-        outputCard.Visibility = isIdle ? Visibility.Collapsed : Visibility.Visible;
-        if (!isIdle && agentMenuOpen) agentMenuOpen = false;
-        agentMenuCard.Visibility = isIdle && agentMenuOpen ? Visibility.Visible : Visibility.Collapsed;
-        if (isIdle && agentMenuOpen) agentMenuCard.Update(model.Health?.Decider);
-        if (isIdle) RefreshIdleCapsules();
-        else outputCard.Update(model);
+        statusIdleRow.Visibility = Visibility.Visible;
+        agentMenuCard.Visibility = agentMenuOpen ? Visibility.Visible : Visibility.Collapsed;
+        if (agentMenuOpen) agentMenuCard.Update(model.Health?.Decider);
+        RefreshIdleCapsules();
         RefreshTasks();
     }
 

@@ -23,7 +23,6 @@ public sealed class AppPrefs
     public string LauncherHotkey { get; set; } = "Ctrl+Space";
     public string StopHotkey { get; set; } = "Ctrl+Alt+Esc";
     public string VoiceKey { get; set; } = "LeftCtrl";
-    public bool KeepFocusInHud { get; set; } = true;
     public bool ListenOnOpen { get; set; }
     public double HudScale { get; set; } = 1.0;
     public string SpeechEngine { get; set; } = "windows";

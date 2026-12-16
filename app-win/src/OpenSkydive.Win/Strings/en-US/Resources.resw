@@ -66,7 +66,6 @@
   <data name="General_LanguageRelaunch" xml:space="preserve"><value>Saved. Relaunch OpenSkydive to apply the new language.</value></data>
   <data name="Lang_System" xml:space="preserve"><value>System default</value></data>
   <data name="General_BehaviorSection" xml:space="preserve"><value>While it works</value></data>
-  <data name="General_KeepFocus" xml:space="preserve"><value>Keep the command bar open and focused while it controls apps</value></data>
   <data name="General_BarSize" xml:space="preserve"><value>Command bar size</value></data>
   <data name="General_BarSizeDetail" xml:space="preserve"><value>Text and layout scale together (70% to 160%).</value></data>
   <data name="General_BarSizeHint" xml:space="preserve"><value>Text and size change together. In the bar: Ctrl+- smaller, Ctrl+= larger, Ctrl+0 default; or say "make the bar smaller".</value></data>
@@ -203,6 +202,8 @@
   <data name="Bar_Output" xml:space="preserve"><value>Output</value></data>
   <data name="Bar_Planning" xml:space="preserve"><value>Planning…</value></data>
   <data name="Bar_Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Badge_OpenBar" xml:space="preserve"><value>Open the command bar</value></data>
+  <data name="Badge_Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="Bar_Steering" xml:space="preserve"><value>Steering: {0}</value></data>
   <data name="Bar_Continuing" xml:space="preserve"><value>Continuing: {0}</value></data>
   <data name="Bar_Queued" xml:space="preserve"><value>Queued: {0} ({1})</value></data>

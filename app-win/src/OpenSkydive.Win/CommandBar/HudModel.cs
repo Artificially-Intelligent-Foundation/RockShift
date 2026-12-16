@@ -32,6 +32,7 @@ public sealed partial class HudModel : IDisposable
     public string Activity { get; private set; } = "";
     public string ListeningStatus { get; private set; } = "";
     public bool Expanded { get; set; }
+    public bool OutputOpen { get; private set; }
     public bool StartFresh { get; private set; }
     public string? LastRunId { get; private set; }
     public HealthStatus? Health { get; private set; }
@@ -106,7 +107,14 @@ public sealed partial class HudModel : IDisposable
         StartFresh = true;
         LastRunId = null;
         Text = "";
-        if (Phase is not (HudPhase.Running or HudPhase.Queued)) { Phase = HudPhase.Idle; Activity = ""; Expanded = false; }
+        if (Phase is not (HudPhase.Running or HudPhase.Queued)) { Phase = HudPhase.Idle; Activity = ""; Expanded = false; OutputOpen = false; }
+        Notify();
+    }
+
+    public void SetOutputOpen(bool open)
+    {
+        if (OutputOpen == open) return;
+        OutputOpen = open;
         Notify();
     }
 
@@ -117,6 +125,7 @@ public sealed partial class HudModel : IDisposable
         Phase = HudPhase.Idle;
         Activity = "";
         Expanded = false;
+        OutputOpen = false;
         Notify();
     }
 
@@ -132,6 +141,7 @@ public sealed partial class HudModel : IDisposable
         Activity = Loc.T("Bar_Stopped");
         Note(Activity);
         Expanded = false;
+        OutputOpen = false;
         RunEnded?.Invoke(activeAgentId);
         activeAgentId = null;
         Notify();
@@ -154,6 +164,7 @@ public sealed partial class HudModel : IDisposable
         transcript.Add(line);
         streaming = false;
         Expanded = false;
+        OutputOpen = false;
         Notify();
         RunStarted?.Invoke();
     }

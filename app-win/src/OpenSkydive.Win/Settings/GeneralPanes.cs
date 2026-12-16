@@ -41,11 +41,6 @@ internal static class GeneralPanes
         root.Children.Add(relaunchNote);
 
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("General_BehaviorSection")));
-        var focusSwitch = WindowChrome.MakeMacSwitch(prefs.KeepFocusInHud, on =>
-        {
-            prefs.KeepFocusInHud = on;
-            prefs.Save();
-        });
 
         var pctText = new TextBlock
         {
@@ -71,7 +66,6 @@ internal static class GeneralPanes
         var mouseSlider = WindowChrome.MakeMacSlider(0.5, 2.0, 0.15, 1.0, enabled: false, null);
 
         root.Children.Add(WindowChrome.MakeGroupedCard([
-            WindowChrome.MakeLabeledRow(Loc.T("General_KeepFocus"), focusSwitch),
             WindowChrome.MakeLabeledRow(Loc.T("General_BarSize"), scaleRow, Loc.T("General_BarSizeHint")),
             WindowChrome.MakeLabeledRow(Loc.T("General_MouseSpeed"), mouseSlider)
         ]));

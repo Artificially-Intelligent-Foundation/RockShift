@@ -91,4 +91,35 @@ internal static class HudWin32
             return dx;
         return 96;
     }
+
+    public static void ConfigureFloatingWindow(Microsoft.UI.Xaml.Window window, nint hwnd, bool noActivate)
+    {
+        if (window.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter p)
+        {
+            p.SetBorderAndTitleBar(false, false);
+            p.IsResizable = false;
+            p.IsMaximizable = false;
+            p.IsMinimizable = false;
+            p.IsAlwaysOnTop = true;
+        }
+        var style = GetWindowLong(hwnd, GWL_STYLE);
+        SetWindowLong(hwnd, GWL_STYLE, style & ~(WS_CAPTION | WS_THICKFRAME | WS_BORDER));
+        var ex = GetWindowLong(hwnd, GWL_EXSTYLE) | WS_EX_TOOLWINDOW | WS_EX_TOPMOST;
+        ex = noActivate ? (ex | WS_EX_NOACTIVATE) : (ex & ~WS_EX_NOACTIVATE);
+        SetWindowLong(hwnd, GWL_EXSTYLE, ex);
+
+        int corner = DWMWCP_DONOTROUND;
+        uint borderNone = DWMWA_COLOR_NONE;
+        DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
+        DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref borderNone, sizeof(uint));
+        var margins = new MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+        DwmExtendFrameIntoClientArea(hwnd, ref margins);
+    }
+
+    public static void SetNoActivate(nint hwnd, bool noActivate)
+    {
+        var ex = GetWindowLong(hwnd, GWL_EXSTYLE);
+        var next = noActivate ? (ex | WS_EX_NOACTIVATE) : (ex & ~WS_EX_NOACTIVATE);
+        if (next != ex) SetWindowLong(hwnd, GWL_EXSTYLE, next);
+    }
 }

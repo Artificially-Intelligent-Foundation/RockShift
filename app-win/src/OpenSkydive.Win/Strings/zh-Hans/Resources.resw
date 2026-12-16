@@ -66,7 +66,6 @@
   <data name="General_LanguageRelaunch" xml:space="preserve"><value>已保存，重新启动 OpenSkydive 后生效。</value></data>
   <data name="Lang_System" xml:space="preserve"><value>跟随系统</value></data>
   <data name="General_BehaviorSection" xml:space="preserve"><value>工作时</value></data>
-  <data name="General_KeepFocus" xml:space="preserve"><value>操作应用时保持命令栏打开并聚焦</value></data>
   <data name="General_BarSize" xml:space="preserve"><value>命令栏大小</value></data>
   <data name="General_BarSizeDetail" xml:space="preserve"><value>文字与布局按同一比例缩放（70% 至 160%）。</value></data>
   <data name="General_BarSizeHint" xml:space="preserve"><value>文字与尺寸一起缩放。在命令栏按 Ctrl+- 缩小、Ctrl+= 放大、Ctrl+0 还原，或说“把命令栏变小一点”。</value></data>
@@ -203,6 +202,8 @@
   <data name="Bar_Output" xml:space="preserve"><value>输出</value></data>
   <data name="Bar_Planning" xml:space="preserve"><value>规划中…</value></data>
   <data name="Bar_Stopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="Badge_OpenBar" xml:space="preserve"><value>打开命令栏</value></data>
+  <data name="Badge_Stop" xml:space="preserve"><value>停止</value></data>
   <data name="Bar_Steering" xml:space="preserve"><value>纠正：{0}</value></data>
   <data name="Bar_Continuing" xml:space="preserve"><value>继续：{0}</value></data>
   <data name="Bar_Queued" xml:space="preserve"><value>已排队：{0}（{1}）</value></data>

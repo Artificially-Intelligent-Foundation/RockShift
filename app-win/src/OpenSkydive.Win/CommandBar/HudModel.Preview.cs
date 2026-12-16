@@ -12,6 +12,7 @@ public sealed partial class HudModel
         IsListening = false;
         StartFresh = false;
         Expanded = false;
+        OutputOpen = false;
         LastRunId = null;
         Text = "";
         Activity = "";
@@ -55,7 +56,7 @@ public sealed partial class HudModel
             case "output":
                 Phase = HudPhase.Finished;
                 LastRunId = "preview-run";
-                Expanded = state.Equals("output", StringComparison.OrdinalIgnoreCase);
+                OutputOpen = state.Equals("output", StringComparison.OrdinalIgnoreCase);
                 Activity = "12 + 44 = 56";
                 transcript.Add(Loc.T("Bar_Planning"));
                 transcript.Add(Loc.T("Preview_Clicking"));

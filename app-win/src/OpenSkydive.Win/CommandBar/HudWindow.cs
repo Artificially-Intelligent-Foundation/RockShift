@@ -30,6 +30,8 @@ public sealed class HudWindow : IDisposable
     readonly HotkeyCenter hotkeys;
     readonly VoiceKeyMonitor voiceKey;
     readonly CursorCompanion companion;
+    readonly RunBadge runBadge;
+    readonly OutputFloat outputFloat;
     readonly TaskBoard board = new();
     nint previousForeground;
     double scale = 1.0;
@@ -48,10 +50,12 @@ public sealed class HudWindow : IDisposable
     {
         window = new Window { Title = "OpenSkydive Command Bar", SystemBackdrop = backdrop };
         hwnd = WindowNative.GetWindowHandle(window);
-        ConfigureBorderlessTopmost();
+        HudWin32.ConfigureFloatingWindow(window, hwnd, noActivate: false);
 
         Model = new HudModel(window.DispatcherQueue, serviceUrl);
         companion = new CursorCompanion(window.DispatcherQueue);
+        runBadge = new RunBadge(Model, () => Show(takeKey: true), () => visible, BarFramePx);
+        outputFloat = new OutputFloat(Model, BarFramePx);
         view = new HudView(Model, board, onOpenSettings ?? (() => { }), ResizeForContent);
         view.DragStarted += BeginWindowDrag;
         view.ScaleRequested += StepScale;
@@ -71,6 +75,8 @@ public sealed class HudWindow : IDisposable
             {
                 scale = HudScale.Clamp(s);
                 scaleTransform.ScaleX = scaleTransform.ScaleY = scale;
+                runBadge.SetScale(scale);
+                outputFloat.SetScale(scale);
                 hasCliScale = true;
             }
 
@@ -80,13 +86,7 @@ public sealed class HudWindow : IDisposable
 
         voiceKey = new VoiceKeyMonitor(window.DispatcherQueue);
         voiceKey.Tapped += () => { if (Model.IsListening) Model.ToggleListening(); else { Show(takeKey: true); Model.StartVoice(continuous: true); } };
-        voiceKey.HoldStarted += () =>
-        {
-            if (Model.IsListening) return;
-            beforeHold = (visible, Model.Text);
-            Show(takeKey: true);
-            Model.StartVoice(continuous: false);
-        };
+        voiceKey.HoldStarted += () => { if (Model.IsListening) return; beforeHold = (visible, Model.Text); Show(takeKey: true); Model.StartVoice(continuous: false); };
         voiceKey.HoldEnded += () => { if (Model.IsListening) Model.ToggleListening(); };
         voiceKey.HoldAborted += () =>
         {
@@ -102,18 +102,13 @@ public sealed class HudWindow : IDisposable
         {
             companion.Follow(id, agent, pt, line);
             if (Model.Phase == HudPhase.Running && !id.StartsWith("mcp:", StringComparison.Ordinal))
-                board.Remove(id);
-            else
-                board.Step(id, agent, line);
-        };
-        Model.RunStarted += () =>
-        {
-            if (!AppPrefs.Shared.KeepFocusInHud && !Model.IsListening)
             {
-                SetNoActivate(true);
-                RestorePreviousForeground();
+                board.Remove(id);
+                if (pt is { } p) outputFloat.Follow(p);
             }
+            else board.Step(id, agent, line);
         };
+        Model.RunStarted += () => { if (!Model.IsListening) { HideForRun(); runBadge.Sync(running: true); } };
         Model.RunEnded += id => { if (id is not null) companion.Dismiss(id, 1.8); };
         window.Activated += (_, e) =>
         {
@@ -131,7 +126,7 @@ public sealed class HudWindow : IDisposable
         var fg = HudWin32.GetForegroundWindow();
         if (fg != 0 && fg != hwnd) previousForeground = fg;
 
-        SetNoActivate(!takeKey);
+        HudWin32.SetNoActivate(hwnd, !takeKey);
         PositionAndResize();
         if (takeKey)
         {
@@ -146,6 +141,7 @@ public sealed class HudWindow : IDisposable
         HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, 0, 0, 0, 0,
             HudWin32.SWP_NOMOVE | HudWin32.SWP_NOSIZE | HudWin32.SWP_NOACTIVATE | HudWin32.SWP_SHOWWINDOW);
         visible = true;
+        runBadge.Sync();
         var cli = Environment.GetCommandLineArgs();
         if (cli.Any(a => a.Equals("--agent-menu-open", StringComparison.OrdinalIgnoreCase)))
             view.SetAgentMenuOpen(true);
@@ -161,7 +157,16 @@ public sealed class HudWindow : IDisposable
         {
             HudWin32.ShowWindow(hwnd, HudWin32.SW_HIDE);
             RestorePreviousForeground();
+            runBadge.Sync();
         });
+    }
+
+    void HideForRun()
+    {
+        visible = false;
+        focusPending = false;
+        HudWin32.ShowWindow(hwnd, HudWin32.SW_HIDE);
+        RestorePreviousForeground();
     }
 
     public void StepScale(int steps) { hasCliScale = false; SetScale(HudScale.Stepped(scale, steps)); }
@@ -171,6 +176,8 @@ public sealed class HudWindow : IDisposable
         if (hasCliScale) return;
         scale = HudScale.Clamp(value);
         scaleTransform.ScaleX = scaleTransform.ScaleY = scale;
+        runBadge.SetScale(scale);
+        outputFloat.SetScale(scale);
         if (!visible) return;
         if (!hasUserDragged) PositionAndResize();
         else ResizeForContent();
@@ -191,7 +198,7 @@ public sealed class HudWindow : IDisposable
     /// </summary>
     void TakeKeyboard()
     {
-        SetNoActivate(false);
+        HudWin32.SetNoActivate(hwnd, false);
         focusPending = true;
         HudFocus.TakeForeground(hwnd);
         FocusInputNow();
@@ -214,34 +221,12 @@ public sealed class HudWindow : IDisposable
 
     void HandleEscape() { if (Model.IsBusy) Model.Stop(); else Hide(); }
 
-    void ConfigureBorderlessTopmost()
+    (int X, int Y, int W, int H) BarFramePx()
     {
-        if (window.AppWindow.Presenter is OverlappedPresenter p)
-        {
-            p.SetBorderAndTitleBar(false, false);
-            p.IsResizable = false;
-            p.IsMaximizable = false;
-            p.IsMinimizable = false;
-            p.IsAlwaysOnTop = true;
-        }
-        var style = HudWin32.GetWindowLong(hwnd, HudWin32.GWL_STYLE);
-        HudWin32.SetWindowLong(hwnd, HudWin32.GWL_STYLE, style & ~(HudWin32.WS_CAPTION | HudWin32.WS_THICKFRAME | HudWin32.WS_BORDER));
-        var ex = HudWin32.GetWindowLong(hwnd, HudWin32.GWL_EXSTYLE);
-        HudWin32.SetWindowLong(hwnd, HudWin32.GWL_EXSTYLE, ex | HudWin32.WS_EX_TOOLWINDOW | HudWin32.WS_EX_TOPMOST);
-
-        int corner = HudWin32.DWMWCP_DONOTROUND;
-        uint borderNone = HudWin32.DWMWA_COLOR_NONE;
-        HudWin32.DwmSetWindowAttribute(hwnd, HudWin32.DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
-        HudWin32.DwmSetWindowAttribute(hwnd, HudWin32.DWMWA_BORDER_COLOR, ref borderNone, sizeof(uint));
-        var margins = new HudWin32.MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
-        HudWin32.DwmExtendFrameIntoClientArea(hwnd, ref margins);
-    }
-
-    void SetNoActivate(bool noActivate)
-    {
-        var ex = HudWin32.GetWindowLong(hwnd, HudWin32.GWL_EXSTYLE);
-        var next = noActivate ? (ex | HudWin32.WS_EX_NOACTIVATE) : (ex & ~HudWin32.WS_EX_NOACTIVATE);
-        if (next != ex) HudWin32.SetWindowLong(hwnd, HudWin32.GWL_EXSTYLE, next);
+        var (wPx, hPx) = TargetPixelSize();
+        if (hasPlaced) return (placedX, placedY, placedW, hPx);
+        var (x, y, _) = HudPlacement.ComputePosition(wPx, hPx);
+        return (x, y, wPx, hPx);
     }
 
     void PositionAndResize()
@@ -297,6 +282,8 @@ public sealed class HudWindow : IDisposable
     {
         hotkeys.Dispose();
         voiceKey.Dispose();
+        runBadge.Dispose();
+        outputFloat.Dispose();
         companion.Dispose();
         Model.Dispose();
         window.Close();

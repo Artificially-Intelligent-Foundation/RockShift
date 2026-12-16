@@ -58,6 +58,12 @@ public static class HudPlacement
         return (cx, cy, dpi);
     }
 
+    internal static HudWin32.RECT WorkAreaAt(int x, int y)
+    {
+        var mon = HudWin32.MonitorFromPoint(new HudWin32.POINT { X = x, Y = y }, HudWin32.MONITOR_DEFAULTTONEAREST);
+        return WorkArea(mon);
+    }
+
     static HudWin32.RECT WorkArea(nint monitor)
     {
         var info = new HudWin32.MONITORINFO { cbSize = Marshal.SizeOf<HudWin32.MONITORINFO>() };
