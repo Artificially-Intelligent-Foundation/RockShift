@@ -2,6 +2,7 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using OpenSkydive.Win.Shell;
 using Windows.UI;
 
@@ -86,17 +87,23 @@ internal sealed class WelcomeDemoView
         Canvas.SetTop(_statusPill, 22);
         _canvas.Children.Add(_statusPill);
 
-        _userCursor = MakePointerDot(Colors.White, 12);
-        var agentTag = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-        agentTag.Children.Add(MakePointerDot(WindowChrome.Hex(0xFD6C26), 13));
-        agentTag.Children.Add(new Border
+        _userCursor = MakePointerArrow(Colors.White, Colors.Black);
+        var agentCanvas = new Canvas { Width = 120, Height = 52 };
+        var arrow = MakePointerArrow(WindowChrome.Hex(0xFD6C26), Colors.White);
+        Canvas.SetLeft(arrow, 0);
+        Canvas.SetTop(arrow, 0);
+        agentCanvas.Children.Add(arrow);
+        var tag = new Border
         {
             CornerRadius = new CornerRadius(999),
             Padding = new Thickness(7, 2, 7, 2),
             Background = new SolidColorBrush(WindowChrome.Hex(0xFD6C26)),
             Child = new TextBlock { Text = "OpenSkydive", FontSize = 10, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) }
-        });
-        _agentCursor = new Border { Child = agentTag };
+        };
+        Canvas.SetLeft(tag, 24);
+        Canvas.SetTop(tag, 24);
+        agentCanvas.Children.Add(tag);
+        _agentCursor = new Border { Child = agentCanvas };
         _canvas.Children.Add(_userCursor);
         _canvas.Children.Add(_agentCursor);
         Update(0);
@@ -174,15 +181,26 @@ internal sealed class WelcomeDemoView
         };
     }
 
-    private static Border MakePointerDot(Color fill, double size) => new()
+    private static Border MakePointerArrow(Color fill, Color stroke)
     {
-        Width = size,
-        Height = size,
-        CornerRadius = new CornerRadius(size / 2),
-        Background = new SolidColorBrush(fill),
-        BorderBrush = new SolidColorBrush(Color.FromArgb(140, 0, 0, 0)),
-        BorderThickness = new Thickness(1.5)
-    };
+        var poly = new Polygon
+        {
+            Fill = new SolidColorBrush(fill),
+            Stroke = new SolidColorBrush(stroke),
+            StrokeThickness = 1.4,
+            Points =
+            {
+                new Windows.Foundation.Point(0, 0),
+                new Windows.Foundation.Point(0, 18),
+                new Windows.Foundation.Point(4.8, 13.8),
+                new Windows.Foundation.Point(8.5, 20.5),
+                new Windows.Foundation.Point(11.2, 19.2),
+                new Windows.Foundation.Point(7.6, 12.6),
+                new Windows.Foundation.Point(13.5, 12.6)
+            }
+        };
+        return new Border { Child = poly };
+    }
 }
 
 internal sealed class ShortcutsDemoView

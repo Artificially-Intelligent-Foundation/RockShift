@@ -24,7 +24,7 @@ public sealed class WhatsNewWindow : Window
             Background = new SolidColorBrush(WindowChrome.BgWindow)
         };
 
-        var stack = new StackPanel { Spacing = 20, Padding = new Thickness(36, 56, 36, 32) };
+        var stack = new StackPanel { Spacing = 20, Padding = new Thickness(42, 63, 42, 32) };
 
         var header = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OpenSkydive.png");
@@ -98,7 +98,7 @@ public sealed class WhatsNewWindow : Window
                 {
                     Text = item.Pick(item.Lead),
                     FontSize = 14,
-                    FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                     Foreground = new SolidColorBrush(WindowChrome.TextPrimary),
                     TextWrapping = TextWrapping.Wrap
                 });

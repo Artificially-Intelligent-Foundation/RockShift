@@ -115,7 +115,7 @@ internal static class GeneralPanes
             WindowChrome.MakeLabeledRow(Loc.T("Shortcuts_VoiceKey"), voicePopup),
             WindowChrome.MakeCaption(Loc.T("Shortcuts_Hint"), 11),
             resetBtn
-        ]));
+        ], rowMinHeight: 40));
         return root;
     }
 
@@ -150,8 +150,11 @@ internal static class GeneralPanes
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             Height = 76,
-            PlaceholderText = Loc.T("Voice_VocabPlaceholder")
+            PlaceholderText = Loc.T("Voice_VocabPlaceholder"),
+            IsTabStop = false,
+            UseSystemFocusVisuals = false
         };
+        vocabBox.PointerPressed += (_, _) => vocabBox.IsTabStop = true;
         vocabBox.TextChanged += (_, _) => { prefs.Vocabulary = vocabBox.Text; prefs.Save(); };
         vocabStack.Children.Add(vocabBox);
 

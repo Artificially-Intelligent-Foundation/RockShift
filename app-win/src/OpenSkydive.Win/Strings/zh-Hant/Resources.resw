@@ -80,7 +80,7 @@
   <data name="Shortcuts_Stop" xml:space="preserve"><value>停止目前的任務</value></data>
   <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>語音輸入鍵</value></data>
   <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>輕點開始說話，再點一下傳送；也可以按住說話。</value></data>
-  <data name="Shortcuts_Hint" xml:space="preserve"><value>按一下快速鍵，然後按下新的組合鍵（Esc 取消）。在命令列中按 Esc 先停止聆聽，再按停止任務。</value></data>
+  <data name="Shortcuts_Hint" xml:space="preserve"><value>按一下快速鍵，然後按下新的組合鍵（Esc 取消）。在任何地方單獨輕按左側 Ctrl，即可打開命令列並開始說話，再按一次傳送。也可以按住左側 Ctrl 說話，放開即傳送。在命令列中按 Esc 先停止聆聽，再按停止任務。</value></data>
   <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>回復預設快速鍵</value></data>
   <data name="Voice_Section" xml:space="preserve"><value>語音輸入</value></data>
   <data name="Voice_Engine" xml:space="preserve"><value>語音引擎</value></data>

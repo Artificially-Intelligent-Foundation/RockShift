@@ -311,8 +311,9 @@ public static class WindowChrome
             BorderThickness = new Thickness(0),
             Background = new SolidColorBrush(Colors.Transparent),
             Foreground = new SolidColorBrush(TextSecondary),
-            Padding = new Thickness(4, 2, 2, 2),
+            Padding = new Thickness(4, 5, 2, 0),
             MinHeight = 22,
+            VerticalAlignment = VerticalAlignment.Center,
             IsTabStop = false,
             UseSystemFocusVisuals = false
         };
@@ -330,7 +331,7 @@ public static class WindowChrome
         Child = child
     };
 
-    public static Border MakeGroupedCard(IEnumerable<UIElement> rows)
+    public static Border MakeGroupedCard(IEnumerable<UIElement> rows, double rowMinHeight = 31)
     {
         var stack = new StackPanel { Spacing = 0 };
         var first = true;
@@ -339,7 +340,7 @@ public static class WindowChrome
             if (!first)
                 stack.Children.Add(new Border { Height = 1, Margin = new Thickness(14, 0, 14, 0), Background = new SolidColorBrush(DividerColor) });
             first = false;
-            stack.Children.Add(new Border { MinHeight = 31, Padding = new Thickness(14, 4, 14, 4), Child = row });
+            stack.Children.Add(new Border { MinHeight = rowMinHeight, Padding = new Thickness(14, 4, 14, 4), Child = row });
         }
         return new Border
         {
@@ -378,9 +379,9 @@ public static class WindowChrome
     public static Border MakeKeycap(string text) => new()
     {
         Width = 113,
-        Height = 20,
-        Background = new SolidColorBrush(Hex(0x2C2C2E)),
-        BorderBrush = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
+        Height = 18,
+        Background = new SolidColorBrush(Hex(0x3A3A3C)),
+        BorderBrush = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)),
         BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(5),
         Child = new TextBlock

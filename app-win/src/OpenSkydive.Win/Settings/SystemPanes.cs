@@ -72,7 +72,16 @@ internal static class SystemPanes
 
         var instrStack = new StackPanel { Spacing = 6 };
         instrStack.Children.Add(new TextBlock { Text = Loc.T("Model_Instructions"), FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) });
-        var instrBox = new TextBox { Text = config.Instructions, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 68 };
+        var instrBox = new TextBox
+        {
+            Text = config.Instructions,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Height = 68,
+            IsTabStop = false,
+            UseSystemFocusVisuals = false
+        };
+        instrBox.PointerPressed += (_, _) => instrBox.IsTabStop = true;
         instrStack.Children.Add(instrBox);
 
         var statusNote = WindowChrome.MakeGroupFooter(Loc.Format("Model_ConfigPath", config.ConfigPath));
