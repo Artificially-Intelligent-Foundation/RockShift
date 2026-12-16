@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import OSDNativeSupport
 
 struct ResolvedApp {
     let pid: pid_t
@@ -76,20 +77,34 @@ enum AppResolver {
 
     static func findRunning(_ query: String) -> ResolvedApp? {
         let byID = NSRunningApplication.runningApplications(withBundleIdentifier: query)
-        if let app = byID.first {
+        if let app = pick(byID) {
             return ResolvedApp(pid: app.processIdentifier, name: displayName(for: app, fallback: query), bundleID: app.bundleIdentifier ?? query, runningApp: app)
         }
         let lower = query.lowercased()
-        let all = NSWorkspace.shared.runningApplications
-        for app in all {
+        let matches = NSWorkspace.shared.runningApplications.filter { app in
             let name = app.localizedName ?? ""
             let disp = displayName(for: app, fallback: name)
             let path = app.bundleURL?.path ?? ""
-            if name == query || disp == query || path == query || name.lowercased() == lower || disp.lowercased() == lower {
-                return ResolvedApp(pid: app.processIdentifier, name: disp.isEmpty ? query : disp, bundleID: app.bundleIdentifier ?? query, runningApp: app)
-            }
+            return name == query || disp == query || path == query || name.lowercased() == lower || disp.lowercased() == lower
         }
-        return nil
+        guard let app = pick(matches) else { return nil }
+        let disp = displayName(for: app, fallback: app.localizedName ?? "")
+        return ResolvedApp(pid: app.processIdentifier, name: disp.isEmpty ? query : disp, bundleID: app.bundleIdentifier ?? query, runningApp: app)
+    }
+
+    /// Several processes may share a bundle id or name (a main app beside its tray helper and
+    /// nested service apps): take the regular app with a window (InstancePick).
+    private static func pick(_ apps: [NSRunningApplication]) -> NSRunningApplication? {
+        if apps.count < 2 { return apps.first }
+        let candidates = apps.map { app in
+            InstanceCandidate(
+                pid: app.processIdentifier,
+                regular: app.activationPolicy == .regular,
+                hasWindow: mainWindow(pid: app.processIdentifier) != nil,
+                hidden: app.isHidden
+            )
+        }
+        return InstancePick.best(candidates).map { apps[$0] }
     }
 
     private static func findAppURL(_ query: String) -> URL? {

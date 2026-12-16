@@ -46,7 +46,7 @@ final class Router {
         case "frame":
             let app = try await requireApp(req)
             let win = try requireWindow(app)
-            let cap = try await FrameCapture.capture(pid: app.pid, window: win)
+            let cap = try await FrameCapture.capture(pid: app.pid, window: win, maxWidth: intVal(req["max_width"]))
             recordFrame(pid: app.pid, size: CGSize(width: cap.width, height: cap.height), window: cap.window)
             await ShareIndicator.shared.show(pid: app.pid, window: cap.window.id, replace: true)
             var out: [String: Any] = [

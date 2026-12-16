@@ -5,6 +5,9 @@
 // actions (typing, multi-page scrolls, strokes, draw), inside waits and in-flight vision calls;
 // `onStep({app, action, point, size, label})` fires just before each action runs, with the
 // target in frame pixels when the step has one (the HUD's cursor companion moves there).
+import { shiftStep } from "./shift.js";
+import { stateFor } from "./state.js";
+
 const q = (v) => JSON.stringify(v);
 // Warm executor kernel overhead is ~3-13 ms/call; 12 code points per chunk keeps overhead
 // small while letting a voice or typed correction cut in within ~150-300 ms.
@@ -169,6 +172,7 @@ export class Engine {
       const n = typeof r === "number" ? r : r.segments;
       return `drew ${n} segment(s) with the real mouse${r.where ? ` (${r.where})` : ""}; ${app} was in front while drawing`;
     }
+    if ("shift" in step) { checkAbort(sig); return shiftStep(this.x, app, { ...step.shift, ...(step.modifiers && { modifiers: modifiersOf(step) }) }, { signal: sig, onStep: hooks.onStep }); }
     if ("locate_click" in step) {
       let r = located;
       if (!r) {
@@ -195,6 +199,7 @@ export class Engine {
       polls++;
       if ("ax_contains" in cond || "ax_absent" in cond) {
         const s = await this.x.ax(app);
+        this.lastDump = { app, text: s };
         if ("ax_contains" in cond ? s.includes(cond.ax_contains) : !s.includes(cond.ax_absent)) return `held after ${polls} poll(s)`;
       } else if (cond.screen_changed) {
         if ((await this.x.hash(app)) !== baseline) return `screen changed after ${polls} poll(s)`;
@@ -223,8 +228,11 @@ export class Engine {
     return raceAbort(this.vision.locateMany(frame, steps.slice(i, j).map((s) => s.locate_click)), signal);
   }
 
-  async plan({ app, steps = [], until, timeout_ms = 8000, screenshot = false, static_layout = false }, hooks = {}) {
+  // state: "full" (default, the AX tree after the plan), "none", or "a|b" (only the tree lines that
+  // contain one of the substrings). max_width caps the screenshot's width. timing splits total_ms.
+  async plan({ app, steps = [], until, timeout_ms = 8000, screenshot = false, static_layout = false, state: stateMode, max_width }, hooks = {}) {
     const t0 = Date.now();
+    this.lastDump = null;
     const all = [...steps, ...(until ? [{ wait: until }] : [])];
     const needHash = all.some((s) => s.wait?.screen_changed);
     const events = [];
@@ -252,8 +260,14 @@ export class Engine {
       }
     }
     const aborted = !!hooks.signal?.aborted;
-    const state = aborted ? "" : await this.x.ax(app).catch((e) => `AX state unavailable: ${e.message}`);
-    const image = !aborted && (screenshot || failed) ? await this.x.frame(app).catch(() => null) : null;
-    return { ok: !failed, failed, total_ms: Date.now() - t0, events, state: state.slice(0, 6000), image };
+    const t1 = Date.now();
+    // An AX wait that just held already read the tree: its dump is the state after the plan.
+    const last = all.at(-1);
+    const fresh = !failed && last?.wait && ("ax_contains" in last.wait || "ax_absent" in last.wait) && this.lastDump?.app === app ? this.lastDump.text : null;
+    const state = aborted ? "" : await stateFor(this.x, app, stateMode, fresh);
+    const t2 = Date.now();
+    const image = !aborted && (screenshot || failed) ? await this.x.frame(app, max_width ? { maxWidth: max_width } : undefined).catch(() => null) : null;
+    const timing = { steps_ms: t1 - t0, state_ms: t2 - t1, image_ms: Date.now() - t2 };
+    return { ok: !failed, failed, total_ms: Date.now() - t0, timing, events, state, image };
   }
 }

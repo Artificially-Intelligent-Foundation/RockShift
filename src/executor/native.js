@@ -6,6 +6,8 @@
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
+import { AppNames } from "./native/apps.js";
+import { scaleDown } from "./native/scale.js";
 import { platform } from "../platform/index.js";
 
 const READS = new Set(["ax", "frame", "hash", "window", "element"]);
@@ -17,6 +19,9 @@ export class NativeExecutor {
     this.canDraw = deps.draw ?? platform.draw;
     this.sizes = new Map();
     this.windows = new Map(); // app -> window of the last frame captured ({x, y, width, height, id})
+    this.names = deps.names ?? new AppNames();
+    this.dumps = new Map(); // app -> last AX dump, whose indices the helper still holds
+    this.scaleDown = deps.scaleDown ?? scaleDown;
     this.client = deps.client ?? new NativeClient({
       path: socket,
       log,
@@ -33,6 +38,7 @@ export class NativeExecutor {
   // One op. Reads are retried once when the connection drops mid-call (the helper restarted);
   // actions are not, since the helper may already have performed them.
   async op(op, args = {}, timeoutMs = this.timeoutMs) {
+    if (args.app) args = { ...args, app: await this.names.resolve(args.app) };
     try {
       return await this.client.call(op, args, { timeoutMs });
     } catch (e) {
@@ -42,17 +48,28 @@ export class NativeExecutor {
     }
   }
 
-  async ax(app, full = true) { return (await this.op("ax", { app, full })).text; }
+  async ax(app, full = true) {
+    const text = (await this.op("ax", { app, full })).text;
+    this.dumps.set(app, text); // the helper's element indices follow this snapshot until the next one
+    return text;
+  }
 
-  async frame(app) { return (await this.capture(app)).png; }
+  // maxWidth caps the frame's width; the frame's size stays the space coordinate input is read in.
+  async frame(app, { maxWidth } = {}) { return (await this.capture(app, false, maxWidth)).png; }
 
   // One frame plus its on-device OCR (Apple Vision): {png, width, height, window, text: [{text, x, y,
   // width, height, confidence}]} in the frame's pixels, which coordinate input then takes.
   async screenText(app) { return this.capture(app, true); }
 
-  async capture(app, ocr = false) {
-    const r = await this.op("frame", ocr ? { app, ocr } : { app });
-    const png = Buffer.from(r.png, "base64");
+  async capture(app, ocr = false, maxWidth) {
+    const r = await this.op("frame", { app, ...(ocr && { ocr }), ...(maxWidth && { max_width: maxWidth }) });
+    let png = Buffer.from(r.png, "base64");
+    // A helper built before max_width returns the full frame: scale it here.
+    if (maxWidth && r.width > maxWidth) {
+      png = await this.scaleDown(png, maxWidth);
+      r.height = Math.round((r.height * maxWidth) / r.width);
+      r.width = maxWidth;
+    }
     if (r.width && r.height) this.sizes.set(app, { width: r.width, height: r.height });
     if (r.window) this.windows.set(app, r.window);
     return { png, width: r.width, height: r.height, window: r.window, text: r.text ?? [] };
@@ -115,6 +132,40 @@ export class NativeExecutor {
     } catch {
       return null;
     }
+  }
+
+  // Label of the element whose label is `text` or starts with it (one value, such as a timecode,
+  // read without dumping the tree), or null. A helper before prefix matching finds only exact
+  // labels: then the line of the last AX dump that carries `text` gives the element's index, and
+  // the helper reads that element's live label.
+  async elementLabel(app, text) {
+    try {
+      const r = await this.op("element", { app, want: { text } }, 3000);
+      if (r.label && r.label !== text) return r.label;
+    } catch { /* not found by its label */ }
+    if (!this.dumps.has(app)) await this.ax(app).catch(() => null);
+    const keys = [`Description: ${text}`, `Value: ${text}`];
+    const line = (this.dumps.get(app) ?? "").split("\n").find((l) => keys.some((k) => l.includes(k)));
+    const index = Number(line?.trim().split(" ")[0]);
+    if (!Number.isInteger(index)) return null;
+    try { return (await this.op("element", { app, index }, 3000)).label ?? null; } catch { return null; }
+  }
+
+  // Click the centre of the element whose id or text contains `text` (no tree dump needed).
+  async clickText(app, text) {
+    const c = await this.elementCentre(app, { text });
+    if (!c) throw new Error(`no element "${text}" in ${app}`);
+    const w = await this.op("window", { app }, 5000);
+    await this.op("click", { app, target: [c.point[0] - w.x, c.point[1] - w.y], window: w.windowId, size: { width: w.width, height: w.height } });
+    return "ok";
+  }
+
+  // Drag between two global screen points: the window's own point size is the coordinate space.
+  async dragPoints(app, from, to, { modifiers } = {}) {
+    const w = await this.op("window", { app }, 5000);
+    const rel = (p) => [p[0] - w.x, p[1] - w.y];
+    await this.op("drag", { app, from: rel(from), to: rel(to), window: w.windowId, size: { width: w.width, height: w.height }, ...(modifiers && { modifiers }) });
+    return "ok";
   }
 
   // Drawing on a PencilKit canvas needs real mouse input in the foreground, which the helper never

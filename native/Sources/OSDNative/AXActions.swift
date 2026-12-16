@@ -222,6 +222,9 @@ enum AXActions {
             score = 3
         } else if let wantText, !wantText.isEmpty, (desc == wantText || title == wantText) {
             score = 2
+        } else if let wantText, !wantText.isEmpty, desc.hasPrefix(wantText) || title.hasPrefix(wantText) {
+            // A label that carries a value after a fixed key ("totalProgress|00:02:17:01").
+            score = 1
         } else {
             return nil
         }

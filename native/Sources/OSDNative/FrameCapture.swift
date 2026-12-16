@@ -16,7 +16,9 @@ struct CapturedFrame {
 enum FrameCapture {
     /// Capture one window using ScreenCaptureKit's single-shot `SCScreenshotManager`.
     /// No `SCStream` is created or left alive after the call returns.
-    static func capture(pid: pid_t, window: WindowInfo, lowRes: Bool = false) async throws -> CapturedFrame {
+    /// `maxWidth` caps the frame width (ScreenCaptureKit scales the capture itself, so a smaller frame is
+    /// also cheaper to take and encode); the frame size returned is the coordinate space for input.
+    static func capture(pid: pid_t, window: WindowInfo, lowRes: Bool = false, maxWidth: Int? = nil) async throws -> CapturedFrame {
         guard CGPreflightScreenCaptureAccess() else {
             throw NativeError.permission("screen-recording")
         }
@@ -26,7 +28,10 @@ enum FrameCapture {
             throw NativeError.notFound("window \(window.id) not found in ScreenCaptureKit")
         }
 
-        let scale = lowRes ? 1.0 : Double(AppResolver.scaleFactor(for: scWin.frame))
+        var scale = lowRes ? 1.0 : Double(AppResolver.scaleFactor(for: scWin.frame))
+        if let maxWidth, maxWidth > 0, scWin.frame.width * scale > Double(maxWidth) {
+            scale = Double(maxWidth) / Double(scWin.frame.width)
+        }
         let filter = SCContentFilter(desktopIndependentWindow: scWin)
         let config = SCStreamConfiguration()
         config.width = max(1, Int((scWin.frame.width * scale).rounded()))

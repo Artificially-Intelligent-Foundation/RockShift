@@ -76,6 +76,21 @@ The bridge has a fixed id for its whole process. When its stream drops and it re
 sent the block again. A new session is sent the block. So is any session after a service restart,
 because the service keeps what it has delivered only in memory.
 
+## Resident follow-ups
+
+A follow-up that only names a new amount ("再往后 5 秒", "向前10秒", "back 2 seconds") runs in the service
+with no model turn, once the agent has made that edit with a `{shift}` act step (`src/shift.js`: find the
+element by its AX text, switch `toggle` off, drag, read the `readout` timecode, correct, switch `toggle` back).
+`src/agent/resident.js` replays the last shift with the new amount when all of these hold: the run is on the
+thread the shift was made on and that thread is not idle, no run is in progress, the shift is under 15 min old,
+and the words are only a direction and an amount (`src/agent/followup.js`; words the first task used, such as
+"BGM", may stay). Anything else goes to the agent. The run is logged on the thread, and the agent's next task
+starts with a note of what was done without it (`thread.localNotes`). `agent.resident: false` turns it off.
+
+Measured on 剪映 (draft with a 2:17 背景音乐 clip, 2026-12-16): `shift` landed +10.00, -5.00 and -4.93 s for
+10, -5 and -5 (tolerance 0.1 s) in 4.0, 2.3 and 1.4 s of service time; a pixel-estimated drag had landed
+9.07 s, and snapping turned an exact 10 s drag into 10.67 s (cmd or alt held during the drag do not stop it).
+
 ## Drawing
 
 For "画一个鹈鹕骑自行车" the bridge's instructions tell Claude to open a canvas (in Notes: a new

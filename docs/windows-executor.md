@@ -74,7 +74,8 @@ Same table as `docs/native-executor.md`, with these Windows meanings:
 | `type` | Unicode text intact (Chinese, emoji): posted `WM_CHAR` per UTF-16 unit to the window holding focus in the target's GUI thread; `\n` and `\t` act as keys (XAML: `needs-focus` for those). Chromium / Electron: `needs-focus` |
 | `key` | xdotool-style names. `super` and `cmd` mean Ctrl (the primary command modifier, so plans written for a Mac keep working); `win` names the Windows key. `alt`, `shift`, `ctrl` as written. Classic windows: posted key messages, modifiers held in the target thread's key state. XAML: a character key without modifiers (letters, digits, `Escape`, `BackSpace`) goes as `WM_CHAR`, others `needs-focus`. The Windows key and Chromium / Electron: `needs-focus` |
 | `window` | Main window frame in virtual-screen physical pixels (`DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)`) |
-| `element` | Centre of an element in the same space as `window` |
+| `element` | Centre of an element in the same space as `window`, and its `label`; `want.text` matches a label equal to it, else one that starts with it |
+| `frame` + `max_width` (optional) | Cap the frame's width; the smaller frame's size is then the coordinate space. A helper may ignore it: the service then scales the frame down itself (macOS only today) |
 | `reset` | Drop window bindings, release held keys and buttons; element indices stay valid until the next `ax` of that app |
 
 `modifiers` on `click` / `drag` (`cmd`, `shift`, `alt`, `ctrl`) map as for `key`. The Device Hub `cmd` default of
