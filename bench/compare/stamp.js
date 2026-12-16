@@ -8,7 +8,9 @@ const plist = (app, key = "CFBundleShortVersionString") => sh("defaults", ["read
 
 export async function stamp() {
   const root = new URL("../../", import.meta.url).pathname;
-  const dirty = await sh("git", ["-C", root, "status", "--porcelain", "--", "src", "native", "bench/compare"]);
+  // Results are left out: a run writes each tool's results/<tool>.json before the next tool starts,
+  // which would mark every later tool of the same run as measured on modified code.
+  const dirty = await sh("git", ["-C", root, "status", "--porcelain", "--", "src", "native", "bench/compare", ":(exclude)bench/compare/results"]);
   return {
     commit: await sh("git", ["-C", root, "rev-parse", "--short=12", "HEAD"]),
     dirty: Boolean(dirty),
