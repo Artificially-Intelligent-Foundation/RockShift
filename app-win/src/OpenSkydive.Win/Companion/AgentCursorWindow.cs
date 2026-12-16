@@ -113,6 +113,14 @@ internal sealed class AgentCursorWindow : IDisposable
         else { px = targetX + TipPxX(); py = targetY + TipPxY(); }
 
         var dpi = HudWin32.MonitorDpiAt((int)Math.Round(px), (int)Math.Round(py));
+        var scale = Math.Max(1.0, dpi / 96.0);
+        var destX = px - AgentCursorRenderer.TipDipX * scale;
+        var destY = py - AgentCursorRenderer.TipDipY * scale;
+        if (!visible)
+        {
+            curX = targetX = destX;
+            curY = targetY = destY;
+        }
         if (agent != currentAgent || caption != currentCaption || dpi != currentDpi)
         {
             currentAgent = agent;
@@ -121,13 +129,10 @@ internal sealed class AgentCursorWindow : IDisposable
             RenderBitmap(dpi);
         }
 
-        var destX = px - TipPxX();
-        var destY = py - TipPxY();
         if (!visible)
         {
-            curX = targetX = destX;
-            curY = targetY = destY;
             visible = true;
+            HudWin32.ShowWindow(hwnd, HudWin32.SW_SHOWNOACTIVATE);
             HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, (int)Math.Round(curX), (int)Math.Round(curY), widthPx, heightPx,
                 HudWin32.SWP_NOACTIVATE | HudWin32.SWP_SHOWWINDOW);
         }
