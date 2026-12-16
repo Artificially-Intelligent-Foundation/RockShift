@@ -58,7 +58,8 @@ export const TOOLS = [
       `named pictures: ${PATTERNS}. A Christmas tree in Excel is {fill: {pattern: \"christmas-tree\"}}, as the whole plan), ` +
       "{write: {at: \"B2\", rows: [[...], ...], header?, format?, cell_ms?}} (Microsoft Excel only: real values into the active sheet cell by cell; a string starting with = is a formula; header: true styles the first row; format: a number format such as \"#,##0\" for the rows below it), " +
       "{chart: {data: \"A1:B8\", type: column|bar|line|pie|doughnut|area, at: \"E2\", to: \"K16\", title?}} (Excel: a native chart drawn out from cell at to cell to; it follows its data while other cursors still write it), " +
-      "{note: {text, at, to, fill?, size?}} (Excel: a text box drawn out over at..to, then its text written in). write, chart and note use Excel's scripting interface, never focus, keys or the real pointer, " +
+      "{note: {text, at, to, fill?, size?}} (Excel: a text box drawn out over at..to, then its text written in), " +
+      "{icon: {at: \"A2\", files: [\"/abs/logo.png\", ...], size?, down?}} (Excel: one picture per cell from at, down the column (down: false: along the row), each a rounded tile centred in its cell; size in points grows the cells to fit). write, chart, note and icon use Excel's scripting interface, never focus, keys or the real pointer, " +
       "and move the plan's cursor onto each cell or box as it lands; plans of only these steps share Excel in act_together, so several cursors build one sheet at once (give each its own cells), " +
       "{quit: true} (macOS: quits the app as its Quit menu command does, so a browser closes with all its tabs; a background app ignores cmd+w, and a cmd+q key step runs as quit; the app is then not started again by a read for a while), " +
       "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +

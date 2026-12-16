@@ -1,4 +1,4 @@
-# Excel content steps: write, chart, note
+# Excel content steps: write, chart, note, icon
 
 Three act steps make real content in Microsoft Excel for Mac (`src/sheetwrite.js`):
 
@@ -7,6 +7,7 @@ Three act steps make real content in Microsoft Excel for Mac (`src/sheetwrite.js
 | `{write: {at: "B2", rows: [[...], ...], header?, format?, cell_ms?}}` | values and formulas (a string starting with `=`), cell by cell; `header: true` styles the first row, `format` is a number format for the rows below it |
 | `{chart: {data: "A1:B8", type, at: "E2", to: "K16", title?}}` | a native chart (`column`, `bar`, `line`, `pie`, `doughnut`, `area`) drawn out from cell `at` to cell `to` |
 | `{note: {text, at, to, fill?, size?}}` | a text box drawn out over `at`..`to`, then its text written in a few characters at a time |
+| `{icon: {at: "A2", files: [...], size?, down?, cell_ms?}}` | one picture (PNG, JPEG, GIF) per cell from `at`, down the column (or along the row with `down: false`), each a rounded tile centred in its cell; `size` in points grows rows and columns that are too small (`src/sheeticon.js`) |
 
 They go through Excel's AppleScript dictionary, so Excel stays in the background: no focus, no
 keystrokes, no real pointer. Each change moves the plan's own HUD cursor onto the cell or onto the
@@ -24,6 +25,14 @@ of and 33.5 pt below the workbook area's corner at 100% zoom, and both grow with
 
 The call that writes a cell also reads the next cell's geometry, so a column another plan widens
 meanwhile does not move the cursor off its cell.
+
+## Pictures in a sandboxed Excel
+
+Excel for Mac is sandboxed: it reads a picture only from inside its own container, and its
+`make new picture` command fails ("Can't make class picture") from AppleScript. The icon step
+copies each file into `~/Library/Containers/com.microsoft.Excel/Data/Library/Caches/OpenSkydive/icons`
+and fills a rounded-rectangle shape with it (`user picture`), outline hidden. A path outside the
+container fails with "Parameter error". Measured: 3 icons at 28 pt in 1.4 s.
 
 ## Limits
 

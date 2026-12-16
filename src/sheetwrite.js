@@ -1,4 +1,4 @@
-// The Excel content steps {write}, {chart} and {note}: real cell values and formulas, native
+// The Excel content steps {write}, {chart}, {note} and {icon} (src/sheeticon.js): real cell values and formulas, native
 // charts and text boxes, made through Excel's AppleScript dictionary in the background (no focus,
 // no real pointer, no keystrokes), with the plan's own cursor on each cell or shape as it lands.
 // In act_together each agent's cursor shows where its own content is being written, and the
@@ -9,9 +9,10 @@
 import { execFile } from "node:child_process";
 import { colName } from "./sheet.js";
 import { AREA_JXA } from "./sheetarea.js";
+import { iconStep } from "./sheeticon.js";
 
 const TELL = 'tell application id "com.microsoft.Excel"';
-export const SHEET_STEPS = ["write", "chart", "note"];
+export const SHEET_STEPS = ["write", "chart", "note", "icon"];
 export const isSheetStep = (s) => SHEET_STEPS.some((k) => k in s);
 
 // Where cell A1 sits in the workbook area at 100% zoom (Excel 16 for Mac, measured 2026-12-16 at 100,
@@ -49,8 +50,8 @@ export function setCell(addr, v) {
 
 // Geometry of range `ref` held in variable r: lines that set it, and an expression that reads
 // "left|top|width|height|visLeft|visTop|zoom|headings|lastVisibleRow".
-const geoSet = (ref, r) => `set ${r} to range "${ref}" of sh\nset v to visible range of active window`;
-const geoExpr = (r) => `((left position of ${r}) as text) & "|" & (top of ${r}) & "|" & (width of ${r}) & "|" & (height of ${r}) & "|" & (left position of v) & "|" & (top of v) & "|" & (zoom of active window) & "|" & (display headings of active window) & "|" & ((first row index of v) + (count of rows of v) - 1)`;
+export const geoSet = (ref, r) => `set ${r} to range "${ref}" of sh\nset v to visible range of active window`;
+export const geoExpr = (r) => `((left position of ${r}) as text) & "|" & (top of ${r}) & "|" & (width of ${r}) & "|" & (height of ${r}) & "|" & (left position of v) & "|" & (top of v) & "|" & (zoom of active window) & "|" & (display headings of active window) & "|" & ((first row index of v) + (count of rows of v) - 1)`;
 export const geometry = (ref) => `${geoSet(ref, "r")}\nreturn ${geoExpr("r")}`;
 
 export function parseGeometry(out) {
@@ -84,7 +85,7 @@ const osa = (src, signal) => new Promise((ok, fail) => {
     ok(String(out).trim());
   });
 });
-const pause = (ms, signal) => new Promise((ok) => {
+export const pause = (ms, signal) => new Promise((ok) => {
   if (!ms || signal?.aborted) return ok();
   const t = setTimeout(ok, ms);
   signal?.addEventListener("abort", () => { clearTimeout(t); ok(); }, { once: true });
@@ -117,7 +118,7 @@ export function normalizeBox(spec = {}, kind) {
 }
 
 // A cursor sink: moves the plan's cursor to a sheet point (x, y in sheet points) with a label.
-function cursorFor({ onStep, frame, area }) {
+export function cursorFor({ onStep, frame, area }) {
   let a;
   return async (g, x, y, action, label) => {
     if (!onStep) return;
@@ -222,10 +223,11 @@ async function noteStep(spec, ctx) {
 // Runs one content step on app (Microsoft Excel on macOS). ctx: {signal, onStep(action, point, size,
 // label) with point in the window's points, frame() -> the window in screen points, run, area}.
 export async function sheetStep(app, step, { signal, onStep, frame, run = osa, area = workbookArea, platform = process.platform } = {}) {
-  if (!/excel/i.test(String(app))) throw new Error(`write, chart and note work in Microsoft Excel; app was ${JSON.stringify(app)}`);
-  if (platform !== "darwin") throw new Error("write, chart and note need Microsoft Excel on macOS");
+  if (!/excel/i.test(String(app))) throw new Error(`write, chart, note and icon work in Microsoft Excel; app was ${JSON.stringify(app)}`);
+  if (platform !== "darwin") throw new Error("write, chart, note and icon need Microsoft Excel on macOS");
   const ctx = { signal, onStep, frame, run, area };
   if ("write" in step) return writeStep(step.write, ctx);
   if ("chart" in step) return chartStep(step.chart, ctx);
+  if ("icon" in step) return iconStep(step.icon, ctx);
   return noteStep(step.note, ctx);
 }
