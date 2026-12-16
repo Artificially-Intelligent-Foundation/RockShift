@@ -5,7 +5,8 @@
 //        receives; others stay idle. `bridge` is fixed for the life of one bridge process, so a
 //        reattach of the same session keeps what it was told about each thread (sendTask).
 //   GET  /channel/tools   the tools the bridge offers its agent (observe, act, open_app, reply)
-//   POST /channel/call    {name, arguments} -> MCP CallToolResult. Calls are attributed to the
+//   POST /channel/call    {name, arguments} -> MCP CallToolResult. reply {standby: true} waits for the
+//        user's next words and returns them (standby.js). Calls are attributed to the
 //        newest delegated run (reply names its run_id). Once that run has ended (stopped by the
 //        user, or answered) its agent's calls are refused: a busy agent only learns about a stop
 //        on its next tool result, and must not keep acting. With no delegated run at all, calls
@@ -19,6 +20,7 @@ import { TOOLS } from "../tools.js";
 import { DelegateRun, CLIENT } from "./delegate.js";
 import { withContext } from "./thread.js";
 import { taskText } from "./carry.js";
+import { Standby, STANDBY_MS, channelTag } from "./standby.js";
 
 export const CHANNEL_TOOLS = [
   ...TOOLS,
@@ -29,8 +31,9 @@ export const CHANNEL_TOOLS = [
   },
   {
     name: "reply",
-    description: "Answer the command bar user for the task run_id: one or two short sentences in the user's language. Call it once, when the task is done or cannot be done.",
-    inputSchema: { type: "object", required: ["run_id", "text"], properties: { run_id: { type: "string" }, text: { type: "string" } } },
+    description: "Answer the command bar user for the task run_id: one or two short sentences in the user's language. Call it once, when the task is done or cannot be done. " +
+      "standby: true then keeps waiting for the user's next command-bar words (about 2 minutes) and returns them as this call's result, so a follow-up starts at once.",
+    inputSchema: { type: "object", required: ["run_id", "text"], properties: { run_id: { type: "string" }, text: { type: "string" }, standby: { type: "boolean" } } },
   },
 ];
 
@@ -38,6 +41,7 @@ const REATTACH_MS = 15000; // a bridge that just dropped (service or session res
 const BEAT_MS = 15000;
 const WAIT_MS = 5000; // how long a delegated run waits for it to come back
 
+const note = (t, isError = false) => ({ content: [{ type: "text", text: t }], ...(isError && { isError: true }) });
 const json = (res, code, v) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(v)); };
 
 export class Channel {
@@ -48,6 +52,7 @@ export class Channel {
     this.ids = 0;
     this.waiters = new Set();
     this.delivered = new Map(); // bridge id -> {thread, observations} last given to that agent
+    this.standby = new Standby();
     this.alive = rt.cfg?.logDir ? join(rt.cfg.logDir, "channel-alive") : null;
     let touched = 0;
     try { touched = this.alive ? statSync(this.alive).mtimeMs : 0; } catch { /* never attached */ }
@@ -79,10 +84,16 @@ export class Channel {
 
   label() { return this.attached()?.client ?? "MCP agent"; }
 
+  // To the agent: as the result of its standby reply when it waits, else pushed over the channel.
   send(msg) {
     const b = this.attached();
     if (!b) return false;
+    if (this.standby.offer(msg)) {
+      this.rt.log?.(`channel -> standby ${msg.type} ${msg.run_id}`);
+      return true;
+    }
     b.write(msg);
+    this.standby.pushed(msg);
     this.rt.log?.(`channel -> ${b.client} ${msg.type} ${msg.run_id}`);
     return true;
   }
@@ -97,7 +108,10 @@ export class Channel {
     if (!t) return this.send({ type: "task", run_id: run.id, text: instruction });
     const d = this.delivered.get(b.bridge);
     const known = !!d && d.thread === t.id && d.observations === t.observations;
-    const text = taskText({ thread: t, instruction, fresh, known, end: run.runStart });
+    // Runs the service handled without the agent (thread.localNotes, filled by the resident fast path).
+    const local = Array.isArray(t.localNotes) ? t.localNotes.splice(0) : [];
+    const done = local.length ? `Done by the command bar without you since your last task (the app changed):\n${local.map((n) => `- ${n}`).join("\n")}\n\n` : "";
+    const text = done + taskText({ thread: t, instruction, fresh, known, end: run.runStart });
     this.delivered.set(b.bridge, { thread: t.id, observations: t.observations });
     if (this.delivered.size > 50) this.delivered.delete(this.delivered.keys().next().value);
     this.rt.log?.(`channel thread ${t.id} -> ${b.bridge}: ${fresh ? "new" : known ? "continuing" : "memory sent"}`);
@@ -125,7 +139,9 @@ export class Channel {
       for await (const c of req) chunks.push(c);
       let body;
       try { body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); } catch { return json(res, 400, { error: "body is not JSON" }); }
-      return json(res, 200, await this.call(String(body.name ?? ""), body.arguments ?? {}));
+      const ctl = new AbortController(); // a standby reply stops waiting when its caller goes away
+      res.on("close", () => { if (!res.writableFinished) ctl.abort(); });
+      return json(res, 200, await this.call(String(body.name ?? ""), body.arguments ?? {}, ctl.signal));
     }
     return json(res, 404, { error: "not found" });
   }
@@ -152,8 +168,28 @@ export class Channel {
     });
   }
 
-  async call(name, args) {
-    if (!CHANNEL_TOOLS.some((t) => t.name === name)) return { content: [{ type: "text", text: `unknown tool ${name}` }], isError: true };
+  // One call from the agent. Words pushed after its last tool result are queued in its session and
+  // arrive with this result: a call planned without them is not run.
+  async call(name, args, signal) {
+    if (!CHANNEL_TOOLS.some((t) => t.name === name)) return note(`unknown tool ${name}`, true);
+    const unseen = this.standby.unseen(args, this.runs.active?.id);
+    if (unseen?.type === "steer") {
+      this.standby.returned();
+      const run = this.runs.runs.get(String(unseen.run_id));
+      if (name === "reply" && args.text) run?.emit?.({ type: "text", delta: String(args.text) });
+      return note(`not ${name === "reply" ? "shown as final" : "run"}: the user spoke after your last tool result. Their words reach you with this result ` +
+        `as a channel message (run_id ${unseen.run_id}); follow them${name === "reply" ? ", then reply again" : ""}.`, true);
+    }
+    const result = await this.dispatch(name, args);
+    this.standby.returned();
+    if (name !== "reply" || !args.standby || unseen || result.isError || result.content?.[0]?.text !== "Shown to the user.") return result;
+    const next = await this.standby.wait(STANDBY_MS, signal);
+    this.standby.returned();
+    if (!next) return note(`Shown to the user. Standby ended: no new command-bar words in ${Math.round(STANDBY_MS / 1000)} s. End your turn; the next task arrives as a channel message.`);
+    return note(`Shown to the user. The user spoke again while you stood by; handle it like a channel message:\n${channelTag(next)}`);
+  }
+
+  async dispatch(name, args) {
     const active = this.runs.active instanceof DelegateRun ? this.runs.active : null;
     const run = name === "reply" ? this.runs.runs.get(String(args.run_id ?? "")) ?? active : active;
     if (run instanceof DelegateRun && run.result && name !== "reply") {

@@ -159,8 +159,9 @@ export class RunManager {
     const a = this.active;
     const running = a && !a.result ? (a.said ?? [a.instruction]).join(" / ") : null;
     const lastAnswer = a?.result?.text ?? this.memory.load().at(-1)?.answer ?? null;
+    const t0 = Date.now();
     const verdict = await classifyIntent(brain, text, { running, lastAnswer });
-    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by}`);
+    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by} ${Date.now() - t0}ms${verdict.by === "fallback" ? ` (${verdict.reason})` : ""}`);
     return verdict;
   }
 
