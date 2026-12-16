@@ -69,8 +69,8 @@ that signs the buyer in and redirects to Stripe Checkout (the pricing page links
 ## Web console
 
 A signed-in page on the website where the account holder manages what the app's Settings > Account shows, plus
-API keys. It lives in the MarsDataAI web app, beside the connect and checkout pages, at
-`https://marsdata.ai/openskydive/console/<page>`; `https://openskydive.bot` links to it ("Console"). An anonymous
+API keys. It is served at `https://openskydive.bot/console/<page>` by the MarsDataAI web app (the same build as
+the connect and checkout pages); the site nav links to it ("Console"). An anonymous
 visit goes through the website's normal sign-in and comes back. The layout is the MarsDataAI settings shell
 (a grouped sidebar on the left, the page on the right), grouped like the MarsDataAI settings: Information, then
 Settings. Profile, My orders and Appearance are the MarsDataAI settings pages themselves, with the same layout:
