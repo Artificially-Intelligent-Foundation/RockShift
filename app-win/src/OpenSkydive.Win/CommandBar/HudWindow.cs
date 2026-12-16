@@ -163,6 +163,7 @@ public sealed class HudWindow : IDisposable
         HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, 0, 0, 0, 0,
             HudWin32.SWP_NOMOVE | HudWin32.SWP_NOSIZE | HudWin32.SWP_NOACTIVATE | HudWin32.SWP_SHOWWINDOW);
         visible = true;
+        window.DispatcherQueue.TryEnqueue(() => { view.Refresh(); ResizeForContent(); });
     }
 
     public void Hide()

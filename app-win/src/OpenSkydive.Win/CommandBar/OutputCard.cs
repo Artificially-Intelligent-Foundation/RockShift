@@ -81,7 +81,7 @@ public sealed partial class OutputCard : Grid
         transcriptList = new StackPanel { Spacing = 4, Padding = new Thickness(16, 0, 16, 16) };
         transcriptScroll = new ScrollViewer
         {
-            MaxHeight = 280,
+            MaxHeight = 230,
             Visibility = Visibility.Collapsed,
             Content = transcriptList,
         };
@@ -95,7 +95,7 @@ public sealed partial class OutputCard : Grid
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
         };
         cardHost.Children.Add(bodyStack);
         Grid.SetColumn(cardHost, 0);
@@ -106,7 +106,7 @@ public sealed partial class OutputCard : Grid
             Width = 40,
             Height = 40,
             CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
         };
         closeHost.Children.Add(new FontIcon { Glyph = "\uE711", FontSize = 14, Foreground = new SolidColorBrush(Colors.White) });
         closeDisc = ControlPalette.CreateBareButton();
@@ -138,7 +138,7 @@ public sealed partial class OutputCard : Grid
         var closable = model.Phase is not (HudPhase.Running or HudPhase.Idle);
         closeDisc.Visibility = closable ? Visibility.Visible : Visibility.Collapsed;
         transcriptScroll.Visibility = model.Expanded ? Visibility.Visible : Visibility.Collapsed;
-        cardHost.MinHeight = model.Expanded ? 340 : 40;
+        cardHost.MinHeight = model.Expanded ? 286 : 40;
 
         if (model.Expanded)
         {

@@ -100,7 +100,7 @@ public sealed partial class HudView
             Width = 560,
             Height = 40,
             CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
             Padding = new Thickness(16, 0, 16, 0),
             ColumnSpacing = 8,
         };
@@ -160,7 +160,7 @@ public sealed partial class HudView
             Height = 40,
             MaxWidth = maxWidth,
             CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
         };
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(16, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(icon);

@@ -54,7 +54,13 @@ public sealed partial class HudView : Grid
         var rootStack = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
 
         // 560 x 56 dark liquid-glass capsule
-        var barHost = new Grid { Width = 560, Height = 56 };
+        var barHost = new Grid
+        {
+            Width = 560,
+            Height = 56,
+            CornerRadius = new CornerRadius(28),
+            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
+        };
         var barGlass = new GlassSurface
         {
             Family = GlassFamily.CommandBar,
@@ -171,7 +177,7 @@ public sealed partial class HudView : Grid
             Width = 40,
             Height = 40,
             CornerRadius = new CornerRadius(20),
-            Background = new SolidColorBrush(Color.FromArgb(245, 39, 39, 39)),
+            Background = new SolidColorBrush(Color.FromArgb(255, 0x27, 0x27, 0x27)),
         };
         gearHost.Children.Add(new FontIcon { Glyph = "\uE713", FontSize = 16, Foreground = new SolidColorBrush(Colors.White) });
         var gearBtn = ControlPalette.CreateBareButton();
