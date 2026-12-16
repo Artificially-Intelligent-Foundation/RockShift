@@ -78,11 +78,11 @@ agent 就会把它带到前面（必要时先启动），让你看清每一步�
 
 - **OpenSkydive**，使用自研内核。
 - **ChatGPT 桌面应用内置的 computer-use 运行时**，LCU 和 cc-computer 技能底层用的也是它。
-- **工具 A**，GitHub 上星标最多的独立开源 computer use 命令行工具，使用无界面模式。对比的开源工具一律以中性代号发布。
+- **工具 A（GitHub 2 万+ 星）**，GitHub 上星标最多的独立开源 computer use 命令行工具，使用无界面模式。对比的开源工具一律以中性代号发布。
 
 <p align="center"><img src="docs/charts/tools-speed.zh-CN.svg" width="900" alt="OpenSkydive、ChatGPT 应用运行时和工具 A 各任务耗时"></p>
 
-| | OpenSkydive | ChatGPT 应用运行时 | 工具 A |
+| | OpenSkydive | ChatGPT 应用运行时 | 工具 A（2 万+ 星） |
 |---|---|---|---|
 | 通过次数 | 34/34（1 次因访达在前台而跳过） | 34/35 | 35/35 |
 | 三者中最快的任务数（共 7 个） | 6 | 0 | 1（访达滚动） |
@@ -93,7 +93,7 @@ agent 就会把它带到前面（必要时先启动），让你看清每一步�
 | 依赖 | 自带辅助应用 | ChatGPT 桌面应用 | 命令行工具 |
 
 加入模型之后差距依然存在。4 个模型（Claude Opus 5.5、Claude Sonnet 5.5、GPT-6.3 Astra、Gemini 4 Neon）分别通过 OpenSkydive
-和另外两个可被 agent 通过 MCP 驱动、星标最多的开源桌面 computer use 工具（工具 A、工具 B），把三个日常任务各做 3 次。
+和另外两个可被 agent 通过 MCP 驱动、星标最多的开源桌面 computer use 工具（工具 A，GitHub 2 万+ 星；工具 B，3 万+ 星），把三个日常任务各做 3 次。
 108 次运行全部通过独立核对。每个任务的中位数：OpenSkydive 12.2 秒、21,857 token；工具 A 18.9 秒、73,378 token；
 工具 B 38.8 秒、228,887 token。搭配 Gemini 4 Neon 时工具 A 更快。每一行结果见[基准测试页](https://openskydive.bot/zh-CN/benchmarks.html#agents)。
 

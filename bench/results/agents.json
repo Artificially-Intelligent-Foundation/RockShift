@@ -13,10 +13,10 @@
    "name": "OpenSkydive"
   },
   "tool-a": {
-   "name": "Tool A"
+   "name": "Tool A (20k+ ★)"
   },
   "tool-b": {
-   "name": "Tool B"
+   "name": "Tool B (30k+ ★)"
   }
  },
  "models": [
@@ -302,7 +302,7 @@
   }
  },
  "stamp": {
-  "commit": "4cd6dcc0efa9",
+  "commit": "b64ceea8e553",
   "dirty": false,
   "machine": {
    "model": "Mac17,15",

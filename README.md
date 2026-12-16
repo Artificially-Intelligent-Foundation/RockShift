@@ -98,12 +98,12 @@ Each step is fast as well. The same seven background tasks ran through three too
 - **OpenSkydive**, with its own kernel.
 - **The computer-use runtime inside the ChatGPT desktop app**, which LCU and the cc-computer skill
   also drive.
-- **Tool A**, the most-starred standalone open-source computer-use CLI on GitHub, in its headless mode.
+- **Tool A (20k+ GitHub stars)**, the most-starred standalone open-source computer-use CLI on GitHub, in its headless mode.
   We publish competing open-source tools under neutral labels.
 
 <p align="center"><img src="docs/charts/tools-speed.en.svg" width="900" alt="Per-task time for OpenSkydive, the ChatGPT app runtime and Tool A"></p>
 
-| | OpenSkydive | ChatGPT app runtime | Tool A |
+| | OpenSkydive | ChatGPT app runtime | Tool A (20k+ ★) |
 |---|---|---|---|
 | Runs passed | 34/34 (1 skipped: Finder was in front) | 34/35 | 35/35 |
 | Fastest of the three (7 tasks) | 6 | 0 | 1 (Finder scroll) |
@@ -115,7 +115,7 @@ Each step is fast as well. The same seven background tasks ran through three too
 
 With a model in the loop the gap holds. Four models (Claude Opus 5.5, Claude Sonnet 5.5, GPT-6.3 Astra, Gemini 4 Neon)
 each did three everyday tasks 3 times through OpenSkydive and through the two most-starred open-source desktop
-computer-use tools an agent can drive over MCP (Tool A, Tool B). All 108 runs passed the independent check. Median per
+computer-use tools an agent can drive over MCP (Tool A with 20k+ GitHub stars, Tool B with 30k+). All 108 runs passed the independent check. Median per
 task: OpenSkydive 12.2 s and 21,857 tokens, Tool A 18.9 s and 73,378 tokens, Tool B 38.8 s and 228,887 tokens.
 Tool A was faster with Gemini 4 Neon; every row is on the [benchmarks page](https://openskydive.bot/benchmarks.html#agents).
 
