@@ -78,7 +78,12 @@ export async function shiftStep(x, app, raw, { signal, onStep, maxWidth } = {}) 
   let ptpu = await pointsPerUnit(x, app, o, maxWidth);
   const start = await where();
   const r0 = await read();
-  await onStep?.({ app, action: "drag", point: null, size: null, label: `shift ${o.target} by ${o.by} ${o.unit}` });
+  // The plan's HUD cursor follows the element: onto it before each drag and to where it was dropped
+  // (points in the window's own point space), so several cursors shifting at once show where each works.
+  const win = onStep && x.windowFrame ? await x.windowFrame(app).catch(() => null) : null;
+  const label = `shift ${o.target} by ${o.by} ${o.unit}`;
+  const cursor = (p) => onStep?.({ app, action: "drag", point: win ? [p[0] - win.x, p[1] - win.y] : null, size: win ? { width: win.width, height: win.height } : null, label });
+  await cursor(start);
   const toggle = async () => { if (o.toggle) await x.clickText(app, o.toggle); };
   await toggle();
   let moved = 0, drags = 0, truth = "element";
@@ -95,6 +100,7 @@ export async function shiftStep(x, app, raw, { signal, onStep, maxWidth } = {}) 
         const to = [...at];
         to[k] += d;
         await x.dragPoints(app, at, to, mods);
+        await cursor(to);
         at = to;
       }
       drags++;
