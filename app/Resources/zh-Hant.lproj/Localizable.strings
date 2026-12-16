@@ -258,6 +258,8 @@
 "%@ “%@” in %@" = "在 %3$@ 中%1$@「%2$@」";
 "Open Calculator and add 12 and 44" = "打開計算機，計算 12 加 44";
 "Clicking “+” in Calculator" = "在計算機中按一下「+」";
+"Also add 7" = "再加 7";
+"12 + 44 = 56" = "12 + 44 = 56";
 
 /* Voice */
 "Allow Microphone and Speech Recognition in Settings to talk to OpenSkydive" = "請在「設定」中允許麥克風和語音辨識，才能和 OpenSkydive 說話";

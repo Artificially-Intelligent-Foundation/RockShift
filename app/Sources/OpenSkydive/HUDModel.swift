@@ -197,6 +197,9 @@ final class HUDModel: ObservableObject {
         activeAgentID = nil
     }
 
+    /// Scripted screenshots only (HUDModel+Preview): a thread with a last run and its transcript.
+    func previewThread(lastRun: String?, transcript lines: [String]) { lastRunID = lastRun; transcript = lines }
+
     /// Adds a line to the transcript (skipping a repeat) and ends any streamed text line.
     private func note(_ line: String) {
         streaming = false

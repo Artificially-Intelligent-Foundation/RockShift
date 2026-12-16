@@ -31,3 +31,26 @@ extension HUDModel {
         activity = String(localized: "Doubao voice needs an App ID and Access Token in Settings")
     }
 }
+
+extension HUDModel {
+    /// The other bar states for scripted screenshots (`--show typing|steer|stopped|finished|output`).
+    func preview(_ state: String) {
+        let task = String(localized: "Open Calculator and add 12 and 44")
+        switch state {
+        case "typing":
+            text = task
+        case "steer":
+            previewRunning()
+            text = String(localized: "Also add 7")
+        case "stopped":
+            previewThread(lastRun: "preview-run", transcript: [String(localized: "Planning…"), String(localized: "Stopped")])
+        case "finished", "output":
+            previewThread(lastRun: "preview-run", transcript: [String(localized: "Planning…"),
+                String(localized: "Clicking “+” in Calculator"), String(localized: "12 + 44 = 56")])
+            phase = .finished(true)
+            activity = String(localized: "12 + 44 = 56")
+            expanded = state == "output"
+        default: break
+        }
+    }
+}
