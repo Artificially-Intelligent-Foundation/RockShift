@@ -20,6 +20,8 @@ final class HUDModel: ObservableObject {
     @Published private(set) var transcript: [String] = []
     /// The output card is open downward (HUDController grows the panel to match).
     @Published var expanded = false
+    /// Set with `expanded` while the Agent menu's card is open: it needs more room than the output card.
+    var menuOpen = false
     private var streaming = false
     /// Under "I'm all ears…": the language, or what became of the last take (sent or left out).
     @Published var listeningLanguage = ""

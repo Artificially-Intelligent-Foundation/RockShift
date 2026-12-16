@@ -63,6 +63,8 @@ final class HUDController {
     static let size = NSSize(width: 600, height: 136)
     /// Extra panel height while the output card is open; the panel grows downward, its top stays put.
     static let expandedExtra: CGFloat = 300
+    /// Extra panel height while the Agent menu is open: its chip rows make the card taller than the output card.
+    static let menuExtra: CGFloat = 500
     private var expandSub: AnyCancellable?
     private var boardSub: AnyCancellable?
     private var scaleSub: AnyCancellable?
@@ -232,7 +234,7 @@ final class HUDController {
     /// The bar, the output card (taller while open) and one row per other task, all times the bar's scale.
     private func panelSize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) -> NSSize {
         let s = CGFloat(scale ?? settings.hudScale)
-        let h = Self.size.height + ((expanded ?? model.expanded) ? Self.expandedExtra : 0) + (rows ?? TaskBoard.height(for: board.items))
+        let h = Self.size.height + ((expanded ?? model.expanded) ? (model.menuOpen ? Self.menuExtra : Self.expandedExtra) : 0) + (rows ?? TaskBoard.height(for: board.items))
         return NSSize(width: (Self.size.width * s).rounded(), height: (h * s).rounded())
     }
 

@@ -74,11 +74,18 @@ struct DeciderStatus: Decodable, Equatable {
         var name: String
         var model: String
         var kind: String
+        /// Thinking levels this provider takes, and the one it runs at ("" when none); optional for older services.
+        var levels: [String]?
+        var level: String?
         var id: String { name }
     }
     var decider: String
     var provider: String
     var claude_model: String?
+    /// Claude Code decider's effort and the choices for the menu (applied when the session next starts).
+    var claude_effort: String?
+    var claude_models: [String]?
+    var claude_efforts: [String]?
     var delegating: Bool
     var bridges: [Bridge]
     var providers: [Provider]

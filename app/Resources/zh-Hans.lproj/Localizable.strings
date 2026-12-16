@@ -361,3 +361,10 @@
 "Open full size" = "查看原图";
 "Command bar size" = "命令栏大小";
 "Text and size change together. In the bar: ⌘- smaller, ⌘= larger, ⌘0 default; or say \"make the bar smaller\"." = "文字和尺寸一起缩放。在命令栏中：⌘- 缩小，⌘= 放大，⌘0 恢复默认；也可以直接说“把输入框变小一点”。";
+"Claude Code · next start" = "Claude Code · 下次启动生效";
+"Thinking" = "思考强度";
+"Low" = "低";
+"Medium" = "中";
+"High" = "高";
+"Extra high" = "超高";
+"Max" = "最高";

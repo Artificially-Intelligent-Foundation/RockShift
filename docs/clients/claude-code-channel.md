@@ -137,9 +137,10 @@ run refuses `draw` when the user's words do not ask for a picture.
 | `mcp` | Always the agent; a task fails with a clear message when none is attached |
 | `local` | Always the built-in planner (`agent.provider`, or the active vision provider) |
 
-To switch the Claude Code model itself: set `agent.claudeModel` (for example `"sonnet"`) in
-`config.json` or **Settings → Model → Agent** for new `openskydive claude` / `openskydive claude --args`
-launches, or run `/model sonnet` inside a running Claude Code session. If multiple channel sessions
+To switch the Claude Code model itself: set `agent.claudeModel` (for example `"sonnet"`) and
+`agent.claudeEffort` in `config.json`, from the command bar's `Agent` menu (the Claude Code chip rows),
+by typing "切到 sonnet" or "claude 思考强度 high" into the bar, or in **Settings → Model → Agent**, for new
+`openskydive claude` / `openskydive claude --args` launches (a running session keeps what it started with), or run `/model sonnet` inside a running Claude Code session. If multiple channel sessions
 are attached (for example one on Sonnet and one on Opus), pick between them from the HUD's `Agent`
 capsule or `POST /agent/decider` with `bridge_id`.
 

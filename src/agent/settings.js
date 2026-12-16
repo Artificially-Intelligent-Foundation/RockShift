@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from "node
 import { dirname, join } from "node:path";
 import { loadConfig } from "../config.js";
 import { SYSTEM_PROMPT } from "./tools.js";
+import { reasoningLevel, withReasoning, checkLevel, CLAUDE_EFFORTS } from "./reasoning.js";
 
 export const DECIDERS = ["auto", "mcp", "local"];
 export const SPEEDS = {
@@ -25,10 +26,11 @@ export function agentSettings(rt) {
     try { agent = loadConfig({ ...process.env, OPENSKYDIVE_CONFIG: rt.cfg.file }).agent ?? agent; } catch (e) { rt.log?.(`agent: config not re-read: ${e.message}`); }
   }
   const speed = SPEEDS[agent.speed] ? agent.speed : "fast";
-  return { ...agent, speed, ...SPEEDS[speed], maxTurns: agent.maxTurns ?? SPEEDS[speed].maxTurns };
+  const reasoningBy = agent.reasoning && typeof agent.reasoning === "object" ? agent.reasoning : {};
+  return { ...agent, speed, ...SPEEDS[speed], reasoningBy, maxTurns: agent.maxTurns ?? SPEEDS[speed].maxTurns };
 }
 
-// Persist decider settings (decider, provider, claudeModel) to config.json while preserving
+// Persist decider settings (decider, provider, claudeModel, claudeEffort, reasoning: {provider, level}) to config.json while preserving
 // unrelated keys, and mirror them onto rt.cfg.agent so tests without a file work the same way.
 export function saveAgentSettings(rt, patch = {}) {
   const next = { ...(rt.cfg.agent ?? {}) };
@@ -50,6 +52,18 @@ export function saveAgentSettings(rt, patch = {}) {
     if (!m) delete next.claudeModel;
     else next.claudeModel = m;
   }
+  if (patch.claudeEffort !== undefined) {
+    const e = String(patch.claudeEffort).trim();
+    if (!e) delete next.claudeEffort;
+    else if (!CLAUDE_EFFORTS.includes(e) && e !== "default") throw new Error(`claude effort must be one of ${CLAUDE_EFFORTS.join(", ")} or default`);
+    else next.claudeEffort = e;
+  }
+  if (patch.reasoning !== undefined) {
+    const { provider, level } = patch.reasoning ?? {};
+    const p = rt.cfg.providers?.find((x) => x.name === provider);
+    if (!p) throw new Error(`unknown provider "${provider}"`);
+    next.reasoning = { ...(next.reasoning ?? {}), [p.name]: checkLevel(p, String(level ?? "").trim()) };
+  }
   rt.cfg.agent = next;
   if (rt.cfg.file) {
     const root = existsSync(rt.cfg.file) ? JSON.parse(readFileSync(rt.cfg.file, "utf8")) : {};
@@ -60,13 +74,13 @@ export function saveAgentSettings(rt, patch = {}) {
   return agentSettings(rt);
 }
 
-// Provider config for the planner at this speed. Reasoning is set only where the provider
-// already speaks chat_template_kwargs.reasoning_effort (oMLX, vLLM, SGLang); a hosted gateway
-// would reject the unknown field.
+// Provider config for the planner: the thinking level picked for this provider (agent.reasoning),
+// else the speed's level where the provider speaks chat_template_kwargs.reasoning_effort (oMLX,
+// vLLM, SGLang). A provider with no known way to send a level gets nothing: a hosted gateway would
+// reject an unknown field (reasoning.js). Memory and intent brains pass {reasoning: "off"} only.
 export function plannerConfig(p, settings) {
-  const body = p.agentExtraBody ?? p.extraBody ?? {};
-  if (body.chat_template_kwargs?.reasoning_effort === undefined) return p;
-  return { ...p, agentExtraBody: { ...body, chat_template_kwargs: { ...body.chat_template_kwargs, reasoning_effort: settings.reasoning } } };
+  const picked = settings.reasoningBy?.[p.name] !== undefined && reasoningLevel(p, settings) === settings.reasoningBy[p.name];
+  return withReasoning(p, reasoningLevel(p, settings), { picked });
 }
 
 // The agent memory file: the last runs of every thread (instruction, steers, answer, state) and

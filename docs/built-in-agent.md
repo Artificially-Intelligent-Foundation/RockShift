@@ -10,8 +10,8 @@ Reference for the command bar's built-in agent ([README](../README.md#built-in-a
 | `POST /agent/steer` | `{run_id?, text}` | `{run_id}`. A finished run starts a new one. |
 | `POST /agent/stop` | `{run_id?}` | `{run_id, stopped}` |
 | `POST /agent/memory/reset` | `{}` | `{reset: true}` |
-| `GET /agent/decider` | — | `{decider, provider, claude_model, delegating, bridges, providers}` |
-| `POST /agent/decider` | `{decider?, provider?, bridge_id?, claude_model?}` | Updates the decider live (persisted to `config.json`) and returns the new state |
+| `GET /agent/decider` | — | `{decider, provider, claude_model, claude_effort, claude_models, claude_efforts, delegating, bridges, providers}`; each provider carries `levels` (thinking levels it takes) and `level` (the one it runs at, `""` when none) |
+| `POST /agent/decider` | `{decider?, provider?, bridge_id?, claude_model?, claude_effort?, reasoning?}` | Updates the decider live (persisted to `config.json`) and returns the new state. `reasoning` is the thinking level of `provider` (or of the planner provider in use) |
 | `GET /events` | `?run_id=`, `Last-Event-ID` | SSE stream, one JSON object per `data:` line |
 
 Events carry `type` and `run_id`:
@@ -41,6 +41,32 @@ the desktop. `OPENSKYDIVE_TOKEN` applies here as well.
 
 - `speed`: `fast` sets reasoning off, `balanced` low, `thorough` high. Reasoning is set only on
   providers whose `extraBody` already carries `chat_template_kwargs.reasoning_effort`.
+- `reasoning`: the thinking level picked per provider, `{"<provider name>": "<level>"}`, from the command
+  bar's Agent menu (click a model, then a level) or typed into the bar. It wins over `speed` for that
+  provider and goes into the planner's requests only, never into vision grounding, the observer or the
+  intent check. A picked level other than `off` raises the turn's `max_tokens` (4096 low to 32768 max),
+  since thinking tokens count against it. A provider offers levels only where the way to send them is
+  known, from its `reasoningStyle`:
+
+  | `reasoningStyle` | Levels | Sent as |
+  |---|---|---|
+  | `template` (default when `extraBody` carries `chat_template_kwargs.reasoning_effort`) | off, low, medium, high | `chat_template_kwargs.reasoning_effort` |
+  | `deepseek` | off, high, max | `thinking: {type: "disabled"}`, or `{type: "enabled"}` with `reasoning_effort` |
+  | `openai` | low, medium, high | `reasoning_effort` |
+
+  Measured 2026-12-16 on `deepseek-v4.1-flash` through the AIsa gateway: thinking on or off is what changes
+  the work (a hard puzzle ran past 16000 thinking tokens with it on); `reasoning_effort` low, high and max
+  differed little. Calculator benchmark (`test/e2e-agent.js`, 5 tasks): off 5/5, median 7.7 s; high 5/5, 8.6 s.
+
+## Switching by typing
+
+Words typed (or spoken) into the command bar that are only a switch are applied at once, with no model
+turn (`src/agent/switch.js`), so they also work when the current decider is broken: "切到 sonnet",
+"把模型换成 haiku", "use qwen4", "切换到 deepseek-v4.1-flash", "用内置规划器", "思考强度调到高",
+"思考强度调高", "thinking off", "claude 思考强度 xhigh". Every word besides the model, the level and
+filler ("切到", "把", "模型", "please") must be accounted for; "打开计算器" or "open the high score page"
+go to the decider as tasks. A level applies to Claude Code when Claude is named or decides now, else to
+the built-in planner's provider. The run's `final` text says what changed, in the language typed.
 - Turn budget: a run keeps going while it makes progress, up to 40 (`fast`), 60 (`balanced`) or 100
   (`thorough`) model turns, or `agent.maxTurns`. It pauses early when it stalls: 5 turns in a row whose
   calls all failed, or a loop (the last turns repeat a cycle of up to 12 turns three times, with the

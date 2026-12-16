@@ -17,6 +17,8 @@ import { isLocal } from "../status.js";
 import { agentName } from "../step.js";
 import { HeldTake, classifyIntent } from "./intent.js";
 import { Resident } from "./resident.js";
+import { reasoningLevels, reasoningLevel, CLAUDE_MODELS, CLAUDE_EFFORTS, DEFAULT_CLAUDE_EFFORT } from "./reasoning.js";
+import { switchRun } from "./switch.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -87,6 +89,8 @@ export class RunManager {
   start(instruction, { provider, maxTurns, context, thread = "continue" } = {}) {
     if (typeof instruction !== "string" || !instruction.trim()) throw new Error("instruction is required");
     if (!MODES.includes(thread)) throw new Error(`thread must be "continue" or "new"`);
+    const switched = provider ? null : switchRun(this, instruction);
+    if (switched) return switched;
     const fast = this.resident.tryStart(instruction, { context, thread, provider });
     if (fast) return fast;
     const settings = agentSettings(this.rt);
@@ -202,23 +206,30 @@ export class RunManager {
     const s = agentSettings(this.rt);
     const providers = (this.rt.cfg.providers ?? []).map((x) => ({
       name: x.name, model: x.model, kind: x.realtime ? "streaming" : isLocal(x) ? "local" : "hosted",
+      levels: reasoningLevels(x), level: reasoningLevel(x, s) ?? "",
     }));
     return {
       decider: s.decider ?? "auto",
       provider: s.provider ?? this.rt.cfg.provider.name,
       claude_model: s.claudeModel ?? "",
+      claude_effort: s.claudeEffort ?? DEFAULT_CLAUDE_EFFORT,
+      claude_models: CLAUDE_MODELS,
+      claude_efforts: CLAUDE_EFFORTS,
       delegating: this.channel.delegates(s),
       bridges: this.channel.bridgesInfo(),
       providers,
     };
   }
 
-  setDecider({ decider, provider, bridge_id, claude_model } = {}) {
+  // reasoning: the thinking level of `provider` (or of the current planner provider).
+  setDecider({ decider, provider, bridge_id, claude_model, claude_effort, reasoning } = {}) {
     if (bridge_id !== undefined) this.channel.select(bridge_id);
     const patch = {};
     if (decider !== undefined) patch.decider = decider;
     if (provider !== undefined) patch.provider = provider;
     if (claude_model !== undefined) patch.claudeModel = claude_model;
+    if (claude_effort !== undefined) patch.claudeEffort = claude_effort;
+    if (reasoning !== undefined) patch.reasoning = { provider: provider ?? this.provider(undefined, agentSettings(this.rt)).name, level: reasoning };
     if (Object.keys(patch).length) saveAgentSettings(this.rt, patch);
     return this.deciderInfo();
   }
