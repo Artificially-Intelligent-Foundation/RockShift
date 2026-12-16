@@ -1,0 +1,31 @@
+# Publishes site/ to https://openskydive.bot on every push to main that touches it. The files live in our GCP project
+# (bucket mars-crm-public-media, prefix openskydive-site/), which the openskydive.bot edge serves. Keyless: GitHub's OIDC
+# token is exchanged through Workload Identity Federation for a service account that may write only that prefix.
+name: Site
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/542314340896/locations/global/workloadIdentityPools/github-actions/providers/openskydive-site
+          service_account: openskydive-site-deploy@mars-gfs-canary-test.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Upload site/
+        run: >
+          gcloud storage rsync --recursive site gs://mars-crm-public-media/openskydive-site
+          --delete-unmatched-destination-objects --cache-control="public, max-age=300"
+      - name: Check the home page answers
+        run: curl -fsS -o /dev/null https://storage.googleapis.com/mars-crm-public-media/openskydive-site/index.html
