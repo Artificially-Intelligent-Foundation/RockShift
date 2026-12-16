@@ -7,7 +7,8 @@ one on `<html data-theme>`, saved in `localStorage`), and `lang.js`, the languag
 The one outside script is the Intercom support launcher (`support.js` on the home and pricing pages; workspace `ehh8276t`, loaded after `load`): it boots
 as a visitor only, takes `--orange` as its colour and follows the theme toggle; the shared workspace brand in its header is swapped for “OpenSkydive Support”
 (exact text match only; “OpenSkydive 客服” on the Chinese pages, whose messenger follows `<html lang>`). Signed-in support is in the app.
-It has four parts: the introduction with the drawing demo, the background-mode demo, how it works (with the
+It has five parts: the introduction with the drawing demo, a scrolling wall of the clients checked end to end
+(the list twice in one CSS-animated track; hover pauses it, reduced motion shows one still list), the background-mode demo, how it works (with the
 measured numbers and two comparison charts in HTML bars that take their colours from the theme variables), and
 getting started.
 
@@ -64,7 +65,8 @@ Every claim on the page comes from the repository `README.md`. When one of these
 | Chart "Same background tasks, three computer-use tools" | `bench/compare/results/tools/<backend>.json` read with `loadTools` from `docs/charts/tools.js` (median `wallMs` of 3 runs, run of 2026-12-16 SGT); bar length is ms / 5000. The table under it is the README tool comparison table (runs passed, fastest of the three, event taps). Re-read the medians with that loader when the results change |
 | Pricing page (`pricing.html`, `pricing.css`, `pricing.js`) | `README.md` "Account and plans"; prices also in `docs/account.md` "Plans" and `src/account/cloud.js` `FALLBACK_PLANS`. The page reads live prices from `GET /api/openskydive/plans` and keeps its own numbers when that fails |
 | Context hub page (`context-hub.html` and its translations) | `docs/context-hub.md`; keep its status line true to what ships (today: long-term memory for the command bar only). Its FAQ text is repeated in the page's FAQPage JSON-LD; change both together, in every language |
-| Get started, client chips | `README.md` "Quick start", "Supported platforms" (only clients marked Verified) |
+| Client wall (under the introduction) | `README.md` "Supported platforms" (only clients marked Verified); edit both copies of the list in every language |
+| Get started | `README.md` "Quick start" |
 
 ## Assets
 

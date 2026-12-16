@@ -89,6 +89,23 @@ p { margin: 14px 0 0; }
 .ticks li { padding-left: 26px; position: relative; margin-top: 10px; }
 .ticks li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 
+/* Verified clients: a logo wall that scrolls left forever. The track holds the list twice and moves by
+   one copy (-50%), so the loop has no seam. Hover pauses it; reduced motion shows one wrapped, still list. */
+.clients { padding-top: 88px; text-align: center; }
+.marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee 36s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+.marquee ul { list-style: none; margin: 0; padding: 4px 14px 4px 0; display: flex; gap: 14px; }
+.marquee li { display: flex; align-items: center; height: 60px; padding: 0 26px; white-space: nowrap; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--muted); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; transition: color 0.2s, border-color 0.2s; }
+.marquee li:hover { color: var(--text); border-color: var(--orange); }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .marquee { -webkit-mask-image: none; mask-image: none; }
+  .marquee-track { animation: none; width: auto; }
+  .marquee ul { flex-wrap: wrap; justify-content: center; padding-right: 0; }
+  .marquee ul[aria-hidden] { display: none; }
+}
+
 /* How it works */
 .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 40px; }
 .cards article { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
@@ -127,8 +144,6 @@ p { margin: 14px 0 0; }
 pre { margin: 32px 0 0; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; font-size: 14px; line-height: 1.7; }
 pre .c { color: var(--faint); }
 #start > .muted { margin-top: 28px; }
-.chips { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.chips li { border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; font-size: 14px; }
 
 /* Footer */
 footer { margin-top: 120px; padding-top: 28px; padding-bottom: 48px; border-top: 1px solid var(--line); }
@@ -150,6 +165,8 @@ footer { margin-top: 120px; padding-top: 28px; padding-bottom: 48px; border-top:
   .demo-hero::before { inset: -30px -20px; }
   pre { font-size: 12.5px; padding: 18px; }
   .chart { padding: 20px 18px; }
+  .clients { padding-top: 64px; }
+  .marquee li { height: 48px; padding: 0 18px; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
