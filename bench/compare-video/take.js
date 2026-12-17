@@ -103,6 +103,7 @@ async function main() {
     } else await record(scenario, tool, file, dir, row, live);
   } catch (e) {
     row.error = e.message;
+    if (e.stop) row.stopped = true;
   } finally {
     await cleanup();
   }
@@ -114,7 +115,7 @@ async function main() {
   if (row.file) row.sheet = await contactSheet(row.file, row.file.replace(/\.mov$/, "-sheet.png")).catch((e) => `failed: ${e.message}`);
   appendRow(out, row);
   console.log(JSON.stringify(row, null, 1));
-  return row.error ? 1 : 0;
+  return row.stopped ? 4 : row.error ? 1 : 0;
 }
 
 // The recorded part of a take; fills row.

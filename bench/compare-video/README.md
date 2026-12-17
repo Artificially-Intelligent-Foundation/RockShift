@@ -11,7 +11,7 @@ readback, reset) live in [`scenarios/`](scenarios/); this directory records and 
 node bench/compare-video/take.js dark-mode osd --out <dir>
 node bench/compare-video/take.js dark-mode osd --out <dir> --rehearse   # no recording, no Return
 
-# Skydive takes in one queue hold, with OpenSkydive's ⌃Space moved to ⌃⌥⌘F12 and put back after
+# Skydive takes in one queue hold (usage-pause Continue pressed at most once per batch, never above 80 %)
 node bench/compare-video/skydive-batch.js dark-mode game-2048 --out <dir>
 
 # the side-by-side clip of one scenario, then the reel with the scoreboard

@@ -70,6 +70,27 @@ export async function screenText(rect) {
   try { return await jxa(OCR, [file], 60000); } finally { rmSync(file, { force: true }); }
 }
 
+// Text on screen inside rect with each line's box in global points: [{text, x, y, w, h}].
+const BOXES = `ObjC.import('Foundation'); ObjC.import('Vision');
+function run(argv) {
+  const h = $.VNImageRequestHandler.alloc.initWithURLOptions($.NSURL.fileURLWithPath(argv[0]), $({}));
+  const r = $.VNRecognizeTextRequest.alloc.init;
+  h.performRequestsError($([r]), null);
+  const o = [];
+  for (let i = 0; i < r.results.count; i++) {
+    const x = r.results.objectAtIndex(i), b = x.boundingBox;
+    o.push({ t: ObjC.unwrap(x.topCandidates(1).objectAtIndex(0).string), x: b.origin.x, y: b.origin.y, w: b.size.width, h: b.size.height });
+  }
+  return JSON.stringify(o);
+}`;
+export async function screenBoxes(rect) {
+  const file = join(tmpdir(), `osd-compare-ocrb-${process.pid}-${Date.now()}.png`);
+  await run("screencapture", ["-x", "-R", `${rect.x},${rect.y},${rect.w},${rect.h}`, file]);
+  try {
+    return JSON.parse(await jxa(BOXES, [file], 60000)).map((b) => ({ text: b.t, x: rect.x + b.x * rect.w, y: rect.y + (1 - b.y - b.h) * rect.h, w: b.w * rect.w, h: b.h * rect.h }));
+  } finally { rmSync(file, { force: true }); }
+}
+
 // Whether OCR text shows the end of `typed` (a long prompt scrolls inside a one-line field).
 export function showsTyped(ocr, typed) {
   const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");

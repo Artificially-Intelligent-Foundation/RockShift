@@ -9,12 +9,13 @@
 // Skydive works in the foreground and moves the real pointer.
 //
 // Known limit (measured 2026-12-17, Skydive 26.1214): with Skydive in front and the caret in its
-// launcher (opened from ChatGPT, from its Dock icon or with ⌃Space), neither cliclick's typing nor
+// launcher (opened from ChatGPT or from its Dock icon), neither cliclick's typing nor
 // System Events keystrokes reach the field; text committed by an input method did once. The driver
 // therefore stops with an error instead of typing blind, and a Skydive take needs another way in.
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CHATGPT, SKYDIVE, appVersion, closeSkydive, setSkydive, skydiveLauncher } from "./common.js";
+import { StopError, clearPause, pausedAgain } from "./skydive-pause.js";
+import { CHATGPT, SKYDIVE, appVersion, closeSkydive, setSkydive } from "./common.js";
 import { screenText, showsTyped } from "../lib/ax.js";
 import { RECT } from "../lib/clean.js";
 import { activate, frontApp, isRunning, quit, setWindowFrame, windowFrame, windows } from "../lib/mac.js";
@@ -32,22 +33,6 @@ const history = async () => {
   const out = await run("defaults", ["read", SKYDIVE, "skydive.launcherHistory"]).catch(() => "");
   return [...out.matchAll(/^\s*"?(.*?)"?,?$/gm)].map((m) => m[1]).filter((x) => x && x !== "(" && x !== ")");
 };
-
-// The launcher through Skydive's own shortcut, ⌃Space (free only while lib/osd-hotkey.js has moved
-// OpenSkydive's command-bar shortcut): the helper must already run; Skydive must come to the front,
-// which is the check that the launcher, not another app, will take the typing.
-async function openWithShortcut() {
-  await closeSkydive().catch(() => null);
-  if (!(await isRunning(SKYDIVE))) throw new Error("Skydive's helper is not running");
-  await cliclick("kd:ctrl", "kp:space", "ku:ctrl");
-  const w = await until(skydiveLauncher, { timeout: 5000 });
-  if (!w) throw new Error("⌃Space did not open Skydive's launcher");
-  if (!(await until(async () => (await frontApp()) === SKYDIVE, { timeout: 3000 }))) {
-    throw new Error(`Skydive's launcher has no keyboard focus (front app: ${await frontApp()})`);
-  }
-  await sleep(500);
-  return w;
-}
 
 // The launcher through ChatGPT's Skydive button, with the helper started afresh (its first launcher
 // took typing once on 2026-12-17; later ones did not).
@@ -118,7 +103,7 @@ export default {
 
   async start(instruction, { submit = true } = {}) {
     if (useVoice()) return this.speak(instruction, { submit });
-    const w = process.env.SKYDIVE_CTRL_SPACE === "1" ? await openWithShortcut() : await openFromChatGPT();
+    const w = await openFromChatGPT();
     const setup = (await windows()).find((x) => x.owner === "Skydive" && x.name === "Set Up Skydive");
     // Closing it takes the launcher's keyboard focus away, so the take stops instead: finish
     // Skydive's onboarding once (it ends with skydive.onboardingStep = complete).
@@ -172,6 +157,9 @@ export default {
     }
     this.extra = { input_route: "voice", tts: `${VOICE.voice} -r ${VOICE.rate}` };
     if (!submit) return null;
+    // Skydive's usage pause: Continue at most once per batch, then speak in this same helper session.
+    const p = await clearPause();
+    Object.assign(this.extra, { usage_pause_percent: p.percent, continued: p.continued });
     await sleep(1000);
     this.extra.mic_prompt = await allowSkydiveMic();
     const composerBefore = await composer();
@@ -181,6 +169,8 @@ export default {
     const t0 = Date.now();
     this.extra.speech_ms = t0 - started;
     if ((await composer()) !== composerBefore) throw new Error("ChatGPT's composer changed during the spoken prompt");
+    await sleep(3000);
+    if (await pausedAgain()) throw new StopError("Skydive paused again right after the spoken prompt");
     // Whether Skydive logged the prompt; the readback decides the take either way.
     this.extra.history_new = Boolean(await until(async () => ((await history())[0] ?? "") !== historyBefore, { timeout: 6000, every: 500 }));
     return t0;
