@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { TOOLS } from "./drivers/index.js";
 import { TOOL_BUNDLES, TOOL_OWNERS, silence, unsilence } from "./drivers/common.js";
 import { RECT, frameWatch, park, preflight, privacyMasks, restore } from "./lib/clean.js";
-import { appNames, hidePids, mainDisplay, windows } from "./lib/mac.js";
+import { appNames, apps, hidePids, mainDisplay, windows } from "./lib/mac.js";
 import { Recorder } from "./lib/recorder.js";
 import { appendRow, outDir } from "./lib/results.js";
 import { loadScenario } from "./lib/scenarios.js";
@@ -104,9 +104,15 @@ async function main() {
       pw = frameWatch([...ownOwners(tool.id), ...(await appNames(scenario.apps))]);
       await pw.sample(0);
     }
-    if (pw.dirty().length) {
-      row.pre_dirty = pw.dirty();
-      throw new Error(`harness: windows in the region before recording: ${pw.dirty().map((d) => d.owner).join(", ")}`);
+    // A hidden app can leave a window in the list that draws nothing (Shortcuts, measured by
+    // screenshot 2026-12-17): those are logged, not refused. A visible app's window still refuses.
+    const hiddenOwners = new Set((await apps()).filter((x) => x.hidden).map((x) => x.name));
+    const ghosts = pw.dirty().filter((d) => hiddenOwners.has(d.owner));
+    if (ghosts.length) row.pre_dirty_hidden = ghosts;
+    const stray = pw.dirty().filter((d) => !hiddenOwners.has(d.owner));
+    if (stray.length) {
+      row.pre_dirty = stray;
+      throw new Error(`harness: windows in the region before recording: ${stray.map((d) => d.owner).join(", ")}`);
     }
     const pre = await scenario.readback();
     if (pre.pass) throw new Error(`readback passes before the instruction (${pre.detail}): the setup did not reset the state`);
