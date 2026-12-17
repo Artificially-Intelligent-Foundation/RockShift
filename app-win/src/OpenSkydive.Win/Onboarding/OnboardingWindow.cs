@@ -17,6 +17,7 @@ namespace OpenSkydive.Win.Onboarding;
 public sealed partial class OnboardingWindow : Window
 {
     private const int PageCount = 3;
+    private const int PageWidth = 1000, PageHeight = 688;
     private static readonly Color Flame = WindowChrome.Hex(0xFD3717);
     private static readonly Color Ember = WindowChrome.Hex(0xFD6C26);
     private static readonly Color Peach = WindowChrome.Hex(0xFDC799);
@@ -40,14 +41,14 @@ public sealed partial class OnboardingWindow : Window
         _page = Math.Clamp(startPage, 0, PageCount - 1);
         _onFinish = onFinish;
 
-        WindowChrome.Configure(this, Loc.T("Onboarding_Title"), 1000, 688, resizable: false);
+        WindowChrome.Configure(this, Loc.T("Onboarding_Title"), PageWidth, PageHeight, resizable: false);
 
         var root = new Grid
         {
             RequestedTheme = ElementTheme.Dark,
             Background = new SolidColorBrush(WindowChrome.Hex(0x0B0B0D)),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Stretch
+            Width = PageWidth,
+            Height = PageHeight
         };
         root.Children.Add(_backdrop.Element);
         root.Children.Add(_stage);
@@ -56,7 +57,7 @@ public sealed partial class OnboardingWindow : Window
         root.Children.Add(_pager);
 
         WindowChrome.AttachFixedCaption(this, root);
-        Content = root;
+        Content = FitToWindow(root);
         _timer.Tick += OnTick;
         ActiveHotkeys.Changed += OnHotkeysChanged;
         Closed += (_, _) => { _timer.Stop(); ActiveHotkeys.Changed -= OnHotkeysChanged; };

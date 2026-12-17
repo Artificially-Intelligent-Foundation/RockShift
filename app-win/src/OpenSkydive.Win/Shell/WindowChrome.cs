@@ -65,10 +65,12 @@ public static class WindowChrome
             tb.ButtonHoverForegroundColor = Colors.White;
         }
 
+        // Sizes are DIPs; AppWindow takes physical pixels, so scale by the window's DPI (150 % display: 1000 -> 1500).
         var display = DisplayArea.GetFromWindowId(windowId, DisplayAreaFallback.Primary);
         var work = display.WorkArea;
-        var targetW = Math.Min(visibleWidth, Math.Max(400, work.Width - 20));
-        var targetH = Math.Min(visibleHeight, Math.Max(320, work.Height - 20));
+        var dpiScale = Math.Max(96u, GetDpiForWindow(hwnd)) / 96.0;
+        var targetW = Math.Min((int)Math.Ceiling(visibleWidth * dpiScale), Math.Max(400, work.Width - 20));
+        var targetH = Math.Min((int)Math.Ceiling(visibleHeight * dpiScale), Math.Max(320, work.Height - 20));
 
         appWindow.Resize(new SizeInt32(targetW, targetH));
         var padW = 14;
@@ -422,6 +424,7 @@ public static class WindowChrome
     private struct RECT { public int Left, Top, Right, Bottom; }
 
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint hwnd, out RECT rect);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint hwnd);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint hwnd, int attr, out RECT rect, int size);
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int val, int size);
 }

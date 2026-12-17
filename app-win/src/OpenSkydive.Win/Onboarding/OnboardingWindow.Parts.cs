@@ -12,6 +12,22 @@ namespace OpenSkydive.Win.Onboarding;
 /// <summary>Drawn parts of the onboarding pages: feature glyphs, key chips, headers and buttons.</summary>
 public sealed partial class OnboardingWindow
 {
+    /// <summary>
+    /// The pages are laid out at a fixed 1000x688 DIP; a work area smaller than that (a 1080p display at 150 %)
+    /// shrinks the whole page to fit instead of cropping its right column and demos.
+    /// </summary>
+    private static Grid FitToWindow(Grid page)
+    {
+        var box = new Viewbox { Stretch = Stretch.None, Child = page };
+        var host = new Grid { RequestedTheme = ElementTheme.Dark, Background = page.Background, Children = { box } };
+        host.SizeChanged += (_, e) =>
+        {
+            var fit = Math.Min(e.NewSize.Width / PageWidth, e.NewSize.Height / PageHeight);
+            box.Stretch = fit < 0.98 ? Stretch.Uniform : Stretch.None;
+        };
+        return host;
+    }
+
     private static FrameworkElement MakeFeatureGlyph(int kind)
     {
         var host = new Grid { Width = 40, Height = 28, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
