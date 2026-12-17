@@ -79,7 +79,7 @@ async function main() {
 
   try {
     live.undo = await silence(tool.id);
-    live.state = await preflight({ keep: [...scenario.apps, ...TOOL_BUNDLES, ...tool.keep], dark: !scenario.ownsAppearance });
+    live.state = await preflight({ keep: [...scenario.apps, ...TOOL_BUNDLES, ...tool.keep], show: scenario.apps, dark: !scenario.ownsAppearance });
     writeFileSync(saved, JSON.stringify(live.state));
     await tool.arm();
     await scenario.setup();
@@ -144,12 +144,16 @@ async function record(scenario, tool, file, dir, row, live) {
   live.running = true;
   const t0 = await tool.start(scenario.instruction);
   if (tool.extra) Object.assign(row, tool.extra);
-  let last = null, passAt = null, doneAt = null;
+  let last = null, passAt = null, doneAt = null, passReadMs = null, maxReadMs = 0;
   while (Date.now() < t0 + timeoutS * 1000) {
     const at = Date.now();
-    const [rb] = await Promise.all([scenario.readback().catch((e) => ({ pass: false, detail: `readback error: ${e.message}` })), watch.sample(at - t0)]);
+    const timed = scenario.readback().catch((e) => ({ pass: false, detail: `readback error: ${e.message}` }))
+      .then((r) => ({ r, ms: Date.now() - at }));
+    const [{ r: rb, ms: readMs }] = await Promise.all([timed, watch.sample(at - t0)]);
     last = rb;
-    if (rb.pass) { passAt = at; break; }
+    maxReadMs = Math.max(maxReadMs, readMs);
+    // The pass time is the start of the first passing readback; readback_ms (its duration) is the resolution.
+    if (rb.pass) { passAt = at; passReadMs = readMs; break; }
     const st = await tool.status().catch(() => null);
     if (st?.state === "done") {
       doneAt ??= Date.now();
@@ -167,7 +171,8 @@ async function record(scenario, tool, file, dir, row, live) {
   live.rec = null;
   Object.assign(row, { pass: Boolean(passAt), ms: endAt - t0, detail: last?.detail ?? null, file,
     t0_offset_s: +((t0 - r.startWall) / 1000).toFixed(3), end_offset_s: +((endAt - r.startWall) / 1000).toFixed(3),
-      frames: r.frames, duration_s: r.duration, recorder: r.backend, recording_short_s: r.short_s, dirty: watch.dirty() });
+      frames: r.frames, duration_s: r.duration, recorder: r.backend, recording_short_s: r.short_s, dirty: watch.dirty(),
+    readback_ms: passReadMs, readback_ms_max: maxReadMs });
     if (!passAt) row.failure = doneAt ? "the tool finished but the readback did not pass" : `no pass within ${timeoutS} s`;
 }
 

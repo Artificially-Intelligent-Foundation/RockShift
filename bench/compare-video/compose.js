@@ -48,7 +48,10 @@ const title = (id) => id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()
 function outcome(r) {
   if (!r) return { label: "NOT RECORDED", color: GREY, end: 0 };
   if (r.error || r.ms === undefined) return { label: "NO RESULT", color: GREY, end: 0 };
-  return { label: `${r.pass ? "PASS" : "FAIL"}  ${secs(r.ms)}`, color: r.pass ? GREEN : RED, end: r.ms / 1000 };
+  // A slow readback (readback_ms over 1 s) makes the time coarse: shown in whole seconds with ± its duration.
+  const res = r.readback_ms ?? r.readback_ms_max ?? 0;
+  const time = res > 1000 ? `${Math.round(r.ms / 1000)} s ±${Math.ceil(res / 1000)}` : secs(r.ms);
+  return { label: `${r.pass ? "PASS" : "FAIL"}  ${time}`, color: r.pass ? GREEN : RED, end: r.ms / 1000 };
 }
 
 export async function composeScenario(out, id, rows) {
