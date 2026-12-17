@@ -8,6 +8,9 @@ import SwiftUI
 
 struct OutputCard: View {
     @ObservedObject var model: HUDModel
+    /// The closed card's laid-out height for the text it shows: OutputFloat sizes its panel by it, since
+    /// `closedHeight` only estimates the wrap (CJK text wraps onto more lines than AppKit measures).
+    var onClosedHeight: (String, CGFloat) -> Void = { _, _ in }
 
     @Namespace private var glass
     /// How far the card's end has pulled off the close disc: 0 over it, 1 apart by the gap.
@@ -101,6 +104,9 @@ struct OutputCard: View {
                             } else {
                                 TypewriterText(text: model.activity, start: revealStart)
                                     .fixedSize(horizontal: false, vertical: true)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                                        onClosedHeight(model.activity, max(Pill.height, ceil(h) + 2 * Self.textInset))
+                                    }
                             }
                         }
                         // Running: light sweeps across the text, left to right (the rainbow is for listening only).

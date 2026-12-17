@@ -59,9 +59,16 @@ extension HUDModel {
             previewThread(lastRun: "preview-run", transcript: [String(ui: "Planning…"),
                 String(ui: "Clicking “+” in Calculator"), String(ui: "12 + 44 = 56")])
             phase = .finished(true)
-            activity = String(ui: "12 + 44 = 56")
+            // `--preview-result <text>`: a long or CJK result, to check that the closed card wraps inside its glass.
+            activity = Self.launchValue("--preview-result") ?? String(ui: "12 + 44 = 56")
             outputOpen = state == "output"
         default: break
         }
+    }
+
+    private static func launchValue(_ name: String) -> String? {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
+        return args[i + 1]
     }
 }

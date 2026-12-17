@@ -35,6 +35,8 @@ final class OutputFloat {
     private var pinned = false
     /// Moves before this time are the app's own placements (and their animation), not a user drag.
     private var quietUntil = Date.distantPast
+    /// The closed card's height as SwiftUI laid it out, for that text; the estimate stands in until it comes.
+    private var measured: (text: String, height: CGFloat)?
 
     /// Room around the card for the glass edge; also the gap left between the bar and a card under it.
     static let margin: CGFloat = 14
@@ -59,7 +61,10 @@ final class OutputFloat {
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         let view = ScaledContent(scale: contentScale) {
-            OutputCard(model: model)
+            OutputCard(model: model, onClosedHeight: { [weak self] text, height in
+                // After this layout pass: resizing the panel inside it would lay the card out again at once.
+                DispatchQueue.main.async { self?.measuredClosed(text, height) }
+            })
                 .padding(Self.margin)
                 // Glass pixels are drawn by the compositor and would pass clicks through: this fill keeps the
                 // card clickable. It covers the card only, so the space beside a short line or under a short transcript stays click-through.
@@ -176,9 +181,20 @@ final class OutputFloat {
     private func size(open: Bool? = nil, scale: Double? = nil, text: String? = nil) -> NSSize {
         let s = CGFloat(scale ?? settings.hudScale)
         let card = (open ?? model.outputOpen) ? Pill.height + OutputCard.transcriptHeight + Pill.inset
-            : OutputCard.closedHeight(text ?? model.activity)
+            : closedHeight(text ?? model.activity)
         let h = card + 2 * Self.margin
         return NSSize(width: ((Pill.width + 2 * Self.margin) * s).rounded(), height: (h * s).rounded())
+    }
+
+    private func measuredClosed(_ text: String, _ height: CGFloat) {
+        guard measured?.text != text || abs((measured?.height ?? 0) - height) > 0.5 else { return }
+        measured = (text, height)
+        if !model.outputOpen, text == model.activity { resize() }
+    }
+
+    private func closedHeight(_ text: String) -> CGFloat {
+        if let m = measured, m.text == text { return m.height }
+        return OutputCard.closedHeight(text)
     }
 
     private func scaled(_ v: CGFloat) -> CGFloat { v * CGFloat(settings.hudScale) }
