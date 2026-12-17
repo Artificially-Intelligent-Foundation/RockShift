@@ -5,6 +5,10 @@
 // the model answers with (click x/y, draw lines) are mapped back to the full frame, the space the
 // executor's coordinate input reads. A frame whose OCR text lines quote frame pixels keeps its size
 // (only its encoding changes), so the coordinates in that text and in the picture still agree.
+// A planner on the norm1000yx convention (the hosted Mars models, Gemini-style) writes points as
+// 0-1000 of the image's width and height whatever its pixel size: asked for pixels it still did,
+// and its click on the Dark thumbnail (800, 90) landed above Light. With norm, the click tool asks
+// for that scale and its x/y are mapped from it.
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,10 +39,18 @@ export function encodeShot(png, width) {
 }
 
 export class Shots {
-  constructor({ maxWidth = SHOT_WIDTH, encode = encodeShot } = {}) {
+  constructor({ maxWidth = SHOT_WIDTH, encode = encodeShot, norm = false } = {}) {
     this.maxWidth = maxWidth;
     this.encode = encode;
+    this.norm = norm;
     this.scales = new Map(); // app -> full frame width / width the model saw
+    this.sizes = new Map(); // app -> full frame size {width, height}
+  }
+
+  // The planner's tools with the click coordinates described in the space this run reads.
+  tools(list) {
+    if (!this.norm) return list;
+    return list.map((t) => (t.function.name !== "click" ? t : { ...t, function: { ...t.function, description: NORM_CLICK } }));
   }
 
   // The image to show the model for a frame of `app`. keepSize: the frame's pixels are quoted in text.
@@ -46,6 +58,7 @@ export class Shots {
     if (!png) return png;
     const size = imageSize(png);
     if (!size) return png;
+    this.sizes.set(key(app), { width: size.width, height: size.height });
     const width = keepSize ? size.width : Math.min(size.width, this.maxWidth);
     if (width === size.width && png.length <= SMALL_BYTES) { this.scales.set(key(app), 1); return png; }
     let out;
@@ -57,6 +70,11 @@ export class Shots {
 
   // Tool arguments with screenshot pixels mapped to full-frame pixels.
   toFrame(name, args) {
+    const full = this.sizes.get(key(args?.app));
+    if (this.norm && full && name === "click" && typeof args.x === "number" && typeof args.y === "number") {
+      const at = (v, n) => Math.round((Math.min(1000, Math.max(0, v)) / 1000) * (n - 1));
+      return { ...args, x: at(args.x, full.width), y: at(args.y, full.height) };
+    }
     const s = this.scales.get(key(args?.app));
     if (!s || s === 1) return args;
     const up = (v) => Math.round(v * s);
@@ -67,6 +85,9 @@ export class Shots {
     return args;
   }
 }
+
+const NORM_CLICK = "Click one element: give element (index from observe), or description (found by vision on a screenshot), " +
+  "or x and y on the screenshot's 0-1000 scale (0,0 top left, 1000,1000 bottom right, whatever its size in pixels).";
 
 const key = (app) => String(app ?? "").toLowerCase();
 

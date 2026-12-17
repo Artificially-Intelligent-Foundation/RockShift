@@ -90,3 +90,47 @@ test("an HTTP 413 with no screenshot left to drop ends the run with the server's
   assert.match(res.text, /HTTP 413/);
   assert.equal(brain.requests.length, 1);
 });
+
+test("judge: a NOT DONE verdict sends the run back; a later DONE lets the answer stand", async () => {
+  const brain = new ScriptBrain([
+    { calls: [tc("c", "click", { app: SET, element: 7 })] },
+    { calls: [tc("o", "observe", { app: SET, screenshot: true })] },
+    { text: "Dark Mode is on." },
+    { text: "NOT DONE: the Light appearance is still selected" }, // verdict
+    { calls: [tc("c2", "click", { app: SET, element: 9 })] },
+    { calls: [tc("o2", "observe", { app: SET, screenshot: true })] },
+    { text: "Dark Mode is on now." },
+    { text: "DONE" }, // verdict
+  ]);
+  const res = await runOf(brain, { judge: true }).start();
+  assert.equal(brain.requests.length, 8);
+  assert.match(brain.requests[3].messages.at(-1).content, /^Review the result as a strict checker/);
+  assert.match(brain.requests[4].messages.at(-1).content, /says the task is not done: the Light appearance is still selected/);
+  assert.equal(res.ok, true);
+  assert.equal(res.text, "Dark Mode is on now.");
+});
+
+test("judge: still NOT DONE after MAX_VERDICTS ends the run as not done, not with the claim", async () => {
+  const brain = new ScriptBrain([
+    { calls: [tc("t", "type_text", { app: "Mail", text: "team@example.com" })] },
+    { calls: [tc("o", "observe", { app: "Mail", screenshot: true })] },
+    { text: "I have written the email." },
+    { text: "NOT DONE: no compose window is open" },
+    { calls: [tc("t2", "type_text", { app: "Mail", text: "x" })] },
+    { calls: [tc("o2", "observe", { app: "Mail" })] },
+    { text: "I have written the email." },
+    { text: "NOT DONE: no compose window is open\nmore" },
+  ]);
+  const res = await runOf(brain, { judge: true, instruction: "write an email" }).start();
+  assert.equal(res.ok, false);
+  assert.equal(res.text, "Not done: no compose window is open");
+});
+
+test("judge: no verdict for a run that changed nothing, and none without judge", async () => {
+  const look = new ScriptBrain([{ calls: [tc("o", "observe", { app: SET })] }, { text: "Light is selected." }]);
+  await runOf(look, { judge: true, instruction: "which appearance?" }).start();
+  assert.equal(look.requests.length, 2);
+  const off = new ScriptBrain([{ calls: [tc("c", "click", { app: SET, element: 7 })] }, { calls: [tc("o", "observe", { app: SET })] }, { text: "On." }]);
+  await runOf(off).start();
+  assert.equal(off.requests.length, 3);
+});

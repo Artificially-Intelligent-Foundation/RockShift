@@ -14,6 +14,7 @@ import { loadConfig } from "./config.js";
 import { createExecutor } from "./executor/native/backend.js";
 import { Vision } from "./vision/index.js";
 import { Engine } from "./engine.js";
+import { describeScreen } from "./agent/screen.js";
 import { imageSize } from "./vision/grounding.js";
 import { agentName, resolveStep } from "./step.js";
 import { observeApp } from "./screentext.js";
@@ -93,6 +94,9 @@ export class Runtime {
     this.log = deps.log ?? ((m) => appendFileSync(join(cfg.logDir, "openskydive.log"), `${new Date().toISOString()} ${process.pid} ${m}\n`));
     this.executor = deps.executor ?? createExecutor(cfg.executor, this.log);
     this.engine = new Engine(this.executor, deps.vision ?? new Vision(cfg.provider), { pollMs: cfg.pollMs });
+    // The windows on screen, named to the built-in planner when a run starts (agent/screen.js); tests with a fake executor get none.
+    this.screen = deps.executor ? deps.screen ?? null : describeScreen;
+    this.judge = !deps.executor; // the planner's answers get a verdict (agent/verify.js); scripted test brains have none to give
     this.lanes = new Lanes();
     this.desk = deps.desk ?? null;
     this.deskDir = deps.deskDir;

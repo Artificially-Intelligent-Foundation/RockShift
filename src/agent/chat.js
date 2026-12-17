@@ -11,6 +11,7 @@ export class ChatBrain {
     this.name = cfg.name;
     this.baseUrl = cfg.baseUrl.replace(/\/+$/, "");
     this.model = cfg.model;
+    this.convention = cfg.convention; // how the model writes screen coordinates (grounding.js CONVENTIONS)
     this.apiKey = resolveApiKey(cfg);
     this.extraBody = cfg.agentExtraBody ?? cfg.extraBody ?? {};
     this.toolChoice = cfg.agentToolChoice ?? cfg.toolChoice;

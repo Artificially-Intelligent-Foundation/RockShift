@@ -31,9 +31,11 @@ const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
   // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
-  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", only = null, gate = null, verify = true }) {
+  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", only = null, gate = null, verify = true, screen = null, judge = false }) {
+    // judge: an answer after changes gets a verdict from one more request (verify.js).
+    // screen(): a "[Screen: ...]" line naming the windows on screen at the start (screen.js), or null.
     // only: the tool names this run may see; gate(name, args, signal): why a call may not run, or null (tasks.js).
-    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent, only, gate });
+    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent, only, gate, screen, judge });
     this.thread = thread ?? new Thread();
     this.threadId = this.thread.id;
     this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
@@ -49,7 +51,7 @@ export class AgentRun {
     this.latest = new Map(); // app -> newest AX state read, for naming element targets
     this.stats = { turns: 0, tool_calls: 0, model_ms: 0, started: Date.now() };
     this.appsUsed = new Set(); // apps it acted on, for the usage log
-    this.shots = new Shots(); // screenshots as the model sees them, and its pixels mapped back (shots.js)
+    this.shots = new Shots({ norm: brain.convention === "norm1000yx" }); // screenshots as the model sees them, and its pixels mapped back (shots.js)
     this.verifier = new Verifier({ enabled: verify }); // no answer before a look at what changed (verify.js)
   }
 
@@ -114,7 +116,8 @@ export class AgentRun {
     t.activate();
     this.runStart = t.log.length;
     this.video = videoFor(this.brain, this.rt); // live frames of the app being worked on (video.js)
-    t.push({ role: "user", content: withContext(this.instruction, this.context) }, { kind: "instruction", run: this.id });
+    const seen = this.screen ? await this.screen().catch(() => "") : "";
+    t.push({ role: "user", content: (seen ? `${seen}\n` : "") + withContext(this.instruction, this.context) }, { kind: "instruction", run: this.id });
     this.status("planning");
     const budget = new Budget(this.maxTurns);
     for (let turn = 1; ; turn++) {
@@ -171,8 +174,9 @@ export class AgentRun {
         t.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." }, { kind: "nudge", run: this.id });
         continue;
       }
-      const check = !results.length && r.text ? this.verifier.ask(this.tools()) : null;
-      if (check) { t.push({ role: "user", content: check }, { kind: "verify", run: this.id }); this.status("planning", "verifying"); continue; }
+      const back = !results.length && r.text ? await this.verifier.review(this.tools(), this.judge && !this.stateful ? { brain: this.brain, view: () => this.view(), signal } : null) : null;
+      if (back?.push) { t.push({ role: "user", content: back.push }, { kind: "verify", run: this.id }); this.status("planning", "verifying"); continue; }
+      if (back?.end) return this.finish(false, back.end, "error", "not verified");
       if (!results.length) return this.finish(!!r.text, r.text || "The model gave no answer.");
     }
   }
@@ -205,7 +209,7 @@ export class AgentRun {
 
   tools() {
     const all = toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing, canQuit: !!this.rt.engine?.x?.canQuit });
-    return this.only ? all.filter((t) => this.only.has(t.function.name)) : all;
+    return this.shots.tools(this.only ? all.filter((t) => this.only.has(t.function.name)) : all);
   }
 
   // Run one tool call; never throws (errors go back to the model as the tool result).
