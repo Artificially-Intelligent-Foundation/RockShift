@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { fork } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { MODELS, runtimeFor, detectModel } from "./catalog.js";
-import { download, extract } from "./fetch.js";
+import { downloadFrom, extract } from "./fetch.js";
 
 const WORKER = fileURLToPath(new URL("./worker.js", import.meta.url));
 
@@ -95,7 +95,8 @@ export class VoiceModels {
   /** Downloads one part: a raw runtime file, an npm package (unpacked into node_modules) or the model. */
   async fetchPart(p, e, signal, progress) {
     const file = p.raw ? join(this.runtimeDir(), p.name) : join(this.dir, "downloads", `${p.name}.archive`);
-    await download(p.url, file, { sha256: p.sha256, sha512: p.sha512, signal, onProgress: progress });
+    // The origin first, then its mirrors (npmmirror for the npm runtime), each checked against the same pin.
+    await downloadFrom([p.url, ...(p.mirrors ?? [])], file, { sha256: p.sha256, sha512: p.sha512, signal, onProgress: progress });
     if (p.raw) return;
     const dest = p.runtime ? join(this.runtimeDir(), "node_modules", p.name) : join(this.dir, "models", `${e.id}.unpacking`);
     rmSync(dest, { recursive: true, force: true });
