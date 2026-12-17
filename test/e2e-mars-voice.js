@@ -44,7 +44,7 @@ const done = (code) => { svc.kill(); rmSync(dir, { recursive: true, force: true 
 process.on("SIGINT", () => done(130));
 
 const base = `http://127.0.0.1:${port}`;
-const account = async () => fetch(`${base}/account/refresh`, { method: "POST", body: "{}" }).then((r) => r.json()).catch(() => ({}));
+const account = async () => fetch(`${base}/account/refresh`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).then((r) => r.json()).catch(() => ({}));
 let before = {};
 for (let i = 0; i < 60 && !before.user_id; i++) {
   before = await account();

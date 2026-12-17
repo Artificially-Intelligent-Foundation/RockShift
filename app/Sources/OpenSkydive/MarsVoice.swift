@@ -12,9 +12,11 @@ final class MarsVoice: ObservableObject {
     /// The engine id under AppSettings.speechEngine, and the model id the service knows it by.
     static let engine = "mars"
     private static let offeredKey = "marsVoiceOffered"
+    /// The last answer, so a take right after launch, before the account is read, already uses Mars Voice.
+    private static let availableKey = "marsVoiceAvailable"
 
     /// Signed in with a plan that includes Mars Voice.
-    @Published private(set) var available = false
+    @Published private(set) var available = UserDefaults.standard.bool(forKey: availableKey)
     @Published private(set) var signedIn = false
     private var timer: Timer?
 
@@ -41,8 +43,9 @@ final class MarsVoice: ObservableObject {
     func update(_ status: AccountStatus) {
         signedIn = status.signedIn
         available = status.signedIn && status.voice
-        guard available else { return }
         let d = UserDefaults.standard
+        d.set(available, forKey: Self.availableKey)
+        guard available else { return }
         guard !d.bool(forKey: Self.offeredKey) else { return }
         d.set(true, forKey: Self.offeredKey)
         if AppSettings.shared.speechEngine == "apple" { AppSettings.shared.speechEngine = Self.engine }
