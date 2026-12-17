@@ -6,6 +6,7 @@ import { platform } from "../platform/index.js";
 import { penLines } from "../engine.js";
 import { BAR_HELP, BAR_PROPERTIES, wantsResize } from "./bar.js";
 import { APP_SETTINGS_HELP, APP_SETTINGS_PROPERTIES, wantsAppSettings } from "./appsettings.js";
+import { PRODUCT_DOCS_HELP, PRODUCT_DOCS_PROPERTIES, wantsProductDocs } from "./product-docs.js";
 
 // Shared with the channel tool of the same name (channel.js), so every decider reads one rule.
 export const SETTINGS_HELP = "Open OpenSkydive's own Settings window (models, voice, shortcuts, permissions) in front of the user. " +
@@ -37,6 +38,7 @@ export const AGENT_TOOLS = [
   fn("open_settings", SETTINGS_HELP, {}, []),
   fn("resize_bar", BAR_HELP, BAR_PROPERTIES, []),
   fn("change_settings", APP_SETTINGS_HELP, APP_SETTINGS_PROPERTIES, []),
+  fn("product_docs", PRODUCT_DOCS_HELP, PRODUCT_DOCS_PROPERTIES, []),
 ];
 
 // activate_app moves the user's focus, so it exists only once the user asked for the front in
@@ -57,7 +59,7 @@ export const wantsSettings = (messages) => messages.some((m) => m.role === "user
 export function toolsFor(messages, { canDraw = false, drawing = false, canQuit = false } = {}) {
   const hide = new Set([...(canQuit && wantsQuit(messages) ? [] : ["quit_app"]), ...(wantsFront(messages) ? [] : ["activate_app"]), ...(canDraw && (drawing || wantsDraw(messages)) ? [] : ["draw"]),
     ...(wantsSettings(messages) ? [] : ["open_settings"]), ...(wantsResize(messages) ? [] : ["resize_bar"]),
-    ...(wantsAppSettings(messages) ? [] : ["change_settings"])]);
+    ...(wantsAppSettings(messages) ? [] : ["change_settings"]), ...(wantsProductDocs(messages) ? [] : ["product_docs"])]);
   return AGENT_TOOLS.filter((t) => !hide.has(t.function.name));
 }
 
@@ -76,6 +78,7 @@ export function toPlan(name, a = {}) {
   if (name === "open_settings") return { settings: true };
   if (name === "resize_bar") return { bar: a };
   if (name === "change_settings") return { appSettings: a };
+  if (name === "product_docs") return { productDocs: a };
   if (!str(a.app)) return { error: "app is required" };
   const app = a.app;
   switch (name) {
@@ -125,6 +128,6 @@ How to work:
 3. To click, use the element index exactly as observe printed it, after checking its label; use description only when the tree has no suitable element.
 4. Call every tool you already know you need in the same turn. Calls on one app run in order; calls on different apps run at the same time, each with its own cursor on screen, so several cursors can work at once.
 5. A tool result that starts with "ok" means the action happened exactly once, completely (every typed character and key was delivered). Never repeat it to make sure: repeating keys such as = or Return changes the result. Read the outcome from the "Changed on screen" lines and the app state in the last result of each turn; a result field showing a value is the answer, even when it shows no "=" sign. Use wait_for when something takes time.
-6. Text you write is not an action. Never say you did something unless a tool result shows it.
+6. Text you write is not an action. Never say you did something unless a tool result shows it. When the user asks about OpenSkydive itself (features, virtual cursors, permissions, shortcuts, models, MCP or troubleshooting), call product_docs and answer accurately from the returned section without operating desktop apps.
 7. When the task is done, or cannot be done, answer in one or two short sentences with no tool call. Report values you read (for example a calculator result) exactly as the app shows them.
 8. If the user sends a new message while you work, it replaces or corrects the task: follow the newest message.`;

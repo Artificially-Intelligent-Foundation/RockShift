@@ -15,6 +15,7 @@ import { logCall } from "./carry.js";
 import { openApp, openSettings, wantsDraw } from "./tools.js";
 import { resizeBar } from "./bar.js";
 import { changeSettings } from "./appsettings.js";
+import { lookupProductDocs } from "./product-docs.js";
 import { agentName, resolveStep } from "../step.js";
 import { togetherPlans, drawsIn, actTogether } from "./together.js";
 
@@ -166,6 +167,7 @@ export class DelegateRun {
     try {
       result = name === "open_app" ? await this.open(args) : name === "open_settings" ? await this.settings()
         : name === "resize_bar" ? await this.resize(args) : name === "change_settings" ? await this.changeSettings(args)
+        : name === "product_docs" ? this.productDocs(args)
         : together ? await actTogether(together.plans, (plan, cursor) => this.rt.call("act", plan, CLIENT, { signal, onStep: (s) => this.onStep(s, cursor) }))
           : await this.rt.call(name, args, CLIENT, { signal, onStep: (s) => this.onStep(s) });
     } catch (e) {
@@ -219,6 +221,11 @@ export class DelegateRun {
 
   async changeSettings(args) {
     const note = await changeSettings(args);
+    return text(note, note.startsWith("error"));
+  }
+
+  productDocs(args) {
+    const note = lookupProductDocs(args);
     return text(note, note.startsWith("error"));
   }
 

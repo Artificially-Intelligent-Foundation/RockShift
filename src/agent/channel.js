@@ -20,6 +20,7 @@ import { TOOLS } from "../tools.js";
 import { SETTINGS_HELP } from "./tools.js";
 import { BAR_HELP, BAR_PROPERTIES } from "./bar.js";
 import { APP_SETTINGS_HELP, APP_SETTINGS_PROPERTIES } from "./appsettings.js";
+import { PRODUCT_DOCS_HELP, PRODUCT_DOCS_PROPERTIES, lookupProductDocs } from "./product-docs.js";
 import { DelegateRun, CLIENT } from "./delegate.js";
 import { TOGETHER_TOOL, togetherPlans, drawsIn, actTogether } from "./together.js";
 import { withContext } from "./thread.js";
@@ -37,6 +38,7 @@ export const CHANNEL_TOOLS = [
   { name: "open_settings", description: SETTINGS_HELP, inputSchema: { type: "object", properties: {} } },
   { name: "resize_bar", description: BAR_HELP, inputSchema: { type: "object", properties: BAR_PROPERTIES } },
   { name: "change_settings", description: APP_SETTINGS_HELP, inputSchema: { type: "object", properties: APP_SETTINGS_PROPERTIES } },
+  { name: "product_docs", description: PRODUCT_DOCS_HELP, inputSchema: { type: "object", properties: PRODUCT_DOCS_PROPERTIES } },
   {
     name: "reply",
     description: "Answer the command bar user for the task run_id: one or two short sentences in the user's language. Call it once, when the task is done or cannot be done. " +
@@ -245,6 +247,7 @@ export class Channel {
     if (name === "open_settings") return this.run({ id: "direct", instruction: "", emit: () => {} }).settings();
     if (name === "resize_bar") return this.run({ id: "direct", instruction: "", emit: () => {} }).resize(args);
     if (name === "change_settings") return this.run({ id: "direct", instruction: "", emit: () => {} }).changeSettings(args);
+    if (name === "product_docs") { const s = lookupProductDocs(args); return note(s, s.startsWith("error")); }
     return this.rt.call(name, args, CLIENT);
   }
 

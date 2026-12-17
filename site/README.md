@@ -19,6 +19,7 @@ Taiwan wording), as separate static HTML so crawlers and AI search read each lan
 | Page | English | 简体中文 | 繁體中文 |
 |---|---|---|---|
 | Home | `index.html` | `zh-CN/index.html` | `zh-TW/index.html` |
+| Wiki | `wiki.html` | `zh-CN/wiki.html` | `zh-TW/wiki.html` |
 | Context hub | `context-hub.html` | `zh-CN/context-hub.html` | `zh-TW/context-hub.html` |
 | Benchmarks | `benchmarks.html` | `zh-CN/benchmarks.html` | `zh-TW/benchmarks.html` |
 | Pricing | `pricing.html` | `zh-CN/pricing.html` | `zh-TW/pricing.html` |

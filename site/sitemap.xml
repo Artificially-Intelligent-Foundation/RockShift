@@ -84,5 +84,26 @@
     <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/pricing.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/pricing.html"/>
   </url>
-  <url><loc>https://openskydive.bot/llms.txt</loc><lastmod>2026-12-16</lastmod><priority>0.3</priority></url>
+  <url>
+    <loc>https://openskydive.bot/wiki.html</loc><lastmod>2026-12-17</lastmod><priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/wiki.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-CN/wiki.html</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/wiki.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-TW/wiki.html</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/wiki.html"/>
+  </url>
+  <url><loc>https://openskydive.bot/llms.txt</loc><lastmod>2026-12-17</lastmod><priority>0.3</priority></url>
 </urlset>
