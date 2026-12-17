@@ -148,3 +148,14 @@ test("Windows AX text: title bar and panes are chrome, controls are content; lin
   assert.deepEqual(parseAxLine("\t5 check box Word wrap"), { id: undefined, text: "Word wrap", label: "Word wrap" });
   assert.deepEqual(parseAxLine("\t\t\t7 text Description: Display is 0, ID: CalculatorResults"), { id: "CalculatorResults", text: "Display is 0", label: "Display is 0" });
 });
+
+test("macOS: open_app tries an unknown bundle id once more by its last part as the app's name", async () => {
+  const ran = [];
+  const known = new Set(["-b com.apple.Numbers", "-a Numbers", "-a TextEdit"]);
+  const run = (cmd, args, _o, cb) => { ran.push(args.join(" ")); cb(known.has(args.slice(-2).join(" ")) ? null : new Error("LSCopyApplicationURLsForBundleIdentifier() failed")); };
+  assert.equal(await darwin.openApp("com.apple.Numbers", {}, run), "com.apple.Numbers");
+  assert.equal(await darwin.openApp("com.apple.iWork.Numbers", {}, run), "Numbers");
+  assert.equal(await darwin.openApp("TextEdit", { front: true }, run), "TextEdit");
+  await assert.rejects(darwin.openApp("com.example.Nothing", {}, run), /^Error: open com\.example\.Nothing: LSCopyApplicationURLs/);
+  assert.deepEqual(ran, ["-g -b com.apple.Numbers", "-g -b com.apple.iWork.Numbers", "-g -a Numbers", "-a TextEdit", "-g -b com.example.Nothing", "-g -a Nothing"]);
+});

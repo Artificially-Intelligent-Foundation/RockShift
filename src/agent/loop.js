@@ -240,8 +240,10 @@ export class AgentRun {
       else if (denied) out = { text: `error: ${denied}` };
       else if (p.open) {
         // The front is one for the whole host: bringing an app up waits for any drawing and runs alone.
-        await this.rt.run(() => openApp(p.open, { front: p.front }), { ...KEEP, ...(p.front ? { exclusive: true } : { app: p.open }), label: `OpenSkydive ${name} ${p.open}` });
-        out = { text: p.front ? `ok: ${p.open} is now the front app` : `ok: ${p.open} is running in the background` };
+        const opened = await this.rt.run(() => openApp(p.open, { front: p.front }), { ...KEEP, ...(p.front ? { exclusive: true } : { app: p.open }), label: `OpenSkydive ${name} ${p.open}` });
+        // Opened by name after its bundle id was unknown (darwin.js openApp): say which name to use.
+        const as = typeof opened === "string" && opened !== p.open ? `${opened} (no installed app has the id ${p.open}; call it "${opened}" from now on)` : p.open;
+        out = { text: p.front ? `ok: ${as} is now the front app` : `ok: ${as} is running in the background` };
       }
       else if (p.settings) {
         await this.rt.run(() => openSettings(), { ...KEEP, exclusive: true, label: "OpenSkydive open_settings" });

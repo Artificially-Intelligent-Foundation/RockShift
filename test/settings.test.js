@@ -26,6 +26,7 @@ test("instructions and memory reach the system prompt; reset clears memory", () 
   assert.match(p, /"compute 2\+2" -> 4/);
   assert.match(p, /"open Notes \/ no, Safari" -> \(stopped by the user\)/, "stopped and steered runs are kept");
   assert.match(p, /Answer in French\./);
+  assert.match(p, /may have changed since: look again with a tool before you answer from them/, "a past blocker (locked screen) is not taken as still true");
   mem.reset();
   assert.ok(!existsSync(mem.file));
   assert.doesNotMatch(systemPrompt({}, mem), /Recent tasks/);
