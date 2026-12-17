@@ -168,7 +168,8 @@ async function scoreboard(out, ids, rows) {
   const ty = 400 + ids.length * 140 + 30;
   items.push(text("Passed", 220, ty + 10, 44, GREY, "bold"));
   totals.forEach((s, i) => {
-    const med = s.ms.sort((a, b) => a - b)[Math.floor((s.ms.length - 1) / 2)];
+    const v = s.ms.sort((a, b) => a - b), h = Math.floor(v.length / 2);
+    const med = v.length ? (v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) : undefined;
     items.push(text(`${s.pass}/${ids.length}${med !== undefined ? ` · median ${med.toFixed(1)} s` : ""}`, colX(i), ty + 10, 44, "#ffffff", "mono", "center"));
   });
   const png = join(out, "composed", "scoreboard.png");
