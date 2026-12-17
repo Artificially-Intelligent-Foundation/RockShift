@@ -139,10 +139,12 @@ export class AgentRun {
       const onApp = new Map(); // app -> its last call this turn
       let r = null;
       let err = null;
+      let thinking = false;
       try {
         await this.video?.flush();
         r = await this.brain.turn({
           messages: this.view(), tools: this.tools(), signal,
+          onThought: () => { if (!thinking) { thinking = true; this.status("thinking"); } },
           onText: (delta) => this.emit({ type: "text", delta }),
           onRetry: (r) => this.status("planning", `${r.error ? `model unreachable (${r.error})` : `model busy (HTTP ${r.status})`}, retrying in ${Math.round(r.wait_ms / 1000)} s`),
           onToolCall: (call) => {

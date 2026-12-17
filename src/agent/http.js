@@ -96,8 +96,9 @@ function events(req, res, url, runs) {
   const raw = req.headers["last-event-id"] ?? url.searchParams.get("after");
   const only = url.searchParams.get("run_id");
   let after = raw != null && raw !== "" ? Number(raw) : NaN;
+  if (Number.isFinite(after) && after > runs.seq) after = NaN;
   if (!Number.isFinite(after)) {
-    const id = only ?? (runs.active && !runs.active.result ? runs.active.id : null);
+    const id = only ?? runs.active?.id ?? null;
     const first = id ? runs.events.find((e) => e.run_id === id) : null;
     after = first ? first.seq - 1 : runs.seq;
   }

@@ -108,6 +108,7 @@ public sealed class AgentClient
 
     public async IAsyncEnumerable<AgentEvent> EventsAsync([EnumeratorCancellation] CancellationToken ct)
     {
+        string? lastEventId = null;
         while (!ct.IsCancellationRequested)
         {
             HttpResponseMessage? resp = null;
@@ -116,6 +117,7 @@ public sealed class AgentClient
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, new Uri(baseUri, "events"));
                 req.Headers.Accept.ParseAdd("text/event-stream");
+                if (!string.IsNullOrEmpty(lastEventId)) req.Headers.TryAddWithoutValidation("Last-Event-ID", lastEventId);
                 resp = await SharedHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
                 if (resp.IsSuccessStatusCode)
                     stream = await resp.Content.ReadAsStreamAsync(ct);
@@ -131,6 +133,7 @@ public sealed class AgentClient
                     try { line = await reader.ReadLineAsync(ct); }
                     catch { break; }
                     if (line is null) break;
+                    if (line.StartsWith("id:", StringComparison.Ordinal)) { lastEventId = line[3..].Trim(); continue; }
                     if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
                     var ev = DecodeEvent(line[5..].Trim());
                     if (ev is not null) yield return ev;

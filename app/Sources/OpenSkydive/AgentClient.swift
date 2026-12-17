@@ -74,14 +74,17 @@ struct AgentClient {
     func events() -> AsyncStream<AgentEvent> {
         AsyncStream { continuation in
             let task = Task {
+                var lastEventID: String?
                 while !Task.isCancelled {
                     do {
                         var req = URLRequest(url: base.appendingPathComponent("events"))
                         req.timeoutInterval = 3600
                         req.setValue("text/event-stream", forHTTPHeaderField: "accept")
+                        if let lastEventID, !lastEventID.isEmpty { req.setValue(lastEventID, forHTTPHeaderField: "Last-Event-ID") }
                         let (bytes, resp) = try await URLSession.shared.bytes(for: req)
                         if (resp as? HTTPURLResponse)?.statusCode == 200 {
                             for try await line in bytes.lines {
+                                if line.hasPrefix("id:") { lastEventID = line.dropFirst(3).trimmingCharacters(in: .whitespaces); continue }
                                 guard line.hasPrefix("data:") else { continue }
                                 let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
                                 if let e = Self.decode(payload) { continuation.yield(e) }
