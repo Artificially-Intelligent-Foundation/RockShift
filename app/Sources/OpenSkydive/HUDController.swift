@@ -56,6 +56,8 @@ final class HUDController {
     private let settings: AppSettings
     private let panel: HUDPanel
     private let flight = PanelFlight()
+    /// The factor the panel was last sized for; the content draws at it (ScaledContent).
+    private let contentScale: PanelScale
     /// The run's result, floating where the run acted rather than under the bar.
     private var output: OutputFloat!
     /// While the run goes on with the bar away: our mark and a small status capsule at the top.
@@ -78,6 +80,7 @@ final class HUDController {
 
     init(settings: AppSettings, supervisor: ServiceSupervisor) {
         self.settings = settings
+        contentScale = PanelScale(settings.hudScale)
         model = HUDModel(supervisor: supervisor, settings: settings)
         panel = HUDPanel(contentRect: NSRect(origin: .zero, size: Self.size),
                          styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -90,7 +93,7 @@ final class HUDController {
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let view = ScaledContent(settings: settings) {
+        let view = ScaledContent(scale: contentScale) {
             HUDView(model: model, supervisor: supervisor, board: board, openSettings: { [weak self] in self?.onOpenSettings?() })
         }
         .modifier(FlightEffect(state: flight.state))
@@ -276,6 +279,7 @@ final class HUDController {
     /// The top stays put; a new width (a new scale) keeps the bar's horizontal centre.
     private func resize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) {
         let size = panelSize(expanded: expanded, rows: rows, scale: scale)
+        contentScale.set(scale ?? settings.hudScale)
         var f = panel.frame
         guard abs(f.height - size.height) > 0.5 || abs(f.width - size.width) > 0.5 else { return }
         f.origin.x = f.midX - size.width / 2
@@ -294,6 +298,7 @@ final class HUDController {
     /// Where the user last dragged the bar, else top centre of the screen under the pointer (HUDPlacement).
     private func position() {
         let size = panelSize()
+        contentScale.set(settings.hudScale)
         let f = HUDPlacement.frame(for: size)
         placedTopLeft = NSPoint(x: f.minX, y: f.maxY)
         panel.setFrame(f, display: true)

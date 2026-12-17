@@ -22,6 +22,8 @@ private final class OutputPanel: NSPanel {
 final class OutputFloat {
     private let model: HUDModel
     private let settings: AppSettings
+    /// The factor the panel was last sized for; the content draws at it (ScaledContent).
+    private let contentScale: PanelScale
     private let panel: OutputPanel
     /// The command bar's frame, or where it opens while it is away (HUDController): a result with no step
     /// on screen appears under it.
@@ -44,6 +46,7 @@ final class OutputFloat {
     init(model: HUDModel, settings: AppSettings, barFrame: @escaping () -> NSRect) {
         self.model = model
         self.settings = settings
+        contentScale = PanelScale(settings.hudScale)
         self.barFrame = barFrame
         panel = OutputPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
                             backing: .buffered, defer: false)
@@ -55,7 +58,7 @@ final class OutputFloat {
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let view = ScaledContent(settings: settings) {
+        let view = ScaledContent(scale: contentScale) {
             OutputCard(model: model)
                 .padding(Self.margin)
                 // Glass pixels are drawn by the compositor and would pass clicks through: this fill keeps the
@@ -111,6 +114,7 @@ final class OutputFloat {
         guard !panel.isVisible else { return }
         pinned = false
         let size = size(open: false)
+        contentScale.set(settings.hudScale)
         let f: NSRect
         if let tip = lastTip {
             f = frame(near: tip, size: size)
@@ -158,6 +162,7 @@ final class OutputFloat {
     /// Opening the transcript grows the card downward (upward when the screen ends first); the top stays put.
     private func resize(open: Bool? = nil, scale: Double? = nil, text: String? = nil) {
         let size = size(open: open, scale: scale, text: text)
+        contentScale.set(scale ?? settings.hudScale)
         var f = panel.frame
         guard abs(f.height - size.height) > 0.5 || abs(f.width - size.width) > 0.5 else { return }
         f.origin.y = f.maxY - size.height

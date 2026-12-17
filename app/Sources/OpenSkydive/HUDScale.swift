@@ -32,15 +32,28 @@ enum HUDScale {
     }
 }
 
+/// The scale a panel was last sized for. Its controller sets it just before `setFrame`, so the drawing and the
+/// panel always use one factor. Reading AppSettings.hudScale here instead lagged one step: the controllers
+/// resize from a @Published sink, which runs before the property changes, and the layout that resize forces
+/// evaluated the content with the old factor and used up its refresh, so a 130% bar stayed drawn at 100%
+/// (or the reverse) and its ends were cut off by the panel.
+@MainActor
+final class PanelScale: ObservableObject {
+    @Published var value: CGFloat
+    init(_ value: Double) { self.value = CGFloat(value) }
+    /// Takes the new factor; assigning an equal one would only redraw.
+    func set(_ s: Double) { if abs(value - CGFloat(s)) > 0.0001 { value = CGFloat(s) } }
+}
+
 /// Lays `content` out at its design size and draws it scaled from the top-left corner, so every font,
 /// padding and control changes in proportion. The panel around it is sized by the same factor
 /// (HUDController), and clicks follow the scaled drawing.
 struct ScaledContent<Content: View>: View {
-    @ObservedObject var settings: AppSettings
+    @ObservedObject var scale: PanelScale
     @ViewBuilder var content: Content
 
     var body: some View {
-        let s = CGFloat(settings.hudScale)
+        let s = scale.value
         GeometryReader { geo in
             content
                 .frame(width: geo.size.width / s, height: geo.size.height / s)

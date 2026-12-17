@@ -20,6 +20,8 @@ private final class BadgePanel: NSPanel {
 final class RunBadge {
     private let model: HUDModel
     private let settings: AppSettings
+    /// The factor the panel was last sized for; the content draws at it (ScaledContent).
+    private let contentScale: PanelScale
     private let panel: BadgePanel
     private let barVisible: () -> Bool
     private var subs = Set<AnyCancellable>()
@@ -30,6 +32,7 @@ final class RunBadge {
     init(model: HUDModel, settings: AppSettings, openBar: @escaping () -> Void, barVisible: @escaping () -> Bool) {
         self.model = model
         self.settings = settings
+        contentScale = PanelScale(settings.hudScale)
         self.barVisible = barVisible
         panel = BadgePanel(contentRect: NSRect(origin: .zero, size: Self.size),
                            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: false)
@@ -40,7 +43,7 @@ final class RunBadge {
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let view = ScaledContent(settings: settings) { RunBadgeView(model: model, openBar: openBar) }
+        let view = ScaledContent(scale: contentScale) { RunBadgeView(model: model, openBar: openBar) }
         panel.contentView = BadgeHost(rootView: LocalizedRoot { view })
         // @Published sinks run before the property changes, so they pass the new value on.
         model.$phase.map { $0 == .running }.removeDuplicates().sink { [weak self] running in
@@ -62,6 +65,7 @@ final class RunBadge {
 
     /// Top centre of where the bar opens (HUDPlacement), its top edge on the bar's.
     private func place() {
+        contentScale.set(settings.hudScale)
         let s = CGFloat(settings.hudScale)
         let bar = HUDPlacement.frame(for: NSSize(width: HUDController.size.width * s, height: HUDController.size.height * s))
         let size = NSSize(width: (Self.size.width * s).rounded(), height: (Self.size.height * s).rounded())
