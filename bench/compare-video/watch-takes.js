@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Waits for new kept takes in results.json, then checks and composes them.
 //
-//   node bench/compare-video/watch-takes.js [--out <dir>] [--every 60] [--once]
+//   node bench/compare-video/watch-takes.js [--out <dir>] [--every 60] [--once] [--hold <id,id>]
 //
 // A kept take is a row with a file and no `discarded`. For every new one: scan-text.js with the
 // privacy pattern below (file browsers, file names, email addresses, screenshot names), the hits
@@ -9,6 +9,7 @@
 // take for all three tools and got a new one is composed (compose.js). The run exits after one
 // round of work (or at once with --once when there is nothing new), so whoever started it can
 // review the results before the next round. Seen takes are kept in <out>/.watch-seen.json.
+// --hold names scenarios that are scanned but not composed (their takes are being re-made).
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,6 +22,7 @@ export const PRIVACY = String.raw`[^.\s]\.(numbers|pages|key|docx?|xlsx?)\b|(Num
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const every = Number(flag("--every") ?? 60) * 1000;
+const hold = new Set((flag("--hold") ?? "").split(",").filter(Boolean));
 const here = (f) => new URL(f, import.meta.url).pathname;
 const node = (script, argv) => new Promise((ok) => execFile(process.execPath, [here(script), ...argv],
   { maxBuffer: 64 << 20, timeout: 3600000 }, (err, out, errOut) => ok({ code: err ? err.code ?? 1 : 0, out, err: errOut })));
@@ -51,7 +53,7 @@ async function main() {
   const touched = [...new Set(fresh.map((r) => r.scenario))];
   const composed = [];
   for (const id of touched) {
-    if (!ORDER.every((t) => byScenario[id]?.[t])) continue;
+    if (hold.has(id) || !ORDER.every((t) => byScenario[id]?.[t])) continue;
     const res = await node("compose.js", [id, "--out", out]);
     composed.push({ scenario: id, ok: res.code === 0, error: res.code ? res.err.slice(-300) : undefined });
   }
