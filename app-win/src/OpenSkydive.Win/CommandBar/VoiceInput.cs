@@ -47,6 +47,21 @@ public sealed class VoiceInput : IDisposable
         return ("windows", SpeechLanguages.Resolve(prefs.SpeechLanguage), null);
     }
 
+    /// <summary>
+    /// The name of the engine picked in the menu when <see cref="Resolve"/> left it for Windows speech (Doubao without an
+    /// App ID and Access Token, Mars Voice signed out or past the plan, a local model not installed), else null.
+    /// </summary>
+    static string? Unready(AppPrefs prefs)
+    {
+        if (LocalVoiceModels.ModelId(prefs.SpeechEngine) is { } id) return LocalVoiceModels.Shared.Model(id)?.DisplayName ?? id;
+        return prefs.SpeechEngine switch
+        {
+            "doubao" => Loc.T("Voice_DoubaoName"),
+            MarsVoice.Engine => Loc.T("Voice_MarsName"),
+            _ => null,
+        };
+    }
+
     public async void Start(
         string serviceUrl,
         bool continuous,
@@ -106,7 +121,10 @@ public sealed class VoiceInput : IDisposable
             return;
         }
 
-        ActiveEngineLabel = Loc.Format("Voice_ListeningIn", SpeechLanguages.Name(arg));
+        // The menu still ticks the picked engine: say that this take falls back to Windows speech, and why.
+        ActiveEngineLabel = Unready(AppPrefs.Shared) is { } picked
+            ? Loc.Format("Voice_FallbackWindows", picked, SpeechLanguages.Name(arg))
+            : Loc.Format("Voice_ListeningIn", SpeechLanguages.Name(arg));
         // A lightweight mic RMS meter alongside Windows speech keeps the waveform live.
         _ = mic.Start(_ => { }, lvl => OnMain(() => onLevel(lvl)));
         void Heard(string utt) => OnMain(() =>
