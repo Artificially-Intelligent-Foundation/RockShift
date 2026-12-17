@@ -92,26 +92,38 @@ function run() {
 }`;
 export const mainDisplay = async () => JSON.parse(await jxa(DISPLAY));
 
-// Window 1 of an app: get or set its frame through System Events (no activation).
+// Window 1 of an app: get or set its frame through System Events (no activation). With several
+// processes of one bundle id (browser gateways run Chrome copies) the installed copy, under
+// /Applications or /System/Applications, is the one meant.
+// System Events reports one application file for all copies, so the copy is picked by pid here.
+async function PROC(bundle) {
+  const all = (await apps()).filter((a) => a.bundle === bundle);
+  const pick = all.find((a) => /^\/(System\/)?Applications\//.test(a.path ?? "")) ?? all[0];
+  const who = pick ? `first process whose unix id is ${pick.pid}` : `first process whose bundle identifier is ${asq(bundle)}`;
+  return `tell application "System Events"
+  tell (${who})`;
+}
 export async function windowFrame(bundle) {
-  const out = await applescript(`tell application "System Events" to tell (first process whose bundle identifier is ${asq(bundle)})
+  const out = await applescript(`${await PROC(bundle)}
     if (count of windows) is 0 then return ""
     set {px, py} to position of window 1
     set {sw, sh} to size of window 1
     return (px as text) & "," & (py as text) & "," & (sw as text) & "," & (sh as text)
-  end tell`).catch(() => "");
+  end tell
+end tell`).catch(() => "");
   if (!out) return null;
   const [x, y, w, h] = out.split(",").map(Number);
   return { x, y, w, h };
 }
 // Size first, then position (twice): a window with a fixed width is otherwise re-placed by the
 // size change.
-export const setWindowFrame = (bundle, f) => applescript(`tell application "System Events" to tell (first process whose bundle identifier is ${asq(bundle)})
+export const setWindowFrame = async (bundle, f) => applescript(`${await PROC(bundle)}
     set size of window 1 to {${Math.round(f.w)}, ${Math.round(f.h)}}
     set position of window 1 to {${Math.round(f.x)}, ${Math.round(f.y)}}
     delay 0.2
     set position of window 1 to {${Math.round(f.x)}, ${Math.round(f.y)}}
-  end tell`).catch(() => null);
+  end tell
+end tell`).catch(() => null);
 
 // Quits an app by bundle id and waits for it to go; `open -g` starts one in the background.
 export async function quit(bundle, timeout = 15000) {

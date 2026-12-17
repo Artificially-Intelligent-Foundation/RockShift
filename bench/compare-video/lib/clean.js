@@ -36,7 +36,7 @@ export async function moveDialogsAside() {
   return false;
 }
 
-export async function preflight({ keep, dark = true }) {
+export async function preflight({ keep, show = [], dark = true }) {
   const state = { front: await frontApp(), appearance: appearanceSetting(await appearance()), pointer: await pointer(),
     input: await inputSource(), audioIn: await tryRun("SwitchAudioSource", ["-c", "-t", "input"]), hidden: [], frames: [] };
   if (state.input !== ENGLISH_INPUT) await inputSource(ENGLISH_INPUT);
@@ -46,6 +46,11 @@ export async function preflight({ keep, dark = true }) {
   const copies = (a) => all.filter((b) => b.bundle === a.bundle).length > 1 && !/^\/(System\/)?Applications\//.test(a.path ?? "");
   const hide = all.filter((a) => !a.hidden && (!keep.includes(a.bundle) || copies(a)) && a.pid > 0);
   state.hidden = await hidePids(hide.map((a) => a.pid));
+  // The scenario's own apps must be on screen: an earlier take or session may have left one hidden
+  // (a hidden Chrome kept the game page out of the frame). They are hidden again on restore.
+  const shown = all.filter((a) => a.hidden && show.includes(a.bundle) && !copies(a) && a.pid > 0).map((a) => a.pid);
+  if (shown.length) await unhidePids(shown);
+  state.shown = shown;
   if (dark) await appearance("dark");
   await moveDialogsAside();
   const p = state.pointer;
@@ -72,6 +77,7 @@ export async function park(state, bundles, frame = PARK) {
 export async function restore(state) {
   const steps = [
     () => Promise.all(state.frames.map((f) => setWindowFrame(f.bundle, f.frame))),
+    () => state.shown?.length && hidePids(state.shown),
     async () => {
       await unhidePids(state.hidden);
       const still = (await apps()).filter((a) => a.hidden && state.hidden.includes(a.pid));
