@@ -52,6 +52,12 @@ async function openFromChatGPT() {
 // the speakers. t0 is the end of playback; speech_ms is logged apart.
 const VOICE = { device: "BlackHole 2ch", voice: "Zoe (Premium)", rate: "170" };
 const useVoice = () => (process.env.SKYDIVE_INPUT || "voice") === "voice";
+// How an instruction is spoken when its written form does not survive speech (lead, 2026-12-17:
+// the hyphen of "trip-1" was lost, so Skydive's rename-files retry says it). Keyed by instruction.
+const SPOKEN = {
+  "Rename the five files in osd-compare/photos to trip-1 to trip-5, keeping their extensions.":
+    "Rename the five files in osd-compare/photos to trip hyphen 1 to trip hyphen 5, keeping their extensions.",
+};
 // Allows the macOS prompt for Skydive's microphone (the voice route needs it; it is asked once).
 const allowSkydiveMic = () => applescript(`tell application "System Events"
     repeat with p in {"UserNotificationCenter", "CoreServicesUIAgent"}
@@ -155,7 +161,8 @@ export default {
     if ((await windows()).some((x) => x.owner === "Skydive" && x.name === "Set Up Skydive")) {
       throw new Error('Skydive opened its "Set Up Skydive" window: finish its onboarding first');
     }
-    this.extra = { input_route: "voice", tts: `${VOICE.voice} -r ${VOICE.rate}` };
+    const spoken = SPOKEN[instruction] ?? instruction;
+    this.extra = { input_route: "voice", tts: `${VOICE.voice} -r ${VOICE.rate}`, spoken_instruction: spoken };
     if (!submit) return null;
     // Skydive's usage pause: Continue at most once per batch, then speak in this same helper session.
     const p = await clearPause();
@@ -165,7 +172,7 @@ export default {
     const composerBefore = await composer();
     const historyBefore = (await history())[0] ?? "";
     const started = Date.now();
-    await run("say", ["-v", VOICE.voice, "-r", VOICE.rate, "-a", VOICE.device, instruction], { timeout: 120000 });
+    await run("say", ["-v", VOICE.voice, "-r", VOICE.rate, "-a", VOICE.device, spoken], { timeout: 120000 });
     const t0 = Date.now();
     this.extra.speech_ms = t0 - started;
     if ((await composer()) !== composerBefore) throw new Error("ChatGPT's composer changed during the spoken prompt");
