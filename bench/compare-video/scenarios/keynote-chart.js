@@ -33,6 +33,17 @@ export function chartFacts(xml) {
   return f;
 }
 
+// A PowerPoint export opens Keynote's "Warnings — chart.key" window ("There aren't any warnings"),
+// which then covers the slide in the recording (seen in the first osd and Freefall takes): close
+// it after every export, so the readback leaves the screen as it found it.
+const closeWarnings = () => applescript(`tell application "System Events" to tell (first process whose bundle identifier is ${asq(KN)})
+  repeat with w in (every window whose name starts with "Warnings")
+    try
+      click (first button of w whose subrole is "AXCloseButton")
+    end try
+  end repeat
+end tell`).catch(() => {});
+
 export async function exportCharts(timeoutS = 20) {
   const dir = mkdtempSync(join(tmpdir(), "osd-keynote-"));
   try {
@@ -44,7 +55,10 @@ export async function exportCharts(timeoutS = 20) {
     end tell`, (timeoutS + 5) * 1000);
     const names = (await sh("unzip", ["-Z1", out])).split("\n").filter((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n));
     return await Promise.all(names.map((n) => sh("unzip", ["-p", out, n])));
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    await closeWarnings();
+  }
 }
 
 export default {
