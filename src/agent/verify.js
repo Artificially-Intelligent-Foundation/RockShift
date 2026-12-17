@@ -20,6 +20,12 @@ export const JUDGE = "Review the result as a strict checker. Compare the user's 
   "not with what the assistant said or meant to do. Reply with one line only: DONE if they show every part of the request, " +
   "or NOT DONE: <the part that is missing or wrong>.";
 
+// An answer that says the task is blocked. A planner reads the recent tasks in its prompt and
+// repeated one's "The Mac's screen is locked" without a single look, long after the unlock.
+const BLOCKED = /\b(locked|unlock|permission|not (open|running|available|found|visible)|cannot|can't|unable)\b/i;
+export const LOOK_FIRST = "You have not looked at any app in this run, so you cannot know that. What stopped an earlier task may be gone: " +
+  "observe the app the request is about (screenshot true), then continue the task or say what you saw.";
+
 const ok = (text) => !/^(error|failed|cancelled)/.test(text ?? "");
 const appOf = (call) => { try { return JSON.parse(call.function.arguments || "{}").app ?? null; } catch { return null; } };
 
@@ -30,11 +36,17 @@ export class Verifier {
     this.asks = 0;
     this.changed = false; // anything changed since the last verdict
     this.verdicts = 0;
+    this.looked = false; // an app was observed in this run
+    this.blockAsked = false;
   }
 
   // After an answer: {push: message} to send the run back, {end: text} to end it as not done, or
   // null to let the answer stand. judge: {brain, view(), signal} for a verdict, or null.
-  async review(tools, judge) {
+  async review(tools, judge, answer = "") {
+    if (this.enabled && !this.looked && !this.blockAsked && BLOCKED.test(answer) && tools.some((t) => t.function?.name === "observe")) {
+      this.blockAsked = true;
+      return { push: LOOK_FIRST };
+    }
     const ask = this.ask(tools);
     if (ask) return { push: ask };
     if (!this.enabled || !judge?.brain || !this.changed || this.verdicts >= MAX_VERDICTS) return null;
@@ -56,7 +68,7 @@ export class Verifier {
       const app = appOf(r.call);
       if (!app) continue;
       if (CHANGES.has(name)) { this.unchecked.set(app.toLowerCase(), app); this.changed = true; }
-      else if (CHECKS.has(name) && ok(r.text)) this.unchecked.delete(app.toLowerCase());
+      else if (CHECKS.has(name) && ok(r.text)) { this.unchecked.delete(app.toLowerCase()); this.looked = true; }
     }
   }
 

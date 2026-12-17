@@ -80,6 +80,21 @@ export function drawNote(canDraw) {
 }
 
 const str = (v) => typeof v === "string" && v.length > 0;
+
+// A table a model wrote with escaped separators (backslash-t, backslash-n: "Region\\tQ1\\nNorth\\t120")
+// would be typed as those characters into one cell. Text with no real tab or newline whose lines,
+// split at a literal \n, all split at a literal \t into the same number (2 or more) of values is
+// such a table, and gets real tabs and newlines. Anything else (a path such as C:\temp\new) is
+// typed as written.
+export function tableText(text) {
+  if (/[\t\n]/.test(text) || !text.includes("\\t")) return text;
+  const rows = text.split("\\n");
+  const body = rows.at(-1) === "" ? rows.slice(0, -1) : rows;
+  if (body.length < 2) return text;
+  const widths = new Set(body.map((r) => r.split("\\t").length));
+  if (widths.size !== 1 || [...widths][0] < 2) return text;
+  return text.replaceAll("\\t", "\t").replaceAll("\\n", "\n");
+}
 const num = (v) => typeof v === "number" && Number.isFinite(v);
 
 // Tool call -> { plan } for the Engine, { observe }, { open }, { settings }, { bar }, or { error } for the model.
@@ -105,7 +120,7 @@ export function toPlan(name, a = {}) {
     case "draw": {
       try { return { plan: { app, steps: [{ draw: penLines(a.lines) }], screenshot: true } }; } catch (e) { return { error: e.message }; }
     }
-    case "type_text": return typeof a.text === "string" ? { plan: { app, steps: [{ type: a.text }] } } : { error: "text is required" };
+    case "type_text": return typeof a.text === "string" ? { plan: { app, steps: [{ type: tableText(a.text) }] } } : { error: "text is required" };
     case "press_key": return str(a.key) ? { plan: { app, steps: [{ key: a.key }] } } : { error: "key is required" };
     case "scroll":
       if (!Number.isInteger(a.element) || !["up", "down", "left", "right"].includes(a.direction)) return { error: "element and direction are required" };
@@ -143,8 +158,9 @@ How to work:
 1. Start with observe on the app unless you already know its elements.
 2. Prefer the keyboard: type_text enters numbers, words and whole expressions at once (in Calculator, type_text "144/12=" computes it). Click only what the keyboard cannot reach.
    Typing adds to what is already there, so clear first when you enter a new value: Escape in Calculator, ${w.mod}+a in a text field to replace it.
-   To put a table into a spreadsheet, select the cell where its top-left value goes, then send the whole table in one type_text: each row's values separated by \\t, and \\n after every row, the last row too (a cell keeps typed text only once Return or Tab ends it). Never enter a table cell by cell, and never press Tab after the last value of a row.
+   To put a table into a spreadsheet, select the cell where its top-left value goes, then send the whole table in one type_text: each row's values separated by a tab character (\\t), and a newline (\\n) after every row, the last row too (a cell keeps typed text only once Return or Tab ends it). Never enter a table cell by cell, and never press Tab after the last value of a row.
 3. To click, use the element index exactly as observe printed it, after checking its label; use description only when the tree has no suitable element.
+   Objects on a canvas (a chart, shape or picture on a slide or page) are often missing from the tree: select one by clicking it on the screenshot, and if the format sidebar does not change to that object's options, press Tab to step through the objects until it does. Toolbar and menu buttons that add or insert create a new object: to change an object that is already there, select it and use its own options, never insert another.
 4. Call every tool you already know you need in the same turn. Calls on one app run in order; calls on different apps run at the same time, each with its own cursor on screen, so several cursors can work at once.
 5. A tool result that starts with "ok" means the action happened exactly once, completely (every typed character and key was delivered). Never repeat it to make sure: repeating keys such as = or Return changes the result. Read the outcome from the "Changed on screen" lines and the app state in the last result of each turn; a result field showing a value is the answer, even when it shows no "=" sign. Use wait_for when something takes time.
 6. Text you write is not an action. Never say you did something unless a tool result shows it. When the user asks about OpenSkydive itself (features, virtual cursors, permissions, shortcuts, models, MCP or troubleshooting), call product_docs and answer accurately from the returned section without operating desktop apps.

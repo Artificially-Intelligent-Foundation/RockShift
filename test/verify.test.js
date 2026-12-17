@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { FakeExecutor } from "./fake-llm.js";
 import { ScriptBrain, tc } from "./fake-brain.js";
 import { AgentRun } from "../src/agent/loop.js";
-import { Verifier, MAX_ASKS } from "../src/agent/verify.js";
+import { Verifier, MAX_ASKS, LOOK_FIRST } from "../src/agent/verify.js";
 import { Engine } from "../src/engine.js";
 
 const SET = "System Settings";
@@ -133,4 +133,16 @@ test("judge: no verdict for a run that changed nothing, and none without judge",
   const off = new ScriptBrain([{ calls: [tc("c", "click", { app: SET, element: 7 })] }, { calls: [tc("o", "observe", { app: SET })] }, { text: "On." }]);
   await runOf(off).start();
   assert.equal(off.requests.length, 3);
+});
+
+test("a 'blocked' answer before any look in this run is sent back once to observe; after a look it stands", async () => {
+  const observe = [{ function: { name: "observe" } }];
+  const v = new Verifier();
+  assert.equal((await v.review(observe, null, "The Mac's screen is locked. Please unlock it.")).push, LOOK_FIRST);
+  assert.equal(await v.review(observe, null, "The Mac's screen is locked."), null, "asked once only");
+  const seen = new Verifier();
+  seen.note([{ call: tc("o", "observe", { app: SET }), text: "ok: state of System Settings follows" }]);
+  assert.equal(await seen.review(observe, null, "I cannot find the setting."), null, "it looked, so its answer stands");
+  assert.equal(await new Verifier().review(observe, null, "It is 3 PM."), null, "an answer that claims no blocker is not held up");
+  assert.equal(await new Verifier().review([], null, "Unable to do that."), null, "nothing to look with");
 });
