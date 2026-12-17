@@ -66,7 +66,20 @@ export async function composeScenario(out, id, rows) {
   const instruction = tools.find((t) => t.row)?.row.instruction ?? "";
 
   // Header and labels, drawn once; the panes go over the dark boxes.
-  const items = [text(`“${instruction}”`, W / 2, 36, 58, "#ffffff", "bold", "center"),
+  // The instruction fits the header (bold SF is about 0.53 em per character); a long one takes two
+  // lines, split at the space nearest its middle.
+  const quoted = `“${instruction}”`;
+  const fit = (s, max) => Math.min(max, Math.floor((W - 1500) / (s.length * 0.53)));
+  let lines = [quoted];
+  if (fit(quoted, 58) < 44) {
+    const mid = quoted.length / 2;
+    let cut = quoted.indexOf(" ", Math.floor(mid));
+    const back = quoted.lastIndexOf(" ", Math.floor(mid));
+    if (cut < 0 || (back > 0 && mid - back < cut - mid)) cut = back;
+    lines = [quoted.slice(0, cut), quoted.slice(cut + 1)];
+  }
+  const head = Math.min(...lines.map((l) => fit(l, lines.length > 1 ? 44 : 58)));
+  const items = [...lines.map((l, k) => text(l, W / 2, lines.length > 1 ? 12 + k * (head + 10) : 36 + (58 - head) / 2, head, "#ffffff", "bold", "center")),
     text(title(id), 64, 48, 36, GREY, "regular"),
     text(tools.some((t) => t.row?.input_route === "voice") ? "same instruction: typed, spoken to Skydive · macOS" : "same typed instruction · macOS", W - 64, 48, 32, GREY, "regular", "right")];
   tools.forEach((t, i) => {
