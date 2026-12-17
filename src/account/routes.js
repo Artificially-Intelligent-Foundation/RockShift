@@ -11,6 +11,8 @@
 // A request with an Origin header is refused: only local programs (the app, the CLI) may call
 // these, never a web page that guessed the port. JSON bodies only, so a page cannot post a form.
 
+import { callbackPage } from "./page.js";
+
 const send = (res, status, body) => {
   res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
   res.end(JSON.stringify(body));
@@ -23,25 +25,18 @@ async function readJson(req) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-const page = (ok, message) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>OpenSkydive</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px -apple-system,system-ui,sans-serif;
-display:grid;place-items:center;min-height:90vh;margin:0;color:#1d1d1f;background:#f5f5f7}main{text-align:center;max-width:28rem;padding:2rem}
-h1{font-size:1.4rem}@media(prefers-color-scheme:dark){body{color:#f5f5f7;background:#1d1d1f}}</style></head><body><main>
-<h1>${ok ? "OpenSkydive is connected · 已连接" : "Sign-in did not finish · 登录未完成"}</h1>
-<p>${message.replace(/[<>&]/g, "")}</p><p>${ok ? "You can close this tab and return to OpenSkydive. 可以关闭此页，回到 OpenSkydive。" : "Return to OpenSkydive and try again. 请回到 OpenSkydive 重试。"}</p>
-</main></body></html>`;
-
 // The browser's return, before the service token check: the state it carries is the credential.
 export async function accountCallback(req, res, url, account, cloud) {
   let ok = true;
+  let email = "";
   let message = "";
   try {
     const s = await account.callback(url.searchParams);
     if (cloud) await cloud.pullSkills().catch(() => {});
-    message = s.email ? `Signed in as ${s.email}.` : "Signed in.";
+    email = s.email ?? "";
   } catch (e) { ok = false; message = e.message; }
   res.writeHead(ok ? 200 : 400, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-  res.end(page(ok, message));
+  res.end(callbackPage({ ok, email, message, acceptLanguage: req.headers["accept-language"] }));
 }
 
 export async function accountRoute(req, res, url, { account, cloud }) {
