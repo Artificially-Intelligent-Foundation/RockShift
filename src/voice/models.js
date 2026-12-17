@@ -46,7 +46,7 @@ export class VoiceModels {
       models: this.entries().map((e) => {
         const job = this.jobs.get(e.id);
         return { id: e.id, name: e.name, detail: e.detail ?? "", languages: e.languages ?? [], size: e.size ?? 0,
-          builtin: !!e.builtin, url: e.url ?? null, path: e.path ?? null, installed: !job && !!detectModel(this.modelDir(e)),
+          builtin: !!e.builtin, recommended: !!e.recommended, url: e.url ?? null, path: e.path ?? null, installed: !job && !!detectModel(this.modelDir(e)),
           state: job?.state ?? "idle", progress: job?.progress ?? 0, error: job?.error ?? e.error ?? null };
       }),
     };

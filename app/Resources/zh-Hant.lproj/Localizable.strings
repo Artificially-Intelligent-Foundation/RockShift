@@ -438,3 +438,26 @@
 "Choose a folder with a sherpa-onnx streaming model (tokens.txt and .onnx files)" = "選擇含有 sherpa-onnx 串流模型的資料夾（tokens.txt 和 .onnx 檔案）";
 "The running service has no local voice models yet. Restart it in Settings > Service." = "正在執行的服務還不支援本機語音模型。請在「設定 > 服務」中重新啟動服務。";
 "Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt." = "本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 串流模型都可以：附 tokens.txt 的 transducer、paraformer 或 CTC 模型。";
+
+/* Settings > Voice > Voice models (VoiceLocalSection) */
+"Voice models" = "語音模型";
+"Show" = "顯示";
+"All %lld" = "全部 %lld";
+"Local %lld" = "本機 %lld";
+"Remote %lld" = "遠端 %lld";
+"Recommended" = "推薦";
+"Built into macOS" = "macOS 內建";
+"Remote" = "遠端";
+"More models" = "更多模型";
+"Installed" = "已安裝";
+"Ready" = "已就緒";
+"Set up" = "設定";
+"Apple dictation" = "Apple 聽寫";
+"Streams as you talk with your vocabulary; one language per take." = "邊說邊出字，支援你的詞庫；每段語音只用一種語言。";
+"On this Mac · no download" = "本機 · 不需下載";
+"Doubao streaming ASR 2.0" = "豆包串流語音辨識 2.0";
+"Volcengine's cloud model: strong on Chinese, names and mixed speech. Audio is sent to Volcengine." = "火山引擎的雲端模型：中文、人名和中英混說辨識能力強。語音會傳送到火山引擎。";
+"Needs an App ID and Access Token" = "需要 App ID 和 Access Token";
+"%@ download" = "下載 %@";
+"Added by you" = "你加入的";
+"Voice models to download and use, your vocabulary and how what you say is cleaned up." = "可下載和使用的語音模型、你的詞庫，以及如何整理你說的話。";

@@ -27,7 +27,7 @@ export function runtimeFor(platform = process.platform, arch = process.arch) {
 
 /** Built-in models: streaming, so the field fills in while the user talks. */
 export const MODELS = [
-  { id: "x-asr-zh-en", name: "X-ASR Chinese–English", languages: ["zh", "en"], punctuation: true,
+  { id: "x-asr-zh-en", name: "X-ASR Chinese–English", languages: ["zh", "en"], punctuation: true, recommended: true,
     detail: "Streaming zipformer, 160 ms chunks, int8, with punctuation",
     url: `${RELEASE}/asr-models/sherpa-onnx-x-asr-160ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05.tar.bz2`,
     size: 133898007, sha256: "8a6fca056e1a342546edd78be4d50274e2c01898e7b8ae8fc336f6410319c399" },

@@ -10,6 +10,7 @@ struct LocalVoiceModel: Decodable, Identifiable, Equatable {
     var languages: [String]
     var size: Int
     var builtin: Bool
+    var recommended: Bool?
     var installed: Bool
     var state: String
     var progress: Double

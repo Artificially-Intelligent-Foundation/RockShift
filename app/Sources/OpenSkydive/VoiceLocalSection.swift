@@ -1,41 +1,139 @@
-// Settings > Voice > Local models: the voice models that run on this computer (sherpa-onnx streaming
-// models, served by the OpenSkydive service). Each row downloads, shows progress, cancels, uses or deletes
-// a model; "Add model" takes a download link to a model archive, or a folder that already holds one.
-// The first download also fetches the runtime (about 37 MB).
+// Settings > Voice > Voice models: every voice input model in one list, filtered All / Local / Remote
+// with counts. Local: the recommended download, Apple's recognizer built into macOS, then more models
+// (the rest of the catalog and the ones the user added by link or folder); Remote: Doubao on Volcengine.
+// Each row: name with its state (Recommended, Installed, In use), one line on what it is good for, its
+// languages and size; on the right a Download button (progress and Cancel while it runs) or Use, and a
+// "…" menu to use or delete it. Local models are sherpa-onnx streaming models the service downloads
+// and runs (src/voice); the first download also fetches the runtime.
 import AppKit
 import SwiftUI
 
 struct VoiceLocalSection: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var local: LocalVoiceModels
+    var doubaoReady: Bool
+    @State private var filter = Filter.all
     @State private var adding = false
     @State private var name = ""
     @State private var link = ""
     @State private var checksum = ""
 
+    enum Filter: Hashable { case all, local, remote }
+
+    private var models: [LocalVoiceModel] { local.list?.models ?? [] }
+    private var recommended: [LocalVoiceModel] { models.filter { $0.recommended == true } }
+    private var more: [LocalVoiceModel] { models.filter { $0.recommended != true } }
+
     var body: some View {
         Section {
-            if let list = local.list, !list.runtime.supported {
-                Text("Local voice models need an Apple silicon or Intel Mac, or a 64-bit Windows PC.").foregroundStyle(.secondary)
+            Picker("Show", selection: $filter) {
+                Text("All \(models.count + 2)").tag(Filter.all)
+                Text("Local \(models.count + 1)").tag(Filter.local)
+                Text("Remote \(1)").tag(Filter.remote)
             }
-            ForEach(local.list?.models ?? []) { m in row(m) }
-            if adding { addForm } else {
-                HStack {
-                    Button("Add model…") { adding = true }
-                    Button("Add folder…", action: chooseFolder)
-                }
-            }
-            if let problem = local.problem {
-                Text(problem).font(.caption).foregroundStyle(.red)
-            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            if let problem = local.problem { Text(problem).font(.caption).foregroundStyle(.red) }
         } header: {
-            Text("Local models")
-        } footer: {
-            footer
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("Voice models")
         }
-        .onAppear { local.refresh() }
+        if filter != .remote {
+            if !recommended.isEmpty { Section("Recommended") { ForEach(recommended) { localRow($0) } } }
+            Section("Built into macOS") {
+                row(symbol: "apple.logo", name: Text("Apple dictation"), engine: "apple", badges: [Text("Installed")],
+                    detail: Text("Streams as you talk with your vocabulary; one language per take."),
+                    meta: String(ui: "On this Mac · no download"), showsMenu: false, trailing: { EmptyView() }, menu: { EmptyView() })
+            }
+            Section {
+                ForEach(more) { localRow($0) }
+                if adding { addForm } else {
+                    HStack {
+                        Button("Add model…") { adding = true }
+                        Button("Add folder…", action: chooseFolder)
+                    }
+                }
+            } header: {
+                Text("More models")
+            } footer: {
+                footer.font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        if filter != .local {
+            Section("Remote") {
+                row(symbol: "cloud", name: Text("Doubao streaming ASR 2.0"), engine: "doubao",
+                    badges: doubaoReady ? [Text("Ready")] : [],
+                    detail: Text("Volcengine's cloud model: strong on Chinese, names and mixed speech. Audio is sent to Volcengine."),
+                    meta: String(ui: "Needs an App ID and Access Token"), showsMenu: false, trailing: {
+                        if !doubaoReady { Button("Set up") { settings.speechEngine = "doubao" } }
+                    }, menu: { EmptyView() })
+            }
+        }
+    }
+
+    private func localRow(_ m: LocalVoiceModel) -> some View {
+        let engine = LocalVoiceModels.prefix + m.id
+        var badges = [Text]()
+        if m.recommended == true { badges.append(Text("Recommended")) }
+        if m.installed { badges.append(Text("Installed")) }
+        return row(symbol: m.builtin ? "waveform" : "folder", name: Text(verbatim: m.displayName), engine: m.installed ? engine : nil,
+                   badges: badges, detail: Text(verbatim: m.displayDetail), meta: meta(m), error: m.error,
+                   showsMenu: m.installed || !m.builtin, trailing: {
+            if m.downloading {
+                ProgressView(value: m.progress).frame(width: 90)
+                Button("Cancel") { local.cancel(m.id) }
+            } else if !m.installed {
+                Button { local.install(m.id) } label: { Label("Download", systemImage: "arrow.down.circle") }
+            }
+        }, menu: {
+            if m.installed, settings.speechEngine != engine { Button("Use") { settings.speechEngine = engine } }
+            Button(m.builtin ? "Delete" : "Remove", role: .destructive) {
+                if settings.speechEngine == engine { settings.speechEngine = "apple" }
+                local.remove(m.id)
+            }
+        })
+    }
+
+    /// One model: symbol, name with badges, a line on what it is good for, and its languages and size.
+    /// `engine` nil: the model cannot be used yet. The trailing controls come before the "…" menu.
+    private func row<Trailing: View, Actions: View>(symbol: String, name: Text, engine: String?, badges: [Text], detail: Text,
+                                                    meta: String, error: String? = nil, showsMenu: Bool,
+                                                    @ViewBuilder trailing: () -> Trailing, @ViewBuilder menu: () -> Actions) -> some View {
+        let inUse = engine != nil && settings.speechEngine == engine
+        return HStack(alignment: .center, spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 20)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    name.font(.system(size: 13, weight: .semibold))
+                    ForEach(Array(badges.enumerated()), id: \.offset) { _, b in badge(b) }
+                    if inUse { Label("In use", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.green) }
+                }
+                detail.font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                Text(verbatim: meta).font(.caption).foregroundStyle(.tertiary)
+                if let error { Text(verbatim: error).font(.caption).foregroundStyle(.red).lineLimit(3) }
+            }
+            Spacer(minLength: 8)
+            trailing()
+            if let engine, !inUse { Button("Use") { settings.speechEngine = engine } }
+            if showsMenu {
+                Menu { menu() } label: { Image(systemName: "ellipsis") }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func badge(_ t: Text) -> some View {
+        t.font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Color.secondary.opacity(0.15)))
+    }
+
+    private func meta(_ m: LocalVoiceModel) -> String {
+        var parts = m.languages.map { AppLanguage.locale.localizedString(forLanguageCode: $0) ?? $0 }
+        if m.size > 0 { parts.append(m.installed ? Self.megabytes(m.size) : String(ui: "\(Self.megabytes(m.size)) download")) }
+        if !m.builtin, parts.isEmpty { parts.append(String(ui: "Added by you")) }
+        return parts.joined(separator: " · ")
     }
 
     /// The runtime size only once the service has said it (and only while the runtime is still to download).
@@ -44,45 +142,6 @@ struct VoiceLocalSection: View {
             return Text("Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt.")
         }
         return Text("Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt. The first download adds the runtime (\(Self.megabytes(r.size))).")
-    }
-
-    @ViewBuilder private func row(_ m: LocalVoiceModel) -> some View {
-        let engine = LocalVoiceModels.prefix + m.id
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(verbatim: m.displayName)
-                    if settings.speechEngine == engine { Text("In use").font(.caption).foregroundStyle(.green) }
-                }
-                Text(verbatim: subtitle(m)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                if m.downloading {
-                    ProgressView(value: m.progress).frame(maxWidth: 260)
-                } else if let e = m.error {
-                    Text(verbatim: e).font(.caption).foregroundStyle(.red).lineLimit(3)
-                }
-            }
-            Spacer()
-            if m.downloading {
-                Button("Cancel") { local.cancel(m.id) }
-            } else if m.installed {
-                if settings.speechEngine != engine { Button("Use") { settings.speechEngine = engine } }
-                Button(m.builtin ? "Delete" : "Remove", role: .destructive) {
-                    if settings.speechEngine == engine { settings.speechEngine = "apple" }
-                    local.remove(m.id)
-                }
-            } else {
-                Button("Download") { local.install(m.id) }
-                if !m.builtin { Button("Remove", role: .destructive) { local.remove(m.id) } }
-            }
-        }
-    }
-
-    private func subtitle(_ m: LocalVoiceModel) -> String {
-        var parts = [String]()
-        if !m.detail.isEmpty { parts.append(m.displayDetail) }
-        if !m.languages.isEmpty { parts.append(m.languages.map { AppLanguage.locale.localizedString(forLanguageCode: $0) ?? $0 }.joined(separator: ", ")) }
-        if m.size > 0 { parts.append(Self.megabytes(m.size)) }
-        return parts.joined(separator: " · ")
     }
 
     private var addForm: some View {
