@@ -29,7 +29,7 @@ export const agentTools = (os = platform.name, w = osWords(os)) => [
     { app: APP, screenshot: { type: "boolean" } }, ["app"]),
   fn("click", "Click one element: give element (index from observe), or description (found by vision on a screenshot), or x and y (window screenshot pixels).",
     { app: APP, element: { type: "integer" }, description: { type: "string" }, x: { type: "number" }, y: { type: "number" } }, ["app"]),
-  fn("type_text", "Type text into the focused field of the app.", { app: APP, text: { type: "string" } }, ["app", "text"]),
+  fn("type_text", "Type text into the focused field of the app. A tab (\\t) in text presses Tab and a newline (\\n) presses Return.", { app: APP, text: { type: "string" } }, ["app", "text"]),
   fn("press_key", `Press one key or chord, e.g. Return, Escape, Tab, ${w.keys}.`, { app: APP, key: { type: "string" } }, ["app", "key"]),
   fn("scroll", "Scroll an element (index) in a direction by pages.",
     { app: APP, element: { type: "integer" }, direction: { type: "string", enum: ["up", "down", "left", "right"] }, pages: { type: "number" } }, ["app", "element", "direction"]),
@@ -143,6 +143,7 @@ How to work:
 1. Start with observe on the app unless you already know its elements.
 2. Prefer the keyboard: type_text enters numbers, words and whole expressions at once (in Calculator, type_text "144/12=" computes it). Click only what the keyboard cannot reach.
    Typing adds to what is already there, so clear first when you enter a new value: Escape in Calculator, ${w.mod}+a in a text field to replace it.
+   To put a table into a spreadsheet, select the cell where its top-left value goes, then send the whole table in one type_text: each row's values separated by \\t, and \\n after every row, the last row too (a cell keeps typed text only once Return or Tab ends it). Never enter a table cell by cell, and never press Tab after the last value of a row.
 3. To click, use the element index exactly as observe printed it, after checking its label; use description only when the tree has no suitable element.
 4. Call every tool you already know you need in the same turn. Calls on one app run in order; calls on different apps run at the same time, each with its own cursor on screen, so several cursors can work at once.
 5. A tool result that starts with "ok" means the action happened exactly once, completely (every typed character and key was delivered). Never repeat it to make sure: repeating keys such as = or Return changes the result. Read the outcome from the "Changed on screen" lines and the app state in the last result of each turn; a result field showing a value is the answer, even when it shows no "=" sign. Use wait_for when something takes time.

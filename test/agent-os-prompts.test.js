@@ -12,11 +12,14 @@ const prompts = (os) => [systemPromptFor(os), observerPrompt(os), reflectorPromp
 
 test("macOS: the prompts and tool descriptions keep their exact text", () => {
   // Hashes of the text before the prompts became per system (OpenSkydive 5420fb2); the system
-  // prompt since its rule 7 asks for a look at each changed app before "done" (verify.js).
-  assert.deepEqual(prompts("darwin").map(sha), ["ed2f9d883438971b", "6f9c1178eea62155", "c89ce906168f8ee2", "41362fe22ca37aac", "766b3621596605c0"]);
+  // prompt since its rule 7 asks for a look at each changed app before "done" (verify.js), and
+  // since rule 2 enters a table in one type_text (tabs between values, Return after every row).
+  assert.deepEqual(prompts("darwin").map(sha), ["7ee75bbb0674c674", "6f9c1178eea62155", "c89ce906168f8ee2", "41362fe22ca37aac", "766b3621596605c0"]);
   assert.match(systemPromptFor("darwin"), /^You operate macOS apps for the user/);
   assert.match(systemPromptFor("darwin"), /cmd\+a in a text field/);
-  assert.equal(sha(JSON.stringify(agentTools("darwin"))), "7affbca54d667668", "every Mac tool description and schema");
+  assert.match(systemPromptFor("darwin"), /whole table in one type_text: each row's values separated by \\t, and \\n after every row, the last row too/);
+  assert.match(describe("darwin", "type_text"), /\(\\t\) in text presses Tab and a newline \(\\n\) presses Return/);
+  assert.equal(sha(JSON.stringify(agentTools("darwin"))), "8cb932399b41b18d", "every Mac tool description and schema");
 });
 
 test("Windows: the prompts name Windows and teach ctrl+, never macOS or cmd+", () => {
