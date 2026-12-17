@@ -46,8 +46,8 @@ export async function preflight({ keep, show = [], dark = true }) {
   const copies = (a) => all.filter((b) => b.bundle === a.bundle).length > 1 && !/^\/(System\/)?Applications\//.test(a.path ?? "");
   const hide = all.filter((a) => !a.hidden && (!keep.includes(a.bundle) || copies(a)) && a.pid > 0);
   state.hidden = await hidePids(hide.map((a) => a.pid));
-  // The scenario's own apps must be on screen: an earlier take or session may have left one hidden
-  // (a hidden Chrome kept the game page out of the frame). They are hidden again on restore.
+  // `show`: apps to unhide for the take, hidden again on restore. Takes pass none: unhiding a
+  // scenario app showed a document-less Numbers' iCloud Open panel with personal file names.
   const shown = all.filter((a) => a.hidden && show.includes(a.bundle) && !copies(a) && a.pid > 0).map((a) => a.pid);
   if (shown.length) await unhidePids(shown);
   state.shown = shown;

@@ -79,7 +79,7 @@ async function main() {
 
   try {
     live.undo = await silence(tool.id);
-    live.state = await preflight({ keep: [...scenario.apps, ...TOOL_BUNDLES, ...tool.keep], show: scenario.apps, dark: !scenario.ownsAppearance });
+    live.state = await preflight({ keep: [...scenario.apps, ...TOOL_BUNDLES, ...tool.keep], dark: !scenario.ownsAppearance });
     writeFileSync(saved, JSON.stringify(live.state));
     await tool.arm();
     await scenario.setup();

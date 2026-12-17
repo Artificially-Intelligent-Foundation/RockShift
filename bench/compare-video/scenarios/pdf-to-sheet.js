@@ -61,6 +61,12 @@ export default {
   async setup() {
     ensureRoot();
     copyFileSync(join(FIXTURES, "sales.pdf"), FILE);
+    // A Numbers left running with no document shows its iCloud Open panel (personal file names)
+    // when it comes forward: quit it, nothing is open in it.
+    if ((await isRunning(NUMBERS)) && !(await docs()).length) {
+      await applescript(`tell application id ${asq(NUMBERS)} to quit`).catch(() => {});
+      await sh("sleep", ["1"]);
+    }
     saveState(ID, { numbers: await isRunning(NUMBERS), preview: await isRunning(PREVIEW), docs: await docs() });
     await sh("open", ["-g", "-b", PREVIEW, FILE]);
   },
