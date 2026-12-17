@@ -120,9 +120,11 @@ export function trajectory(entries) {
   const out = [];
   for (const e of entries) {
     if (out.length >= MAX_TRACE) break;
-    if (e?.t === "turn") out.push({ t: "turn", n: int(e.n) ?? 0, model_ms: int(e.model_ms), first_token_ms: int(e.first_token_ms), calls: int(e.calls) ?? 0 });
+    const n = int(e?.n);
+    if (!n) continue; // turns count from 1; the server refuses a record with any other entry
+    if (e.t === "turn") out.push({ t: "turn", n, model_ms: int(e.model_ms), first_token_ms: int(e.first_token_ms), calls: int(e.calls) ?? 0 });
     else if (e?.t === "tool") {
-      out.push({ t: "tool", n: int(e.n) ?? 0, tool: TRACE_TOOLS.includes(e.tool) ? e.tool : "other", app: appId(e.app),
+      out.push({ t: "tool", n, tool: TRACE_TOOLS.includes(e.tool) ? e.tool : "other", app: appId(e.app),
         ok: !!e.ok, error_code: e.ok ? null : errorCode(e.error), ms: int(e.ms) ?? 0 });
     }
   }

@@ -84,9 +84,9 @@ test("traces: the uploaded run carries the trajectory as codes only, under the r
 
 test("traces: trajectory entries are rebuilt from allowed fields only", () => {
   const r = runRecord({ result: { ok: false, state: "error" }, at: Date.now(), id: "not-a-uuid", trace: [
-    { t: "tool", tool: "rm -rf /", app: "王小明的 Mac", ok: false, error: "hunter2 timed out", ms: 5, extra: "x" }, { t: "weird", text: "hunter2" }] });
+    { t: "tool", n: 0, tool: "x" }, { t: "tool", n: 1, tool: "rm -rf /", app: "王小明的 Mac", ok: false, error: "hunter2 timed out", ms: 5, extra: "x" }, { t: "weird", text: "hunter2" }] });
   assert.notEqual(r.id, "not-a-uuid");
-  assert.deepEqual(r.trace, [{ t: "tool", n: 0, tool: "other", app: "other", ok: false, error_code: "timeout", ms: 5 }]);
+  assert.deepEqual(r.trace, [{ t: "tool", n: 1, tool: "other", app: "other", ok: false, error_code: "timeout", ms: 5 }]);
 });
 
 test("traces: MCP actions go to the day's mcp.jsonl; a run's own actions do not", () => {
