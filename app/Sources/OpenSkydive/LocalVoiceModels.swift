@@ -15,6 +15,8 @@ struct LocalVoiceModel: Decodable, Identifiable, Equatable {
     var accuracy: Int?
     var speed: Int?
     var punctuation: Bool?
+    /// The maker's mark in the app's Brands resources (k2-fsa), nil for a model the user added.
+    var brand: String?
     var installed: Bool
     var state: String
     var progress: Double

@@ -100,7 +100,7 @@ struct VoiceLocalSection: View {
     // MARK: Cards
 
     private var appleCard: some View {
-        card(icon: BrandTile(symbol: "apple.logo", colors: [.black, Color(white: 0.25)]), name: Text("Apple dictation"), highlight: Text("Built into macOS"), engine: "apple",
+        card(icon: BrandTile(symbol: "apple.logo"), name: Text("Apple dictation"), highlight: Text("Built into macOS"), engine: "apple",
              detail: Text("**Streams as you talk** and knows **your vocabulary**; one language per take."),
              chips: [chip("scope", Text("Accuracy"), dots: 4), chip("bolt", Text("Speed"), dots: 5), chip("clock", Text("Real-time")), chip("internaldrive", Text("Local"))]) {
             EmptyView()
@@ -115,7 +115,7 @@ struct VoiceLocalSection: View {
     }
 
     private var doubaoCard: some View {
-        card(icon: BrandTile(text: "豆包", colors: [Color(red: 0.16, green: 0.45, blue: 1), Color(red: 0.36, green: 0.27, blue: 0.95)]),
+        card(icon: BrandTile(brand: "doubao"),
              name: Text("Doubao streaming ASR 2.0"), highlight: Text("Best for Chinese"), engine: tokenSaved ? "doubao" : nil,
              detail: Text("Volcengine's cloud model: **strong on Chinese, names and mixed speech**. Audio is sent to Volcengine."),
              chips: [chip("scope", Text("Accuracy"), dots: 5), chip("bolt", Text("Speed"), dots: 4), chip("globe", Text("Chinese, English")), chip("clock", Text("Real-time")), chip("cloud", Text("Online"))]) {
@@ -153,7 +153,7 @@ struct VoiceLocalSection: View {
         }
         if m.punctuation == true { chips.append(chip("quote.opening", Text("Punctuation"))) }
         chips.append(chip("internaldrive", m.builtin ? Text("Local") : Text("Added by you")))
-        return card(icon: BrandTile(symbol: m.builtin ? "waveform" : "folder", colors: [Color(red: 0.98, green: 0.42, blue: 0.35), Color(red: 0.86, green: 0.18, blue: 0.35)]),
+        return card(icon: BrandTile(brand: m.brand, symbol: m.builtin ? "waveform" : "folder"),
                     name: Text(verbatim: m.displayName),
                     highlight: m.recommended == true ? Text("Best for Chinese and English") : m.builtin ? Text("Smallest") : nil, engine: m.installed ? engine : nil,
                     detail: Text((try? AttributedString(markdown: m.displayDetail)) ?? AttributedString(m.displayDetail)), chips: chips, error: m.error) {

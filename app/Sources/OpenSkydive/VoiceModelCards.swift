@@ -1,7 +1,8 @@
 // Pieces of Settings > Voice > Voice models (VoiceLocalSection): the chip filters, wrapped over as many
-// lines as they need, the selected one outlined in the accent colour; the square brand tile on each card
-// (an SF Symbol or a short name on the provider's colours, never another product's artwork); and the
-// "Add model" form.
+// lines as they need, the selected one outlined in the accent colour; the white rounded tile on each card
+// with the model maker's official mark (app/Resources/Brands, see NOTICE.md) or Apple's; and the "Add
+// model" form.
+import AppKit
 import SwiftUI
 
 /// A row of filter chips, symbol first; the selected chip has an accent outline.
@@ -67,21 +68,29 @@ struct WrapLayout: Layout {
     }
 }
 
-/// The square tile at the left of a model card.
+/// The white rounded tile at the left of a model card: the maker's mark from the app's Brands
+/// resources, or an SF Symbol (Apple's logo, a folder for a model the user added).
 struct BrandTile: View {
+    var brand: String? = nil
     var symbol: String? = nil
-    var text: String? = nil
-    var colors: [Color]
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-            if let symbol { Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white) }
-            if let text { Text(verbatim: text).font(.system(size: 13, weight: .bold)).foregroundStyle(.white) }
+            RoundedRectangle(cornerRadius: 11, style: .continuous).fill(.white)
+            if let image = brand.flatMap(Self.image) {
+                Image(nsImage: image).resizable().interpolation(.high).scaledToFit().padding(5)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            } else {
+                Image(systemName: symbol ?? "waveform").font(.system(size: 22, weight: .medium)).foregroundStyle(.black)
+            }
         }
-        .frame(width: 44, height: 44)
-        .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+        .frame(width: 46, height: 46)
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.black.opacity(0.08)))
+        .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+    }
+
+    private static func image(_ name: String) -> NSImage? {
+        Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Brands").flatMap(NSImage.init(contentsOf:))
     }
 }
 

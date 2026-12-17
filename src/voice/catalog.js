@@ -25,13 +25,13 @@ export function runtimeFor(platform = process.platform, arch = process.arch) {
   return { id: `sherpa-onnx-${RUNTIME_VERSION}`, packages: pkgs, size: pkgs.reduce((n, p) => n + p.size, 0) };
 }
 
-/** Built-in models: streaming, so the field fills in while the user talks. `detail` may bold words with **…** (both apps render it). */
+/** Built-in models: streaming, so the field fills in while the user talks. `detail` may bold words with **…** (both apps render it); `brand` names the maker's mark the apps show (app resources Brands/<brand>.png). */
 export const MODELS = [
-  { id: "x-asr-zh-en", name: "X-ASR Chinese–English", languages: ["zh", "en"], punctuation: true, recommended: true, accuracy: 4, speed: 5,
+  { id: "x-asr-zh-en", name: "X-ASR Chinese–English", languages: ["zh", "en"], punctuation: true, recommended: true, accuracy: 4, speed: 5, brand: "k2-fsa",
     detail: "**Streams as you talk** in Chinese and English mixed, **with punctuation**; int8, 160 ms chunks",
     url: `${RELEASE}/asr-models/sherpa-onnx-x-asr-160ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05.tar.bz2`,
     size: 133898007, sha256: "8a6fca056e1a342546edd78be4d50274e2c01898e7b8ae8fc336f6410319c399" },
-  { id: "zipformer-zh-14m", name: "Zipformer Chinese 14M", languages: ["zh"], punctuation: false, accuracy: 3, speed: 5,
+  { id: "zipformer-zh-14m", name: "Zipformer Chinese 14M", languages: ["zh"], punctuation: false, accuracy: 3, speed: 5, brand: "k2-fsa",
     detail: "**Small and fast**, for slower Macs and PCs; Chinese only",
     url: `${RELEASE}/asr-models/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23.tar.bz2`,
     size: 74004050, sha256: "2cbd71b640d9c37d3784f29367333a4577b0398b62e9deeed418170b081cba8b" },
