@@ -314,7 +314,8 @@ public sealed partial class OnboardingWindow : Window
         return grid;
     }
 
-    private Border AddSceneRow(FrameworkElement lead, string title, int sceneIndex, double textMaxWidth = 220)
+    // Feature rows take the column's width (one line for the Chinese copy, as on macOS); key rows pass their own cap.
+    private Border AddSceneRow(FrameworkElement lead, string title, int sceneIndex, double textMaxWidth = double.PositiveInfinity)
     {
         var titleBlock = new TextBlock
         {

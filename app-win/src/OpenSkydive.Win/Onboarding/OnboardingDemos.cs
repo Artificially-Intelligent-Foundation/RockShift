@@ -166,18 +166,21 @@ internal sealed class WelcomeDemoView
         titleRow.Children.Add(new TextBlock { Text = title, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(200, 30, 30, 30)), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         var bar = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(255, 232, 232, 235)),
+            Background = new SolidColorBrush(Color.FromArgb(170, 232, 232, 235)),
             Padding = new Thickness(8, 0, 10, 0),
             Child = titleRow
         };
         grid.Children.Add(bar);
         Grid.SetRow((FrameworkElement)body, 1);
         grid.Children.Add(body);
+        // Frosted glass, not plain transparency: what lies behind the window shows blurred through its light tint.
+        var layers = new Grid { Width = w, Height = h };
+        layers.Children.Add(FrostedBackdrop.Create(w, h, 10, Color.FromArgb(225, 249, 249, 250)));
+        layers.Children.Add(grid);
         return new Border
         {
             CornerRadius = new CornerRadius(10),
-            Background = new SolidColorBrush(Color.FromArgb(245, 248, 248, 250)),
-            Child = grid
+            Child = layers
         };
     }
 
