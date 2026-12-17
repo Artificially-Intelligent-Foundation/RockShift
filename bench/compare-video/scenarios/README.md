@@ -67,7 +67,10 @@ checkbox is ticked and none after it is unticked.
 - The keynote-chart readback exports the deck (1–3 s). While Keynote is mid-gesture the export
   blocks; a timeout reads as "not yet". Poll it every 2 s or more, not every 250 ms.
 - Readbacks use Apple events, so the terminal host needs Automation consent for each app
-  (Keynote, Numbers, Pages, Safari, TextEdit, Chrome, Finder, Preview, QuickTime Player, Reminders).
+  (Keynote, Numbers, Pages, Safari, TextEdit, Chrome, Finder, Preview, QuickTime Player, Reminders);
+  Reminders also needs Reminders data access (both granted on this Mac, 2026-12-17).
+- The reminder readback searches every reminder by name: about 5 s per call here, so it cannot
+  poll at 250 ms.
 - Resets and reference solutions that take focus: shortcuts-build reset (Shortcuts' AppleScript
   `delete` hangs, so it clicks the tile, sends Command-Delete and presses Delete only when the
   confirmation names "Say Hello"; anything else is cancelled) and game-2048 solve (arrow keys).

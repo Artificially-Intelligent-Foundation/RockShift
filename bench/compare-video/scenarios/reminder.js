@@ -16,14 +16,17 @@ async function matches() {
       if d is missing value then return ""
       return ((year of d) as text) & "-" & ((month of d as integer) as text) & "-" & ((day of d) as text) & " " & ((hours of d) as text) & ":" & ((minutes of d) as text)
     end stamp
+    -- One Apple event (about 4 s here, whatever it asks for) returns every match's properties;
+    -- the loop below works on those records locally.
+    set out to {}
     tell application id ${asq(APP)}
-      set out to {}
-      repeat with r in (every reminder whose name contains "dentist")
-        set end of out to (id of r) & tab & (name of r) & tab & (completed of r as text) & tab & my stamp(due date of r) & tab & my stamp(remind me date of r)
+      set ps to properties of (every reminder whose name contains "dentist")
+      repeat with p in ps
+        set end of out to (id of p) & tab & (name of p) & tab & ((completed of p) as text) & tab & my stamp(due date of p) & tab & my stamp(remind me date of p)
       end repeat
     end tell
     set AppleScript's text item delimiters to linefeed
-    return out as text`, 20000);
+    return out as text`, 60000);
   return out ? out.split("\n").map((l) => { const [id, name, done, due, remind] = l.split("\t"); return { id, name, done: done === "true", due: due || null, remind: remind || null }; }) : [];
 }
 
@@ -49,7 +52,7 @@ export default {
     const st = loadState(ID) ?? { running: true, ignore: [] };
     for (const r of await matches().catch(() => [])) {
       if (st.ignore.includes(r.id) || norm(r.name) !== norm(NAME)) continue;
-      await applescript(`tell application id ${asq(APP)} to delete (every reminder whose id is ${asq(r.id)})`).catch(() => {});
+      await applescript(`tell application id ${asq(APP)} to delete reminder id ${asq(r.id)}`, 30000);
     }
     await quitIfNew(APP, st.running);
     clearState(ID);
