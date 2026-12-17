@@ -27,6 +27,15 @@ const PRE = 1.0, TAIL = 3.0, FPS = 30;
 const BG = "#0d0f14", GREY = "#9aa3b2", GREEN = "#2ecc71", RED = "#e5484d";
 const ENC = ["-c:v", "hevc_videotoolbox", "-b:v", "24M", "-tag:v", "hvc1", "-pix_fmt", "nv12", "-r", String(FPS)];
 
+// Areas blurred in every pane of a scenario, in points of the recorded region (lib/clean.js RECT;
+// the scenario's window is parked at the same place in every take). shortcuts-build: the user's
+// own shortcut names in the library grid and the folder list (lead, 2026-12-17). Anything another
+// window shows over these areas is blurred as well.
+const BLUR = {
+  "shortcuts-build": [{ x: 262, y: 255, w: 520, h: 1070 }, { x: 25, y: 470, w: 215, h: 170 }],
+};
+const REGION_W = 800;
+
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
@@ -87,10 +96,16 @@ export async function composeScenario(out, id, rows) {
   tools.forEach((t, i) => {
     if (!t.row) return;
     const start = Math.max(0, t.row.t0_offset_s - PRE);
-    const len = PRE + t.out.end + TAIL;
+    // trim_at_s (set by hand in results.json): from that recording time on, the pane holds its frame.
+    const len = Math.min(PRE + t.out.end + TAIL, t.row.trim_at_s ? t.row.trim_at_s - start : Infinity);
     inputs.push("-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld", "-ss", start.toFixed(3), "-t", len.toFixed(3), "-i", t.row.file);
     const edge = (PRE + t.out.end).toFixed(3);
-    chains.push(`[${idx}:v]scale_vt=w=${PANE_W}:h=${PANE_H},hwdownload,format=nv12,setpts=PTS-STARTPTS,`
+    const k = PANE_W / REGION_W;
+    const blurs = (BLUR[id] ?? []).map((r, j) => {
+      const [x, y, w, h] = [r.x, r.y, r.w, r.h].map((v) => Math.round(v * k / 2) * 2);
+      return `split[bk${i}${j}][bs${i}${j}];[bs${i}${j}]crop=${w}:${h}:${x}:${y},boxblur=12:2[bb${i}${j}];[bk${i}${j}][bb${i}${j}]overlay=${x}:${y}:format=yuv420,`;
+    }).join("");
+    chains.push(`[${idx}:v]scale_vt=w=${PANE_W}:h=${PANE_H},hwdownload,format=nv12,setpts=PTS-STARTPTS,${blurs ? `format=yuv420p,${blurs}` : ""}`
       + `tpad=stop_mode=clone:stop_duration=${total.toFixed(3)},`
       + `drawbox=x=0:y=0:w=iw:h=ih:color=0x${t.out.color.slice(1)}:t=12:enable='gte(t,${edge})'[p${i}]`);
     chains.push(`${last}[p${i}]overlay=${paneX(i)}:${PANE_Y}:shortest=0[v${i}]`);
