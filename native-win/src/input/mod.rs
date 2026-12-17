@@ -7,6 +7,7 @@
 
 mod brief_focus;
 mod coords;
+mod cover;
 mod keyname;
 mod msaa;
 mod post;
@@ -16,13 +17,13 @@ mod surface;
 use keyname::{Key, Mod};
 use serde_json::{Map, Value};
 use surface::{child_at, focus_of, hwnd, kind, Kind};
+use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Accessibility::IUIAutomationElement;
 
 /// The target window: HWND, owner pid and its DWM extended frame bounds (x, y, w, h) in
 /// physical pixels, the same rect `window` reports and frames cover.
 pub struct Win {
     pub hwnd: isize,
-    #[allow(dead_code)]
     pub pid: u32,
     pub rect: (i32, i32, i32, i32),
     pub image: String,
@@ -37,6 +38,24 @@ fn done(via: &str, note: String) -> Reply {
         m.insert("note".into(), Value::String(note));
     }
     Ok(m)
+}
+
+/// Adds what covered the point to a successful reply (input/cover.rs).
+fn noted(r: Reply, covered: Option<String>) -> Reply {
+    let mut m = r?;
+    if let Some(c) = covered {
+        m.insert("covered".into(), Value::String(c));
+    }
+    Ok(m)
+}
+
+/// What covers the point, for every surface but XAML, whose MSAA actions do not go through the mouse.
+fn cover_of(win: &Win, k: Kind, (x, y): (i32, i32)) -> Result<Option<String>, String> {
+    if k == Kind::Xaml {
+        Ok(None)
+    } else {
+        cover::check(win, x, y)
+    }
 }
 
 fn mods_of(names: &[String]) -> Result<Vec<Mod>, String> {
@@ -66,6 +85,12 @@ pub fn click_point(
 fn click_screen(win: &Win, (x, y): (i32, i32), button: &str, count: u32, hold: u32, mods: &[Mod]) -> Reply {
     let top = hwnd(win.hwnd);
     let target = child_at(top, x, y);
+    let covered = cover_of(win, kind(target), (x, y))?;
+    noted(click_at(win, target, (x, y), button, count, hold, mods), covered)
+}
+
+fn click_at(win: &Win, target: HWND, (x, y): (i32, i32), button: &str, count: u32, hold: u32, mods: &[Mod]) -> Reply {
+    let top = hwnd(win.hwnd);
     match kind(target) {
         Kind::Message => {
             post::click(target, x, y, button, count, hold, mods)?;
@@ -89,14 +114,13 @@ pub fn drag(win: &Win, size: Option<(f64, f64)>, from: (f64, f64), to: (f64, f64
     let a = coords::to_screen(win.rect, size, from)?;
     let b = coords::to_screen(win.rect, size, to)?;
     let target = child_at(hwnd(win.hwnd), a.0, a.1);
-    match kind(target) {
-        Kind::Message => {
-            post::drag(target, a, b, &mods_of(mods)?)?;
-            done("message", surface::class(target))
-        }
+    let covered = cover_of(win, kind(target), a)?;
+    let r = match kind(target) {
+        Kind::Message => post::drag(target, a, b, &mods_of(mods)?).and_then(|_| done("message", surface::class(target))),
         Kind::Xaml => Err("needs-focus: XAML windows ignore background drags".into()),
         Kind::Chromium => brief_focus::drag(win, a, b, &mods_of(mods)?),
-    }
+    };
+    noted(r, covered)
 }
 
 pub fn scroll_element(el: &IUIAutomationElement, win: &Win, direction: &str, pages: f64) -> Reply {
@@ -112,14 +136,14 @@ pub fn scroll_point(win: &Win, size: Option<(f64, f64)>, pt: (f64, f64), directi
 fn scroll_screen(win: &Win, (x, y): (i32, i32), direction: &str, pages: f64) -> Reply {
     let target = child_at(hwnd(win.hwnd), x, y);
     let notches = (pages.abs() * 5.0).round().clamp(1.0, 100.0) as u32;
-    match kind(target) {
-        Kind::Message => {
-            post::wheel(target, x, y, direction, notches)?;
-            done("message", format!("{notches} wheel notches to {}", surface::class(target)))
-        }
+    let covered = cover_of(win, kind(target), (x, y))?;
+    let r = match kind(target) {
+        Kind::Message => post::wheel(target, x, y, direction, notches)
+            .and_then(|_| done("message", format!("{notches} wheel notches to {}", surface::class(target)))),
         Kind::Xaml => Err("needs-focus: XAML windows ignore background wheel messages".into()),
         Kind::Chromium => brief_focus::scroll(win, (x, y), direction, notches),
-    }
+    };
+    noted(r, covered)
 }
 
 pub fn type_text(win: &Win, text: &str) -> Reply {

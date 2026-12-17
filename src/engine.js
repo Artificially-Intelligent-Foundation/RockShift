@@ -13,6 +13,9 @@ import { fillStep } from "./sheet.js";
 import { isSheetStep, sheetStep } from "./sheetwrite.js";
 import { isQuitStep, quitStep } from "./quit.js";
 import { isJianyingStep, jianyingStep } from "./jianying/step.js";
+import { elementTargets, modifiersOf, penLines } from "./stepargs.js";
+
+export { penLines };
 
 const q = (v) => JSON.stringify(v);
 // Warm executor kernel overhead is ~3-13 ms/call; 12 code points per chunk keeps overhead
@@ -61,23 +64,6 @@ function preview(text) {
 
 // A step for a result: draw and strokes steps carry hundreds of points, so they are counted instead.
 const brief = (step) => ("draw" in step || "strokes" in step ? { ["draw" in step ? "draw" : "strokes"]: `${(step.draw ?? step.strokes)?.length ?? 0} stroke(s)` } : step);
-
-// A draw step's polylines: at least one line of two or more [x, y] points, at most 8000 points.
-export function penLines(v) {
-  const pt = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n));
-  const lines = Array.isArray(v) ? v.filter((l) => Array.isArray(l) && l.length > 1 && l.every(pt)) : [];
-  if (!lines.length) throw new Error("draw needs polylines: [[[x, y], [x, y], ...], ...] in window screenshot pixels");
-  if (lines.reduce((n, l) => n + l.length, 0) > 8000) throw new Error("draw takes at most 8000 points per step");
-  return lines;
-}
-
-// A click or drag step's modifiers ["cmd", "shift", "alt", "ctrl"], or undefined.
-function modifiersOf(step) {
-  const m = step.modifiers;
-  if (m == null) return undefined;
-  if (!Array.isArray(m) || m.some((k) => !/^(cmd|command|super|meta|shift|alt|option|opt|ctrl|control)$/i.test(k))) throw new Error("modifiers must be a list of cmd, shift, alt, ctrl");
-  return m;
-}
 
 export class Engine {
   constructor(executor, vision, { pollMs = 250, typeChunkSize = DEFAULT_TYPE_CHUNK_SIZE } = {}) {
@@ -143,18 +129,19 @@ export class Engine {
     const on = (action, point, size, label) => hooks.onStep?.({ app, action, point, size, label });
     if (isQuitStep(step, this.x)) { checkAbort(sig); return quitStep(this.x, app, on); }
     if ("click" in step) {
-      const t = step.click;
+      const t = await (hooks.target ?? elementTargets(this.x, app))(step.click);
       await on("click", Array.isArray(t) ? t : null, Array.isArray(t) ? this.x.lastSize?.(app) : null, Array.isArray(t) ? undefined : `element ${t}`);
       checkAbort(sig);
       if (step.hold_ms != null && !(Number.isFinite(step.hold_ms) && step.hold_ms >= 0 && step.hold_ms <= 5000)) throw new Error("hold_ms must be 0-5000");
       const opts = { ...(step.hold_ms != null && { holdMs: step.hold_ms }), ...(modifiersOf(step) && { modifiers: modifiersOf(step) }) };
-      await this.x.click(app, t, Object.keys(opts).length ? opts : undefined);
-      return "clicked";
+      const r = await this.x.click(app, t, Object.keys(opts).length ? opts : undefined);
+      return typeof r === "string" && r.startsWith("clicked; ") ? r : "clicked";
     }
     if ("type" in step) { await on("type", null, null, step.type); checkAbort(sig); return this.typeText(app, step.type, sig); }
     if ("key" in step) { await on("key", null, null, step.key); checkAbort(sig); await this.x.key(app, step.key); return "pressed"; }
     if ("scroll" in step) {
-      const { target, direction, pages } = step.scroll;
+      const { direction, pages } = step.scroll;
+      const target = await (hooks.target ?? elementTargets(this.x, app))(step.scroll.target);
       await on("scroll", Array.isArray(target) ? target : null, null, direction);
       checkAbort(sig);
       return this.scrollPages(app, target, direction, pages, sig);
@@ -256,6 +243,7 @@ export class Engine {
     let baseline = null;
     let failed = null;
     let pre = [];
+    const target = elementTargets(this.x, app); // string click and scroll targets, read once per plan
     // WeChat takes input only in the foreground (frontplan.js); other steps refuse the plan before any runs.
     const refused = keyboardRefusal(app, all, { front: this.front || canFront(this.x), window: args.window });
     if (!refused && !this.front && canFront(this.x) && needsFront(app, all)) return frontPlan(this, args, hooks);
@@ -273,7 +261,7 @@ export class Engine {
         } else {
           if (needHash) baseline = await this.x.hash(app);
           if (static_layout && "locate_click" in step && pre.length === 0) pre = await this.prelocate(app, all, i, hooks.signal);
-          note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, { ...hooks, maxWidth: max_width });
+          note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, { ...hooks, maxWidth: max_width, target });
         }
         events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note });
       } catch (e) {

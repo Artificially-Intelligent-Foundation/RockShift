@@ -167,8 +167,8 @@ export class NativeExecutor {
 
   async click(app, target, { button, count, holdMs, modifiers } = {}) {
     if (await this.viaCdp("click", { app, target, button, count, modifiers })) return "ok";
-    await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...this.measured(app, target) });
-    return "ok";
+    const r = await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...this.measured(app, target) });
+    return r?.covered ? `clicked; ${r.covered}` : "ok"; // Windows: another app's window lay over the point
   }
 
   async type(app, text) { if (await this.viaCdp("type", { app, text })) return "ok"; await this.op("type", { app, text }, Math.max(this.timeoutMs, 50 * text.length)); return "ok"; }

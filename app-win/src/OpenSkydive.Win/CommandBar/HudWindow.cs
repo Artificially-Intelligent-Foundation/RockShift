@@ -101,6 +101,8 @@ public sealed class HudWindow : IDisposable
         Model.StepReceived += (id, agent, pt, line) =>
         {
             companion.Follow(id, agent, pt, line);
+            // Any agent's step, the bar's own or another client's: the result card must not cover where it acts.
+            if (pt is { } at) outputFloat.Dodge(at);
             if (Model.Phase == HudPhase.Running && !id.StartsWith("mcp:", StringComparison.Ordinal))
             {
                 board.Remove(id);

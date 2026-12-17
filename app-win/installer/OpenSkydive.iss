@@ -108,8 +108,12 @@ begin
   Result := WizardSilent and (Pos('/RELAUNCH', Uppercase(GetCmdTail)) > 0);
 end;
 
-// Stops every process whose executable lives under the install directory: the app, its node service and the
-// detached native helper, which Restart Manager does not see. Other node.exe processes are left alone.
+// Stops every process whose executable lives under the install directory (the app, its node service and the
+// detached native helper, which Restart Manager does not see) and every child of that node service (the
+// Antigravity decider it runs, whose MCP server is the install's own node.exe and which would start it again).
+// Passes repeat, 0.7 s apart, until one finds nothing, so a helper or MCP server started again in the meantime
+// (a request in flight while the service stops) is stopped too; at most 6 passes. Setup's own process chain is
+// never stopped: the in-app update starts setup from OpenSkydive.exe. Other node.exe processes are left alone.
 // Setup and the uninstaller are 32-bit: {sysnative} runs the 64-bit PowerShell, and Win32_Process.ExecutablePath
 // (unlike Get-Process .Path, empty for a 64-bit process seen from a 32-bit one) names every process's image.
 procedure StopInstalledProcesses(Dir: String);
@@ -118,12 +122,22 @@ var
   Script: String;
 begin
   if not DirExists(Dir) then Exit;
-  Script := '$d = ''' + AddBackslash(Dir) + '''; Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and ' +
-    '$_.ExecutablePath.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { ' +
-    'Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }';
+  Script :=
+    '$d = ''' + AddBackslash(Dir) + '''; $up = @{}; ' +
+    'for ($i = 0; $i -lt 6; $i++) { ' +
+    '  $all = @(Get-CimInstance Win32_Process); $by = @{}; foreach ($p in $all) { $by[[int]$p.ProcessId] = $p }; ' +
+    '  $p = $by[[int]$PID]; while ($p -and -not $up.ContainsKey([int]$p.ProcessId)) { $up[[int]$p.ProcessId] = 1; $p = $by[[int]$p.ParentProcessId] }; ' +
+    '  $own = @($all | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) }); ' +
+    '  $svc = @($own | Where-Object { $_.Name -eq ''node.exe'' }); ' +
+    '  $kids = @($all | Where-Object { $c = $_; @($svc | Where-Object { $_.ProcessId -eq $c.ParentProcessId -and $c.CreationDate -ge $_.CreationDate }).Count -gt 0 }); ' +
+    '  $kill = @($own + $kids | Where-Object { -not $up.ContainsKey([int]$_.ProcessId) }); ' +
+    '  if ($kill.Count -eq 0) { break }; ' +
+    '  foreach ($k in $kill) { Stop-Process -Id $k.ProcessId -Force -ErrorAction SilentlyContinue }; ' +
+    '  Start-Sleep -Milliseconds 700; ' +
+    '}';
   Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -NonInteractive -Command "' + Script + '"',
     '', SW_HIDE, ewWaitUntilTerminated, Code);
-  Sleep(1000);
+  Sleep(300);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

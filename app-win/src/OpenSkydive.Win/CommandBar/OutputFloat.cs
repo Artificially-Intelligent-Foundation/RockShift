@@ -90,6 +90,34 @@ internal sealed class OutputFloat : IDisposable
         UpdateBackdropShapes();
     }
 
+    /// <summary>
+    /// An agent's step lands at <paramref name="pointPx"/> (physical screen pixels). When the card lies over that
+    /// point it gives way: a background click there must reach the app below, and some controls (a WinForms button)
+    /// ignore a click while another window covers them; the helper waits for the card before it clicks. The card
+    /// moves under the command bar, or is dismissed when it would cover the point there too.
+    /// </summary>
+    public void Dodge(ScreenPoint pointPx)
+    {
+        if (!visible || !Covers(placedX, placedY, placedW, placedH, pointPx)) return;
+        var (x, y) = FrameUnderBar(placedW, placedH, Math.Max(96u, HudWin32.GetDpiForWindow(hwnd)));
+        if (Covers(x, y, placedW, placedH, pointPx))
+        {
+            // A queued task waits on the card; dismissing would drop it.
+            if (model.Phase != HudPhase.Queued) model.DismissOutput();
+            return;
+        }
+        placedX = x; placedY = y; pinned = true;
+        HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, x, y, placedW, placedH, HudWin32.SWP_NOACTIVATE);
+        UpdateBackdropShapes();
+    }
+
+    /// <summary>Whether the window rect, with a little slack for the edge of a control beside it, holds the point.</summary>
+    static bool Covers(int x, int y, int w, int h, ScreenPoint p)
+    {
+        const int Slack = 12;
+        return p.X >= x - Slack && p.X < x + w + Slack && p.Y >= y - Slack && p.Y < y + h + Slack;
+    }
+
     public void SetScale(double value)
     {
         scale = HudScale.Clamp(value);
