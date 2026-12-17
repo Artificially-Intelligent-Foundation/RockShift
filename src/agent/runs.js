@@ -21,6 +21,7 @@ import { Resident } from "./resident.js";
 import { reasoningLevels, reasoningLevel, CLAUDE_MODELS, CLAUDE_EFFORTS, DEFAULT_CLAUDE_EFFORT } from "./reasoning.js";
 import { switchRun } from "./switch.js";
 import { Tasks } from "./tasks.js";
+import { Reach } from "./reach.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -42,6 +43,8 @@ export class RunManager {
     this.heldTake = new HeldTake(); // a voice take left out, which the next one may continue (intent.js)
     this.resident = new Resident(rt, this); // same edit, new amount: no model turn (resident.js)
     this.tasks = new Tasks(this); // runs another app hands over (tasks.js)
+    this.reach = new Reach(); // is the local planner's server up? (reach.js)
+    if (!brains.planner && rt?.cfg?.providers) this.plannerUsable(agentSettings(rt));
     if (rt && !rt.onStep) rt.onStep = (ev) => this.publish(ev);
   }
 
@@ -77,6 +80,13 @@ export class RunManager {
     return this.rt.account?.hostedProvider(settings.provider) ?? known(settings.provider) ?? known(cfg.agent?.provider) ?? cfg.provider.name;
   }
 
+  // false when the planner is a local model whose server does not answer (none installed): "auto"
+  // then hands the words to the MCP agent, and the observer and intent check go without a model.
+  plannerUsable(settings = {}) {
+    if (this.brains.planner) return true;
+    try { return this.reach.usable(this.provider(undefined, settings)); } catch { return false; }
+  }
+
   brain(p, settings = {}) {
     if (this.brains.planner) return this.brains.planner(p);
     if (p.realtime) {
@@ -89,6 +99,7 @@ export class RunManager {
   // Observer and reflector: agent.memoryProvider, else the planner's provider (not a realtime one).
   memoryBrain(settings, planner) {
     if (this.brains.memory) return this.brains.memory();
+    if (!this.plannerUsable(settings)) return null;
     const p = this.rt.cfg.providers.find((x) => x.name === (settings.memoryProvider ?? planner.name));
     if (!p || p.realtime) return null;
     return new ChatBrain({ ...plannerConfig(p, { reasoning: "off" }), agentMaxTokens: 2048 });
@@ -133,6 +144,8 @@ export class RunManager {
   // One usage-log record per built-in run (docs/usage-log.md): its outcome and counts, never its words.
   recordRun(run, p) {
     if (!run.result) return;
+    // A local planner that refused the connection: the next words go to the MCP agent (reach.js).
+    if (isLocal(p) && /fetch failed|ECONNREFUSED/i.test(run.result.text ?? "")) this.reach.mark(p, false);
     const planner = isCloud(p.name) ? `hosted:${p.model ?? p.name}` : isLocal(p) ? "local" : "byok";
     this.rt.usage?.run({ result: run.result, message: run.endMessage, apps: [...run.appsUsed], planner, at: run.stats.started });
   }
@@ -180,7 +193,7 @@ export class RunManager {
         const settings = agentSettings(this.rt);
         const planner = this.provider(undefined, settings);
         const p = this.rt.cfg.providers.find((x) => x.name === (settings.memoryProvider ?? planner.name));
-        const cfg = p && !p.realtime ? plannerConfig(p, { reasoning: "off" }) : null;
+        const cfg = p && !p.realtime && this.reach.usable(p) ? plannerConfig(p, { reasoning: "off" }) : null;
         // temperature 0: the same take gets the same verdict (a sampled "false" once dropped a clear command).
         const extra = { ...(cfg?.agentExtraBody ?? cfg?.extraBody ?? {}), temperature: 0 };
         if (cfg) brain = new ChatBrain({ ...cfg, agentExtraBody: extra, agentMaxTokens: options.rewrite ? 1024 : 256, timeoutMs: 10000 });

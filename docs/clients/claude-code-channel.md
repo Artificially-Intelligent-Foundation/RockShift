@@ -4,7 +4,9 @@ The command bar (HUD) sends what the user says or types to `POST /agent`. By def
 it to an attached MCP agent, so that agent's big model makes every decision. The service only
 executes the agent's tool calls: locate_click, waits, typing and the other plan steps run locally on
 the fast vision model. The built-in planner (`src/agent/loop.js`) is the fallback when no agent is
-attached.
+attached and its model is available. No model has to be installed: when the planner's model is a local
+server that does not accept connections (no oMLX or Ollama on this computer), the words go to the
+MCP agent instead (`src/agent/reach.js`).
 
 ## Start the deciding session
 
@@ -133,7 +135,7 @@ run refuses `draw` when the user's words do not ask for a picture.
 
 | Value | Who decides |
 |---|---|
-| `auto` (default) | The attached agent; with none attached, the built-in planner |
+| `auto` (default) | The attached agent; with none attached, the built-in planner, unless its model is a local server that is not running: then the agent (a task with no agent attached says how to connect one) |
 | `mcp` | Always the agent; a task fails with a clear message when none is attached |
 | `local` | Always the built-in planner (`agent.provider`, or the active vision provider) |
 

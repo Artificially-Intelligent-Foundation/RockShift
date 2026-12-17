@@ -153,13 +153,14 @@ export class Channel {
     return this.send({ type: "task", run_id: run.id, thread_id: t.id, text });
   }
 
-  // agent.decider: "auto" (default) delegates when an agent is attached, "mcp" always, "local" never.
+  // agent.decider: "auto" (default) delegates when an agent is attached, or when the built-in planner
+  // is a local model that is not running (nothing to install: reach.js); "mcp" always, "local" never.
   // An explicit provider in the request picks the built-in planner.
   delegates(settings, provider) {
     const d = settings.decider ?? "auto";
     if (provider || d === "local") return false;
     if (d === "mcp") return true;
-    return !!this.attached() || Date.now() - this.lastDetach < REATTACH_MS;
+    return !!this.attached() || Date.now() - this.lastDetach < REATTACH_MS || this.runs?.plannerUsable?.(settings) === false;
   }
 
   run(opts) { return new DelegateRun({ ...opts, hub: this, rt: this.rt }); }

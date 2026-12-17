@@ -54,7 +54,7 @@ export class DelegateRun {
       if (this.result) return;
       this.status("planning", this.hub.label());
       if (!this.hub.sendTask(this, fresh)) {
-        return this.finish(false, "No MCP agent is attached to the command bar. Start one with `openskydive claude`.", "error");
+        return this.finish(false, "No agent is connected to the command bar. Connect one over MCP (for Claude Code: `openskydive claude`; other agents: docs/clients), or pick a planner model in the Agent menu.", "error");
       }
       this.arm();
     };
