@@ -7,9 +7,14 @@
 // must hold the prompt after Return.
 // Skydive's first-run onboarding must be finished beforehand (its window would cover the region).
 // Skydive works in the foreground and moves the real pointer.
+//
+// Known limit (measured 2026-12-17, Skydive 26.1214): with Skydive in front and the caret in its
+// launcher (opened from ChatGPT, from its Dock icon or with ⌃Space), neither cliclick's typing nor
+// System Events keystrokes reach the field; text committed by an input method did once. The driver
+// therefore stops with an error instead of typing blind, and a Skydive take needs another way in.
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CHATGPT, SKYDIVE, appVersion, closeSkydive, setSkydive } from "./common.js";
+import { CHATGPT, SKYDIVE, appVersion, closeSkydive, setSkydive, skydiveLauncher } from "./common.js";
 import { screenText, showsTyped } from "../lib/ax.js";
 import { RECT } from "../lib/clean.js";
 import { activate, frontApp, isRunning, quit, setWindowFrame, windowFrame, windows } from "../lib/mac.js";
@@ -27,6 +32,34 @@ const history = async () => {
   const out = await run("defaults", ["read", SKYDIVE, "skydive.launcherHistory"]).catch(() => "");
   return [...out.matchAll(/^\s*"?(.*?)"?,?$/gm)].map((m) => m[1]).filter((x) => x && x !== "(" && x !== ")");
 };
+
+// The launcher through Skydive's own shortcut, ⌃Space (free only while lib/osd-hotkey.js has moved
+// OpenSkydive's command-bar shortcut): the helper must already run; Skydive must come to the front,
+// which is the check that the launcher, not another app, will take the typing.
+async function openWithShortcut() {
+  await closeSkydive().catch(() => null);
+  if (!(await isRunning(SKYDIVE))) throw new Error("Skydive's helper is not running");
+  await cliclick("kd:ctrl", "kp:space", "ku:ctrl");
+  const w = await until(skydiveLauncher, { timeout: 5000 });
+  if (!w) throw new Error("⌃Space did not open Skydive's launcher");
+  if (!(await until(async () => (await frontApp()) === SKYDIVE, { timeout: 3000 }))) {
+    throw new Error(`Skydive's launcher has no keyboard focus (front app: ${await frontApp()})`);
+  }
+  await sleep(500);
+  return w;
+}
+
+// The launcher through ChatGPT's Skydive button, with the helper started afresh (its first launcher
+// took typing once on 2026-12-17; later ones did not).
+async function openFromChatGPT() {
+  await closeSkydive().catch(() => null);
+  if (await isRunning(SKYDIVE)) await quit(SKYDIVE, 10000);
+  await activate(CHATGPT);
+  await sleep(800);
+  const w = await setSkydive(true);
+  await sleep(2000);
+  return w;
+}
 
 export default {
   id: "skydive",
@@ -46,16 +79,11 @@ export default {
   },
 
   async start(instruction, { submit = true } = {}) {
-    await closeSkydive().catch(() => null);
-    if (await isRunning(SKYDIVE)) await quit(SKYDIVE, 10000);
-    await activate(CHATGPT);
-    await sleep(800);
-    const w = await setSkydive(true);
-    const setup = await until(async () => (await windows()).find((x) => x.owner === "Skydive" && x.name === "Set Up Skydive"), { timeout: 3000 });
+    const w = process.env.SKYDIVE_CTRL_SPACE === "1" ? await openWithShortcut() : await openFromChatGPT();
+    const setup = (await windows()).find((x) => x.owner === "Skydive" && x.name === "Set Up Skydive");
     // Closing it takes the launcher's keyboard focus away, so the take stops instead: finish
     // Skydive's onboarding once (it ends with skydive.onboardingStep = complete).
     if (setup) throw new Error('Skydive opened its "Set Up Skydive" window: finish its onboarding first');
-    await sleep(2000);
     const front = await frontApp();
     if (front !== CHATGPT && front !== SKYDIVE) throw new Error(`unexpected front app before typing: ${front}`);
     const field = { x: w.x, y: w.y, w: w.w, h: w.h };
@@ -78,9 +106,10 @@ export default {
     // Return through System Events, as for Freefall (cliclick's Return was not taken).
     const t0 = Date.now();
     await applescript('tell application "System Events" to key code 36');
+    // Taken: the prompt is in Skydive's history, or it has left the launcher field.
     const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
-    const taken = await until(async () => norm((await history())[0] ?? "") === norm(instruction), { timeout: 3000 });
-    if (!taken) throw new Error("Skydive did not take the prompt on Return (not in its launcher history)");
+    const taken = await until(async () => norm((await history())[0] ?? "") === norm(instruction) || !showsTyped(await screenText(field), instruction), { timeout: 4000, every: 500 });
+    if (!taken) throw new Error("Skydive did not take the prompt on Return");
     return t0;
   },
 

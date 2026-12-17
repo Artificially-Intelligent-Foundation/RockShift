@@ -11,6 +11,9 @@ readback, reset) live in [`scenarios/`](scenarios/); this directory records and 
 node bench/compare-video/take.js dark-mode osd --out <dir>
 node bench/compare-video/take.js dark-mode osd --out <dir> --rehearse   # no recording, no Return
 
+# Skydive takes in one queue hold, with OpenSkydive's ⌃Space moved to ⌃⌥⌘F12 and put back after
+node bench/compare-video/skydive-batch.js dark-mode game-2048 --out <dir>
+
 # the side-by-side clip of one scenario, then the reel with the scoreboard
 node bench/compare-video/compose.js dark-mode --out <dir>
 node bench/compare-video/compose.js --reel --out <dir>
@@ -40,8 +43,11 @@ node bench/compare-video/compose.js --reel --out <dir>
    - **OpenSkydive**: sends the instruction to the built-in planner (`POST /agent` with the
      planner's `provider`, so it is never handed to an attached MCP agent). The command bar stays
      closed (an HTTP run does not show in it); OpenSkydive's labelled cursor shows the run.
-   - **Skydive**: shows the "Control computer" launcher from the ChatGPT window, types the prompt,
-     reads the field back from the screen (Skydive's panels have no accessibility tree), Return.
+   - **Skydive**: shows the "Control computer" launcher (from the ChatGPT window, or with ⌃Space
+     inside `skydive-batch.js`), types the prompt, reads the field back from the screen (Skydive's
+     panels have no accessibility tree), Return. If the keys land in ChatGPT's composer instead, the
+     take clears it and stops. Measured limit: Skydive's launcher ignored synthetic key events on
+     2026-12-17, so Skydive takes are blocked until there is another way to enter the prompt.
    - **Freefall**: ⇧⌘Space opens its command box; the focused field is verified by accessibility,
      the prompt typed and read back, Return. "Let the model see Freefall" is turned on for the take
      so its pointer and pills appear in the recording, and put back after.
