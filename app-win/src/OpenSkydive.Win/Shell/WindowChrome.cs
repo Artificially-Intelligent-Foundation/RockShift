@@ -318,10 +318,8 @@ public static class WindowChrome
             Padding = new Thickness(4, 5, 2, 0),
             MinHeight = 22,
             VerticalAlignment = VerticalAlignment.Center,
-            IsTabStop = false,
             UseSystemFocusVisuals = false
         };
-        tb.PointerPressed += (_, _) => tb.IsTabStop = true;
         return tb;
     }
 

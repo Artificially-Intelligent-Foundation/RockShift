@@ -22,6 +22,7 @@ public sealed class SettingsWindow : Window
 
     private readonly StackPanel _navStack = new() { Spacing = 2 };
     private readonly StackPanel _detailHost = new() { Spacing = 10, Padding = new Thickness(20, 46, 20, 24) };
+    private readonly ScrollViewer _detailScroll;
     private readonly TextBlock _sidebarStatus;
     private SettingsPaneId _selected;
     private string _query;
@@ -81,10 +82,8 @@ public sealed class SettingsWindow : Window
             BorderThickness = new Thickness(0),
             Background = new SolidColorBrush(Colors.Transparent),
             Padding = new Thickness(2, 5, 2, 5),
-            MinHeight = 28,
-            IsTabStop = false
+            MinHeight = 28
         };
-        searchBox.PointerPressed += (_, _) => searchBox.IsTabStop = true;
         searchBox.TextChanged += (_, _) =>
         {
             _query = searchBox.Text;
@@ -157,11 +156,14 @@ public sealed class SettingsWindow : Window
         Grid.SetColumn(sidebar, 0);
         root.Children.Add(sidebar);
 
-        var detailScroll = new ScrollViewer { Content = _detailHost };
-        Grid.SetColumn(detailScroll, 1);
-        root.Children.Add(detailScroll);
+        _detailScroll = new ScrollViewer { Content = _detailHost, IsTabStop = true, UseSystemFocusVisuals = false };
+        Grid.SetColumn(_detailScroll, 1);
+        root.Children.Add(_detailScroll);
 
         WindowChrome.AttachFixedCaption(this, root, leftInset: 230);
+        // Move initial focus to the detail scroll container so search and pane TextBoxes stay unfocused on open
+        // while keeping IsTabStop=true so clicks, Tab and UIA SetFocus work.
+        root.Loaded += (_, _) => _detailScroll.Focus(FocusState.Programmatic);
         Content = root;
 
         _supervisor.StateChanged += OnServiceStateChanged;
@@ -176,6 +178,7 @@ public sealed class SettingsWindow : Window
         _selected = pane;
         RebuildNav();
         RenderPane();
+        _detailScroll.Focus(FocusState.Programmatic);
     }
 
     private string FormatSidebarServiceLine()

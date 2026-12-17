@@ -151,8 +151,7 @@ internal sealed partial class VoicePane
         var rewrite = WindowChrome.MakeMacSwitch(prefs.VoiceRewrite, on => { prefs.VoiceRewrite = on; prefs.Save(); });
         var vocab = new StackPanel { Spacing = 6 };
         vocab.Children.Add(new TextBlock { Text = Loc.T("Voice_Vocabulary"), FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) });
-        var box = new TextBox { Text = prefs.Vocabulary, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 76, PlaceholderText = Loc.T("Voice_VocabPlaceholder"), IsTabStop = false, UseSystemFocusVisuals = false };
-        box.PointerPressed += (_, _) => box.IsTabStop = true;
+        var box = new TextBox { Text = prefs.Vocabulary, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 76, PlaceholderText = Loc.T("Voice_VocabPlaceholder"), UseSystemFocusVisuals = false };
         box.TextChanged += (_, _) => { prefs.Vocabulary = box.Text; prefs.Save(); };
         vocab.Children.Add(box);
         section.Children.Add(WindowChrome.MakeGroupedCard([

@@ -80,10 +80,8 @@ internal static class SystemPanes
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             Height = 68,
-            IsTabStop = false,
             UseSystemFocusVisuals = false
         };
-        instrBox.PointerPressed += (_, _) => instrBox.IsTabStop = true;
         instrStack.Children.Add(instrBox);
 
         var statusNote = WindowChrome.MakeGroupFooter(Loc.Format("Model_ConfigPath", config.ConfigPath));
