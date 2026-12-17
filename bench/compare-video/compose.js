@@ -42,14 +42,16 @@ const REGION_W = 800;
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
-const title = (id) => id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+const NAMES = { "html-page": "HTML page", "pdf-to-sheet": "PDF to sheet", "quicktime-scrub": "QuickTime scrub", "game-2048": "Game 2048" };
+const title = (id) => NAMES[id] ?? id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 // The result a pane ends on: {label, color, end (s after t0)}.
 function outcome(r) {
   if (!r) return { label: "NOT RECORDED", color: GREY, end: 0 };
   if (r.error || r.ms === undefined) return { label: "NO RESULT", color: GREY, end: 0 };
   // A slow readback (readback_ms over 1 s) makes the time coarse: shown in whole seconds with ± its duration.
-  const res = r.readback_ms ?? r.readback_ms_max ?? 0;
+  // Only a pass time has a resolution; a fail is the cap or the tool's own end.
+  const res = r.pass ? r.readback_ms ?? 0 : 0;
   const time = res > 1000 ? `${Math.round(r.ms / 1000)} s ±${Math.ceil(res / 1000)}` : secs(r.ms);
   return { label: `${r.pass ? "PASS" : "FAIL"}  ${time}`, color: r.pass ? GREEN : RED, end: r.ms / 1000 };
 }
@@ -148,8 +150,9 @@ export async function composeScenario(out, id, rows) {
 async function scoreboard(out, ids, rows) {
   const best = latest(rows);
   const colX = (i) => 1500 + i * 760;
-  const items = [text("Ten everyday Mac tasks, one typed instruction each", W / 2, 90, 64, "#ffffff", "bold", "center"),
-    text("pass = an independent check of the app's state, never the agent's own answer; time = from the instruction to that check", W / 2, 190, 32, GREY, "regular", "center")];
+  const items = [text("Ten everyday Mac tasks, one instruction each", W / 2, 70, 64, "#ffffff", "bold", "center"),
+    text("pass = an independent check of the app's state, never the agent's own answer; time = from the instruction to that check", W / 2, 160, 32, GREY, "regular", "center"),
+    text("instructions typed to OpenSkydive and Freefall, spoken to Skydive (its time starts when the speech ends); ±n s = a slow check's own duration", W / 2, 205, 28, GREY, "regular", "center")];
   ORDER.forEach((t, i) => items.push(text(TOOLS[t].name, colX(i), 300, 48, "#ffffff", "bold", "center")));
   const totals = ORDER.map(() => ({ pass: 0, ms: [] }));
   ids.forEach((id, r) => {
