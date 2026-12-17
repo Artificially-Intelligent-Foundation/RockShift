@@ -13,7 +13,7 @@ function run() {
 }`;
 export const windows = async () => JSON.parse(await jxa(WINDOWS));
 
-// Regular (Dock) apps: {bundle, name, pid, hidden, front}.
+// Regular (Dock) apps: {bundle, name, pid, hidden, front, path}.
 const APPS = `ObjC.import('AppKit');
 function run() {
   const a = $.NSWorkspace.sharedWorkspace.runningApplications, out = [];
@@ -21,7 +21,7 @@ function run() {
     const x = a.objectAtIndex(i);
     if (Number(x.activationPolicy) !== 0) continue;
     out.push({ bundle: ObjC.unwrap(x.bundleIdentifier) || null, name: ObjC.unwrap(x.localizedName), pid: x.processIdentifier,
-      hidden: x.hidden, front: x.active });
+      hidden: x.hidden, front: x.active, path: ObjC.unwrap(x.bundleURL.path) || null });
   }
   return JSON.stringify(out);
 }`;

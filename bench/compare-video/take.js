@@ -26,6 +26,9 @@ import { loadScenario } from "./lib/scenarios.js";
 import { contactSheet } from "./lib/sheet.js";
 import { sleep } from "./lib/sh.js";
 
+// Window owners of the tool being recorded. The other tools' windows count as dirty: another session's
+// OpenSkydive observe reopened its command bar, listening, in the middle of a Freefall take.
+const ownOwners = (id) => TOOL_OWNERS.filter((o) => (/^Freefall/.test(o) ? "freefall" : /^Skydive/.test(o) ? "skydive" : "osd") === id);
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const positional = args.filter((a, i) => !a.startsWith("--") && !["--out", "--timeout"].includes(args[i - 1]));
@@ -90,7 +93,7 @@ async function main() {
     row.maskRects = masks;
     // Nothing but the scenario apps and the tools may be in the region when recording starts.
     // An app hidden a moment ago can still have a window on screen: hide what is there once more.
-    let pw = frameWatch([...TOOL_OWNERS, ...(await appNames(scenario.apps))]);
+    let pw = frameWatch([...ownOwners(tool.id), ...(await appNames(scenario.apps))]);
     await pw.sample(0);
     if (pw.dirty().length) {
       const owners = new Set(pw.dirty().map((d) => d.owner));
@@ -98,7 +101,7 @@ async function main() {
       live.state.hidden.push(...(await hidePids(pids)));
       writeFileSync(saved, JSON.stringify(live.state));
       await sleep(1000);
-      pw = frameWatch([...TOOL_OWNERS, ...(await appNames(scenario.apps))]);
+      pw = frameWatch([...ownOwners(tool.id), ...(await appNames(scenario.apps))]);
       await pw.sample(0);
     }
     if (pw.dirty().length) {
@@ -136,7 +139,7 @@ async function record(scenario, tool, file, dir, row, live) {
   const display = await mainDisplay();
   live.rec = new Recorder({ file, crop: RECT, scale: display.scale, masks });
   await live.rec.start();
-  const watch = frameWatch([...TOOL_OWNERS, ...(await appNames(scenario.apps))]);
+  const watch = frameWatch([...ownOwners(tool.id), ...(await appNames(scenario.apps))]);
   await sleep(1000);
   live.running = true;
   const t0 = await tool.start(scenario.instruction);

@@ -40,7 +40,11 @@ export async function preflight({ keep, dark = true }) {
   const state = { front: await frontApp(), appearance: appearanceSetting(await appearance()), pointer: await pointer(),
     input: await inputSource(), audioIn: await tryRun("SwitchAudioSource", ["-c", "-t", "input"]), hidden: [], frames: [] };
   if (state.input !== ENGLISH_INPUT) await inputSource(ENGLISH_INPUT);
-  const hide = (await apps()).filter((a) => !a.hidden && !keep.includes(a.bundle) && a.pid > 0);
+  const all = await apps();
+  // Copies of a kept app (browser gateways run Chrome copies with Chrome's bundle id) are hidden
+  // too: only the copy installed under /Applications or /System/Applications stays.
+  const copies = (a) => all.filter((b) => b.bundle === a.bundle).length > 1 && !/^\/(System\/)?Applications\//.test(a.path ?? "");
+  const hide = all.filter((a) => !a.hidden && (!keep.includes(a.bundle) || copies(a)) && a.pid > 0);
   state.hidden = await hidePids(hide.map((a) => a.pid));
   if (dark) await appearance("dark");
   await moveDialogsAside();
