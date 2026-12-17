@@ -31,3 +31,8 @@
 "local" = "本機";
 "hosted" = "雲端";
 "streaming" = "串流";
+/* Built-in local voice models (src/voice/catalog.js) */
+"X-ASR Chinese–English" = "X-ASR 中英雙語";
+"Streaming zipformer, 160 ms chunks, int8, with punctuation" = "串流 zipformer，160 毫秒分塊，int8，含標點";
+"Zipformer Chinese 14M" = "Zipformer 中文 14M";
+"Small streaming zipformer for slower Macs and PCs, Chinese only" = "小型串流 zipformer，適合較慢的 Mac 和電腦，僅中文";

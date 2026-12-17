@@ -1,5 +1,5 @@
 // The command bar: a floating glass capsule with the input, a voice level meter while listening,
-// the mic or a stop control, and under it a small capsule that says which model and service are in use.
+// the mic or a stop control, and under it the status row: the voice input model, the agent's model, Settings.
 // What the run is doing floats on its own, where the run acts (OutputFloat). A caption over the input says whether the next message steers the
 // running task, continues the last one, or starts a new one (⌘N, handled by HUDController).
 import AppKit
@@ -136,15 +136,17 @@ struct HUDView: View {
         .buttonStyle(.plain)
     }
 
-    /// Two capsules say which model serves the MCP tools (with its token quota) and which one plans for the
-    /// command bar; the gear capsule opens Settings. The row stays during a run: the output card floats
+    /// Two capsules say which model hears voice input and which one plans for the command bar (the MCP tools'
+    /// model and quota are in Settings > Service); the gear capsule opens Settings. The row stays during a run: the output card floats
     /// apart from the bar (OutputFloat).
     private var status: some View {
         HStack(spacing: Pill.gap) {
+            // The Voice capsule keeps its full text; the longer Agent name is the one that truncates.
+            VoiceMenu(model: model, openSettings: openSettings)
+                .help("Click to pick the voice input model. Set each one up in Settings > Voice.")
+                .layoutPriority(1)
             if let models = supervisor.health?.models {
-                // The MCP capsule keeps its full text; the longer Agent name is the one that truncates.
-                capsule("point.3.connected.trianglepath.dotted", "MCP · " + models.mcpLabel).help(models.mcpHelp).layoutPriority(1)
-                // The Agent capsule stretches to the gear, so both gaps in the row are Pill.gap.
+                // The Agent capsule stretches to the gear, so every gap in the row is Pill.gap.
                 agentCapsule(models)
             } else {
                 capsule(statusSymbol, statusText)

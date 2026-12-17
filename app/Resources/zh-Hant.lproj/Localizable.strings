@@ -391,6 +391,18 @@
 "Listening" = "正在聽";
 "I'm all ears… or type" = "我在聽…也可以打字";
 "While a task runs, a tap stops it and opens the bar for a new instruction." = "任務執行時，輕按一下即可停止任務，並打開命令列重新輸入。";
+
+/* Voice capsule in the command bar (VoiceMenu) */
+"Voice · %@" = "語音 · %@";
+"Voice input model" = "語音輸入模型";
+"Apple · on this Mac" = "Apple · 本機";
+"Doubao streaming ASR 2.0 · Volcengine" = "豆包串流語音辨識 2.0 · 火山引擎";
+"Set up…" = "設定…";
+"Voice settings…" = "語音設定…";
+"Doubao 2.0" = "豆包 2.0";
+"Doubao · not set up" = "豆包 · 尚未設定";
+"MCP tools" = "MCP 工具";
+"Click to pick the voice input model. Set each one up in Settings > Voice." = "按一下選擇語音輸入模型。在「設定 > 語音」中設定每個模型。";
 "Speech recognition vocabulary" = "語音辨識詞庫";
 "Edit…" = "編輯…";
 "None" = "無";
@@ -402,3 +414,27 @@
 "Add an entry" = "加入一條";
 "Remove the selected entries" = "刪除選取的項目";
 "“With” is a name or term the recogniser should expect. Fill in “Replace” too, and every time it hears that, it writes “With” instead. Running apps are added automatically." = "「取代為」是需要辨識的名稱或術語。同時填寫「取代」後，每次辨識出「取代」裡的字，都會改寫成「取代為」。執行中的 App 會自動加入。";
+"%@ (on this computer)" = "%@（本機）";
+"Add and download" = "加入並下載";
+"Add folder…" = "加入資料夾…";
+"Add model…" = "加入模型…";
+"Download link" = "下載連結";
+"Download local models…" = "下載本機模型…";
+"Download" = "下載";
+"In use" = "使用中";
+"Local models" = "本機模型";
+"Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt. The first download adds the runtime (%@)." = "本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 串流模型都可以：附 tokens.txt 的 transducer、paraformer 或 CTC 模型。第一次下載會一併下載執行環境（%@）。";
+"Local voice models need an Apple silicon or Intel Mac, or a 64-bit Windows PC." = "本機語音模型需要 Apple 晶片或 Intel 晶片的 Mac，或 64 位元 Windows 電腦。";
+"Local" = "本機";
+"SHA-256 (optional)" = "SHA-256（選填）";
+"Speech is recognised on this computer by the local model as you talk; nothing is sent anywhere. Download, add or delete models under Local models." = "邊說邊由本機模型在這台電腦上辨識，不會傳送到任何地方。在「本機模型」中下載、加入或刪除模型。";
+"Use" = "使用";
+"Listening · %@ · on this computer" = "聆聽中 · %@ · 本機";
+"Local voice model: %@" = "本機語音模型：%@";
+"Local · removed" = "本機 · 已移除";
+"%@ · not downloaded" = "%@ · 未下載";
+"The service refused the request" = "服務拒絕了這個請求";
+"The OpenSkydive service is not reachable" = "無法連線到 OpenSkydive 服務";
+"Choose a folder with a sherpa-onnx streaming model (tokens.txt and .onnx files)" = "選擇含有 sherpa-onnx 串流模型的資料夾（tokens.txt 和 .onnx 檔案）";
+"The running service has no local voice models yet. Restart it in Settings > Service." = "正在執行的服務還不支援本機語音模型。請在「設定 > 服務」中重新啟動服務。";
+"Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt." = "本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 串流模型都可以：附 tokens.txt 的 transducer、paraformer 或 CTC 模型。";

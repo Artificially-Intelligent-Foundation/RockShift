@@ -18,6 +18,8 @@ import { UsageLog } from "./telemetry/usage.js";
 import { deviceInfo } from "./telemetry/device.js";
 import { Cloud } from "./account/cloud.js";
 import { accountRoute, accountCallback } from "./account/routes.js";
+import { VoiceModels } from "./voice/models.js";
+import { voiceRoute, voiceUpgrade } from "./voice/routes.js";
 import { doctorLines } from "./executor/native/doctor.js";
 
 const GENERIC_UA = /^(node|undici|curl|python|axios|got|fetch|mozilla)/i;
@@ -67,6 +69,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   }, skillsPollMs);
   skillsTimer.unref?.();
   const runs = new RunManager(rt);
+  const voice = new VoiceModels({ dir: process.env.OPENSKYDIVE_VOICE_DIR || join(platform.stateDir(), "voice"), log: (m) => rt.log(m) });
   const started = new Date().toISOString();
   const seen = {};
   const sessions = new Map();
@@ -86,6 +89,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
     if (url.pathname === "/account" || url.pathname.startsWith("/account/")) return accountRoute(req, res, url, { account: rt.account, cloud: rt.cloud });
     if (url.pathname === "/events" || url.pathname.startsWith("/agent")) return agentRoute(req, res, url, runs);
     if (url.pathname.startsWith("/channel/")) return runs.channel.route(req, res, url);
+    if (url.pathname.startsWith("/voice/")) return voiceRoute(req, res, url, voice);
     if (url.pathname !== "/mcp") { res.writeHead(404).end(); return; }
     try {
       const chunks = [];
@@ -109,8 +113,14 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
     }
   });
 
+  http.on("upgrade", (req, socket) => {
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    const auth = req.headers.authorization ?? (url.searchParams.get("token") ? `Bearer ${url.searchParams.get("token")}` : undefined);
+    if (token && auth !== `Bearer ${token}`) { socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
+    if (!voiceUpgrade(req, socket, url, voice, (m) => rt.log(m))) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
+  });
   http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
-  const stop = async () => { clearInterval(skillsTimer); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
+  const stop = async () => { clearInterval(skillsTimer); voice.stop(); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
   return http;
 }

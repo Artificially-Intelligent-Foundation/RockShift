@@ -1,6 +1,6 @@
 // Voice input. Engines behind one StreamingRecognizer contract: Apple on this Mac (AppleASR: SpeechAnalyzer
 // dictation on macOS 26+, streaming, with the user's vocabulary; LegacyASR: SFSpeechRecognizer before that),
-// or Doubao streaming ASR on Volcengine (DoubaoASR, cloud). In continuous mode with AppleASR or Doubao the
+// Doubao streaming ASR on Volcengine (DoubaoASR, cloud), or a local model the service runs (LocalASR). In continuous mode with AppleASR, Doubao or a local model the
 // microphone stays open across utterances, so nothing is lost to a restart. Doubao's server VAD delivers
 // whole utterances. AppleASR finalizes segments at short pauses, even at a comma, so its segments are joined
 // until a 1.2 s pause and then delivered as one utterance (a 0.7 s pause first asks it to finalize). Text that
@@ -14,6 +14,8 @@ import Speech
 enum SpeechEngine {
     case apple(Locale)
     case doubao(DoubaoASR.Credentials)
+    /// A local model (src/voice), streamed to the service on this port.
+    case local(model: String, port: Int)
 }
 
 @MainActor
@@ -67,9 +69,10 @@ final class SpeechInput {
         flush = { [weak self] in self?.flushSegments(onPartial: onPartial, onUtterance: onUtterance) }
         let failed: (String) -> Void = { message in onMain { $0.end(error: message) }() }
         Task {
-            var isDoubao = false
-            if case .doubao = choice { isDoubao = true }
-            guard await Self.authorized(speech: !isDoubao) else {
+            // Only Apple needs Speech Recognition; Doubao and local models only need the microphone.
+            var isApple = false
+            if case .apple = choice { isApple = true }
+            guard await Self.authorized(speech: isApple) else {
                 end(error: String(ui: "Allow Microphone and Speech Recognition in Settings to talk to OpenSkydive"))
                 return
             }
@@ -78,6 +81,10 @@ final class SpeechInput {
             case .doubao(let credentials):
                 recognizer = DoubaoASR(credentials: credentials, hotwords: vocabulary, onPartial: partial,
                                        onUtterance: utterance, onFinished: finished, onError: failed)
+                streamingUtterances = continuous
+            case .local(let model, let port):
+                recognizer = LocalASR(model: model, port: port, onPartial: partial, onUtterance: utterance,
+                                      onFinished: finished, onError: failed)
                 streamingUtterances = continuous
             case .apple(let locale):
                 if #available(macOS 26, *), let dictation = await AppleASR.supportedLocale(for: locale) {

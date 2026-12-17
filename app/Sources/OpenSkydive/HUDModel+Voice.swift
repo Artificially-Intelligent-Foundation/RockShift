@@ -62,13 +62,21 @@ extension HUDModel {
 
     private var languageLine: String {
         if case .doubao = engine { return String(ui: "Listening · Doubao (Volcengine)") }
+        if case .local(let id, _) = engine {
+            return String(ui: "Listening · \(LocalVoiceModels.shared.model(id)?.displayName ?? id) · on this computer")
+        }
         let locale = SpeechLanguage.locale(for: settings.speechLanguage)
         return locale.map { String(ui: "Listening in \(SpeechLanguage.displayName($0)) · on this Mac") } ?? ""
     }
 
-    /// Doubao when it is chosen and has credentials; otherwise Apple's recognizer on this Mac, so a
-    /// Doubao choice without an App ID and token still listens instead of failing.
+    /// Doubao when it is chosen and has credentials, a local model when it is chosen and installed (or the
+    /// list is not read yet: the service then says what is wrong); otherwise Apple's recognizer on this
+    /// Mac, so a choice that cannot run still listens instead of failing.
     private var engine: SpeechEngine {
+        if let id = LocalVoiceModels.modelID(engine: settings.speechEngine),
+           LocalVoiceModels.shared.list == nil || LocalVoiceModels.shared.model(id)?.installed == true {
+            return .local(model: id, port: settings.servicePort)
+        }
         if settings.speechEngine == "doubao", let credentials = DoubaoASR.credentials(appID: settings.doubaoAppID) {
             return .doubao(credentials)
         }

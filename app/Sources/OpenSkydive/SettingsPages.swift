@@ -52,6 +52,8 @@ struct ServiceSettings: View {
                 LabeledContent("Version", value: supervisor.health?.version ?? "—")
                 LabeledContent("Vision provider", value: supervisor.health?.provider ?? "—")
                 LabeledContent("Model", value: supervisor.health?.model ?? "—")
+                LabeledContent("MCP tools", value: supervisor.health?.models?.mcpLabel ?? "—")
+                    .help(supervisor.health?.models?.mcpHelp ?? "")
                 LabeledContent("Started", value: supervisor.health?.started.map(ConnectedAgents.display) ?? "—")
             }
             Section {

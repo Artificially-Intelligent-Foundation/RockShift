@@ -22,8 +22,17 @@ final class HUDModel: ObservableObject {
     @Published var outputOpen = false
     /// The Agent menu's card is open: HUDController grows the bar's panel for it.
     @Published var expanded = false
-    /// Set with `expanded` while the Agent menu's card is open.
+    /// Set with `expanded` while a status-row menu's card (Voice or Agent) is open.
     var menuOpen = false
+    /// The status-row menus whose card needs the panel's extra room. One card melting back must not
+    /// shrink the panel under another that has just opened.
+    private var menusNeedingRoom = Set<String>()
+
+    func menu(_ name: String, needsRoom: Bool) {
+        if needsRoom { menusNeedingRoom.insert(name) } else { menusNeedingRoom.remove(name) }
+        menuOpen = !menusNeedingRoom.isEmpty
+        expanded = menuOpen
+    }
     private var streaming = false
     /// Under "I'm all ears…": the language, or what became of the last take (sent or left out).
     @Published var listeningLanguage = ""

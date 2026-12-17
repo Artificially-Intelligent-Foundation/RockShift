@@ -9,6 +9,13 @@ struct SettingsView: View {
     @State private var pane = SettingsView.shownPane ?? SettingsPane.initial
     /// The open pane, kept for the rebuild a language change makes (LocalizedRoot), so the window stays on it.
     private static var shownPane: SettingsPane?
+    private static let paneRequested = Notification.Name("OpenSkydiveSettingsPaneRequested")
+
+    /// Shows `pane` in the Settings window: the open window switches to it, a new one starts on it.
+    static func request(_ pane: SettingsPane) {
+        shownPane = pane
+        NotificationCenter.default.post(name: paneRequested, object: pane)
+    }
     @State private var query = SettingsPane.initialQuery
 
     var body: some View {
@@ -24,6 +31,9 @@ struct SettingsView: View {
         }
         .searchable(text: $query, placement: .sidebar, prompt: "Search")
         .onChange(of: pane) { _, p in Self.shownPane = p }
+        .onReceive(NotificationCenter.default.publisher(for: Self.paneRequested)) { n in
+            if let p = n.object as? SettingsPane { query = ""; pane = p }
+        }
         .onChange(of: query, initial: true) {
             // The first match opens as you type, as in System Settings.
             if let first = SettingsPane.allCases.first(where: { $0.matches(query) }), !pane.matches(query) { pane = first }

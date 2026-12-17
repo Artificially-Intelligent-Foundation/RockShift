@@ -56,7 +56,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .general: return ["language", "interface", "dock", "menu bar", "focus", "mouse", "speed", "pointer", "app switcher"]
         case .shortcuts: return ["hotkey", "keyboard", "key", "control", "fn", "stop", "command bar", "esc"]
         case .voice: return ["speech", "microphone", "listen", "dictation", "language", "apple", "doubao", "volcengine",
-                             "vocabulary", "rewrite", "token"]
+                             "vocabulary", "rewrite", "token", "local", "offline", "model", "download", "sherpa", "本地", "模型", "下载"]
         case .model: return ["provider", "vision", "planner", "decider", "claude", "api key", "base url", "speed",
                              "instructions", "memory", "coordinates", "stream"]
         case .agents: return ["mcp", "client", "calls", "reload", "connected"]

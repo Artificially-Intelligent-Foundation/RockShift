@@ -16,7 +16,7 @@ struct AgentMenu: View {
 
     var body: some View {
         // The panel grows by HUDController.menuExtra while `expanded` and `menuOpen` are set: the card needs that room.
-        GlassDropdown(isOpen: $open, onRoomNeeded: { model.menuOpen = $0; model.expanded = $0 },
+        GlassDropdown(isOpen: $open, onRoomNeeded: { model.menu("agent", needsRoom: $0) },
                       side: levelsShown && thinking != nil ? { dismiss in AnyView(levelCard(dismiss)) } : nil) {
             HStack(spacing: Pill.spacing) {
                 Image(systemName: models.agentSymbol)
