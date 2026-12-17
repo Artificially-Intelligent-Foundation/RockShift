@@ -391,3 +391,14 @@
 "Listening" = "正在聽";
 "I'm all ears… or type" = "我在聽…也可以打字";
 "While a task runs, a tap stops it and opens the bar for a new instruction." = "任務執行時，輕按一下即可停止任務，並打開命令列重新輸入。";
+"Speech recognition vocabulary" = "語音辨識詞庫";
+"Edit…" = "編輯…";
+"None" = "無";
+"%lld entries" = "%lld 條";
+"Replace" = "取代";
+"With" = "取代為";
+"Heard as (optional)" = "辨識成的字（可不填）";
+"Word or name" = "詞語或名稱";
+"Add an entry" = "加入一條";
+"Remove the selected entries" = "刪除選取的項目";
+"“With” is a name or term the recogniser should expect. Fill in “Replace” too, and every time it hears that, it writes “With” instead. Running apps are added automatically." = "「取代為」是需要辨識的名稱或術語。同時填寫「取代」後，每次辨識出「取代」裡的字，都會改寫成「取代為」。執行中的 App 會自動加入。";

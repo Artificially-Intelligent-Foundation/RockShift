@@ -38,10 +38,7 @@ struct VoiceSettingsSection: View {
                 Text("Speech is recognised on this Mac as you talk, in one language per take. Automatic uses the keyboard input source that is active when listening starts: Pinyin listens in Chinese, ABC in English.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            TextField("Vocabulary", text: $settings.vocabulary, prompt: Text(verbatim: "OpenSkydive, Device Hub, divide help => Device Hub"), axis: .vertical)
-                .lineLimit(1...4)
-            Text("Names and terms to recognise, separated by commas or lines; running apps are added automatically. Write \"heard => meant\" to always replace a word the recogniser gets wrong.")
-                .font(.caption).foregroundStyle(.secondary)
+            VocabularyRow(settings: settings)
             Toggle("Rewrite what I say before sending", isOn: $settings.voiceRewrite)
             Text("The agent's model fixes misheard words against the vocabulary, adds punctuation and drops filler words, in the same call that checks a take is meant for the agent.")
                 .font(.caption).foregroundStyle(.secondary)

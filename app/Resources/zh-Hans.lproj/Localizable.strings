@@ -391,3 +391,14 @@
 "Listening" = "正在听";
 "I'm all ears… or type" = "我在听…也可以打字";
 "While a task runs, a tap stops it and opens the bar for a new instruction." = "任务运行时，轻按一下即可停止任务，并打开命令栏重新输入。";
+"Speech recognition vocabulary" = "语音识别词库";
+"Edit…" = "编辑…";
+"None" = "无";
+"%lld entries" = "%lld 条";
+"Replace" = "替换";
+"With" = "替换为";
+"Heard as (optional)" = "识别成的字（可不填）";
+"Word or name" = "词语或名称";
+"Add an entry" = "添加一条";
+"Remove the selected entries" = "删除选中的条目";
+"“With” is a name or term the recogniser should expect. Fill in “Replace” too, and every time it hears that, it writes “With” instead. Running apps are added automatically." = "“替换为”是需要识别的名称或术语。同时填写“替换”后，每次识别出“替换”里的字，都会改写成“替换为”。正在运行的 App 会自动加入。";

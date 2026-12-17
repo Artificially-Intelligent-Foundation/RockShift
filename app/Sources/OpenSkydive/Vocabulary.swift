@@ -58,4 +58,37 @@ enum Vocabulary {
             $0.replacingOccurrences(of: $1.heard, with: $1.meant, options: .caseInsensitive)
         }
     }
+
+    /// One row of the Settings table: `heard` is the optional misrecognised form, `meant` the term itself.
+    struct Entry: Identifiable, Equatable {
+        let id = UUID()
+        var heard: String
+        var meant: String
+    }
+
+    /// The stored text as table rows, in the order written. Entries without an arrow have no `heard`.
+    static func entries(_ text: String) -> [Entry] {
+        text.components(separatedBy: separators).compactMap { raw in
+            let entry = raw.trimmingCharacters(in: .whitespaces)
+            guard !entry.isEmpty else { return nil }
+            guard let arrow = arrows.first(where: { entry.contains($0) }) else { return Entry(heard: "", meant: entry) }
+            let parts = entry.components(separatedBy: arrow).map { $0.trimmingCharacters(in: .whitespaces) }
+            return Entry(heard: parts.first ?? "", meant: parts.dropFirst().joined(separator: " "))
+        }
+    }
+
+    /// Table rows back to the stored text, one entry per line. Separators and arrows typed into a cell
+    /// become spaces, so a cell is always read back as one entry; rows with no term are dropped.
+    static func text(_ entries: [Entry]) -> String {
+        func clean(_ s: String) -> String {
+            var s = s.components(separatedBy: separators).joined(separator: " ")
+            arrows.forEach { s = s.replacingOccurrences(of: $0, with: " ") }
+            return s.trimmingCharacters(in: .whitespaces)
+        }
+        return entries.compactMap { e in
+            let heard = clean(e.heard), meant = clean(e.meant)
+            guard !meant.isEmpty else { return nil }
+            return heard.isEmpty ? meant : "\(heard) => \(meant)"
+        }.joined(separator: "\n")
+    }
 }
