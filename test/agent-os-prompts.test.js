@@ -11,8 +11,9 @@ const describe = (os, name) => agentTools(os).find((t) => t.function.name === na
 const prompts = (os) => [systemPromptFor(os), observerPrompt(os), reflectorPrompt(os), describe(os, "press_key"), describe(os, "quit_app")];
 
 test("macOS: the prompts and tool descriptions keep their exact text", () => {
-  // Hashes of the text before the prompts became per system (OpenSkydive 5420fb2).
-  assert.deepEqual(prompts("darwin").map(sha), ["9a900491055c5190", "6f9c1178eea62155", "c89ce906168f8ee2", "41362fe22ca37aac", "766b3621596605c0"]);
+  // Hashes of the text before the prompts became per system (OpenSkydive 5420fb2); the system
+  // prompt since its rule 7 asks for a look at each changed app before "done" (verify.js).
+  assert.deepEqual(prompts("darwin").map(sha), ["ed2f9d883438971b", "6f9c1178eea62155", "c89ce906168f8ee2", "41362fe22ca37aac", "766b3621596605c0"]);
   assert.match(systemPromptFor("darwin"), /^You operate macOS apps for the user/);
   assert.match(systemPromptFor("darwin"), /cmd\+a in a text field/);
   assert.equal(sha(JSON.stringify(agentTools("darwin"))), "7affbca54d667668", "every Mac tool description and schema");

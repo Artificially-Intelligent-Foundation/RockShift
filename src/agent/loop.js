@@ -10,13 +10,15 @@
 import { resizeBar, wantsResize } from "./bar.js";
 import { changeSettings, wantsAppSettings } from "./appsettings.js";
 import { lookupProductDocs } from "./product-docs.js";
-import { SYSTEM_PROMPT, toPlan, openApp, openSettings, toolsFor, wantsFront, wantsQuit, wantsSettings } from "./tools.js";
+import { SYSTEM_PROMPT, laneApp, toPlan, openApp, openSettings, toolsFor, wantsFront, wantsQuit, wantsSettings } from "./tools.js";
 import { resolveStep } from "../step.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
 import { RealtimeBrain } from "./realtime.js";
 import { videoFor } from "./video.js";
 import { Thread, withContext } from "./thread.js";
-import { limitsFor } from "./projection.js";
+import { limitsFor, shrinkOn413 } from "./projection.js";
+import { Shots, quotesPixels } from "./shots.js";
+import { Verifier } from "./verify.js";
 import { record } from "./record.js";
 import { Budget, wrapUp } from "./budget.js";
 import { observeApp } from "../screentext.js";
@@ -29,7 +31,7 @@ const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
   // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
-  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", only = null, gate = null }) {
+  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", only = null, gate = null, verify = true }) {
     // only: the tool names this run may see; gate(name, args, signal): why a call may not run, or null (tasks.js).
     Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent, only, gate });
     this.thread = thread ?? new Thread();
@@ -47,6 +49,8 @@ export class AgentRun {
     this.latest = new Map(); // app -> newest AX state read, for naming element targets
     this.stats = { turns: 0, tool_calls: 0, model_ms: 0, started: Date.now() };
     this.appsUsed = new Set(); // apps it acted on, for the usage log
+    this.shots = new Shots(); // screenshots as the model sees them, and its pixels mapped back (shots.js)
+    this.verifier = new Verifier({ enabled: verify }); // no answer before a look at what changed (verify.js)
   }
 
   // Start once `after` (the previous run on this thread) has settled: the log is touched by one
@@ -137,7 +141,7 @@ export class AgentRun {
         r = await this.brain.turn({
           messages: this.view(), tools: this.tools(), signal,
           onText: (delta) => this.emit({ type: "text", delta }),
-          onRetry: (r) => this.status("planning", `model busy (HTTP ${r.status}), retrying in ${Math.round(r.wait_ms / 1000)} s`),
+          onRetry: (r) => this.status("planning", `${r.error ? `model unreachable (${r.error})` : `model busy (HTTP ${r.status})`}, retrying in ${Math.round(r.wait_ms / 1000)} s`),
           onToolCall: (call) => {
             const app = laneApp(call)?.toLowerCase();
             const after = app ? Promise.all([barrier, onApp.get(app)]) : Promise.all(execs);
@@ -157,15 +161,18 @@ export class AgentRun {
       if (r) this.stats.model_ms += r.ms;
       this.emit({ type: "turn", n: turn, ms: r?.ms ?? null, first_token_ms: r?.firstTokenMs ?? null, tool_calls: results.map((x) => x.call.function.name), interrupted: signal.aborted });
       if (results.length) record(t, r?.text ?? "", results, this.seen, this.id);
-      if (err && !signal.aborted) throw err;
+      if (err && !signal.aborted) { if (shrinkOn413(err, t, this.rt.log)) continue; throw err; }
       if (signal.aborted) continue;
       budget.settle(results);
+      this.verifier.note(results);
       if (!results.length && !r.text && !this.nudged) {
         // An empty reply is neither an action nor an answer: ask once more.
         this.nudged = true;
         t.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." }, { kind: "nudge", run: this.id });
         continue;
       }
+      const check = !results.length && r.text ? this.verifier.ask(this.tools()) : null;
+      if (check) { t.push({ role: "user", content: check }, { kind: "verify", run: this.id }); this.status("planning", "verifying"); continue; }
       if (!results.length) return this.finish(!!r.text, r.text || "The model gave no answer.");
     }
   }
@@ -206,7 +213,7 @@ export class AgentRun {
     const name = call.function.name;
     if (signal.aborted) return { call, text: "cancelled: the user interrupted before this ran" };
     let args;
-    try { args = JSON.parse(call.function.arguments || "{}"); } catch { return { call, text: "error: arguments are not valid JSON" }; }
+    try { args = this.shots.toFrame(name, JSON.parse(call.function.arguments || "{}")); } catch { return { call, text: "error: arguments are not valid JSON" }; }
     const p = name === "activate_app" && !wantsFront(this.saidMessages())
       ? { error: "the user did not ask to bring an app to the front; operate it in the background" }
       : name === "open_settings" && !wantsSettings(this.saidMessages())
@@ -259,14 +266,14 @@ export class AgentRun {
 
   async observe({ app, screenshot }) {
     const { text: state, png } = await observeApp(this.rt.engine.x, { app, screenshot });
-    return { app, text: `ok: state of ${app} follows`, state, image: png };
+    return { app, text: `ok: state of ${app} follows`, state, image: await this.shots.fit(app, png, { keepSize: quotesPixels(state) }) };
   }
 
   async plan(plan, signal, slot = 0) {
     const res = await this.rt.engine.plan(plan, { signal, onStep: (s) => this.onStep(s, slot) });
     const notes = res.events.map((e) => e.note).join("; ");
     const text = res.ok ? `ok: ${notes} (${res.total_ms} ms)` : `failed: ${res.failed.error}`;
-    return { app: plan.app, text, state: res.state, image: res.image, failed: res.failed };
+    return { app: plan.app, text, state: res.state, image: await this.shots.fit(plan.app, res.image), failed: res.failed };
   }
 
   // Step event for the HUD, with the target in global screen points and the planner's agent name.
@@ -275,12 +282,4 @@ export class AgentRun {
     const ev = await resolveStep(this.rt.engine.x, this.latest.get(step.app), step);
     this.emit({ ...ev, agent: slot ? `${this.agent} ${slot + 1}` : this.agent, agent_id: `planner:${this.agent}${slot ? `#${slot + 1}` : ""}` });
   }
-}
-
-// The app whose lane a tool call runs in (observe and plan tools), or null (open_app, bad arguments).
-function laneApp(call) {
-  let args;
-  try { args = JSON.parse(call.function.arguments || "{}"); } catch { return null; }
-  const p = toPlan(call.function.name, args);
-  return p.observe?.app ?? p.plan?.app ?? null;
 }

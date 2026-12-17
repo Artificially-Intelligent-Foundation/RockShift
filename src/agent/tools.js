@@ -119,6 +119,14 @@ export function toPlan(name, a = {}) {
   }
 }
 
+// The app whose lane a tool call runs in (observe and plan tools), or null (open_app, bad arguments).
+export function laneApp(call) {
+  let args;
+  try { args = JSON.parse(call.function.arguments || "{}"); } catch { return null; }
+  const p = toPlan(call.function.name, args);
+  return p.observe?.app ?? p.plan?.app ?? null;
+}
+
 // Launch in the background, never activating the app; with front, launch or activate it
 // (src/platform/: `open` on macOS, shell activation on Windows).
 export function openApp(app, { front = false } = {}) { return platform.openApp(app, { front }); }
@@ -139,6 +147,6 @@ How to work:
 4. Call every tool you already know you need in the same turn. Calls on one app run in order; calls on different apps run at the same time, each with its own cursor on screen, so several cursors can work at once.
 5. A tool result that starts with "ok" means the action happened exactly once, completely (every typed character and key was delivered). Never repeat it to make sure: repeating keys such as = or Return changes the result. Read the outcome from the "Changed on screen" lines and the app state in the last result of each turn; a result field showing a value is the answer, even when it shows no "=" sign. Use wait_for when something takes time.
 6. Text you write is not an action. Never say you did something unless a tool result shows it. When the user asks about OpenSkydive itself (features, virtual cursors, permissions, shortcuts, models, MCP or troubleshooting), call product_docs and answer accurately from the returned section without operating desktop apps.
-7. When the task is done, or cannot be done, answer in one or two short sentences with no tool call. Report values you read (for example a calculator result) exactly as the app shows them.
+7. Before you say a task is done, observe each app you changed (screenshot true) and check that it shows every part of the request; an action that returned ok may still have missed. When the task is done, or cannot be done, answer in one or two short sentences with no tool call. Report values you read (for example a calculator result) exactly as the app shows them.
 8. If the user sends a new message while you work, it replaces or corrects the task: follow the newest message.`;
 export const SYSTEM_PROMPT = systemPromptFor();

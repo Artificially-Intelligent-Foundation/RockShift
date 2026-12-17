@@ -70,6 +70,10 @@ export class ChatBrain {
 const RETRY = new Set([429, 502, 503]);
 const MAX_RETRIES = 4;
 
+// A request that got no answer at all (Node's fetch rejects with "fetch failed": the connection
+// was reset or timed out connecting, or the name did not resolve) is retried the same way: no
+// response means the server never answered it. A refused connection is not retried (nothing
+// listens there: a local model that is not running, reach.js). The error names the cause.
 ChatBrain.prototype.post = async function post(body, headers, signal, onRetry) {
   for (let attempt = 0; ; attempt++) {
     let res;
@@ -77,21 +81,36 @@ ChatBrain.prototype.post = async function post(body, headers, signal, onRetry) {
       res = await fetch(`${this.baseUrl}/chat/completions`, { method: "POST", headers, signal, body });
     } catch (e) {
       if (signal?.aborted) throw signal.reason;
-      const cause = e.cause?.code || e.cause?.message;
-      const detail = cause && cause !== e.message ? `${e.message} (${cause})` : e.message;
-      throw new Error(`${this.name} (${this.baseUrl}) unreachable: ${detail}. Check Settings → Model, start your local model server, or connect an MCP agent.`, { cause: e });
+      const why = netCause(e);
+      if (/ECONNREFUSED/.test(why) || attempt >= MAX_RETRIES) {
+        const tries = attempt ? `, ${attempt + 1} attempts` : "";
+        throw new Error(`${this.name} (${this.baseUrl}) unreachable: ${e.message} (${why}${tries}). Check Settings → Model, start your local model server, or connect an MCP agent.`, { cause: e });
+      }
+      const wait = retryDelay(null, "", attempt);
+      onRetry?.({ status: 0, error: why, wait_ms: wait, attempt: attempt + 1 });
+      await sleepFor(wait, signal);
+      continue;
     }
     if (res.ok) return res;
     const text = await res.text();
     if (!RETRY.has(res.status) || attempt >= MAX_RETRIES) throw new Error(`${this.name}: HTTP ${res.status} ${text.slice(0, 400)}`);
     const wait = retryDelay(res.headers.get("retry-after"), text, attempt);
     onRetry?.({ status: res.status, wait_ms: wait, attempt: attempt + 1 });
-    await new Promise((ok, fail) => {
-      const t = setTimeout(ok, wait);
-      signal.addEventListener("abort", () => { clearTimeout(t); fail(signal.reason); }, { once: true });
-    });
+    await sleepFor(wait, signal);
   }
 };
+
+const sleepFor = (ms, signal) => new Promise((ok, fail) => {
+  const t = setTimeout(ok, ms);
+  signal.addEventListener("abort", () => { clearTimeout(t); fail(signal.reason); }, { once: true });
+});
+
+// "fetch failed" hides the reason in e.cause (undici): its code, else its message.
+export function netCause(e) {
+  const c = e?.cause;
+  const code = c?.code ?? c?.errors?.[0]?.code;
+  return code ? `${code}${c.message && !c.message.includes(code) ? `: ${c.message}` : ""}` : c?.message ?? e?.message ?? String(e);
+}
 
 export function retryDelay(header, body, attempt) {
   const s = Number(header) || Number(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body)?.[1]);
