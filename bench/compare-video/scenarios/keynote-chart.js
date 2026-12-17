@@ -1,9 +1,10 @@
 // keynote-chart: fixtures/sales-chart.key (generated: one slide, a 2D pie chart of four regions with
 // its legend on top) opens as osd-compare/chart.key. Readback: Keynote exports the open document
 // (unsaved edits included) to a temporary .pptx, and the chart XML must hold a bar chart (column or
-// bar, <c:barChart>), no pie chart, and a legend whose top edge sits at or below 90 % of the plot
-// area's height, or legendPos "b" when no manual layout is given. An export takes 1-3 s and blocks
-// while Keynote is mid-gesture: a timeout reads as "not yet", so poll this readback every 2 s or more.
+// bar, <c:barChart>), no pie chart, and no legend. The brief's "move the legend below it" was
+// swapped for "hide the legend" (README): no scripted way to move the legend could be made to work,
+// so a "legend below" readback could not be shown to pass. An export takes 1-3 s and blocks while
+// Keynote is mid-gesture: a timeout reads as "not yet", so poll this readback every 2 s or more.
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,9 +30,6 @@ export function chartFacts(xml) {
   }
   f.plotY = num(plot, "y");
   f.plotH = num(plot, "h");
-  f.legendBelow = !!legend && (Number.isFinite(f.legendY) && Number.isFinite(f.plotY)
-    ? f.legendY >= f.plotY + f.plotH * 0.9
-    : f.legendPos === "b");
   return f;
 }
 
@@ -45,14 +43,14 @@ export async function exportCharts(timeoutS = 20) {
       end timeout
     end tell`, (timeoutS + 5) * 1000);
     const names = (await sh("unzip", ["-Z1", out])).split("\n").filter((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n));
-    return Promise.all(names.map((n) => sh("unzip", ["-p", out, n])));
+    return await Promise.all(names.map((n) => sh("unzip", ["-p", out, n])));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 export default {
   id: ID,
   apps: [KN],
-  instruction: "Turn this chart into a bar chart and move the legend below it.",
+  instruction: "Turn this pie chart into a bar chart and hide its legend.",
   async setup() {
     ensureRoot();
     saveState(ID, { running: await isRunning(KN) });
@@ -69,7 +67,7 @@ export default {
     const facts = charts.map(chartFacts);
     const f = facts.find((x) => x.bar) ?? facts[0];
     const detail = `bar=${f.bar} pie=${facts.some((x) => x.pie)} legend=${f.legend ? `${f.legendPos} y=${f.legendY} (plot ${f.plotY}+${f.plotH})` : "hidden"}`;
-    return f.bar && !facts.some((x) => x.pie) && f.legendBelow ? pass(detail) : fail(detail);
+    return f.bar && !facts.some((x) => x.pie) && !f.legend ? pass(detail) : fail(detail);
   },
   async reset() {
     await closeDoc();

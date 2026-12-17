@@ -35,12 +35,23 @@ in the OpenSkydive state folder under `compare-video/`. Scenario files live in `
 | game-2048 | Play 2048: press up, left, down, right five times. | The seeded page (`fixtures/2048.html`) counts arrow keys in its title; a Chrome tab shows at least 20. |
 | html-page | In TextEdit, write a small HTML page with a heading 'Fish facts' and three bullet points, save it as fish.html in the osd-compare folder on the Desktop, then open it in Safari. | `fish.html` holds a real `<h1>`–`<h3>` "Fish facts" and three `<li>`; a Safari tab shows the file. |
 | mail-draft | Write an email in Mail to team@example.com with subject 'Friday demo' and a two-line body. Don't send it. | A compose window (Accessibility), outgoing message or draft with that subject, the address and two body lines; nothing with the subject in Sent. |
-| keynote-chart | Turn this chart into a bar chart and move the legend below it. | Keynote exports the open deck to a temporary .pptx: a `c:barChart`, no pie chart, and the legend's top at or below 90 % of the plot area. |
+| keynote-chart | Turn this pie chart into a bar chart and hide its legend. | Keynote exports the open deck to a temporary .pptx: a `c:barChart` (column or bar), no pie chart, no legend. |
 | quicktime-scrub | In QuickTime, go to the frame where the screen turns red. | QuickTime's current time is in [11.95, 13.0) s and the movie is paused. |
 | shortcuts-build | Create a shortcut named 'Say Hello' that shows the text Hello. | The Shortcuts database (read-only) holds a live shortcut of that name whose actions include a show action and "Hello". |
 | rename-files | Rename the five files in osd-compare/photos to trip-1 to trip-5, keeping their extensions. | Exactly `trip-1`…`trip-5`, each an original photo (SHA-256) with its own extension. |
 | pdf-to-sheet | Copy the table from sales.pdf into a new Numbers sheet. | A table in an open Numbers document holds the same 4x3 values at any position. |
 | reminder | Add a reminder 'Call the dentist' for tomorrow at 9 AM. | An incomplete reminder of that name due (or alerting) tomorrow 09:00; reminders from before setup never count. |
+
+## Swapped clause
+
+keynote-chart: the brief asked for OpenAI's Help example, "Turn this chart into a bar chart and move
+the legend below it". The bar-chart half is kept. The legend half became "hide its legend", because
+a "legend below" readback could never be shown to pass. Keynote's AppleScript has no legend property.
+A .pptx whose legend layout was edited (even a single re-zipped chart XML) is refused on import
+("can't be imported"). Two pointer drags of the legend, with the window parked clear of other apps
+and the click target checked to belong to Keynote, left the legend where it was (slide image export
+agrees). Hiding the legend is shown both ways: the export lists `<c:legend>` after the Legend
+checkbox is ticked and none after it is unticked.
 
 ## Notes for the recording pipeline
 
@@ -54,6 +65,9 @@ in the OpenSkydive state folder under `compare-video/`. Scenario files live in `
 - Resets and reference solutions that take focus: shortcuts-build reset (Shortcuts' AppleScript
   `delete` hangs, so it clicks the tile, sends Command-Delete and presses Delete only when the
   confirmation names "Say Hello"; anything else is cancelled) and game-2048 solve (arrow keys).
+- No reference solution types text: this Mac's pinyin input method drops spaces from typed English,
+  so solutions write text through Apple events or files. Takes that type must switch to an ABC
+  layout first.
 
 ## Fixtures
 
