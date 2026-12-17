@@ -158,6 +158,9 @@ impl Router {
             "capture": cap.method,
             "window": { "x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top, "id": geom::hwnd_id(h) },
         }))?;
+        if cap.blank {
+            out.insert("blank".into(), Value::Bool(true));
+        }
         if req.get("ocr").and_then(Value::as_bool) == Some(true) {
             out.insert("text".into(), Value::Array(self.ocr.recognize(&cap.image)?));
         }

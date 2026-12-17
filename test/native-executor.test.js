@@ -269,3 +269,22 @@ test("laneKey: a helper without the pid op keys on the name", async () => {
     await h.close();
   }
 });
+
+test("lastBlank: true after a frame the helper marked blank, false after the next one with content", async () => {
+  const path = socketPath();
+  let blank = true;
+  const h = await fakeHelper(path, { frame: () => ({ png: PNG.toString("base64"), width: 640, height: 480, ...(blank && { blank: true }) }) });
+  const x = make(path);
+  try {
+    assert.equal(x.lastBlank("mspaint.exe"), false);
+    await x.frame("mspaint.exe");
+    assert.equal(x.lastBlank("mspaint.exe"), true);
+    assert.deepEqual(x.lastSize("mspaint.exe"), { width: 640, height: 480 });
+    blank = false;
+    await x.frame("mspaint.exe");
+    assert.equal(x.lastBlank("mspaint.exe"), false);
+  } finally {
+    await x.close();
+    await h.close();
+  }
+});

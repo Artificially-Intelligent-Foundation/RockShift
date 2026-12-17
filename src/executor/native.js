@@ -30,7 +30,7 @@ export class NativeExecutor {
     this.pen = deps.pen ?? (platform.name === "win32" ? drawFrontWin : drawFront);
     // Windows: open_app front: true raises the running app's window (macOS activates the app itself).
     if (platform.name === "win32" || deps.raiseWin) this.raise = async (app) => (deps.raiseWin ?? raiseWin)((await this.op("window", { app }, 15000)).windowId);
-    this.sizes = new Map();
+    this.sizes = new Map(); this.blanks = new Map(); // app -> size of the last frame; whether it was blank
     this.scales = new Map(); // app -> frame scale (DPI / 96), for CDP CSS pixel mapping
     this.windows = new Map(); // app -> window of the last frame captured ({x, y, width, height, id})
     this.cdp = deps.cdp !== undefined ? deps.cdp : (platform.name === "win32" ? new CdpBridge(log) : null);
@@ -143,6 +143,7 @@ export class NativeExecutor {
       r.height = Math.round((r.height * maxWidth) / r.width);
       r.width = maxWidth;
     }
+    this.blanks.set(app, r.blank === true); // the window showed nothing below its title bar (docs/windows-executor.md)
     if (r.width && r.height) this.sizes.set(app, { width: r.width, height: r.height });
     if (r.scale) this.scales.set(app, r.scale);
     if (r.window) this.windows.set(app, r.window);
@@ -151,6 +152,7 @@ export class NativeExecutor {
 
   // Size of the last frame captured for app (the space of coordinates a model saw), or null.
   lastSize(app) { return this.sizes.get(app) ?? null; }
+  lastBlank(app) { return this.blanks.get(app) ?? false; }
 
   async hash(app) { return String((await this.op("hash", { app })).hash); }
 

@@ -81,6 +81,34 @@ impl Bgra {
         format!("{h:016x}")
     }
 
+    /// True when the window shows nothing below its title bar: on a 64 × 64 sample grid inside a
+    /// small margin, almost no neighbours differ by more than a faint gradient. With the display asleep
+    /// Windows stops laying out UWP and WinUI apps: a freshly started Paint shows only its title bar.
+    pub fn looks_blank(&self) -> bool {
+        const N: usize = 64;
+        let (w, h) = (self.width as usize, self.height as usize);
+        if w < 64 || h < 64 {
+            return false;
+        }
+        let (x0, x1) = (w / 50 + 1, w - w / 50 - 2);
+        let (y0, y1) = ((h * 6 / 100).max(40.min(h / 4)), h - h / 50 - 2);
+        let at = |gx: usize, gy: usize| {
+            let (x, y) = (x0 + gx * (x1 - x0) / (N - 1), y0 + gy * (y1 - y0) / (N - 1));
+            let i = (y * w + x) * 4;
+            [self.data[i], self.data[i + 1], self.data[i + 2]]
+        };
+        let differs = |a: [u8; 3], b: [u8; 3]| (0..3).any(|c| a[c].abs_diff(b[c]) > 24);
+        let mut edges = 0;
+        for gy in 0..N {
+            for gx in 0..N {
+                let p = at(gx, gy);
+                edges += usize::from(gx + 1 < N && differs(p, at(gx + 1, gy)));
+                edges += usize::from(gy + 1 < N && differs(p, at(gx, gy + 1)));
+            }
+        }
+        edges <= 8
+    }
+
     /// Box downscale by an integer factor (OCR engines cap the image side).
     pub fn downscale(&self, f: u32) -> Bgra {
         if f <= 1 {
@@ -145,6 +173,37 @@ mod tests {
         b.data[0] ^= 0xF0;
         assert_ne!(a.hash(), b.hash());
         assert_ne!(img(5, 4).hash(), img(4, 5).hash());
+    }
+
+    fn fill(w: u32, h: u32, f: impl Fn(u32, u32) -> [u8; 3]) -> Bgra {
+        let mut data = Vec::with_capacity((w * h * 4) as usize);
+        for y in 0..h {
+            for x in 0..w {
+                let [b, g, r] = f(x, y);
+                data.extend_from_slice(&[b, g, r, 255]);
+            }
+        }
+        Bgra { width: w, height: h, data }
+    }
+
+    #[test]
+    fn blank_frames() {
+        // One colour, and a faint backdrop gradient (Mica), are blank.
+        assert!(fill(800, 600, |_, _| [32, 32, 32]).looks_blank());
+        assert!(fill(800, 600, |x, y| [30 + (x / 40) as u8, 30, 34 + (y / 40) as u8]).looks_blank());
+        // A drawn title bar, its caption and a 1 px window border over an undrawn client area.
+        assert!(fill(800, 600, |x, y| match (x, y) {
+            (0 | 799, _) | (_, 599) => [200, 120, 0],
+            (_, 0..=30) if x % 9 < 3 && (10..20).contains(&y) => [255, 255, 255],
+            (_, 0..=30) => [200, 120, 0],
+            _ => [32, 32, 32],
+        })
+        .looks_blank());
+        // Text lines and a toolbar are content.
+        assert!(!fill(800, 600, |x, y| if y % 24 < 12 && x % 7 < 3 { [0, 0, 0] } else { [250, 250, 250] }).looks_blank());
+        assert!(!fill(800, 600, |x, y| if (60..100).contains(&y) && x % 50 < 25 { [90, 90, 90] } else { [250, 250, 250] }).looks_blank());
+        // Too small to judge.
+        assert!(!fill(8, 8, |_, _| [0, 0, 0]).looks_blank());
     }
 
     #[test]
