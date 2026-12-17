@@ -105,7 +105,10 @@ export async function composeScenario(out, id, rows) {
       const [x, y, w, h] = [r.x, r.y, r.w, r.h].map((v) => Math.round(v * k / 2) * 2);
       return `split[bk${i}${j}][bs${i}${j}];[bs${i}${j}]crop=${w}:${h}:${x}:${y},boxblur=12:2[bb${i}${j}];[bk${i}${j}][bb${i}${j}]overlay=${x}:${y}:format=yuv420,`;
     }).join("");
-    chains.push(`[${idx}:v]scale_vt=w=${PANE_W}:h=${PANE_H},hwdownload,format=nv12,setpts=PTS-STARTPTS,${blurs ? `format=yuv420p,${blurs}` : ""}`
+    // blur_ranges (set by hand in results.json, recording seconds): the whole pane is blurred then,
+    // e.g. a tool opened a file browser with personal file names.
+    const hide = (t.row.blur_ranges ?? []).map((r) => `boxblur=40:4:enable='between(t,${(r.from_s - start).toFixed(2)},${(r.to_s - start).toFixed(2)})',`).join("");
+    chains.push(`[${idx}:v]scale_vt=w=${PANE_W}:h=${PANE_H},hwdownload,format=nv12,setpts=PTS-STARTPTS,${blurs || hide ? `format=yuv420p,${blurs}${hide}` : ""}`
       + `tpad=stop_mode=clone:stop_duration=${total.toFixed(3)},`
       + `drawbox=x=0:y=0:w=iw:h=ih:color=0x${t.out.color.slice(1)}:t=12:enable='gte(t,${edge})'[p${i}]`);
     chains.push(`${last}[p${i}]overlay=${paneX(i)}:${PANE_Y}:shortest=0[v${i}]`);
