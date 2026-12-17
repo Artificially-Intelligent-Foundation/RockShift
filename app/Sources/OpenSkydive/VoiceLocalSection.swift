@@ -1,140 +1,237 @@
-// Settings > Voice > Voice models: every voice input model in one list, filtered All / Local / Remote
-// with counts. Local: the recommended download, Apple's recognizer built into macOS, then more models
-// (the rest of the catalog and the ones the user added by link or folder); Remote: Doubao on Volcengine.
-// Each row: name with its state (Recommended, Installed, In use), one line on what it is good for, its
-// languages and size; on the right a Download button (progress and Cancel while it runs) or Use, and a
-// "…" menu to use or delete it. Local models are sherpa-onnx streaming models the service downloads
-// and runs (src/voice); the first download also fetches the runtime.
+// Settings > Voice > Voice models: every voice input model as a card, filtered All / Online / Local.
+// A card shows the model's name with what it is best for, one line on it, and chips: accuracy and speed
+// (dots), size, languages, and where it runs. On the right a Download button (progress and Cancel while
+// it runs), Use, or the model's own settings, which open inside the card: Apple's language, Doubao's App
+// ID and Access Token. The model in use is highlighted with a checkmark. Local models are sherpa-onnx
+// streaming models the service downloads and runs (src/voice); the first download also fetches the runtime.
 import AppKit
 import SwiftUI
 
 struct VoiceLocalSection: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var local: LocalVoiceModels
-    var doubaoReady: Bool
     @State private var filter = Filter.all
     @State private var adding = false
-    @State private var name = ""
-    @State private var link = ""
-    @State private var checksum = ""
+    @State private var doubaoOpen = false
+    @State private var token = ""
+    @State private var tokenSaved = false
 
-    enum Filter: Hashable { case all, local, remote }
+    /// The chip filters above the cards; a card shows when it has the chip's trait.
+    enum Filter: CaseIterable, Hashable {
+        case all, online, local, api, fast, accurate, punctuation
+        var symbol: String {
+            switch self {
+            case .all: return "square.grid.2x2"
+            case .online: return "cloud"
+            case .local: return "internaldrive"
+            case .api: return "key"
+            case .fast: return "bolt"
+            case .accurate: return "scope"
+            case .punctuation: return "quote.opening"
+            }
+        }
+        var title: LocalizedStringKey {
+            switch self {
+            case .all: return "All"
+            case .online: return "Online"
+            case .local: return "Local"
+            case .api: return "API key"
+            case .fast: return "Fast"
+            case .accurate: return "Accurate"
+            case .punctuation: return "Punctuation"
+            }
+        }
+    }
+
+    /// What a card is, for the filters: online, needs a key, and its accuracy, speed and punctuation.
+    private struct Traits { var online = false; var api = false; var accuracy = 0; var speed = 0; var punctuation = false }
+
+    private func shows(_ t: Traits) -> Bool {
+        switch filter {
+        case .all: return true
+        case .online: return t.online
+        case .local: return !t.online
+        case .api: return t.api
+        case .fast: return t.speed >= 5
+        case .accurate: return t.accuracy >= 5 || (t.accuracy >= 4 && !t.online)
+        case .punctuation: return t.punctuation
+        }
+    }
+
+    private func traits(_ m: LocalVoiceModel) -> Traits { Traits(accuracy: m.accuracy ?? 0, speed: m.speed ?? 0, punctuation: m.punctuation == true) }
+    private let appleTraits = Traits(accuracy: 4, speed: 5, punctuation: true)
+    private let doubaoTraits = Traits(online: true, api: true, accuracy: 5, speed: 4, punctuation: true)
 
     private var models: [LocalVoiceModel] { local.list?.models ?? [] }
-    private var recommended: [LocalVoiceModel] { models.filter { $0.recommended == true } }
-    private var more: [LocalVoiceModel] { models.filter { $0.recommended != true } }
 
     var body: some View {
         Section {
-            Picker("Show", selection: $filter) {
-                Text("All \(models.count + 2)").tag(Filter.all)
-                Text("Local \(models.count + 1)").tag(Filter.local)
-                Text("Remote \(1)").tag(Filter.remote)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            FlowChips(selection: $filter)
             if let problem = local.problem { Text(problem).font(.caption).foregroundStyle(.red) }
         } header: {
-            Text("Voice models")
-        }
-        if filter != .remote {
-            if !recommended.isEmpty { Section("Recommended") { ForEach(recommended) { localRow($0) } } }
-            Section("Built into macOS") {
-                row(symbol: "apple.logo", name: Text("Apple dictation"), engine: "apple", badges: [Text("Installed")],
-                    detail: Text("Streams as you talk with your vocabulary; one language per take."),
-                    meta: String(ui: "On this Mac · no download"), showsMenu: false, trailing: { EmptyView() }, menu: { EmptyView() })
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Voice models").font(.title3.weight(.semibold)).foregroundStyle(.primary)
+                Text(filter == .online || filter == .api ? "Online models run in the provider's cloud: strong accuracy, but they need the network and send your audio there."
+                     : filter == .local ? "Local models run on this computer: private, and they work offline once downloaded."
+                     : "Pick the model that hears you. Local models stay on this computer; online models send audio to their provider.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            .textCase(nil)
+        }
+        ForEach(models.filter { $0.recommended == true && shows(traits($0)) }) { localCard($0) }
+        if shows(appleTraits) { appleCard }
+        if shows(doubaoTraits) { doubaoCard }
+        ForEach(models.filter { $0.recommended != true && shows(traits($0)) }) { localCard($0) }
+        if filter == .all || filter == .local {
             Section {
-                ForEach(more) { localRow($0) }
-                if adding { addForm } else {
+                if adding { VoiceModelAddForm(local: local) { adding = false } } else {
                     HStack {
                         Button("Add model…") { adding = true }
                         Button("Add folder…", action: chooseFolder)
                     }
                 }
-            } header: {
-                Text("More models")
             } footer: {
                 footer.font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        if filter != .local {
-            Section("Remote") {
-                row(symbol: "cloud", name: Text("Doubao streaming ASR 2.0"), engine: "doubao",
-                    badges: doubaoReady ? [Text("Ready")] : [],
-                    detail: Text("Volcengine's cloud model: strong on Chinese, names and mixed speech. Audio is sent to Volcengine."),
-                    meta: String(ui: "Needs an App ID and Access Token"), showsMenu: false, trailing: {
-                        if !doubaoReady { Button("Set up") { settings.speechEngine = "doubao" } }
-                    }, menu: { EmptyView() })
+    }
+
+    // MARK: Cards
+
+    private var appleCard: some View {
+        card(icon: BrandTile(symbol: "apple.logo", colors: [.black, Color(white: 0.25)]), name: Text("Apple dictation"), highlight: Text("Built into macOS"), engine: "apple",
+             detail: Text("**Streams as you talk** and knows **your vocabulary**; one language per take."),
+             chips: [chip("scope", Text("Accuracy"), dots: 4), chip("bolt", Text("Speed"), dots: 5), chip("clock", Text("Real-time")), chip("internaldrive", Text("Local"))]) {
+            EmptyView()
+        } body: {
+            Picker("Language", selection: $settings.speechLanguage) {
+                Text("Automatic (follow the input source)").tag(SpeechLanguage.automatic)
+                Divider()
+                ForEach(SpeechLanguage.choices, id: \.id) { Text($0.name).tag($0.id) }
             }
+            .frame(maxWidth: 360)
         }
     }
 
-    private func localRow(_ m: LocalVoiceModel) -> some View {
+    private var doubaoCard: some View {
+        card(icon: BrandTile(text: "豆包", colors: [Color(red: 0.16, green: 0.45, blue: 1), Color(red: 0.36, green: 0.27, blue: 0.95)]),
+             name: Text("Doubao streaming ASR 2.0"), highlight: Text("Best for Chinese"), engine: tokenSaved ? "doubao" : nil,
+             detail: Text("Volcengine's cloud model: **strong on Chinese, names and mixed speech**. Audio is sent to Volcengine."),
+             chips: [chip("scope", Text("Accuracy"), dots: 5), chip("bolt", Text("Speed"), dots: 4), chip("globe", Text("Chinese, English")), chip("clock", Text("Real-time")), chip("cloud", Text("Online"))]) {
+            Button { doubaoOpen.toggle() } label: { Label(tokenSaved ? "Settings" : "Set up", systemImage: "gearshape") }
+        } body: {
+            if doubaoOpen || !tokenSaved && settings.speechEngine == "doubao" {
+                TextField("App ID", text: $settings.doubaoAppID)
+                HStack {
+                    SecureField("Access Token", text: $token)
+                    Button("Save") {
+                        DoubaoASR.saveToken(token.trimmingCharacters(in: .whitespacesAndNewlines), appID: settings.doubaoAppID)
+                        token = ""
+                        refreshToken()
+                        if tokenSaved { settings.speechEngine = "doubao"; doubaoOpen = false }
+                    }
+                    .disabled(token.isEmpty || settings.doubaoAppID.isEmpty)
+                }
+                Text(tokenSaved ? "Access Token saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing."
+                     : "From the Volcengine speech console: an app with Doubao streaming ASR 2.0 enabled. Speech is sent to Volcengine.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .onAppear(perform: refreshToken)
+        .onChange(of: settings.doubaoAppID) { refreshToken() }
+    }
+
+    private func localCard(_ m: LocalVoiceModel) -> some View {
         let engine = LocalVoiceModels.prefix + m.id
-        var badges = [Text]()
-        if m.recommended == true { badges.append(Text("Recommended")) }
-        if m.installed { badges.append(Text("Installed")) }
-        return row(symbol: m.builtin ? "waveform" : "folder", name: Text(verbatim: m.displayName), engine: m.installed ? engine : nil,
-                   badges: badges, detail: Text(verbatim: m.displayDetail), meta: meta(m), error: m.error,
-                   showsMenu: m.installed || !m.builtin, trailing: {
+        var chips = [AnyView]()
+        if let a = m.accuracy, a > 0 { chips.append(chip("scope", Text("Accuracy"), dots: a)) }
+        if let s = m.speed, s > 0 { chips.append(chip("bolt", Text("Speed"), dots: s)) }
+        if m.size > 0 { chips.append(chip("shippingbox", Text(verbatim: Self.megabytes(m.size)))) }
+        if !m.languages.isEmpty {
+            chips.append(chip("globe", Text(verbatim: m.languages.map { AppLanguage.locale.localizedString(forLanguageCode: $0) ?? $0 }.joined(separator: ", "))))
+        }
+        if m.punctuation == true { chips.append(chip("quote.opening", Text("Punctuation"))) }
+        chips.append(chip("internaldrive", m.builtin ? Text("Local") : Text("Added by you")))
+        return card(icon: BrandTile(symbol: m.builtin ? "waveform" : "folder", colors: [Color(red: 0.98, green: 0.42, blue: 0.35), Color(red: 0.86, green: 0.18, blue: 0.35)]),
+                    name: Text(verbatim: m.displayName),
+                    highlight: m.recommended == true ? Text("Best for Chinese and English") : m.builtin ? Text("Smallest") : nil, engine: m.installed ? engine : nil,
+                    detail: Text((try? AttributedString(markdown: m.displayDetail)) ?? AttributedString(m.displayDetail)), chips: chips, error: m.error) {
             if m.downloading {
                 ProgressView(value: m.progress).frame(width: 90)
                 Button("Cancel") { local.cancel(m.id) }
             } else if !m.installed {
                 Button { local.install(m.id) } label: { Label("Download", systemImage: "arrow.down.circle") }
+                    .buttonStyle(.borderedProminent)
             }
-        }, menu: {
-            if m.installed, settings.speechEngine != engine { Button("Use") { settings.speechEngine = engine } }
-            Button(m.builtin ? "Delete" : "Remove", role: .destructive) {
-                if settings.speechEngine == engine { settings.speechEngine = "apple" }
-                local.remove(m.id)
+            if m.installed || !m.builtin {
+                Menu {
+                    Button(m.builtin ? "Delete" : "Remove", role: .destructive) {
+                        if settings.speechEngine == engine { settings.speechEngine = "apple" }
+                        local.remove(m.id)
+                    }
+                } label: { Image(systemName: "ellipsis") }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             }
-        })
+        } body: { EmptyView() }
     }
 
-    /// One model: symbol, name with badges, a line on what it is good for, and its languages and size.
-    /// `engine` nil: the model cannot be used yet. The trailing controls come before the "…" menu.
-    private func row<Trailing: View, Actions: View>(symbol: String, name: Text, engine: String?, badges: [Text], detail: Text,
-                                                    meta: String, error: String? = nil, showsMenu: Bool,
-                                                    @ViewBuilder trailing: () -> Trailing, @ViewBuilder menu: () -> Actions) -> some View {
+    /// One model card. `engine` nil: the model cannot be used yet (not downloaded or not set up).
+    private func card<Trailing: View, Body: View>(icon: BrandTile, name: Text, highlight: Text?, engine: String?, detail: Text,
+                                                  chips: [AnyView], error: String? = nil, @ViewBuilder trailing: () -> Trailing,
+                                                  @ViewBuilder body: () -> Body) -> some View {
         let inUse = engine != nil && settings.speechEngine == engine
-        return HStack(alignment: .center, spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 20)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    name.font(.system(size: 13, weight: .semibold))
-                    ForEach(Array(badges.enumerated()), id: \.offset) { _, b in badge(b) }
-                    if inUse { Label("In use", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.green) }
+        return Section {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 12) {
+                    icon
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            name.font(.system(size: 14, weight: .semibold))
+                            if let highlight {
+                                highlight.font(.caption.weight(.semibold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 6).padding(.vertical, 1)
+                                    .background(Capsule().fill(Color.accentColor))
+                            }
+                        }
+                        detail.font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    if inUse { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor).font(.system(size: 17)) }
                 }
-                detail.font(.callout).foregroundStyle(.secondary).lineLimit(2)
-                Text(verbatim: meta).font(.caption).foregroundStyle(.tertiary)
+                HStack(alignment: .bottom, spacing: 6) {
+                    WrapLayout(spacing: 6) {
+                        if inUse { chip("checkmark.circle.fill", Text("In use")) }
+                        ForEach(chips.indices, id: \.self) { chips[$0] }
+                    }
+                    Spacer(minLength: 8)
+                    trailing()
+                    if let engine, !inUse { Button("Use") { settings.speechEngine = engine } }
+                }
                 if let error { Text(verbatim: error).font(.caption).foregroundStyle(.red).lineLimit(3) }
+                body()
             }
-            Spacer(minLength: 8)
-            trailing()
-            if let engine, !inUse { Button("Use") { settings.speechEngine = engine } }
-            if showsMenu {
-                Menu { menu() } label: { Image(systemName: "ellipsis") }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+            .onTapGesture { if let engine { settings.speechEngine = engine } }
+        }
+        .listRowBackground(inUse ? Color.accentColor.opacity(0.10) : nil)
+    }
+
+    private func chip(_ symbol: String, _ label: Text, dots: Int? = nil) -> AnyView {
+        AnyView(HStack(spacing: 4) {
+            Image(systemName: symbol).imageScale(.small)
+            label
+            if let dots {
+                HStack(spacing: 2) { ForEach(0..<5, id: \.self) { Circle().frame(width: 5, height: 5).opacity($0 < dots ? 0.9 : 0.25) } }
             }
         }
-        .padding(.vertical, 2)
+        .font(.caption)
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        .background(Capsule().fill(Color.secondary.opacity(0.12))))
     }
 
-    private func badge(_ t: Text) -> some View {
-        t.font(.caption2.weight(.medium)).foregroundStyle(.secondary)
-            .padding(.horizontal, 6).padding(.vertical, 1)
-            .background(RoundedRectangle(cornerRadius: 4).fill(Color.secondary.opacity(0.15)))
-    }
-
-    private func meta(_ m: LocalVoiceModel) -> String {
-        var parts = m.languages.map { AppLanguage.locale.localizedString(forLanguageCode: $0) ?? $0 }
-        if m.size > 0 { parts.append(m.installed ? Self.megabytes(m.size) : String(ui: "\(Self.megabytes(m.size)) download")) }
-        if !m.builtin, parts.isEmpty { parts.append(String(ui: "Added by you")) }
-        return parts.joined(separator: " · ")
-    }
+    // MARK: Helpers
 
     /// The runtime size only once the service has said it (and only while the runtime is still to download).
     private var footer: Text {
@@ -144,24 +241,7 @@ struct VoiceLocalSection: View {
         return Text("Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt. The first download adds the runtime (\(Self.megabytes(r.size))).")
     }
 
-    private var addForm: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextField("Name", text: $name, prompt: Text(verbatim: "Paraformer zh-en"))
-            TextField("Download link", text: $link, prompt: Text(verbatim: "https://…/model.tar.bz2"))
-            TextField("SHA-256 (optional)", text: $checksum)
-            HStack {
-                Button("Cancel") { reset() }
-                Button("Add and download") {
-                    Task {
-                        if await local.add(name: name, url: link.trimmingCharacters(in: .whitespaces), sha256: checksum.trimmingCharacters(in: .whitespaces)) != nil { reset() }
-                    }
-                }
-                .disabled(!link.hasPrefix("http"))
-            }
-        }
-    }
-
-    private func reset() { adding = false; name = ""; link = ""; checksum = "" }
+    private func refreshToken() { tokenSaved = DoubaoASR.readToken(appID: settings.doubaoAppID) != nil }
 
     /// A folder already on disk: the model is used where it is, never copied or deleted.
     private func chooseFolder() {

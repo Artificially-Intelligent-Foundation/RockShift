@@ -33,6 +33,6 @@
 "streaming" = "流式";
 /* Built-in local voice models (src/voice/catalog.js) */
 "X-ASR Chinese–English" = "X-ASR 中英双语";
-"Streaming zipformer, 160 ms chunks, int8, with punctuation" = "流式 zipformer，160 毫秒分块，int8，带标点";
+"**Streams as you talk** in Chinese and English mixed, **with punctuation**; int8, 160 ms chunks" = "**边说边出字**，中英混说，**自带标点**；int8，160 毫秒分块";
 "Zipformer Chinese 14M" = "Zipformer 中文 14M";
-"Small streaming zipformer for slower Macs and PCs, Chinese only" = "小型流式 zipformer，适合较慢的 Mac 和电脑，仅中文";
+"**Small and fast**, for slower Macs and PCs; Chinese only" = "**小而快**，适合较慢的 Mac 和电脑；仅中文";

@@ -11,6 +11,10 @@ struct LocalVoiceModel: Decodable, Identifiable, Equatable {
     var size: Int
     var builtin: Bool
     var recommended: Bool?
+    /// 1-5 dots in the model card; 0 or missing for a model the user added.
+    var accuracy: Int?
+    var speed: Int?
+    var punctuation: Bool?
     var installed: Bool
     var state: String
     var progress: Double
