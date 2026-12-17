@@ -8,14 +8,16 @@
 // AVFoundation screen input; it froze for the whole take once Skydive's helper started (measured
 // 2026-12-17), which is why it is not the default.
 //
-// Sync: `startWall` is the wall-clock time of the first frame. sck: the stop time minus the
-// recording's duration (ScreenCaptureKit keeps delivering frames while the screen is still; a
-// pointer-move marker measured it 0.11 s late). avfoundation: the smallest now - out_time over
-// ffmpeg's -progress reports.
+// Sync: `startWall` is the wall-clock time of the first frame. sck: the moment screencapture was
+// started plus its start-up time (a pointer-move marker measured 0.20-0.31 s; 0.25 s is used). The
+// stop time minus the duration is not used: on a screen that stays still for minutes
+// ScreenCaptureKit stops delivering frames and the file ends early (measured 2026-12-17).
+// avfoundation: the smallest now - out_time over ffmpeg's -progress reports.
 import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { run } from "./sh.js";
 
+const SCK_STARTUP_MS = 250;
 const even = (v, scale) => Math.round(v * scale / 2) * 2;
 
 export class Recorder {
@@ -41,6 +43,7 @@ export class Recorder {
     const c = this.crop;
     if (this.backend === "sck") {
       this.raw = this.file.replace(/(\.\w+)?$/, ".raw.mov");
+      this.startWall = Date.now() + SCK_STARTUP_MS;
       this.spawn("screencapture", ["-x", "-v", "-C", "-k", `-R${c.x},${c.y},${c.w},${c.h}`, this.raw]);
       // ScreenCaptureKit needs a moment; a recorder that died at once reports it here.
       const early = await Promise.race([this.exited, new Promise((ok) => setTimeout(() => ok(null), 800))]);
@@ -91,7 +94,7 @@ export class Recorder {
   async finish(stopAt) {
     const dur = Number(await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", this.raw]).catch(() => 0));
     if (!dur) throw new Error(`recorder: no video from screencapture: ${this.log.trim().slice(-300)}`);
-    this.startWall = stopAt - dur * 1000;
+    this.short_s = +((stopAt - this.startWall) / 1000 - dur).toFixed(2); // seconds missing at the end
     await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-hwaccel", "videotoolbox", "-i", this.raw,
       "-vf", [`fps=${this.fps}`, `scale=${even(this.crop.w, this.scale)}:${even(this.crop.h, this.scale)}`, ...this.boxes(), "format=nv12"].join(","),
       "-c:v", "hevc_videotoolbox", "-b:v", this.bitrate, "-tag:v", "hvc1", "-y", this.file], { timeout: 1800000 });
@@ -102,7 +105,7 @@ export class Recorder {
     const probe = await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,nb_frames,codec_name:format=duration",
       "-of", "json", this.file]).then(JSON.parse).catch(() => null);
     const s = probe?.streams?.[0];
-    return { file: this.file, startWall: this.startWall, backend: this.backend, codec: s?.codec_name, width: s?.width, height: s?.height,
+    return { file: this.file, startWall: this.startWall, backend: this.backend, short_s: this.short_s, codec: s?.codec_name, width: s?.width, height: s?.height,
       frames: Number(s?.nb_frames) || null, duration: Number(probe?.format?.duration) || null };
   }
 }

@@ -43,11 +43,13 @@ node bench/compare-video/compose.js --reel --out <dir>
    - **OpenSkydive**: sends the instruction to the built-in planner (`POST /agent` with the
      planner's `provider`, so it is never handed to an attached MCP agent). The command bar stays
      closed (an HTTP run does not show in it); OpenSkydive's labelled cursor shows the run.
-   - **Skydive**: shows the "Control computer" launcher (from the ChatGPT window, or with ⌃Space
-     inside `skydive-batch.js`), types the prompt, reads the field back from the screen (Skydive's
-     panels have no accessibility tree), Return. If the keys land in ChatGPT's composer instead, the
-     take clears it and stops. Measured limit: Skydive's launcher ignored synthetic key events on
-     2026-12-17, so Skydive takes are blocked until there is another way to enter the prompt.
+   - **Skydive**: by voice, its main input. For the take the default microphone is the BlackHole 2ch
+     virtual device and Skydive's launcher is in its voice form (`skydive.launcherInput = voice`); the
+     instruction is spoken into it with `say -v 'Zoe (Premium)' -r 170 -a "BlackHole 2ch"`, never to the
+     speakers. t0 is the end of playback and `speech_ms` is logged; the microphone, the preference
+     and the input device are put back after the take (also after a crash). `SKYDIVE_INPUT=typed` keeps
+     the typed route, which on 2026-12-17 never reached Skydive's launcher (keys went to the front
+     app; the take stops and clears ChatGPT's composer if they land there).
    - **Freefall**: ⇧⌘Space opens its command box; the focused field is verified by accessibility,
      the prompt typed and read back, Return. "Let the model see Freefall" is turned on for the take
      so its pointer and pills appear in the recording, and put back after.

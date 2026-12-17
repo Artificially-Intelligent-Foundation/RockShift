@@ -38,7 +38,7 @@ export async function moveDialogsAside() {
 
 export async function preflight({ keep, dark = true }) {
   const state = { front: await frontApp(), appearance: appearanceSetting(await appearance()), pointer: await pointer(),
-    input: await inputSource(), hidden: [], frames: [] };
+    input: await inputSource(), audioIn: await tryRun("SwitchAudioSource", ["-c", "-t", "input"]), hidden: [], frames: [] };
   if (state.input !== ENGLISH_INPUT) await inputSource(ENGLISH_INPUT);
   const hide = (await apps()).filter((a) => !a.hidden && !keep.includes(a.bundle) && a.pid > 0);
   state.hidden = await hidePids(hide.map((a) => a.pid));
@@ -75,6 +75,8 @@ export async function restore(state) {
     },
     () => appearance(state.appearance),
     () => state.input && inputSource(state.input),
+    // The default microphone (a Skydive voice take routes it to a virtual device).
+    async () => { if (state.audioIn && (await tryRun("SwitchAudioSource", ["-c", "-t", "input"])) !== state.audioIn) await tryRun("SwitchAudioSource", ["-t", "input", "-s", state.audioIn]); },
     () => state.front && activate(state.front),
     () => state.pointer && state.pointer.x >= 0 && movePointer(state.pointer.x, state.pointer.y),
   ];

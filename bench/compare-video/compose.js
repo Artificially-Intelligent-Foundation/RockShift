@@ -56,7 +56,8 @@ export async function composeScenario(out, id, rows) {
   tools.forEach((t, i) => {
     const r = t.row;
     items.push(text(TOOLS[t.id].name, paneX(i) + PANE_W / 2, 132, 52, "#ffffff", "bold", "center"));
-    items.push(text(r ? `${r.model ?? "model not shown"}${r.version ? ` · v${r.version.split(" ")[0]}` : ""}` : "", paneX(i) + PANE_W / 2, 196, 30, GREY, "regular", "center"));
+    const how = r?.input_route === "voice" ? ` · spoken prompt${r.speech_ms ? ` ${secs(r.speech_ms)}` : ""}` : "";
+    items.push(text(r ? `${r.model ?? "model not shown"}${r.version ? ` · v${r.version.split(" ")[0]}` : ""}${how}` : "", paneX(i) + PANE_W / 2, 196, 30, GREY, "regular", "center"));
     items.push(rect(paneX(i), PANE_Y, PANE_W, PANE_H, "#1a1d24"));
     if (!r) items.push(text("not recorded", paneX(i) + PANE_W / 2, PANE_Y + PANE_H / 2, 40, GREY, "regular", "center"));
   });

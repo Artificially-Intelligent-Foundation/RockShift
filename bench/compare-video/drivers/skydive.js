@@ -61,6 +61,37 @@ async function openFromChatGPT() {
   return w;
 }
 
+// Voice, Skydive's main input ("You speak. Skydive does."): the launcher in its voice form
+// (skydive.launcherInput = voice) listens to the default microphone, which is the BlackHole 2ch
+// virtual device for the take; the instruction is spoken into it with a fixed TTS voice, never to
+// the speakers. t0 is the end of playback; speech_ms is logged apart.
+const VOICE = { device: "BlackHole 2ch", voice: "Zoe (Premium)", rate: "170" };
+const useVoice = () => (process.env.SKYDIVE_INPUT || "voice") === "voice";
+// Allows the macOS prompt for Skydive's microphone (the voice route needs it; it is asked once).
+const allowSkydiveMic = () => applescript(`tell application "System Events"
+    repeat with p in {"UserNotificationCenter", "CoreServicesUIAgent"}
+      if exists process p then
+        tell process p
+          repeat with w in windows
+            set t to ""
+            repeat with s in static texts of w
+              set t to t & (value of s as text) & " "
+            end repeat
+            if t contains "Skydive" and (t contains "microphone" or t contains "Microphone") then
+              repeat with b in buttons of w
+                if name of b is in {"Allow", "OK"} then
+                  click b
+                  return "allowed"
+                end if
+              end repeat
+            end if
+          end repeat
+        end tell
+      end if
+    end repeat
+  end tell
+  return "none"`).catch(() => "none");
+
 export default {
   id: "skydive",
   name: "Skydive",
@@ -74,11 +105,19 @@ export default {
   },
 
   async arm() {
+    if (useVoice()) {
+      this.inputPref = await run("defaults", ["read", SKYDIVE, "skydive.launcherInput"]).catch(() => null);
+      await run("defaults", ["write", SKYDIVE, "skydive.launcherInput", "-string", "voice"]);
+      await run("SwitchAudioSource", ["-t", "input", "-s", VOICE.device]);
+      const now = await run("SwitchAudioSource", ["-c", "-t", "input"]);
+      if (now !== VOICE.device) throw new Error(`default input is ${now}, not ${VOICE.device}`);
+    }
     this.chatFrame = await windowFrame(CHATGPT);
     if (this.chatFrame) await setWindowFrame(CHATGPT, { ...this.chatFrame, x: RECT.x + RECT.w + 40, y: 300 });
   },
 
   async start(instruction, { submit = true } = {}) {
+    if (useVoice()) return this.speak(instruction, { submit });
     const w = process.env.SKYDIVE_CTRL_SPACE === "1" ? await openWithShortcut() : await openFromChatGPT();
     const setup = (await windows()).find((x) => x.owner === "Skydive" && x.name === "Set Up Skydive");
     // Closing it takes the launcher's keyboard focus away, so the take stops instead: finish
@@ -94,8 +133,13 @@ export default {
     await sleep(300);
     if ((await composer()) !== composerBefore) {
       // The keys went to ChatGPT: take the text out of its composer and stop before any Return.
-      await cliclick("kd:cmd", "t:a", "ku:cmd", "kp:delete");
-      throw new Error("the prompt went into ChatGPT's composer, not Skydive's launcher (cleared, nothing sent)");
+      for (let i = 0; i < 3 && (await composer()) !== composerBefore; i++) {
+        await activate(CHATGPT);
+        await cliclick("kd:cmd", "t:a", "ku:cmd", "kp:delete");
+        await sleep(400);
+      }
+      const left = (await composer()) !== composerBefore ? " (text still in the composer: clear it by hand)" : " (cleared)";
+      throw new Error(`the prompt went into ChatGPT's composer, not Skydive's launcher${left}; nothing sent`);
     }
     const typed = await screenText(field);
     if (!showsTyped(typed, instruction)) throw new Error(`typed text not seen in the Skydive field: ${typed.slice(0, 120)}`);
@@ -113,6 +157,35 @@ export default {
     return t0;
   },
 
+  // The voice route: open the launcher (helper started afresh), speak, check nothing went to ChatGPT.
+  async speak(instruction, { submit = true } = {}) {
+    // The helper is restarted only when the launcher is not in its voice form (150 pt tall, the
+    // text form is 116): a restart brings back Skydive's usage-pause badge (measured 2026-12-17).
+    await closeSkydive().catch(() => null);
+    await activate(CHATGPT);
+    await sleep(800);
+    let w = await setSkydive(true);
+    if (w.h < 140) w = await openFromChatGPT();
+    await sleep(2000);
+    if ((await windows()).some((x) => x.owner === "Skydive" && x.name === "Set Up Skydive")) {
+      throw new Error('Skydive opened its "Set Up Skydive" window: finish its onboarding first');
+    }
+    this.extra = { input_route: "voice", tts: `${VOICE.voice} -r ${VOICE.rate}` };
+    if (!submit) return null;
+    await sleep(1000);
+    this.extra.mic_prompt = await allowSkydiveMic();
+    const composerBefore = await composer();
+    const historyBefore = (await history())[0] ?? "";
+    const started = Date.now();
+    await run("say", ["-v", VOICE.voice, "-r", VOICE.rate, "-a", VOICE.device, instruction], { timeout: 120000 });
+    const t0 = Date.now();
+    this.extra.speech_ms = t0 - started;
+    if ((await composer()) !== composerBefore) throw new Error("ChatGPT's composer changed during the spoken prompt");
+    // Whether Skydive logged the prompt; the readback decides the take either way.
+    this.extra.history_new = Boolean(await until(async () => ((await history())[0] ?? "") !== historyBefore, { timeout: 6000, every: 500 }));
+    return t0;
+  },
+
   async status() { return null; },
 
   // Esc twice stops a Skydive task.
@@ -121,6 +194,9 @@ export default {
   },
 
   async disarm() {
+    if (this.inputPref !== undefined) {
+      await run("defaults", ["write", SKYDIVE, "skydive.launcherInput", "-string", this.inputPref ?? "text"]).catch(() => null);
+    }
     await closeSkydive();
     if (this.chatFrame) await setWindowFrame(CHATGPT, this.chatFrame);
   },

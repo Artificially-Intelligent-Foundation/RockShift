@@ -129,6 +129,7 @@ async function record(scenario, tool, file, dir, row, live) {
   await sleep(1000);
   live.running = true;
   const t0 = await tool.start(scenario.instruction);
+  if (tool.extra) Object.assign(row, tool.extra);
   let last = null, passAt = null, doneAt = null;
   while (Date.now() < t0 + timeoutS * 1000) {
     const at = Date.now();
@@ -152,7 +153,7 @@ async function record(scenario, tool, file, dir, row, live) {
   live.rec = null;
   Object.assign(row, { pass: Boolean(passAt), ms: endAt - t0, detail: last?.detail ?? null, file,
     t0_offset_s: +((t0 - r.startWall) / 1000).toFixed(3), end_offset_s: +((endAt - r.startWall) / 1000).toFixed(3),
-      frames: r.frames, duration_s: r.duration, recorder: r.backend, dirty: watch.dirty() });
+      frames: r.frames, duration_s: r.duration, recorder: r.backend, recording_short_s: r.short_s, dirty: watch.dirty() });
     if (!passAt) row.failure = doneAt ? "the tool finished but the readback did not pass" : `no pass within ${timeoutS} s`;
 }
 
