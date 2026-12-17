@@ -2,6 +2,8 @@
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a></p>
 
+<p align="center"><b>macOS</b>（已发布）· <b>Windows 11</b>（预览版）· 面向任何 AI agent 的 MCP 电脑操作</p>
+
 <p align="center"><img src="docs/images/demo-jianying-five-cursors.gif" width="720" alt="五个带名字的指针把素材放上剪映时间线，特写里五个指针同时拖动片段"><br><sub>对命令栏说：“请你用五个鼠标，帮我把昨天的视频在剪映里重新剪辑一次”。五个指针同时处理一条时间线，特写为原速。真实录屏，取自两次运行，前半段已加速。</sub></p>
 
 <p align="center"><img src="docs/images/demo-excel-five-cursors.gif" width="720" alt="五个指针同时在一张 Excel 表里填入产品、数据、亮点和图标，最后出现图表"><br><sub>五个指针同时填一张 Excel 表，每个 MCP 客户端管一个指针。真实录屏，2.2 倍速。</sub></p>
@@ -9,6 +11,8 @@
 <p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="在命令栏输入“打开备忘录，画一只骑自行车的鹈鹕”，OpenSkydive 新建一条备忘录并一笔一笔画出图案"><br><sub>在命令栏输入 “Open Notes and draw a pelican riding a bicycle”（打开备忘录，画一只骑自行车的鹈鹕）。真实录屏，已加速。</sub></p>
 
 # OpenSkydive
+
+**平台：** macOS（已发布）和 Windows 11（预览版）；Linux 在计划中。详见[支持的平台](#支持的平台)。
 
 **让任何 AI agent 都能快速操作电脑。** agent 每个意图只需一次 MCP 调用，等待在本机完成，所有操作都在后台进行。
 视觉模型由你选择：本地模型、开放权重模型或流式模型都可以。
