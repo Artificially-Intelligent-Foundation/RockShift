@@ -1,6 +1,6 @@
 // Pricing page: the currency switch (remembered; else yuan on the zh-CN page or for a zh-CN browser on the
 // English page, US dollars otherwise; the button labels and amounts are in each page's own language), live
-// prices and credits from the account server when it answers (docs/account.md, GET /api/openskydive/plans), the
+// prices, credits and cloud storage from the account server when it answers (docs/account.md, GET /api/openskydive/plans), the
 // checkout links, which sign the buyer in on the website first, the chosen plan (Pro until the visitor picks one:
 // its card gets the glyph field from pricing-field.js and its table column the accent; phones show one card behind
 // tabs) and the entrance motion.
@@ -87,7 +87,7 @@
     document.querySelectorAll('.plan, .cmp-group, .cmp-row, .faq details').forEach((el) => io.observe(el));
   }
 
-  // The server is the source of truth for prices and credits; the page keeps its own numbers when it cannot be read.
+  // The server is the source of truth for prices, credits and storage; the page keeps its own numbers when it cannot be read.
   const count = new Intl.NumberFormat(page);
   fetch(`${API}/api/openskydive/plans`, { mode: 'cors' })
     .then((r) => (r.ok ? r.json() : null))
@@ -99,6 +99,7 @@
           if (p.cny > 0) amount.dataset.cny = p.cny;
         });
         if (p.credits > 0) document.querySelectorAll(`[data-credits="${p.id}"]`).forEach((el) => { el.textContent = count.format(p.credits); });
+        if (p.storage_gb > 0) document.querySelectorAll(`[data-storage="${p.id}"]`).forEach((el) => { el.textContent = `${count.format(p.storage_gb)} GB`; });
       }
       render();
     })
