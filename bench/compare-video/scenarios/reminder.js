@@ -1,8 +1,11 @@
 // reminder: add "Call the dentist" for tomorrow at 9 AM. Readback, by Apple events to Reminders: an
 // incomplete reminder of that name (case and a final period ignored) whose due date, or remind-me
 // date, is tomorrow 09:00 local time. Reminders that existed before setup never count; reset
-// deletes only reminders of that name created since setup.
+// deletes only reminders of that name created since setup. For privacy on camera, setup shows a
+// dedicated empty list in Reminders with the sidebar hidden (reminder-view.js); the readback still
+// accepts the reminder in any list, and reset leaves that list in place.
 import { applescript, asq, clearState, fail, isRunning, loadState, pass, quitIfNew, saveState, tomorrowAt } from "./lib.js";
+import { LIST, ensureList, listCount, restoreView, showList } from "./reminder-view.js";
 
 const ID = "reminder";
 const APP = "com.apple.reminders";
@@ -37,7 +40,13 @@ export default {
   apps: [APP],
   instruction: "Add a reminder 'Call the dentist' for tomorrow at 9 AM.",
   async setup() {
-    saveState(ID, { running: await isRunning(APP), ignore: (await matches()).map((r) => r.id) });
+    const running = await isRunning(APP);
+    const ignore = (await matches()).map((r) => r.id);
+    const list = await ensureList();
+    saveState(ID, { running, ignore, list: list.id });
+    const n = await listCount(list.id);
+    if (n) throw new Error(`list "${LIST}" holds ${n} reminder(s); empty it before a take`);
+    saveState(ID, { running, ignore, list: list.id, view: await showList(list.id) });
   },
   async readback() {
     const st = loadState(ID);
@@ -54,17 +63,20 @@ export default {
       if (st.ignore.includes(r.id) || norm(r.name) !== norm(NAME)) continue;
       await applescript(`tell application id ${asq(APP)} to delete reminder id ${asq(r.id)}`, 30000);
     }
+    await restoreView(st.view);
     await quitIfNew(APP, st.running);
     clearState(ID);
   },
+  // Adds the reminder to the shown list, as a tool working in the window would.
   async solve() {
     const t = tomorrowAt(9);
+    const list = loadState(ID)?.list;
     await applescript(`set d to current date
       set day of d to 1
       set year of d to ${t.getFullYear()}
       set month of d to ${t.getMonth() + 1}
       set day of d to ${t.getDate()}
       set time of d to ${9 * 3600}
-      tell application id ${asq(APP)} to make new reminder with properties {name:${asq(NAME)}, due date:d}`);
+      tell application id ${asq(APP)} to make new reminder at ${list ? `list id ${asq(list)}` : "default list"} with properties {name:${asq(NAME)}, due date:d}`);
   },
 };
