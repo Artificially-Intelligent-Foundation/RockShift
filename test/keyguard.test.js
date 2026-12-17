@@ -99,3 +99,19 @@ test("the foreground session ends even when a step fails", async () => {
   assert.match(res.failed.error, /another app took the front/);
   assert.deepEqual(calls.at(-1), ["end"]);
 });
+
+test("a plan aimed at a WeChat window by title takes only text, keys and waits, and names the window to its session", async () => {
+  assert.equal(keyboardRefusal("WeChat", [{ type: "hi" }, { key: "Return" }, { wait: { screen_changed: true } }], { front: true, window: "File Transfer" }), null);
+  for (const step of [{ click: [1, 2] }, { locate_click: "Send" }]) {
+    assert.match(keyboardRefusal("WeChat", [{ type: "hi" }, step], { front: true, window: "File Transfer" }).error, /takes only \{type\}, \{key\} and \{wait\}/);
+  }
+  assert.match(keyboardRefusal("Notes", [{ type: "hi" }], { front: true, window: "x" }).error, /aims at a WeChat chat window/);
+  const { x, calls } = frontFake();
+  const orig = x.frontSession;
+  x.frontSession = async (app, opts) => { calls.push(["window", opts?.window]); return orig(app); };
+  const res = await new Engine(x, null).plan({ app: "WeChat", window: "File Transfer", steps: [{ type: "你好" }, { key: "Return" }], state: "none" });
+  assert.equal(res.ok, true, JSON.stringify(res.failed));
+  assert.deepEqual(calls.slice(0, 2), [["window", "File Transfer"], ["start", "WeChat"]]);
+  const bad = await new Engine(x, null).plan({ app: "WeChat", window: "File Transfer", steps: [{ click: [1, 2] }] });
+  assert.equal(bad.ok, false);
+});

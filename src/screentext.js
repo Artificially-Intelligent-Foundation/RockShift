@@ -4,6 +4,9 @@
 // or has its main window closed has nothing to read: it is reopened in the background first.
 import { platform } from "./platform/index.js";
 import { openArgs } from "./platform/darwin.js";
+import { guardedApp } from "./keyguard.js";
+import { appWindows, describeWindows } from "./wintitles.js";
+import { canFront } from "./frontplan.js";
 
 // Window chrome every app has; anything else in the window counts as content. Windows (UIA) adds
 // panes and the title bar, whose buttons carry display-language names, so everything under a title
@@ -100,6 +103,10 @@ export async function observeApp(x, { app, screenshot = false, ocr, max_width } 
   const thin = axIsThin(ax);
   const shot = x.screenText && (ocr ?? thin) ? await x.screenText(app) : null;
   if (shot) parts.push(formatScreenText(shot, thin ? "this app shows no accessibility content" : "asked for"));
+  // WeChat may block every capture of its windows; their titles still name the open chats (the
+  // windows act {window} can send to, so only where the foreground route exists).
+  const wins = guardedApp(app) && canFront(x) ? describeWindows(app, await (x.appWindows ?? appWindows)(app)) : "";
+  if (wins) parts.push(wins);
   const png = screenshot ? (shot ? shot.png : await x.frame(app, max_width ? { maxWidth: max_width } : undefined)) : null;
   return { ax, text: parts.join("\n\n"), png };
 }

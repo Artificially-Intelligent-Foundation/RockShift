@@ -116,8 +116,10 @@ export class FrontSession {
     return this;
   }
 
-  // The app is still in front with its window where it was, or is brought back once more.
+  // The app is still in front with its window where it was, or is brought back once more. deps.check
+  // (frontplan.js: the window still has the title the plan named) runs first and throws to stop.
   async ensure() {
+    if (this.d.check) await this.d.check();
     if (await this.d.stillUp(this.app, this.frame, this.id)) return;
     if (++this.regains > MAX_REGAINS) throw new Error(`${this.app} kept losing the front; stopped`);
     const again = await this.d.bringUp(this.app, this.id);

@@ -70,12 +70,13 @@ export const TOOLS = [
       "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
       "WeChat logs the account out after background input, so a WeChat plan runs in the foreground: WeChat comes to the front, then the previous front app, the pointer and the clipboard come back. " +
-      "It takes only {click: [x, y]}, {locate_click}, {type} (pasted, so Chinese works), {key} and {wait}; any other step refuses the whole plan. Send only what the user asked to send, to the chat they named: check the chat title with observe first. " +
+      "It takes only {click: [x, y]}, {locate_click}, {type} (pasted, so Chinese works), {key} and {wait}; any other step refuses the whole plan. Send only what the user asked to send, to the chat they named: give window (that chat's own window title, from observe) so the keys go there, or check the chat title on a screenshot first. " +
       "Returns per-step timings, the AX tree after the plan (see state), and a screenshot when asked or on failure.",
     inputSchema: {
       type: "object", required: ["app", "steps"],
       properties: {
         app: APP, steps: { type: "array", items: { type: "object" } }, until: COND,
+        window: { type: "string", description: "WeChat only: the exact title of the window to send to (observe lists them). A chat opened as its own window is titled with the chat's name, so this aims text and keys at that chat even when WeChat blocks screenshots; such a plan takes only type, key and wait" },
         timeout_ms: { type: "number" }, screenshot: { type: "boolean" }, static_layout: { type: "boolean" }, state: STATE, max_width: MAX_WIDTH,
       },
     },

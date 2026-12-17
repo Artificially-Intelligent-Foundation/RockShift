@@ -332,6 +332,12 @@ API are in [docs/account.md](docs/account.md).
   afterwards the clipboard, the pointer and the previous front app come back. Such a plan takes only
   `{click: [x, y]}`, `{locate_click}`, `{type}`, `{key}` and `{wait}`; any other step refuses
   it before anything runs (`src/keyguard.js`). macOS only; elsewhere WeChat stays read-only.
+  WeChat can also block every screenshot of its windows (it sets their sharing type to none), so
+  nothing on screen tells which chat is open. A chat opened as its own window (double-click it in
+  the chat list) is titled with the chat's name: `observe` lists those titles, and
+  `act {app: "WeChat", window: "<title>", steps}` sends text and keys to that window only, after
+  checking before every key that the window still has that title (`src/wintitles.js`). Such a
+  plan takes only `{type}`, `{key}` and `{wait}`.
 - Drawing. `{strokes: [[[x, y], ...], ...]}` drags in the background, which PencilKit canvases (Notes
   drawings, Markup, Freeform) take as taps. `{draw: [[[x, y], ...], ...]}` draws the same polylines,
   in window screenshot pixels, with the real mouse: the app comes to the front, each line is posted

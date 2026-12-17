@@ -257,7 +257,7 @@ export class Engine {
     let failed = null;
     let pre = [];
     // WeChat takes input only in the foreground (frontplan.js); other steps refuse the plan before any runs.
-    const refused = keyboardRefusal(app, all, { front: this.front || canFront(this.x) });
+    const refused = keyboardRefusal(app, all, { front: this.front || canFront(this.x), window: args.window });
     if (!refused && !this.front && canFront(this.x) && needsFront(app, all)) return frontPlan(this, args, hooks);
     if (refused) {
       failed = { ...refused, step: brief(all[refused.i]), aborted: false };

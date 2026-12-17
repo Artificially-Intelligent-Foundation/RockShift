@@ -32,8 +32,10 @@ export function guardedApp(app) {
 export const isInputStep = (step) => step && typeof step === "object" && !("wait" in step);
 
 // Steps the foreground route can run: a plain click at [x, y] pixels, a vision click, text, a key.
-export function frontStep(step) {
+// With a window title (act {window}) only type, key and wait: there is no frame of that window to aim clicks.
+export function frontStep(step, { window } = {}) {
   if (!isInputStep(step)) return true;
+  if (window) return Object.keys(step).filter((k) => k !== "timeout_ms").length === 1 && ("type" in step || "key" in step);
   const keys = Object.keys(step).filter((k) => k !== "timeout_ms");
   if ("click" in step) return Array.isArray(step.click) && keys.length === 1;
   return keys.length === 1 && ["type", "key", "locate_click"].includes(keys[0]);
@@ -45,12 +47,13 @@ export const needsFront = (app, steps = []) => !!guardedApp(app) && steps.some(i
 // Why a plan must not run in `app`, as {i, error}, or null. Checked before any step runs, so a
 // refused plan leaves the app exactly as it was. `front` says the executor has the foreground route.
 // (Named for its first rule, keyboard input; engine.js imports it under this name.)
-export function keyboardRefusal(app, steps = [], { front = false } = {}) {
+export function keyboardRefusal(app, steps = [], { front = false, window } = {}) {
   const label = guardedApp(app);
-  if (!label) return null;
+  if (!label) return window ? { i: 0, error: "act {window} aims at a WeChat chat window; other apps take no window title, so nothing in this plan ran." } : null;
   if (front) {
-    const i = steps.findIndex((s) => !frontStep(s));
+    const i = steps.findIndex((s) => !frontStep(s, { window }));
     if (i < 0) return null;
+    if (window) return { i, error: `a plan aimed at the ${label} window ${JSON.stringify(window)} takes only {type}, {key} and {wait} steps; step ${i} is not one of them, so nothing in this plan ran.` };
     return {
       i,
       error: `${label} takes only {click: [x, y]} (pixels, no modifiers or hold), {locate_click}, {type}, {key} and {wait} ` +
