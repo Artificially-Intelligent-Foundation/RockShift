@@ -97,15 +97,74 @@ enum WindowEventPoster {
         return cg
     }
 
+    static func isOnScreen(_ point: CGPoint) -> Bool {
+        var count: UInt32 = 0
+        var display: CGDirectDisplayID = 0
+        return CGGetDisplaysWithPoint(point, 1, &display, &count) == .success && count > 0
+    }
+
+    static func makeGlobalEvent(
+        type: CGEventType,
+        button: CGMouseButton,
+        windowID: CGWindowID,
+        globalPoint: CGPoint,
+        pid: pid_t,
+        clickCount: Int,
+        flags: UInt64 = 0
+    ) -> CGEvent? {
+        guard let cg = CGEvent(
+            mouseEventSource: nil,
+            mouseType: type,
+            mouseCursorPosition: globalPoint,
+            mouseButton: button
+        ) else { return nil }
+        cg.setIntegerValueField(.eventTargetUnixProcessID, value: Int64(pid))
+        cg.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(windowID))
+        cg.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(windowID))
+        if clickCount > 0 { cg.setIntegerValueField(.mouseEventClickState, value: Int64(clickCount)) }
+        if flags != 0, type != .mouseMoved { cg.flags = CGEventFlags(rawValue: flags) }
+        return cg
+    }
+
     static func click(
         pid: pid_t,
         windowID: CGWindowID,
         localTopLeft: CGPoint,
+        globalPoint: CGPoint? = nil,
         button: String,
         count: Int,
         holdMs: Int = 22,
         flags: UInt64 = 0
     ) throws {
+        // On-screen plain clicks use global CGEvent coordinates posted to pid, which reach both
+        // standard AppKit views and SwiftUI/NSRemoteView panes (e.g. System Settings). Modified
+        // clicks (Device Hub Cmd-click) and off-screen windows keep NSEvent with windowNumber.
+        if flags == 0, let gp = globalPoint, isOnScreen(gp) {
+            let (cgDown, cgUp, cgBtn): (CGEventType, CGEventType, CGMouseButton)
+            switch button.lowercased() {
+            case "right": (cgDown, cgUp, cgBtn) = (.rightMouseDown, .rightMouseUp, .right)
+            case "middle", "other": (cgDown, cgUp, cgBtn) = (.otherMouseDown, .otherMouseUp, .center)
+            default: (cgDown, cgUp, cgBtn) = (.leftMouseDown, .leftMouseUp, .left)
+            }
+            if let mv = makeGlobalEvent(type: .mouseMoved, button: cgBtn, windowID: windowID, globalPoint: gp, pid: pid, clickCount: 0) {
+                mv.postToPid(pid)
+                usleep(8_000)
+            }
+            let clicks = max(1, count)
+            for idx in 1...clicks {
+                guard let down = makeGlobalEvent(type: cgDown, button: cgBtn, windowID: windowID, globalPoint: gp, pid: pid, clickCount: idx) else {
+                    throw NativeError.failed("failed to construct mouse CGEvent")
+                }
+                down.postToPid(pid)
+                usleep(useconds_t(max(holdMs, 0)) * 1000)
+                guard let up = makeGlobalEvent(type: cgUp, button: cgBtn, windowID: windowID, globalPoint: gp, pid: pid, clickCount: idx) else {
+                    throw NativeError.failed("failed to construct mouse CGEvent")
+                }
+                up.postToPid(pid)
+                if idx < clicks { usleep(40_000) }
+            }
+            return
+        }
         let (downType, upType): (NSEvent.EventType, NSEvent.EventType)
         switch button.lowercased() {
         case "right":

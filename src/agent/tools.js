@@ -100,6 +100,14 @@ export function tableText(text) {
   if (!/[\t\n]/.test(t) && t.includes("\\t") && tableShape(t, "\\t", "\\n")) t = t.replaceAll("\\t", "\t").replaceAll("\\n", "\n");
   return tableShape(t, "\t", "\n") && !t.endsWith("\n") ? `${t}\n` : t;
 }
+// Escaped \n in single-line submits ("https://...\\n") or multi-line blocks ("<a>\\n<b>\\n</a>")
+// becomes real newlines so TextInput presses Return instead of typing literal "\n". Paths like
+// "C:\\temp\\new" and ragged "\\t" strings are untouched.
+export function unescapeNewlines(text) {
+  if (text.includes("\n") || !text.includes("\\n") || /^[A-Za-z]:\\/.test(text) || text.includes("\\t")) return text;
+  if (text.endsWith("\\n") || text.split("\\n").length >= 3) return text.replaceAll("\\n", "\n");
+  return text;
+}
 const num = (v) => typeof v === "number" && Number.isFinite(v);
 
 // Tool call -> { plan } for the Engine, { observe }, { open }, { settings }, { bar }, or { error } for the model.
@@ -125,7 +133,7 @@ export function toPlan(name, a = {}) {
     case "draw": {
       try { return { plan: { app, steps: [{ draw: penLines(a.lines) }], screenshot: true } }; } catch (e) { return { error: e.message }; }
     }
-    case "type_text": return typeof a.text === "string" ? { plan: { app, steps: [{ type: tableText(a.text) }] } } : { error: "text is required" };
+    case "type_text": return typeof a.text === "string" ? { plan: { app, steps: [{ type: unescapeNewlines(tableText(a.text)) }] } } : { error: "text is required" };
     case "press_key": return str(a.key) ? { plan: { app, steps: [{ key: a.key }] } } : { error: "key is required" };
     case "scroll":
       if (!Number.isInteger(a.element) || !["up", "down", "left", "right"].includes(a.direction)) return { error: "element and direction are required" };
@@ -164,6 +172,7 @@ How to work:
 2. Prefer the keyboard: type_text enters numbers, words and whole expressions at once (in Calculator, type_text "144/12=" computes it). Click only what the keyboard cannot reach.
    Typing adds to what is already there, so clear first when you enter a new value: Escape in Calculator, ${w.mod}+a in a text field to replace it.
    To put a table into a spreadsheet, select the cell where its top-left value goes, then send the whole table in one type_text: each row's values separated by a tab character (\\t), and a newline (\\n) after every row, the last row too (a cell keeps typed text only once Return or Tab ends it). Never enter a table cell by cell, and never press Tab after the last value of a row.
+   When writing markup or code in a rich-text editor (a window with a Formatting toolbar), switch to plain text first (e.g. ${w.mod}+shift+t) so tags are saved literally; to open a local file in a browser, use its Open File command (${w.mod}+o) if typing a file:// URL does not load it.
 3. To click, use the element index exactly as observe printed it, after checking its label; use description only when the tree has no suitable element.
    Objects on a canvas (a chart, shape or picture on a slide or page) are often missing from the tree: select one by clicking it on the screenshot, and if the format sidebar does not change to that object's options, press Tab to step through the objects until it does. Toolbar and menu buttons that add or insert create a new object: to change an object that is already there, select it and use its own options, never insert another.
 4. Call every tool you already know you need in the same turn. Calls on one app run in order; calls on different apps run at the same time, each with its own cursor on screen, so several cursors can work at once.

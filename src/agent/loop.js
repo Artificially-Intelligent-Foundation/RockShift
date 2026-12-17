@@ -243,7 +243,9 @@ export class AgentRun {
         const opened = await this.rt.run(() => openApp(p.open, { front: p.front }), { ...KEEP, ...(p.front ? { exclusive: true } : { app: p.open }), label: `OpenSkydive ${name} ${p.open}` });
         // Opened by name after its bundle id was unknown (darwin.js openApp): say which name to use.
         const as = typeof opened === "string" && opened !== p.open ? `${opened} (no installed app has the id ${p.open}; call it "${opened}" from now on)` : p.open;
-        out = { text: p.front ? `ok: ${as} is now the front app` : `ok: ${as} is running in the background` };
+        const appName = typeof opened === "string" ? opened : p.open;
+        const state = await this.rt.engine?.x?.ax?.(appName).catch(() => null);
+        out = { ...(state && { app: appName, state }), text: p.front ? `ok: ${as} is now the front app` : `ok: ${as} is running in the background` };
       }
       else if (p.settings) {
         await this.rt.run(() => openSettings(), { ...KEEP, exclusive: true, label: "OpenSkydive open_settings" });

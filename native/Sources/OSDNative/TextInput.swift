@@ -43,10 +43,10 @@ enum TextInput {
         for ch in text {
             if ch == "\n" || ch == "\r" {
                 if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron); run = "" }
-                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return))
+                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), chars: "\r", charsIgnoring: "\r")
             } else if ch == "\t" {
                 if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron); run = "" }
-                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab))
+                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab), chars: "\t", charsIgnoring: "\t")
             } else {
                 run.append(ch)
             }
@@ -170,13 +170,16 @@ enum TextInput {
             if isEditableText(el, allowUnsettable: isElectron) { return el }
         }
         guard let win = AXHelpers.mainWindowElement(pid: pid) else { return nil }
-        if let focused = AXHelpers.attr(win, kAXFocusedUIElementAttribute) {
+        // A modal sheet (Save, Open, alert) blocks the document behind it: never search behind it.
+        let sheets = (AXHelpers.attr(win, "AXSheets") as? [AXUIElement]) ?? []
+        let root = sheets.last ?? win
+        if let focused = AXHelpers.attr(root, kAXFocusedUIElementAttribute) {
             let el = focused as! AXUIElement
             if isEditableText(el, allowUnsettable: isElectron) { return el }
         }
         let maxNodes = isElectron ? 1500 : 800
         let maxDepth = isElectron ? 32 : 24
-        var queue: [(AXUIElement, Int)] = [(win, 0)]
+        var queue: [(AXUIElement, Int)] = [(root, 0)]
         var visited = 0
         var fallbackEditable: AXUIElement?
         while !queue.isEmpty && visited < maxNodes {

@@ -50,6 +50,7 @@ final class PointerDriver: NSObject, BackgroundPointer {
                 pid: pid,
                 windowID: windowID,
                 localTopLeft: resolved.localTopLeft,
+                globalPoint: resolved.global,
                 button: button,
                 count: count,
                 holdMs: holdMs,

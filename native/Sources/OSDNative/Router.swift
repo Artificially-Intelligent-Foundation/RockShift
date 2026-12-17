@@ -200,7 +200,8 @@ final class Router {
             guard let key = req["key"] as? String else {
                 throw NativeError.invalidArgs("key requires key string")
             }
-            if AppResolver.isElectron(pid: app.pid), NSWorkspace.shared.frontmostApplication?.processIdentifier != app.pid {
+            let inactive = NSWorkspace.shared.frontmostApplication?.processIdentifier != app.pid
+            if inactive && (AppResolver.isElectron(pid: app.pid) || KeyInput.needsBriefFocusForMenuShortcut(pid: app.pid, spec: key)) {
                 return try inputGate.exclusive { try ElectronFocus.keyWithBriefFocus(app: app, spec: key) }
             }
             return try inputGate.shared { try gestures.with(app.pid) {

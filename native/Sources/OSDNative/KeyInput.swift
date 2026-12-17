@@ -34,14 +34,17 @@ enum KeyInput {
             throw NativeError.invalidArgs("unknown key: \(keyToken)")
         }
         if needsShift { flags.insert(.maskShift) }
-        try postKey(pid: pid, keyCode: code, flags: flags)
+        let (chars, charsIgnoring) = keyCharacters(for: keyToken, flags: flags)
+        try postKey(pid: pid, keyCode: code, flags: flags, chars: chars, charsIgnoring: charsIgnoring)
     }
 
     static func postKey(
-        pid: pid_t, keyCode: CGKeyCode, flags: CGEventFlags = [], unicode: [UniChar]? = nil, paceUs: useconds_t = 8_000
+        pid: pid_t, keyCode: CGKeyCode, flags: CGEventFlags = [], unicode: [UniChar]? = nil,
+        chars: String? = nil, charsIgnoring: String? = nil, paceUs: useconds_t = 8_000
     ) throws {
         let winID = AppResolver.mainWindow(pid: pid)?.id ?? 0
-        let chars = unicode.map { String(utf16CodeUnits: $0, count: $0.count) } ?? ""
+        let evChars = unicode.map { String(utf16CodeUnits: $0, count: $0.count) } ?? chars ?? ""
+        let evCharsIgnoring = unicode.map { String(utf16CodeUnits: $0, count: $0.count) } ?? charsIgnoring ?? evChars
         let nsFlags = toNSFlags(flags)
         let down: CGEvent
         let up: CGEvent
@@ -49,13 +52,13 @@ enum KeyInput {
            let nsDown = NSEvent.keyEvent(
                with: .keyDown, location: .zero, modifierFlags: nsFlags,
                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: Int(winID),
-               context: nil, characters: chars, charactersIgnoringModifiers: chars,
+               context: nil, characters: evChars, charactersIgnoringModifiers: evCharsIgnoring,
                isARepeat: false, keyCode: keyCode
            )?.cgEvent,
            let nsUp = NSEvent.keyEvent(
                with: .keyUp, location: .zero, modifierFlags: nsFlags,
                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: Int(winID),
-               context: nil, characters: chars, charactersIgnoringModifiers: chars,
+               context: nil, characters: evChars, charactersIgnoringModifiers: evCharsIgnoring,
                isARepeat: false, keyCode: keyCode
            )?.cgEvent {
             down = nsDown
@@ -118,6 +121,72 @@ enum KeyInput {
         if flags.contains(.maskShift) { out.insert(.shift) }
         if flags.contains(.maskSecondaryFn) { out.insert(.function) }
         return out
+    }
+
+    /// True when `spec` is a Command shortcut whose matching AppKit menu item is disabled while the
+    /// app is inactive (AppKit disables document/responder menu items like File > Save, Edit > Select
+    /// All, and Format > Make Plain Text until the app has an active key window), or a sheet/panel
+    /// shortcut like Cmd+Shift+G while an Open/Save panel or sheet is open.
+    static func needsBriefFocusForMenuShortcut(pid: pid_t, spec: String) -> Bool {
+        let parts = spec.split(separator: "+").map { String($0).trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }
+        guard parts.count >= 2, let key = parts.last, key.count == 1 else { return false }
+        let mods = Set(parts.dropLast())
+        guard mods.contains("cmd") || mods.contains("command") || mods.contains("super") || mods.contains("meta") else { return false }
+        var axMod = 0
+        if mods.contains("shift") { axMod |= 1 }
+        if mods.contains("alt") || mods.contains("opt") || mods.contains("option") { axMod |= 2 }
+        if mods.contains("ctrl") || mods.contains("control") { axMod |= 4 }
+
+        guard AXIsProcessTrusted() else { return false }
+        let appEl = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(appEl, 0.3)
+
+        // Open/Save panel shortcuts (e.g. Cmd+Shift+G Go to Folder) aren't in the app's menu bar.
+        if key == "g" && axMod == 1, let win = AXHelpers.mainWindowElement(pid: pid) {
+            let winId = AXHelpers.str(win, kAXIdentifierAttribute).lowercased()
+            let hasSheet = ((AXHelpers.attr(win, "AXSheets") as? [AnyObject])?.isEmpty == false)
+            if hasSheet || winId.contains("panel") { return true }
+        }
+
+        guard let bar = AXHelpers.attr(appEl, kAXMenuBarAttribute) else { return false }
+        let want = key.uppercased()
+        for top in AXHelpers.children(bar as! AXUIElement) {
+            for menu in AXHelpers.children(top) {
+                for item in AXHelpers.children(menu) {
+                    let ch = AXHelpers.str(item, "AXMenuItemCmdChar").uppercased()
+                    guard ch == want else { continue }
+                    let itemMod = (AXHelpers.attr(item, "AXMenuItemCmdModifiers") as? NSNumber)?.intValue ?? 0
+                    if itemMod == axMod && AXHelpers.bool(item, kAXEnabledAttribute) == false {
+                        return true
+                    }
+                }
+            }
+        }
+        return false
+    }
+
+    /// Characters for `NSEvent.keyEvent` so AppKit menu key equivalents (`cmd+s`, `cmd+shift+t`)
+    /// see real `characters` and `charactersIgnoringModifiers` instead of empty strings.
+    static func keyCharacters(for token: String, flags: CGEventFlags) -> (String, String) {
+        switch token.lowercased() {
+        case "return", "enter", "kp_enter": return ("\r", "\r")
+        case "tab": return ("\t", "\t")
+        case "space": return (" ", " ")
+        case "escape", "esc": return ("\u{1b}", "\u{1b}")
+        case "backspace": return ("\u{7f}", "\u{7f}")
+        case "delete": return ("\u{f728}", "\u{f728}")
+        default: break
+        }
+        if let ch = KeysymAlias.character(for: token) {
+            let s = String(ch)
+            return (s, s)
+        }
+        if token.count == 1, let ch = token.first {
+            let base = ch.lowercased()
+            let shifted = flags.contains(.maskShift) ? ch.uppercased() : base
+            return (shifted, base)
+        }
+        return ("", "")
     }
 
     /// Map an xdotool key name or single ASCII character to (macOS virtual keycode, shift required).

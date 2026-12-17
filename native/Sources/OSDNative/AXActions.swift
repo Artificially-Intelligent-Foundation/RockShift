@@ -34,22 +34,32 @@ enum AXActions {
         let field = focusField(el)
         if field == .selfField { return true }
 
-        if isRowOrSelectableCell(el) {
-            if trySelectRow(el, available: available) {
-                return true
-            }
-            // Fall back to coordinate pointer click (nsevent-win) at the element centre.
-            return false
-        }
+        if isRowOrSelectableCell(el) { return trySelectRow(el, available: available) }
+        if let row = enclosingRow(of: el), trySelectRow(row, available: Set(AXHelpers.actions(row))) { return true }
 
-        let candidates = ["AXPress", "AXConfirm", "AXPick", "AXOpen"]
-        for action in candidates where available.contains(action) {
+        let wasSelected = AXHelpers.bool(el, kAXSelectedAttribute)
+        for action in ["AXPress", "AXConfirm", "AXPick", "AXOpen"] where available.contains(action) {
             if AXUIElementPerformAction(el, action as CFString) == .success {
-                MenuGuard.opened(el, pid: pid) // a pop-up or menu button opens its menu
+                // Selectable SwiftUI/remote-view buttons can report AXPress success while staying unselected.
+                if wasSelected == false { usleep(40_000); if AXHelpers.bool(el, kAXSelectedAttribute) == false { return false } }
+                MenuGuard.opened(el, pid: pid)
                 return true
             }
         }
         return field == .parentField
+    }
+
+    private static func enclosingRow(of el: AXUIElement) -> AXUIElement? {
+        let role = AXHelpers.str(el, kAXRoleAttribute)
+        guard role == "AXStaticText" || role == "AXImage" else { return nil }
+        var cur: AXUIElement? = el
+        for _ in 0..<3 {
+            guard let p = cur.flatMap({ AXHelpers.attr($0, kAXParentAttribute) }) else { return nil }
+            let pEl = p as! AXUIElement
+            if AXHelpers.str(pEl, kAXRoleAttribute) == "AXRow" { return pEl }
+            cur = pEl
+        }
+        return nil
     }
 
     private static func isRowOrSelectableCell(_ el: AXUIElement) -> Bool {
@@ -225,32 +235,19 @@ enum AXActions {
             throw NativeError.permission("accessibility")
         }
         let cached = store.allElements(pid: pid)
-        if !cached.isEmpty {
-            if let found = matchIn(elements: Array(cached.values), wantID: wantID, wantText: wantText) {
-                return found
-            }
-        }
-        // Fallback: live BFS over the app's main window.
-        guard let win = AXHelpers.mainWindowElement(pid: pid) else {
-            throw NativeError.notFound("no accessible window")
-        }
-        var queue: [(AXUIElement, Int)] = [(win, 0)]
-        var visited = 0
+        if !cached.isEmpty, let found = matchIn(elements: Array(cached.values), wantID: wantID, wantText: wantText) { return found }
+        guard let win = AXHelpers.mainWindowElement(pid: pid) else { throw NativeError.notFound("no accessible window") }
+        var queue: [(AXUIElement, Int)] = [(win, 0)], visited = 0
         var best: (Int, ElementPoint)?
         while !queue.isEmpty && visited < 600 {
-            let (el, d) = queue.removeFirst()
-            visited += 1
+            let (el, d) = queue.removeFirst(); visited += 1
             if let (score, pt) = scoreElement(el, wantID: wantID, wantText: wantText) {
                 if best == nil || score > best!.0 { best = (score, pt) }
                 if score == 3 { break }
             }
-            if d < 14 {
-                for c in AXHelpers.children(el) { queue.append((c, d + 1)) }
-            }
+            if d < 14 { for c in AXHelpers.children(el) { queue.append((c, d + 1)) } }
         }
-        guard let hit = best?.1 else {
-            throw NativeError.notFound("element not found")
-        }
+        guard let hit = best?.1 else { throw NativeError.notFound("element not found") }
         return hit
     }
 
