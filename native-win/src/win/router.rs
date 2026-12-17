@@ -5,10 +5,10 @@ use super::args::{int_of, str_of, Req};
 use super::capture::{self, Captured, Gpu};
 use super::ocr::Ocr;
 use super::uia::{self, Uia};
+use super::shared::{self, Frame, GATE};
 use super::{display, focus, geom, quit, session};
 use crate::error::{OpError, OpResult};
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
 use std::time::Duration;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Foundation::{LPARAM, WPARAM};
@@ -18,8 +18,6 @@ pub struct Router {
     pub(super) uia: Option<Uia>,
     gpu: Option<Gpu>,
     ocr: Ocr,
-    /// Pixel size of the last frame per window, for input in frame pixels.
-    pub(super) frames: HashMap<isize, (f64, f64)>,
 }
 
 fn ok(pairs: Value) -> OpResult {
@@ -31,14 +29,14 @@ fn ok(pairs: Value) -> OpResult {
 
 impl Router {
     pub fn new() -> Router {
-        Router { uia: Uia::new().map_err(|e| session::log(&format!("UIA: {e}"))).ok(), gpu: None, ocr: Ocr::new(), frames: HashMap::new() }
+        Router { uia: Uia::new().map_err(|e| session::log(&format!("UIA: {e}"))).ok(), gpu: None, ocr: Ocr::new() }
     }
 
     pub fn handle(&mut self, req: &Req) -> OpResult {
         let op = str_of(req, "op").ok_or_else(|| OpError::InvalidArgs("missing op".into()))?;
         match op {
             "ping" | "health" => return self.health(),
-            "reset" => return self.reset(),
+            "reset" => return self.reset(req),
             _ => {}
         }
         if !session::interactive() {
@@ -48,9 +46,13 @@ impl Router {
         match op {
             "pid" => return quit::pid(str_of(req, "app").unwrap_or("")),
             "quit" => {
-                let out = quit::quit(str_of(req, "app").unwrap_or(""), int_of(req, "timeout_ms").unwrap_or(5000))?;
+                let raw = str_of(req, "app").unwrap_or("");
+                let pid = apps::find_running(raw).ok().flatten().map(|a| a.pid);
+                let out = quit::quit(raw, int_of(req, "timeout_ms").unwrap_or(5000))?;
                 if out.get("state").and_then(Value::as_str) == Some("quit") {
-                    self.frames.clear();
+                    if let Some(p) = pid {
+                        shared::forget_frames(Some(p));
+                    }
                 }
                 return Ok(out);
             }
@@ -97,16 +99,25 @@ impl Router {
             "uia": self.uia.is_some(),
             "display": display::state(),
             "version": env!("CARGO_PKG_VERSION"),
+            "concurrent": true,
         }))
     }
 
-    fn reset(&mut self) -> OpResult {
+    /// End of a request: drops the window bindings of `app` only when it names one (requests on
+    /// other apps may still run), else of every app. Never launches the app. Element indices stay
+    /// valid until the next `ax` of that app; those of apps that quit go.
+    fn reset(&mut self, req: &Req) -> OpResult {
         crate::input::reset();
-        self.frames.clear();
-        let alive: std::collections::HashSet<u32> = apps::processes().into_iter().map(|(p, _)| p).collect();
-        if let Some(u) = self.uia.as_mut() {
-            u.prune(|pid| alive.contains(&pid));
+        match str_of(req, "app").filter(|a| !a.is_empty()) {
+            Some(a) => {
+                if let Ok(Some(app)) = apps::find_running(a) {
+                    shared::forget_frames(Some(app.pid));
+                }
+            }
+            None => shared::forget_frames(None),
         }
+        let alive: std::collections::HashSet<u32> = apps::processes().into_iter().map(|(p, _)| p).collect();
+        Uia::prune(|pid| alive.contains(&pid));
         Ok(Map::new())
     }
 
@@ -137,7 +148,7 @@ impl Router {
         let h = main(app)?;
         let cap = self.capture(app)?;
         let (w, hgt) = (cap.image.width, cap.image.height);
-        self.frames.insert(h.0 as isize, (w as f64, hgt as f64));
+        shared::lock(&shared::shared().frames).insert(h.0 as isize, Frame { pid: app.pid, size: (w as f64, hgt as f64) });
         let r = cap.frame;
         let mut out = ok(json!({
             "png": cap.image.png_base64()?,
@@ -182,6 +193,11 @@ const RESTORE_FOR_REAL: &[&str] = &["notepad.exe"];
 /// `focusTaken`.
 fn unminimize(app: &mut ResolvedApp) -> Result<HWND, OpError> {
     let h = main(app)?;
+    if !geom::minimized(h) {
+        return Ok(h);
+    }
+    // A restore may take the foreground: no other request may record or restore focus meanwhile.
+    let _alone = GATE.exclusive();
     if !geom::minimized(h) {
         return Ok(h);
     }

@@ -138,8 +138,10 @@ pub fn log(msg: &str) {
     let Ok(base) = std::env::var("LOCALAPPDATA") else { return };
     let dir = std::path::Path::new(&base).join("OpenSkydive");
     let _ = std::fs::create_dir_all(&dir);
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    // One write per line: worker threads log at the same time.
+    let line = format!("{}.{:03} [{}] {msg}\n", ms / 1000, ms % 1000, std::process::id());
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("native.log")) {
-        let _ = writeln!(f, "{secs} [{}] {msg}", std::process::id());
+        let _ = f.write_all(line.as_bytes());
     }
 }

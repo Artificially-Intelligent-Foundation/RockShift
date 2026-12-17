@@ -76,6 +76,9 @@ fn run_brief<F: FnOnce() -> Result<(), String>>(win: &Win, f: F) -> Reply {
     if is_high_risk(&win.image) {
         return Err(format!("needs-focus: {} is high risk (browser, terminal or password manager); refusing to drive it", win.image));
     }
+    // Real input in the foreground: no other request's input or focus check may run meanwhile.
+    // The caller holds the gate shared (router_input.rs); this takes it alone, then shares again.
+    let _alone = crate::win::shared::GATE.exclusive();
     let top = surface::hwnd(win.hwnd);
     let before = focus::snapshot();
     let already_front = before.foreground == win.hwnd;

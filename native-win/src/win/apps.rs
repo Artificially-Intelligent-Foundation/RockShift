@@ -1,6 +1,7 @@
 //! Resolves an `app` argument to a running process and its main window, launching the app in
 //! the background when it is not running (docs/windows-executor.md, "What `app` names").
 
+use super::shared::GATE;
 use super::{focus, geom, launch, session};
 use crate::appname::{self, AppQuery};
 use crate::error::OpError;
@@ -150,22 +151,33 @@ pub fn find_running(raw: &str) -> Result<Option<ResolvedApp>, OpError> {
     Ok(running(&q))
 }
 
-pub fn resolve(raw: &str) -> Result<ResolvedApp, OpError> {
-    let q = appname::parse(raw).ok_or_else(|| OpError::InvalidArgs("missing app".into()))?;
-    let running = running(&q);
-    // A running app without a window (File Explorer's shell process, a tray app) is started
-    // again, which opens its window.
-    let windowless = match running {
-        Some(a) if a.hwnd.is_some() => return Ok(a),
+/// The running app `q` names when it has a window to act on (Ok), else the windowless process
+/// that is running, if any (Err).
+fn ready(q: &AppQuery) -> Result<ResolvedApp, Option<ResolvedApp>> {
+    match running(q) {
+        Some(a) if a.hwnd.is_some() => Ok(a),
         // The shell with no folder window open: its taskbar is the window (doctor's probe).
         Some(mut a) if a.image == "explorer.exe" => {
             a.hwnd = geom::taskbar().filter(|&h| geom::raw_pid(h) == a.pid);
-            if a.hwnd.is_some() {
-                return Ok(a);
-            }
-            Some(a)
+            if a.hwnd.is_some() { Ok(a) } else { Err(Some(a)) }
         }
-        other => other,
+        other => Err(other),
+    }
+}
+
+pub fn resolve(raw: &str) -> Result<ResolvedApp, OpError> {
+    let q = appname::parse(raw).ok_or_else(|| OpError::InvalidArgs("missing app".into()))?;
+    if let Ok(a) = ready(&q) {
+        return Ok(a);
+    }
+    // A launch may take the foreground: it runs alone, and once alone the app is looked for again,
+    // since another request may have started it meanwhile (two cursors never start it twice).
+    let _alone = GATE.exclusive();
+    // A running app without a window (File Explorer's shell process, a tray app) is started
+    // again, which opens its window.
+    let windowless = match ready(&q) {
+        Ok(a) => return Ok(a),
+        Err(w) => w,
     };
     let before = focus::snapshot();
     let launched = launch_and_wait(&q);

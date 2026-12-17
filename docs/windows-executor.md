@@ -55,6 +55,30 @@ win32 is `\\.\pipe\openskydive-native-<user name>`, created with an ACL for the 
 (`src/executor/native/client.js`) is unchanged; only `DEFAULT_SOCKET` gains a win32 branch. Requests and replies are
 JSON lines exactly as on macOS: `{"id": n, "op": "...", ...}` → `{"id": n, "ok": true, ...}` or `{"ok": false, "error"}`.
 
+## Overlapping requests
+
+As on macOS, the helper answers requests on one connection at once and replies as each finishes, matched by `id`
+(native-win 0.2.0; `health` says `concurrent: true`). The service therefore runs requests on different apps at the
+same time (`NativeExecutor.concurrent`), each in its app's lane keyed by the process (`pid`), and each request ends
+with `reset` of its app only. Inside the helper:
+
+- The pipe is overlapped, so a reply from a worker never waits behind the pending read of the next request; the
+  handle closes only after the connection's last reply is out.
+- A pool of 12 worker threads, each with COM initialised as MTA and its own UIA client, D3D11 device and OCR engine.
+  Element indices (per pid) and frame sizes (per window) are shared, so an `ax` on one thread and a `click` on
+  another agree. `reset {app}` drops only that app's frames; `reset` without `app` drops all.
+- One gesture at a time per process: two plans on one app (the service shares pointer-only plans) alternate whole,
+  so a drag's down, moves and up never interleave. Different apps never wait for each other.
+- An input gate: background input (posted messages, MSAA, `WM_CHAR`) holds it shared. Whatever may take the
+  foreground holds it alone: brief focus for Electron / Chromium, a launch (the app is looked for again once alone, so
+  two cursors never start it twice) and restoring a minimized window. The before/after focus check of an input op
+  sits inside the gate, so no op restores focus over another's legitimate focus take.
+- `draw` (Paint, real mouse with `SendInput`) stays in the service and runs alone: `laneOf` makes it exclusive and
+  it holds the host-wide desk, as `open_app` with `front: true` does.
+
+`OPENSKYDIVE_NATIVE_TRACE=1` in the helper's environment logs each op's start and end with its worker thread to
+`native.log` (millisecond timestamps), which shows the overlap.
+
 ## What `app` names
 
 In this order: an absolute `.exe` path; an AppUserModelID (contains `!`, such as

@@ -3,8 +3,9 @@
 // Same methods as OpenSkydiveExecutor, so the engine, the agent and the HUD do not know which backend
 // runs. The helper captures one app window and acts on it in the background; it never takes focus
 // or moves the pointer, and answers `needs-focus: ...` or `permission: ...` instead. Every request ends with reset().
-// On macOS the helper serves overlapping requests, so the Runtime runs requests on different apps at
-// once (`concurrent`), keyed by the app's process (`laneKey`), and each one resets only its app.
+// Both helpers serve overlapping requests (the Windows one since native-win 0.2.0), so the Runtime
+// runs requests on different apps at once (`concurrent`), keyed by the app's process (`laneKey`), and
+// each one resets only its app.
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
@@ -36,8 +37,8 @@ export class NativeExecutor {
     this.names = deps.names ?? new AppNames();
     this.dumps = new Map(); // app -> last AX dump, whose indices the helper still holds
     this.scaleDown = deps.scaleDown ?? scaleDown;
-    // The Windows helper is not verified with overlapping requests yet: it keeps one request at a time.
-    this.concurrent = deps.concurrent ?? platform.name === "darwin";
+    // Both helpers answer requests on different apps at once (per-process gesture locks inside).
+    this.concurrent = deps.concurrent ?? true;
     this.pids = new Map(); // app name -> {key, at}
     // Both helpers quit an app (the Windows one closes its windows with WM_CLOSE).
     this.canQuit = deps.canQuit ?? true;

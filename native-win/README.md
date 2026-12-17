@@ -18,7 +18,8 @@ cargo build --release # target\release\openskydive-native.exe
 The service starts the helper itself (detached, hidden). By hand: run the exe in your desktop
 session; it listens on `\\.\pipe\openskydive-native-<user name>` (`OPENSKYDIVE_NATIVE_SOCK`
 overrides the path), keeps one instance per session and logs to
-`%LOCALAPPDATA%\OpenSkydive\native.log`.
+`%LOCALAPPDATA%\OpenSkydive\native.log`. Requests on one connection run at once on a pool of worker threads
+(docs/windows-executor.md, "Overlapping requests"); `OPENSKYDIVE_NATIVE_TRACE=1` logs each op's start and end.
 
 A helper started from a remote shell has no desktop: `health`, `ping` and `reset` answer, every
 other op answers `permission: no-desktop`.

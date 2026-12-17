@@ -14,6 +14,7 @@ pub mod printwin;
 pub mod router;
 pub mod router_input;
 pub mod session;
+pub mod shared;
 pub mod uia;
 pub mod worker;
 
@@ -37,7 +38,7 @@ pub fn run() -> i32 {
         session::interactive(),
         session::integrity_name(session::own_integrity())
     ));
-    let worker = worker::Worker::start();
+    let worker = worker::start();
     match pipe::serve(&path, &sid, worker) {
         Ok(()) => 0,
         Err(e) => {

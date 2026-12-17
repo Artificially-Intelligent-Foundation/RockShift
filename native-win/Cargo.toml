@@ -1,6 +1,6 @@
 [package]
 name = "native-win"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "OpenSkydive native helper for Windows: UI Automation, window capture, OCR and input over a named pipe"
 license = "MIT"
