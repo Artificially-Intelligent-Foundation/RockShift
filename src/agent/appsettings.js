@@ -8,22 +8,27 @@ import { platform } from "../platform/index.js";
 
 export const LANGUAGES = { system: "the macOS language", en: "English", "zh-Hans": "简体中文", "zh-Hant": "繁體中文" };
 
-export const APP_SETTINGS_HELP = "Change OpenSkydive's own settings in place, without opening the Settings window: " +
-  "language (the interface language; system follows macOS, for 跟随系统, 自适应 or automatic), show_in_dock, " +
+/** change_settings' description for this system (os: "darwin" or "win32"): Windows follows its own language, has no
+ * Dock and shows a new language once the app is opened again. */
+export const appSettingsHelp = (os = platform.name, win = os === "win32") => "Change OpenSkydive's own settings in place, without opening the Settings window: " +
+  `language (the interface language; system follows ${win ? "Windows" : "macOS"}, for 跟随系统, 自适应 or automatic), ${win ? "" : "show_in_dock, "}` +
   "listen_on_open (start listening when the bar opens), " +
   "voice_rewrite (fix what the user said before sending) and speech_language (voice input language: a locale such as zh-CN or en-US, or auto). " +
   "Use it when the user asks to change one of these for OpenSkydive, this app or this command bar (\"把 OpenSkydive 的语言换成中文\") and names no other app. " +
-  "Give only the settings the user asked for. A new language shows at once, without a relaunch. " +
+  `Give only the settings the user asked for. ${win ? "A new language shows once OpenSkydive is opened again" : "A new language shows at once, without a relaunch"}. ` +
   "The command bar's size or text size is resize_bar.";
+export const APP_SETTINGS_HELP = appSettingsHelp();
 
 const BOOL = (what) => ({ type: "boolean", description: what });
-export const APP_SETTINGS_PROPERTIES = {
-  language: { type: "string", enum: Object.keys(LANGUAGES), description: "interface language; system follows macOS" },
-  show_in_dock: BOOL("show OpenSkydive in the Dock and the app switcher"),
+/** change_settings' arguments for this system: no show_in_dock on Windows. */
+export const appSettingsProperties = (os = platform.name, win = os === "win32") => ({
+  language: { type: "string", enum: Object.keys(LANGUAGES), description: `interface language; system follows ${win ? "Windows" : "macOS"}` },
+  ...(!win && { show_in_dock: BOOL("show OpenSkydive in the Dock and the app switcher") }),
   listen_on_open: BOOL("start listening when the command bar opens"),
   voice_rewrite: BOOL("rewrite what the user says before sending"),
   speech_language: { type: "string", description: "voice input language: a locale such as zh-CN, en-US, zh-TW, or auto" },
-};
+});
+export const APP_SETTINGS_PROPERTIES = appSettingsProperties();
 
 // Tool argument -> link query name.
 const KEYS = { language: "language", show_in_dock: "showInDock", listen_on_open: "listenOnOpen", voice_rewrite: "voiceRewrite", speech_language: "speechLanguage" };

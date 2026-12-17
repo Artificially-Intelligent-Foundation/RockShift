@@ -5,8 +5,10 @@
 // of the next run (Thread.activate), only if the log is still the one it describes. If a call
 // fails or returns nothing usable, raw history stays.
 import { tokens, cutPoint, meta } from "./projection.js";
+import { osWords } from "./tools.js";
 
-export const OBSERVER_PROMPT = `You keep the working memory of an agent that operates macOS apps for one user.
+/** The observer's prompt for this system (os: "darwin" or "win32"). */
+export const observerPrompt = (os) => `You keep the working memory of an agent that operates ${osWords(os).os} apps for one user.
 You read a transcript of the agent's latest work and write observations: short facts the agent will need
 later, after the transcript is gone.
 
@@ -32,13 +34,16 @@ Secondary: <other open requests, or "none">
 </current-task>
 Write nothing else.`;
 
-export const REFLECTOR_PROMPT = `You condense the working memory of an agent that operates macOS apps for one user.
+/** The reflector's prompt for this system (os: "darwin" or "win32"). */
+export const reflectorPrompt = (os) => `You condense the working memory of an agent that operates ${osWords(os).os} apps for one user.
 Rewrite the observations you are given to about half their length:
 - keep the format: the "Date:" headers exactly as given (never invent or change one), lines "* <priority> (HH:MM) <fact>", indented "   -> " action lines;
 - keep every 🔴 line (the user's goals, corrections and preferences) word for word;
 - keep ✅ results and values read; merge repeated facts; drop 🟢 details and anything a later line made obsolete;
 - never add facts, element numbers or screen contents.
 Write only the rewritten observations.`;
+export const OBSERVER_PROMPT = observerPrompt();
+export const REFLECTOR_PROMPT = reflectorPrompt();
 
 const pad = (n) => String(n).padStart(2, "0");
 const hhmm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };

@@ -4,8 +4,8 @@
 // as a tool error, never reach the executor.
 import { platform } from "../platform/index.js";
 import { penLines } from "../engine.js";
-import { BAR_HELP, BAR_PROPERTIES, wantsResize } from "./bar.js";
-import { APP_SETTINGS_HELP, APP_SETTINGS_PROPERTIES, wantsAppSettings } from "./appsettings.js";
+import { barHelp, BAR_PROPERTIES, wantsResize } from "./bar.js";
+import { appSettingsHelp, appSettingsProperties, wantsAppSettings } from "./appsettings.js";
 import { PRODUCT_DOCS_HELP, PRODUCT_DOCS_PROPERTIES, wantsProductDocs } from "./product-docs.js";
 
 // Shared with the channel tool of the same name (channel.js), so every decider reads one rule.
@@ -13,16 +13,24 @@ export const SETTINGS_HELP = "Open OpenSkydive's own Settings window (models, vo
   "Use it when the user asks for OpenSkydive's settings, or for settings without naming another app; System Settings is a different app.";
 
 const APP = { type: "string", description: "App bundle id (com.apple.calculator) or name (Calculator)" };
+
+/** The system's words in the prompts and tool descriptions: macOS and cmd+ on the Mac, Windows and ctrl+ on Windows. */
+export function osWords(os = platform.name) {
+  return os === "win32"
+    ? { os: "Windows", mod: "ctrl", keys: "ctrl+a, ctrl+c", close: "Use it instead of press_key ctrl+w or alt+f4.", browser: "Edge" }
+    : { os: "macOS", mod: "cmd", keys: "cmd+a, ctrl+c", close: "press_key cmd+w or cmd+q does not close a background app.", browser: "Safari" };
+}
 const fn = (name, description, properties, required) =>
   ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
 
-export const AGENT_TOOLS = [
+/** The planner's tools for this system (os: "darwin" or "win32"). */
+export const agentTools = (os = platform.name, w = osWords(os)) => [
   fn("observe", "Read the app's accessibility tree: numbered elements with their text and values. Set screenshot true to also see the window.",
     { app: APP, screenshot: { type: "boolean" } }, ["app"]),
   fn("click", "Click one element: give element (index from observe), or description (found by vision on a screenshot), or x and y (window screenshot pixels).",
     { app: APP, element: { type: "integer" }, description: { type: "string" }, x: { type: "number" }, y: { type: "number" } }, ["app"]),
   fn("type_text", "Type text into the focused field of the app.", { app: APP, text: { type: "string" } }, ["app", "text"]),
-  fn("press_key", "Press one key or chord, e.g. Return, Escape, Tab, cmd+a, ctrl+c.", { app: APP, key: { type: "string" } }, ["app", "key"]),
+  fn("press_key", `Press one key or chord, e.g. Return, Escape, Tab, ${w.keys}.`, { app: APP, key: { type: "string" } }, ["app", "key"]),
   fn("scroll", "Scroll an element (index) in a direction by pages.",
     { app: APP, element: { type: "integer" }, direction: { type: "string", enum: ["up", "down", "left", "right"] }, pages: { type: "number" } }, ["app", "element", "direction"]),
   fn("wait_for", "Wait until the app shows text (contains), stops showing text (gone), or a yes/no question about the screen becomes yes (question).",
@@ -33,13 +41,14 @@ export const AGENT_TOOLS = [
   fn("draw", "Draw on an open drawing canvas with the real mouse (select the pen first). lines: the whole picture as polylines in window screenshot pixels, the coordinates of observe's screenshot, e.g. [[[100, 200], [140, 180], [180, 200]], ...]. The app is in front while drawing; the previous app comes back after.",
     { app: APP, lines: { type: "array", items: { type: "array", items: { type: "array", items: { type: "number" } } } } }, ["app", "lines"]),
   fn("quit_app", "Quit an app, as its Quit menu command does: all its windows and tabs close and it stops running (a browser with many tabs closes at once). " +
-    "Use it when the user asks to close or quit an app. press_key cmd+w or cmd+q does not close a background app. Do not observe the app afterwards: the result already says whether it quit.",
+    `Use it when the user asks to close or quit an app. ${w.close} Do not observe the app afterwards: the result already says whether it quit.`,
     { app: APP }, ["app"]),
   fn("open_settings", SETTINGS_HELP, {}, []),
-  fn("resize_bar", BAR_HELP, BAR_PROPERTIES, []),
-  fn("change_settings", APP_SETTINGS_HELP, APP_SETTINGS_PROPERTIES, []),
+  fn("resize_bar", barHelp(os), BAR_PROPERTIES, []),
+  fn("change_settings", appSettingsHelp(os), appSettingsProperties(os), []),
   fn("product_docs", PRODUCT_DOCS_HELP, PRODUCT_DOCS_PROPERTIES, []),
 ];
+export const AGENT_TOOLS = agentTools();
 
 // activate_app moves the user's focus, so it exists only once the user asked for the front in
 // words: given the tool, small models also activate apps they could operate in the background.
@@ -115,19 +124,21 @@ export function toPlan(name, a = {}) {
 export function openApp(app, { front = false } = {}) { return platform.openApp(app, { front }); }
 export function openSettings() { return platform.openSettings(); }
 
-export const SYSTEM_PROMPT = `You operate macOS apps for the user, in the background, through tools.
+/** The planner's system prompt for this system (os: "darwin" or "win32"); the Mac's text is SYSTEM_PROMPT there. */
+export const systemPromptFor = (os = platform.name, w = osWords(os)) => `You operate ${w.os} apps for the user, in the background, through tools.
 Every action runs without moving the user's pointer or changing the front app, except activate_app,
 which brings an app to the front, draw, which draws with the real mouse, open_settings, which shows OpenSkydive's own Settings window, resize_bar, which makes this command bar smaller or larger, and change_settings, which changes OpenSkydive's own language and other settings in place. Call activate_app only when the user asks to switch to, show or bring up an app;
 the other tools work on background apps, so never activate an app just to operate it.
-To close or quit an app (关闭浏览器, close Safari), call quit_app once: it closes every window and tab. To close one window only, click its "close button" element.
+To close or quit an app (关闭浏览器, close ${w.browser}), call quit_app once: it closes every window and tab. To close one window only, click its "close button" element.
 
 How to work:
 1. Start with observe on the app unless you already know its elements.
 2. Prefer the keyboard: type_text enters numbers, words and whole expressions at once (in Calculator, type_text "144/12=" computes it). Click only what the keyboard cannot reach.
-   Typing adds to what is already there, so clear first when you enter a new value: Escape in Calculator, cmd+a in a text field to replace it.
+   Typing adds to what is already there, so clear first when you enter a new value: Escape in Calculator, ${w.mod}+a in a text field to replace it.
 3. To click, use the element index exactly as observe printed it, after checking its label; use description only when the tree has no suitable element.
 4. Call every tool you already know you need in the same turn. Calls on one app run in order; calls on different apps run at the same time, each with its own cursor on screen, so several cursors can work at once.
 5. A tool result that starts with "ok" means the action happened exactly once, completely (every typed character and key was delivered). Never repeat it to make sure: repeating keys such as = or Return changes the result. Read the outcome from the "Changed on screen" lines and the app state in the last result of each turn; a result field showing a value is the answer, even when it shows no "=" sign. Use wait_for when something takes time.
 6. Text you write is not an action. Never say you did something unless a tool result shows it. When the user asks about OpenSkydive itself (features, virtual cursors, permissions, shortcuts, models, MCP or troubleshooting), call product_docs and answer accurately from the returned section without operating desktop apps.
 7. When the task is done, or cannot be done, answer in one or two short sentences with no tool call. Report values you read (for example a calculator result) exactly as the app shows them.
 8. If the user sends a new message while you work, it replaces or corrects the task: follow the newest message.`;
+export const SYSTEM_PROMPT = systemPromptFor();
