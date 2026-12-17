@@ -10,6 +10,7 @@ final class DoubaoASR: @unchecked Sendable {
     struct Credentials { let appID: String; let token: String }
 
     static let keychainService = "volcengine-speech-access-token"
+    static let apiKeyAccount = "api-key"
     static let endpoint = URL(string: "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async")!
     static let resourceID = "volc.seedasr.sauc.duration"
     private static let chunkBytes = 6400 // 200 ms of 16 kHz mono s16le
@@ -38,10 +39,9 @@ final class DoubaoASR: @unchecked Sendable {
         self.onFinished = onFinished
         self.onError = onError
         var request = URLRequest(url: Self.endpoint)
-        request.setValue(credentials.appID, forHTTPHeaderField: "X-Api-App-Key")
-        request.setValue(credentials.token, forHTTPHeaderField: "X-Api-Access-Key")
-        request.setValue(Self.resourceID, forHTTPHeaderField: "X-Api-Resource-Id")
-        request.setValue(UUID().uuidString, forHTTPHeaderField: "X-Api-Connect-Id")
+        for (name, value) in Self.authHeaders(for: credentials) {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
         task = URLSession.shared.webSocketTask(with: request)
         task.resume()
         var req: [String: Any] = [
@@ -189,25 +189,59 @@ final class DoubaoASR: @unchecked Sendable {
 
     // MARK: Credentials
 
+    /// Legacy Volcengine speech console App IDs are all ASCII digits; empty or non-numeric values use API Key auth.
+    static func isLegacyAppID(_ appID: String) -> Bool {
+        let trimmed = appID.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !trimmed.isEmpty && trimmed.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
+    }
+
+    /// Keychain account name: the trimmed App ID, or a fixed slot when using a new-console API Key alone.
+    static func accountKey(appID: String) -> String {
+        let trimmed = appID.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? apiKeyAccount : trimmed
+    }
+
+    /// WebSocket handshake headers: legacy console App ID + Access Token, or new console API Key. Never mixes both.
+    static func authHeaders(for credentials: Credentials, requestID: String = UUID().uuidString) -> [(String, String)] {
+        let appID = credentials.appID.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isLegacyAppID(appID) {
+            return [
+                ("X-Api-App-Key", appID),
+                ("X-Api-Access-Key", credentials.token),
+                ("X-Api-Resource-Id", resourceID),
+                ("X-Api-Connect-Id", requestID),
+            ]
+        }
+        return [
+            ("X-Api-Key", credentials.token),
+            ("X-Api-Resource-Id", resourceID),
+            ("X-Api-Request-Id", requestID),
+            ("X-Api-Connect-Id", requestID),
+        ]
+    }
+
     static func credentials(appID: String) -> Credentials? {
-        guard !appID.isEmpty, let token = readToken(appID: appID) else { return nil }
-        return Credentials(appID: appID, token: token)
+        let trimmed = appID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let token = readToken(appID: trimmed) else { return nil }
+        return Credentials(appID: trimmed, token: token)
     }
 
     static func readToken(appID: String) -> String? {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keychainService,
-                                    kSecAttrAccount as String: appID, kSecReturnData as String: true]
+                                    kSecAttrAccount as String: accountKey(appID: appID), kSecReturnData as String: true]
         var item: CFTypeRef?
         guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
     static func saveToken(_ token: String, appID: String) {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
         let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keychainService,
-                                   kSecAttrAccount as String: appID]
+                                   kSecAttrAccount as String: accountKey(appID: appID)]
         SecItemDelete(base as CFDictionary)
         var add = base
-        add[kSecValueData as String] = Data(token.utf8)
+        add[kSecValueData as String] = Data(trimmed.utf8)
         SecItemAdd(add as CFDictionary, nil)
     }
 }

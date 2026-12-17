@@ -125,19 +125,19 @@ struct VoiceLocalSection: View {
             Button { doubaoOpen.toggle() } label: { Label(tokenSaved ? "Settings" : "Set up", systemImage: "gearshape") }
         } body: {
             if doubaoOpen || !tokenSaved && settings.speechEngine == "doubao" {
-                TextField("App ID", text: $settings.doubaoAppID)
+                TextField("App ID (optional, legacy console)", text: $settings.doubaoAppID)
                 HStack {
-                    SecureField("Access Token", text: $token)
+                    SecureField("API Key or Access Token", text: $token)
                     Button("Save") {
                         DoubaoASR.saveToken(token.trimmingCharacters(in: .whitespacesAndNewlines), appID: settings.doubaoAppID)
                         token = ""
                         refreshToken()
                         if tokenSaved { settings.speechEngine = "doubao"; doubaoOpen = false }
                     }
-                    .disabled(token.isEmpty || settings.doubaoAppID.isEmpty)
+                    .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                Text(tokenSaved ? "Access Token saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing."
-                     : "From the Volcengine speech console: an app with Doubao streaming ASR 2.0 enabled. Speech is sent to Volcengine.")
+                Text(tokenSaved ? "Key saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing."
+                     : "From the Volcengine speech console: paste an API Key (leave App ID blank), or enter the legacy console's App ID and Access Token. Speech is sent to Volcengine.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

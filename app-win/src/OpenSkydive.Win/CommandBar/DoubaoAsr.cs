@@ -34,11 +34,46 @@ public sealed class DoubaoAsr : IDisposable
         this.onFinished = onFinished;
         this.onError = onError;
 
-        ws.Options.SetRequestHeader("X-Api-App-Key", creds.AppId);
-        ws.Options.SetRequestHeader("X-Api-Access-Key", creds.Token);
-        ws.Options.SetRequestHeader("X-Api-Resource-Id", ResourceId);
-        ws.Options.SetRequestHeader("X-Api-Connect-Id", Guid.NewGuid().ToString());
+        foreach (var (name, value) in AuthHeaders(creds))
+            ws.Options.SetRequestHeader(name, value);
         _ = ConnectAndRunAsync(hotwords);
+    }
+
+    /// <summary>Legacy Volcengine speech console App IDs are all ASCII digits; empty or non-numeric values use API Key auth.</summary>
+    public static bool IsLegacyAppId(string appId)
+    {
+        var trimmed = appId.Trim();
+        if (trimmed.Length == 0) return false;
+        foreach (var ch in trimmed)
+            if (ch is < '0' or > '9') return false;
+        return true;
+    }
+
+    /// <summary>
+    /// WebSocket handshake headers: legacy console App ID + Access Token (X-Api-App-Key / X-Api-Access-Key),
+    /// or new console API Key (X-Api-Key + X-Api-Request-Id). Never mixes the two schemes.
+    /// </summary>
+    public static IReadOnlyList<KeyValuePair<string, string>> AuthHeaders(Credentials creds, string? requestId = null)
+    {
+        var id = string.IsNullOrEmpty(requestId) ? Guid.NewGuid().ToString() : requestId;
+        var appId = creds.AppId.Trim();
+        if (IsLegacyAppId(appId))
+        {
+            return
+            [
+                new("X-Api-App-Key", appId),
+                new("X-Api-Access-Key", creds.Token),
+                new("X-Api-Resource-Id", ResourceId),
+                new("X-Api-Connect-Id", id),
+            ];
+        }
+        return
+        [
+            new("X-Api-Key", creds.Token),
+            new("X-Api-Resource-Id", ResourceId),
+            new("X-Api-Request-Id", id),
+            new("X-Api-Connect-Id", id),
+        ];
     }
 
     async Task ConnectAndRunAsync(IReadOnlyList<string> hotwords)

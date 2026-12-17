@@ -125,9 +125,12 @@
 "Apple (on this Mac, streaming)" = "Apple（在这台 Mac 上，流式）";
 "Doubao (Volcengine, cloud)" = "豆包（火山引擎，云端）";
 "App ID" = "App ID";
+"App ID (optional, legacy console)" = "App ID（可选，仅旧版控制台）";
 "Access Token" = "Access Token";
+"API Key or Access Token" = "API Key 或 Access Token";
 "Save" = "保存";
 "From the Volcengine speech console: an app with Doubao streaming ASR 2.0 enabled. Speech is sent to Volcengine." = "在火山引擎语音控制台创建一个开通了豆包流式语音识别 2.0 的应用。语音会发送到火山引擎。";
+"From the Volcengine speech console: paste an API Key (leave App ID blank), or enter the legacy console's App ID and Access Token. Speech is sent to Volcengine." = "在火山引擎语音控制台获取：新版控制台直接填 API Key（App ID 留空），旧版控制台填 App ID 和 Access Token。语音会发送到火山引擎。";
 "Language" = "语言";
 "Automatic (follow the input source)" = "自动（跟随输入法）";
 
@@ -297,6 +300,7 @@
 "Names and terms to recognise, separated by commas or lines; running apps are added automatically. Write \"heard => meant\" to always replace a word the recogniser gets wrong." = "需要识别的名称和术语，用逗号或换行分隔；正在运行的 App 会自动加入。写成“听到的 => 想说的”，就会总是替换识别错的词。";
 "The agent's model fixes misheard words against the vocabulary, adds punctuation and drops filler words, in the same call that checks a take is meant for the agent." = "智能体的模型会对照词库纠正听错的词、加上标点、去掉口头语，与判断这段话是否说给智能体的是同一次调用。";
 "Access Token saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing." = "Access Token 已存入钥匙串。语音使用豆包流式语音识别 2.0，带二遍纠错和语义顺滑。";
+"Key saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing." = "密钥已存入钥匙串。语音使用豆包流式语音识别 2.0，带二遍纠错和语义顺滑。";
 "Vocabulary" = "词库";
 "Rewrite what I say before sending" = "发送前改写我说的话";
 

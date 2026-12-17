@@ -31,9 +31,9 @@ internal sealed partial class VoicePane
             VoiceParts.Chip("\uE774", Loc.T("Voice_ChineseEnglish")), VoiceParts.Chip("\uE823", Loc.T("Voice_RealTime")),
             VoiceParts.Chip("\uE753", Loc.T("Voice_FilterOnline"))]);
 
-        var appId = WindowChrome.MakeMacTextField(prefs.DoubaoAppId, "App ID", 360);
+        var appId = WindowChrome.MakeMacTextField(prefs.DoubaoAppId, Loc.T("Voice_DoubaoAppIdPlaceholder"), 360);
         appId.TextChanged += (_, _) => { prefs.DoubaoAppId = appId.Text.Trim(); prefs.Save(); };
-        var token = new PasswordBox { PlaceholderText = "Access Token", Width = 280 };
+        var token = new PasswordBox { PlaceholderText = Loc.T("Voice_DoubaoKeyPlaceholder"), Width = 280 };
         var note = WindowChrome.MakeCaption("");
         var gearLabel = new TextBlock { FontSize = 12, Foreground = new SolidColorBrush(WindowChrome.TextPrimary), VerticalAlignment = VerticalAlignment.Center };
         var form = new StackPanel { Spacing = 8 };
@@ -71,7 +71,7 @@ internal sealed partial class VoicePane
             if (save is not null) save.IsEnabled = true;
             card.Sync();
         }
-        token.PasswordChanged += (_, _) => { if (save is not null) save.Opacity = token.Password.Length > 0 && prefs.DoubaoAppId.Length > 0 ? 1.0 : 0.42; };
+        token.PasswordChanged += (_, _) => { if (save is not null) save.Opacity = token.Password.Trim().Length > 0 ? 1.0 : 0.42; };
         save.Opacity = 0.42;
         appId.TextChanged += (_, _) => { saved = DoubaoToken.IsReady(prefs.DoubaoAppId); card.Engine = saved ? "doubao" : null; Sync(); };
         Sync();

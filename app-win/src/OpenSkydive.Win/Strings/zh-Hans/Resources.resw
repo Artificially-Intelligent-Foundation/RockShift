@@ -336,8 +336,10 @@
   <data name="Voice_Settings" xml:space="preserve"><value>设置</value></data>
   <data name="Voice_SetUp" xml:space="preserve"><value>设置</value></data>
   <data name="Voice_Save" xml:space="preserve"><value>保存</value></data>
-  <data name="Voice_DoubaoSaved" xml:space="preserve"><value>Access Token 已存入 Windows 凭据管理器。语音使用豆包流式语音识别 2.0，带二遍纠错和语义顺滑。</value></data>
-  <data name="Voice_DoubaoHelp" xml:space="preserve"><value>在火山引擎语音控制台创建一个开通了豆包流式语音识别 2.0 的应用。语音会发送到火山引擎。</value></data>
+  <data name="Voice_DoubaoAppIdPlaceholder" xml:space="preserve"><value>App ID（可选，仅旧版控制台）</value></data>
+  <data name="Voice_DoubaoKeyPlaceholder" xml:space="preserve"><value>API Key 或 Access Token</value></data>
+  <data name="Voice_DoubaoSaved" xml:space="preserve"><value>密钥已存入 Windows 凭据管理器。语音使用豆包流式语音识别 2.0，带二遍纠错和语义顺滑。</value></data>
+  <data name="Voice_DoubaoHelp" xml:space="preserve"><value>在火山引擎语音控制台获取：新版控制台直接填 API Key（App ID 留空），旧版控制台填 App ID 和 Access Token。语音会发送到火山引擎。</value></data>
   <data name="Voice_AddModel" xml:space="preserve"><value>添加模型…</value></data>
   <data name="Voice_AddFolder" xml:space="preserve"><value>添加文件夹…</value></data>
   <data name="Voice_Name" xml:space="preserve"><value>名称</value></data>
