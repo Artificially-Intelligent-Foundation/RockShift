@@ -323,10 +323,15 @@ API are in [docs/account.md](docs/account.md).
   `{drag}`, `{strokes}`, `{draw}`, `{locate_click: description}` or `{wait: condition}`. A condition is `{ax_contains}`, `{ax_absent}`,
   `{screen_changed: true}` or `{vision: question}`. Always follow a `locate_click` with a wait: vision
   answers are leads, not proof.
-- WeChat. Mac WeChat 4.x logs the account out ("For account security, log in again.") when it receives
-  synthesized keyboard input, and logging back in needs the phone. `act` therefore refuses a WeChat plan
-  that holds a `type` or `key` step before any step runs (`src/keyguard.js`); clicks, scrolls and
-  `observe` work. Type and send WeChat messages yourself.
+- WeChat. Mac WeChat 4.x logged the account out ("For account security, log in again.") 0.65 s after
+  a key posted to its process in the background, and logging back in needs the phone. The same input
+  posted as HID events with WeChat in front sent messages and kept the session. So a WeChat plan runs
+  in the foreground (`src/frontplan.js`, `src/executor/front-input.js`): at its first input step
+  WeChat comes to the front; each click, key and paste is posted only while WeChat is still the front
+  app; text goes in through the clipboard (one cmd+V, so an input method does not take it as pinyin);
+  afterwards the clipboard, the pointer and the previous front app come back. Such a plan takes only
+  `{click: [x, y]}`, `{locate_click}`, `{type}`, `{key}` and `{wait}`; any other step refuses
+  it before anything runs (`src/keyguard.js`). macOS only; elsewhere WeChat stays read-only.
 - Drawing. `{strokes: [[[x, y], ...], ...]}` drags in the background, which PencilKit canvases (Notes
   drawings, Markup, Freeform) take as taps. `{draw: [[[x, y], ...], ...]}` draws the same polylines,
   in window screenshot pixels, with the real mouse: the app comes to the front, each line is posted

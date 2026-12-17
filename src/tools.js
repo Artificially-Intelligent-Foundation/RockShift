@@ -21,6 +21,7 @@ import { Lanes } from "./lanes.js";
 import { holdDesk } from "./desk.js";
 import { listPatterns } from "./sheet.js";
 import { SHEET_STEPS } from "./sheetwrite.js";
+import { needsFront } from "./keyguard.js";
 
 // The package's own version, so a release's version commit (package.json only) reaches /health and MCP.
 export const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -47,7 +48,7 @@ export const TOOLS = [
   },
   {
     name: "act",
-    description: "Run a whole UI plan in one call, in the background (except draw). steps run in order; each is one of " +
+    description: "Run a whole UI plan in one call, in the background (except draw and WeChat input). steps run in order; each is one of " +
       "{click: elementIndex | [x, y], hold_ms?, modifiers?} (hold_ms: how long the button stays down, default 22; modifiers: ['cmd'|'shift'|'alt'|'ctrl'] held during the press. Coordinate clicks and drags in Device Hub (a streamed physical iPhone) carry cmd unless modifiers is given; [] sends a plain click), {type: text}, {key: xdotool key}, {scroll: {target, direction, pages}}, " +
       "{drag: {from: [x, y], to: [x, y]}, modifiers?}, {strokes: [[[x, y], ...], ...]} (polylines; background drags do not draw on PencilKit canvases such as Notes Markup), " +
       "{draw: [[[x, y], ...], ...]} (polylines drawn with the real mouse, which does draw on PencilKit canvases: the app comes to the front while drawing, then the pointer and the previous front app come back; only when the user asked to draw), " +
@@ -68,7 +69,8 @@ export const TOOLS = [
       "{quit: true} (macOS: quits the app as its Quit menu command does, so a browser closes with all its tabs; a background app ignores cmd+w, and a cmd+q key step runs as quit; the app is then not started again by a read for a while), " +
       "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
-      "WeChat logs the account out on synthesized keyboard input, so a WeChat plan with type or key is refused before any step runs; clicks and scrolls work there. " +
+      "WeChat logs the account out after background input, so a WeChat plan runs in the foreground: WeChat comes to the front, then the previous front app, the pointer and the clipboard come back. " +
+      "It takes only {click: [x, y]}, {locate_click}, {type} (pasted, so Chinese works), {key} and {wait}; any other step refuses the whole plan. Send only what the user asked to send, to the chat they named: check the chat title with observe first. " +
       "Returns per-step timings, the AX tree after the plan (see state), and a screenshot when asked or on failure.",
     inputSchema: {
       type: "object", required: ["app", "steps"],
@@ -216,7 +218,7 @@ export class Runtime {
 }
 
 // The lane of one observe or act: its app; alone on the whole desktop when a step draws with the
-// real mouse; shared with other plans on the app when every step is pointer-only (coordinates,
+// real mouse or the plan drives WeChat in the foreground (keyguard.js); shared with other plans on the app when every step is pointer-only (coordinates,
 // drags, vision clicks, shifts by AX text, waits). Typing and keys go to the app's focused
 // element, and element indices change with any AX dump of the app, so those plans run alone on it
 // (indexed: the indices must come from this agent's own last read of the app). A single-screen app
@@ -224,7 +226,7 @@ export class Runtime {
 // other agent's plan was made for, so its plans run whole, one after another.
 export function laneOf(name, args = {}) {
   const steps = name === "act" && Array.isArray(args.steps) ? args.steps.filter((s) => s && typeof s === "object") : [];
-  const exclusive = steps.some((s) => "draw" in s);
+  const exclusive = steps.some((s) => "draw" in s) || needsFront(args.app, steps);
   const shared = name === "act" && !exclusive && steps.length > 0 && steps.every(pointerOnly) && !singleScreen(args.app);
   const indexed = steps.some((s) => ("click" in s && !Array.isArray(s.click)) || ("scroll" in s && !Array.isArray(s.scroll?.target)));
   return { app: typeof args.app === "string" && args.app ? args.app : null, exclusive, shared, indexed };

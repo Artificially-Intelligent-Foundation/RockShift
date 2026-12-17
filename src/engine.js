@@ -7,7 +7,8 @@
 // target in frame pixels when the step has one (the HUD's cursor companion moves there).
 import { shiftStep } from "./shift.js";
 import { stateFor } from "./state.js";
-import { keyboardRefusal } from "./keyguard.js";
+import { keyboardRefusal, needsFront } from "./keyguard.js";
+import { canFront, frontPlan } from "./frontplan.js";
 import { fillStep } from "./sheet.js";
 import { isSheetStep, sheetStep } from "./sheetwrite.js";
 import { isQuitStep, quitStep } from "./quit.js";
@@ -245,7 +246,8 @@ export class Engine {
 
   // state: "full" (default, the AX tree after the plan), "none", or "a|b" (only the tree lines that
   // contain one of the substrings). max_width caps the screenshot's width. timing splits total_ms.
-  async plan({ app, steps = [], until, timeout_ms = 8000, screenshot = false, static_layout = false, state: stateMode, max_width }, hooks = {}) {
+  async plan(args, hooks = {}) {
+    const { app, steps = [], until, timeout_ms = 8000, screenshot = false, static_layout = false, state: stateMode, max_width } = args;
     const t0 = Date.now();
     this.lastDumps.delete(app);
     const all = [...steps, ...(until ? [{ wait: until }] : [])];
@@ -254,8 +256,9 @@ export class Engine {
     let baseline = null;
     let failed = null;
     let pre = [];
-    // Apps that log the account out on synthesized keys refuse the whole plan before any step runs.
-    const refused = keyboardRefusal(app, all);
+    // WeChat takes input only in the foreground (frontplan.js); other steps refuse the plan before any runs.
+    const refused = keyboardRefusal(app, all, { front: this.front || canFront(this.x) });
+    if (!refused && !this.front && canFront(this.x) && needsFront(app, all)) return frontPlan(this, args, hooks);
     if (refused) {
       failed = { ...refused, step: brief(all[refused.i]), aborted: false };
       events.push({ i: refused.i, step: q(all[refused.i]).slice(0, 120), ms: 0, note: `REFUSED: ${refused.error}` });
