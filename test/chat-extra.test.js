@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { fakeLLM, text, call, finish } from "./fake-llm.js";
 import { ChatBrain, isThought } from "../src/agent/chat.js";
+import { errorCode } from "../src/telemetry/record.js";
 
 // The OpenSkydive gateway renames Google's extra_content.google to extra_content.mars: thought
 // parts stay out of the answer, and a tool call's signature goes back unchanged on the next turn.
@@ -42,6 +43,19 @@ test("ChatBrain sends configurable toolChoice when tools are non-empty, and hono
   llm.close();
 });
 
+test("ChatBrain rejects an empty model name before sending a request", async () => {
+  const brain = new ChatBrain({ name: "provider-2", baseUrl: "http://127.0.0.1:1/v1", model: "  " });
+  await assert.rejects(
+    () => brain.turn({ messages: [{ role: "user", content: "hi" }], tools: [] }),
+    (err) => {
+      assert.match(err.message, /provider-2: no model name configured/);
+      assert.match(err.message, /Settings → Model/);
+      assert.equal(errorCode(err.message), "model");
+      return true;
+    },
+  );
+});
+
 test("ChatBrain surfaces provider, URL, cause and hint on network fetch failure", async () => {
   const srv = createServer().listen(0, "127.0.0.1");
   await new Promise((ok) => srv.once("listening", ok));
@@ -57,6 +71,7 @@ test("ChatBrain surfaces provider, URL, cause and hint on network fetch failure"
       assert.match(err.message, /fetch failed/i);
       assert.match(err.message, /ECONNREFUSED/i);
       assert.match(err.message, /Settings/);
+      assert.equal(errorCode(err.message), "model");
       assert.ok(err.cause instanceof Error);
       return true;
     },

@@ -16,9 +16,9 @@ const CODES = [
   ["app_not_running", /\b(is not running|not found at|could not open|did not come to the front|no window of)\b|^open /i],
   ["timeout", /\b(timed? ?out|timeout)\b|\bnot met in \d+ ms/i],
   ["not_found", /\b(no element|not found|no such|is not on the app.s window|not on the canvas)\b/i],
+  ["model", /\b(HTTP \d{3}|model|fetch failed|ENOTFOUND)\b/i],
   ["executor", /\b(native helper|computer-use runtime|native \w+:|helper not found|ECONNREFUSED|EPIPE|socket)\b/i],
   ["invalid_args", /\b(invalid-args|invalid args|must be|needs polylines|unknown step|unknown tool|not valid JSON|takes at most)\b/i],
-  ["model", /\b(HTTP \d{3}|model|fetch failed|ENOTFOUND)\b/i],
 ];
 
 export function errorCode(text) {

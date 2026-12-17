@@ -30,6 +30,9 @@ export class ChatBrain {
     if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
     try {
       if (signal?.aborted) throw signal.reason;
+      if (!this.model || !String(this.model).trim()) {
+        throw new Error(`${this.name}: no model name configured. Set a model name in Settings → Model.`);
+      }
       const body = { model: this.model, messages, tools, stream: true, max_tokens: this.maxTokens, ...this.extraBody };
       if (toolChoice !== undefined) body.tool_choice = toolChoice;
       else if (tools?.length && this.toolChoice !== undefined && body.tool_choice === undefined) body.tool_choice = this.toolChoice;
