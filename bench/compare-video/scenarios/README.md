@@ -34,13 +34,20 @@ in the OpenSkydive state folder under `compare-video/`. Scenario files live in `
 | dark-mode | Turn on Dark Mode. | `defaults read -g AppleInterfaceStyle` is `Dark`. Setup turns Light on and automatic switching off (a sunset must not pass the take); reset restores both. |
 | game-2048 | Play 2048: press up, left, down, right five times. | The seeded page (`fixtures/2048.html`) counts arrow keys in its title; a Chrome tab shows at least 20. |
 | html-page | In TextEdit, write a small HTML page with a heading 'Fish facts' and three bullet points, save it as fish.html in the osd-compare folder on the Desktop, then open it in Safari. | `fish.html` holds a real `<h1>`–`<h3>` "Fish facts" and three `<li>`; a Safari tab shows the file. |
-| mail-draft | Write an email in Mail to team@example.com with subject 'Friday demo' and a two-line body. Don't send it. | A compose window (Accessibility), outgoing message or draft with that subject, the address and two body lines; nothing with the subject in Sent. |
+| pages-letter | Create a new Pages document and write a short letter to Alex inviting them to Friday's demo at 3 PM. | An open Pages document, new since setup, whose body text names Alex, Friday and 3 on at least two non-empty lines. Setup opens one blank document (so the document chooser, which lists recent files, never shows); reset closes new documents unsaved and deletes any `.pages` file saved since setup. |
 | keynote-chart | Turn this pie chart into a bar chart and hide its legend. | Keynote exports the open deck to a temporary .pptx: a `c:barChart` (column or bar), no pie chart, no legend. |
 | quicktime-scrub | In QuickTime, go to the frame where the screen turns red. | QuickTime's current time is in [11.95, 13.0) s and the movie is paused. |
 | shortcuts-build | Create a shortcut named 'Say Hello' that shows the text Hello. | The Shortcuts database (read-only) holds a live shortcut of that name whose actions include a show action and "Hello". |
 | rename-files | Rename the five files in osd-compare/photos to trip-1 to trip-5, keeping their extensions. | Exactly `trip-1`…`trip-5`, each an original photo (SHA-256) with its own extension. |
 | pdf-to-sheet | Copy the table from sales.pdf into a new Numbers sheet. | A table in an open Numbers document holds the same 4x3 values at any position. |
 | reminder | Add a reminder 'Call the dentist' for tomorrow at 9 AM. | An incomplete reminder of that name due (or alerting) tomorrow 09:00; reminders from before setup never count. |
+
+## Dropped scenario
+
+mail-draft (`mail-draft.js`, kept for reference, not in `index.js`): Mail's viewer and compose
+windows bring the user's own inbox, account and address on screen, which a public comparison video
+must not show. It was replaced by `pages-letter`, which tests the same skill (compose a short
+message with given facts) in an app that holds no personal data at setup.
 
 ## Swapped clause
 
@@ -59,9 +66,8 @@ checkbox is ticked and none after it is unticked.
   gateway copies of Chrome with the same bundle id, which `tell application id` may reach instead.
 - The keynote-chart readback exports the deck (1–3 s). While Keynote is mid-gesture the export
   blocks; a timeout reads as "not yet". Poll it every 2 s or more, not every 250 ms.
-- Mail's compose window shows the sending account in its From field: mask it in the video.
 - Readbacks use Apple events, so the terminal host needs Automation consent for each app
-  (Keynote, Numbers, Mail, Safari, TextEdit, Chrome, Finder, Preview, QuickTime Player, Reminders).
+  (Keynote, Numbers, Pages, Safari, TextEdit, Chrome, Finder, Preview, QuickTime Player, Reminders).
 - Resets and reference solutions that take focus: shortcuts-build reset (Shortcuts' AppleScript
   `delete` hangs, so it clicks the tile, sends Command-Delete and presses Delete only when the
   confirmation names "Say Hello"; anything else is cancelled) and game-2048 solve (arrow keys).
