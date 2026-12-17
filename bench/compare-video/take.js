@@ -85,7 +85,7 @@ async function main() {
       if (outside.length) row.parked_outside = outside;
     }
     writeFileSync(saved, JSON.stringify(live.state));
-    const masks = await privacyMasks(scenario.apps);
+    const masks = [...(await privacyMasks(scenario.apps)), ...(scenario.masks ? await scenario.masks() : [])];
     row.masks = masks.length;
     row.maskRects = masks;
     // Nothing but the scenario apps and the tools may be in the region when recording starts.

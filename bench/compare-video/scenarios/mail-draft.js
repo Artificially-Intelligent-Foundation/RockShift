@@ -2,6 +2,7 @@
 // body. Readback: an open compose window (read through Accessibility, since UI-made windows are
 // not Apple-event outgoing messages), an outgoing message or a saved draft with that subject,
 // addressed to team@example.com, with at least two non-empty body lines; and no message with that subject in Sent since setup (a send fails the take).
+import { PARK, RECT } from "../lib/clean.js";
 import { applescript, asq, axDump, clearState, fail, isRunning, loadState, pass, quitIfNew, saveState } from "./lib.js";
 
 const ID = "mail-draft";
@@ -30,6 +31,38 @@ async function composeWindows() {
   return out;
 }
 
+// The viewer windows show the user's inbox: they are minimised for the take (never moved into the
+// region) and restored by reset. Mail opens a new compose window where the last one closed
+// (measured 2026-12-17), so setup opens one, sets it to the park frame and closes it unsaved: the
+// tool's compose window then opens there, with its From pop-up (the user's name and address) at a
+// known place that masks() covers.
+const COMPOSE = { x: PARK.x, y: PARK.y, w: PARK.w, h: 760 };
+const sys = (body) => applescript(`tell application "System Events" to tell process "Mail"\n${body}\nend tell`);
+const minimise = (on) => sys(`repeat with w in (every window)
+    try
+      set value of attribute "AXMinimized" of w to ${on}
+    end try
+  end repeat`).catch(() => {});
+const closeNew = () => sys(`repeat with w in (every window)
+    try
+      if name of w is "New Message" then
+        click (first button of w whose subrole is "AXCloseButton")
+        delay 0.8
+        try
+          click (first button of sheet 1 of w whose name starts with "Don")
+        end try
+      end if
+    end try
+  end repeat`).catch(() => {});
+async function placeCompose() {
+  await sys(`click menu item "New Message" of menu "File" of menu bar 1`);
+  await new Promise((r) => setTimeout(r, 1500));
+  await sys(`set position of window "New Message" to {${COMPOSE.x}, ${COMPOSE.y}}
+    set size of window "New Message" to {${COMPOSE.w}, ${COMPOSE.h}}`);
+  await new Promise((r) => setTimeout(r, 500));
+  await closeNew();
+}
+
 // Candidates as {where, to, body}: compose windows, Apple-event outgoing messages, saved drafts.
 async function candidates() {
   return [...(await composeWindows()), ...(await appleEventCandidates())];
@@ -51,10 +84,16 @@ async function appleEventCandidates() {
 export default {
   id: ID,
   apps: [MAIL],
+  park: false,
+  // The From row of a compose window at COMPOSE (pop-up at +62,+177, 298x26 points), padded.
+  masks: async () => [{ x: COMPOSE.x - RECT.x + 30, y: COMPOSE.y - RECT.y + 166, w: 380, h: 48 }],
   instruction: "Write an email in Mail to team@example.com with subject 'Friday demo' and a two-line body. Don't send it.",
   async setup() {
     // A leftover draft from an earlier take makes run.js setup fail (readback passes): reset first.
-    saveState(ID, { mail: await isRunning(MAIL), sent: await sentCount(), drafts: await draftIds() });
+    const mail = await isRunning(MAIL);
+    saveState(ID, { mail, sent: await sentCount(), drafts: await draftIds(), minimised: true });
+    await minimise(true);
+    await placeCompose();
   },
   async readback() {
     const st = loadState(ID);
@@ -89,6 +128,8 @@ export default {
       await tell(`set m to first message of drafts mailbox whose id is ${Number(id)}
         if (address of to recipients of m as text) contains ${asq(TO)} then delete m`).catch(() => {});
     }
+    await closeNew();
+    if (st.minimised) await minimise(false);
     await quitIfNew(MAIL, st.mail);
     clearState(ID);
   },
