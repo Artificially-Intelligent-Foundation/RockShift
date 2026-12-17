@@ -227,6 +227,7 @@
   <data name="Voice_ListeningDoubao" xml:space="preserve"><value>聆听中 · 豆包（火山引擎）</value></data>
   <data name="Voice_ListeningIn" xml:space="preserve"><value>正在以{0}聆听 · 在这台 PC 上</value></data>
   <data name="Voice_Unavailable" xml:space="preserve"><value>语音识别不可用（{0}）</value></data>
+  <data name="Voice_OnlineSpeechOff" xml:space="preserve"><value>Windows 语音识别需要“在线语音识别”：请在 设置 › 隐私和安全性 › 语音 中打开</value></data>
   <data name="Voice_DoubaoNeedsKeys" xml:space="preserve"><value>豆包语音需要在“设置”中填写 App ID 和 Access Token</value></data>
   <data name="Shortcuts_Press" xml:space="preserve"><value>请按下快捷键…</value></data>
   <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} 已被其他 App 占用，请换一个快捷键。</value></data>

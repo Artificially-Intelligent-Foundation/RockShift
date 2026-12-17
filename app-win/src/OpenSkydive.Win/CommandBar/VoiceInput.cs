@@ -15,6 +15,7 @@ public sealed class VoiceInput : IDisposable
     readonly DispatcherQueue dispatcher;
     readonly MicCapture mic = new();
     WindowsSpeechAsr? winAsr;
+    SapiSpeechAsr? sapiAsr;
     DoubaoAsr? doubaoAsr;
     LocalAsr? localAsr;
     DispatcherQueueTimer? silenceTimer;
@@ -105,29 +106,39 @@ public sealed class VoiceInput : IDisposable
             return;
         }
 
-        if (!WindowsSpeechAsr.IsLanguageSupported(arg))
-        {
-            End(Loc.Format("Voice_Unavailable", SpeechLanguages.Name(arg)));
-            return;
-        }
         ActiveEngineLabel = Loc.Format("Voice_ListeningIn", SpeechLanguages.Name(arg));
-        winAsr = new WindowsSpeechAsr();
-        // A lightweight mic RMS meter alongside Windows SpeechRecognizer keeps the waveform live.
+        // A lightweight mic RMS meter alongside Windows speech keeps the waveform live.
         _ = mic.Start(_ => { }, lvl => OnMain(() => onLevel(lvl)));
-        var err = await winAsr.StartAsync(
-            arg,
-            Partial,
-            utt => OnMain(() =>
-            {
-                lastActivity = DateTime.UtcNow;
-                if (continuous) { latest = ""; onPartial(""); onUtterance(utt); }
-                else { latest = utt; lastChange = DateTime.UtcNow; onPartial(utt); }
-            }),
-            () => OnMain(() => End(null)),
-            msg => OnMain(() => End(msg)));
-        if (take != generation) return;
-        if (err is not null) { End(err); return; }
-        StartSilenceTimer();
+        void Heard(string utt) => OnMain(() =>
+        {
+            if (!string.IsNullOrEmpty(scripted)) CrashLog.Write($"voice: heard \"{utt}\" (windows{(sapiAsr is null ? "" : ":offline")} {arg})", null);
+            lastActivity = DateTime.UtcNow;
+            if (continuous) { latest = ""; onPartial(""); onUtterance(utt); }
+            else { latest = utt; lastChange = DateTime.UtcNow; onPartial(utt); }
+        });
+        void Finished() => OnMain(() => End(null));
+        void Failed(string msg) => OnMain(() => End(msg));
+
+        string? err = null;
+        var privacyOff = false;
+        if (WindowsSpeechAsr.IsLanguageSupported(arg))
+        {
+            winAsr = new WindowsSpeechAsr();
+            err = await winAsr.StartAsync(arg, Partial, Heard, Finished, Failed);
+            if (take != generation) return;
+            if (err is null) { StartSilenceTimer(); return; }
+            privacyOff = winAsr.PrivacyDeclined;
+            winAsr.Dispose(); winAsr = null;
+            if (!privacyOff) { End(err); return; }
+        }
+        // "Online speech recognition" is off or no dictation pack serves the language: the offline desktop recognizer.
+        if (SapiSpeechAsr.Find(arg) is not null)
+        {
+            sapiAsr = new SapiSpeechAsr();
+            err = sapiAsr.Start(arg, scripted, Partial, Heard, Finished, Failed);
+            if (err is null) { StartSilenceTimer(); return; }
+        }
+        End(privacyOff ? Loc.T("Voice_OnlineSpeechOff") : err ?? Loc.Format("Voice_Unavailable", SpeechLanguages.Name(arg)));
     }
 
     /// <summary>Vocabulary terms for Doubao's hotwords and Mars Voice's phrases: "heard =&gt; meant" contributes what is meant.</summary>
@@ -159,6 +170,7 @@ public sealed class VoiceInput : IDisposable
         doubaoAsr?.Finish();
         localAsr?.Finish();
         if (winAsr is not null) _ = winAsr.FinishAsync();
+        sapiAsr?.Finish();
         finalTimer = dispatcher.CreateTimer();
         finalTimer.Interval = TimeSpan.FromSeconds(2);
         finalTimer.IsRepeating = false;
@@ -180,6 +192,7 @@ public sealed class VoiceInput : IDisposable
         doubaoAsr?.Dispose(); doubaoAsr = null;
         localAsr?.Dispose(); localAsr = null;
         winAsr?.Dispose(); winAsr = null;
+        sapiAsr?.Dispose(); sapiAsr = null;
         var cb = onEnd;
         onEnd = null;
         cb?.Invoke(error is null ? latest : null, error);

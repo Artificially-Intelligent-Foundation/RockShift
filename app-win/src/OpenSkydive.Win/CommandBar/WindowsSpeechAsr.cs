@@ -1,35 +1,78 @@
+using System.Globalization;
 using Windows.Globalization;
 using Windows.Media.SpeechRecognition;
 
 namespace OpenSkydive.CommandBar;
 
 /// <summary>
-/// On-device Windows speech recognition via <see cref="SpeechRecognizer"/> when Windows has
-/// the requested language pack installed.
+/// Windows speech recognition via <see cref="SpeechRecognizer"/> dictation when Windows has a dictation pack for the
+/// language and "Online speech recognition" is on; otherwise <see cref="VoiceInput"/> falls back to <see cref="SapiSpeechAsr"/>.
 /// </summary>
 public sealed class WindowsSpeechAsr : IDisposable
 {
+    /// <summary>The speech privacy policy was not accepted: "Online speech recognition" is off.</summary>
+    const int PrivacyStatementDeclined = unchecked((int)0x80045509);
+
     SpeechRecognizer? recognizer;
     bool stopped;
 
-    public static bool IsLanguageSupported(string bcp47)
+    /// <summary>The last start failed only because "Online speech recognition" is off.</summary>
+    public bool PrivacyDeclined { get; private set; }
+
+    public static bool IsLanguageSupported(string bcp47) => Match(bcp47) is not null;
+
+    /// <summary>
+    /// The installed dictation language that serves <paramref name="bcp47"/>, or null. Windows names its speech packs
+    /// with a script ("zh-Hans-CN") while the display language and input method say "zh-CN", so tags are compared as
+    /// cultures: the same name first, then the same neutral culture and region, then the same neutral culture
+    /// ("zh-Hans" never matches "zh-Hant").
+    /// </summary>
+    public static string? Match(string bcp47)
     {
+        string? best = null;
+        var bestScore = 0;
         try
         {
             foreach (var lang in SpeechRecognizer.SupportedTopicLanguages)
-                if (lang.LanguageTag.StartsWith(bcp47, StringComparison.OrdinalIgnoreCase)
-                    || bcp47.StartsWith(lang.LanguageTag, StringComparison.OrdinalIgnoreCase))
-                    return true;
+            {
+                var score = Score(bcp47, lang.LanguageTag);
+                if (score > bestScore) { best = lang.LanguageTag; bestScore = score; }
+            }
         }
         catch { }
-        return false;
+        return best;
+    }
+
+    /// <summary>How well an installed language <paramref name="have"/> serves <paramref name="want"/>: 0 not at all, 4 the same tag.</summary>
+    public static int Score(string want, string have)
+    {
+        if (string.Equals(want, have, StringComparison.OrdinalIgnoreCase)) return 4;
+        if (Parts(want) is not { } w || Parts(have) is not { } h || w.Neutral != h.Neutral) return 0;
+        return w.Name == h.Name ? 3 : w.Region == h.Region ? 2 : 1;
+    }
+
+    /// <summary>A tag's culture name, its first neutral ancestor ("zh-Hans", "en") and its region, or null if unknown.</summary>
+    static (string Name, string Neutral, string Region)? Parts(string tag)
+    {
+        try
+        {
+            var culture = CultureInfo.GetCultureInfo(tag);
+            var neutral = culture;
+            while (!neutral.IsNeutralCulture && !Equals(neutral.Parent, CultureInfo.InvariantCulture)) neutral = neutral.Parent;
+            if (neutral.Name.Length == 0) return null;
+            var region = "";
+            if (!culture.IsNeutralCulture) try { region = new RegionInfo(culture.Name).TwoLetterISORegionName; } catch { }
+            return (culture.Name.ToLowerInvariant(), neutral.Name.ToLowerInvariant(), region);
+        }
+        catch { return null; }
     }
 
     public async Task<string?> StartAsync(string bcp47, Action<string> onPartial, Action<string> onUtterance, Action onFinished, Action<string> onError)
     {
+        PrivacyDeclined = false;
         try
         {
-            var lang = new Language(bcp47);
+            var lang = new Language(Match(bcp47) ?? bcp47);
             recognizer = new SpeechRecognizer(lang);
             recognizer.Constraints.Add(new SpeechRecognitionTopicConstraint(SpeechRecognitionScenario.Dictation, "dictation"));
             var compile = await recognizer.CompileConstraintsAsync();
@@ -59,7 +102,8 @@ public sealed class WindowsSpeechAsr : IDisposable
         }
         catch (Exception ex)
         {
-            return $"Windows speech unavailable: {ex.Message}";
+            PrivacyDeclined = ex.HResult == PrivacyStatementDeclined;
+            return $"Windows speech unavailable: {ex.Message} (0x{ex.HResult:X8})";
         }
     }
 

@@ -11,24 +11,39 @@ public static class SpeechLanguages
 {
     public const string Automatic = "";
 
+    /// <summary>
+    /// The language a take listens in: the pick, else the input method's language, the display language, the language
+    /// Windows speech is set to, then any installed dictation language; returned as Windows names its pack ("zh-Hans-CN").
+    /// With no dictation pack at all, the first of those an offline desktop recognizer serves, else "en-US".
+    /// </summary>
     public static string Resolve(string picked)
     {
         if (!string.IsNullOrWhiteSpace(picked)) return picked.Trim();
-        try
-        {
-            var tag = Windows.Globalization.Language.CurrentInputMethodLanguageTag;
-            if (!string.IsNullOrEmpty(tag) && WindowsSpeechAsr.IsLanguageSupported(tag)) return tag;
-        }
-        catch { }
-        var ui = CultureInfo.CurrentUICulture.Name;
-        return WindowsSpeechAsr.IsLanguageSupported(ui) ? ui : "en-US";
+        var candidates = Candidates().Where(t => t.Length > 0).ToList();
+        foreach (var candidate in candidates)
+            if (WindowsSpeechAsr.Match(candidate) is { } tag) return tag;
+        return Choices().FirstOrDefault()
+            ?? candidates.FirstOrDefault(t => SapiSpeechAsr.Find(t) is not null)
+            ?? "en-US";
+    }
+
+    static IEnumerable<string> Candidates()
+    {
+        string? tag = null;
+        try { tag = Windows.Globalization.Language.CurrentInputMethodLanguageTag; } catch { }
+        if (!string.IsNullOrEmpty(tag)) yield return tag;
+        yield return CultureInfo.InstalledUICulture.Name;
+        yield return CultureInfo.CurrentUICulture.Name;
+        tag = null;
+        try { tag = SpeechRecognizer.SystemSpeechLanguage?.LanguageTag; } catch { }
+        if (!string.IsNullOrEmpty(tag)) yield return tag;
     }
 
     /// <summary>The languages Windows can dictate in on this PC.</summary>
     public static IReadOnlyList<string> Choices()
     {
         try { return [.. SpeechRecognizer.SupportedTopicLanguages.Select(l => l.LanguageTag).Distinct()]; }
-        catch { return ["en-US"]; }
+        catch { return []; }
     }
 
     /// <summary>"Chinese (China)" in the app's language.</summary>
