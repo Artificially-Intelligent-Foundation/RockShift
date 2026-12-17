@@ -52,7 +52,8 @@ export async function composeScenario(out, id, rows) {
 
   // Header and labels, drawn once; the panes go over the dark boxes.
   const items = [text(`“${instruction}”`, W / 2, 36, 58, "#ffffff", "bold", "center"),
-    text(title(id), 64, 48, 36, GREY, "regular"), text("same typed instruction · macOS", W - 64, 48, 32, GREY, "regular", "right")];
+    text(title(id), 64, 48, 36, GREY, "regular"),
+    text(tools.some((t) => t.row?.input_route === "voice") ? "same instruction: typed, spoken to Skydive · macOS" : "same typed instruction · macOS", W - 64, 48, 32, GREY, "regular", "right")];
   tools.forEach((t, i) => {
     const r = t.row;
     items.push(text(TOOLS[t.id].name, paneX(i) + PANE_W / 2, 132, 52, "#ffffff", "bold", "center"));
