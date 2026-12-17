@@ -23,3 +23,20 @@ test("thought parts under any extra_content key stay out of the text; call signa
   assert.equal(isThought(undefined), false);
   llm.close();
 });
+
+test("ChatBrain sends configurable toolChoice when tools are non-empty, and honours per-turn override", async () => {
+  const llm = await fakeLLM([
+    [text("ok"), finish("stop")],
+    [text("ok"), finish("stop")],
+    [text("wrap up"), finish("stop")],
+  ]);
+  const brain = new ChatBrain({ name: "fake", baseUrl: llm.url, model: "m", toolChoice: "required" });
+  const dummyTool = [{ type: "function", function: { name: "observe", parameters: { type: "object", properties: {} } } }];
+  await brain.turn({ messages: [], tools: dummyTool });
+  await brain.turn({ messages: [], tools: [] });
+  await brain.turn({ messages: [], tools: dummyTool, toolChoice: "none" });
+  assert.equal(llm.requests[0].tool_choice, "required");
+  assert.equal(llm.requests[1].tool_choice, undefined);
+  assert.equal(llm.requests[2].tool_choice, "none");
+  llm.close();
+});

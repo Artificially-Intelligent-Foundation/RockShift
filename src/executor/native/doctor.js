@@ -6,6 +6,7 @@
 // level, and Explorer is read through UI Automation and window capture.
 import { validate } from "../runtime.js";
 import { NativeExecutor } from "../native.js";
+import { resolveApiKey } from "../../config.js";
 import { platform } from "../../platform/index.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates } from "./helper.js";
 
@@ -96,5 +97,23 @@ async function probe(fn) {
     const err = e.native ?? e.message;
     if (/^(permission: no-desktop|screen-locked:)/.test(err)) return `NOT READY (${err})`;
     return /^permission:/.test(err) ? `NOT GRANTED (${err})` : `unknown (${err})`;
+  }
+}
+
+export async function visionDoctorLine(provider, deps = {}) {
+  const baseUrl = String(provider.baseUrl || "").replace(/\/+$/, "");
+  let apiKey;
+  try {
+    apiKey = (deps.resolveApiKey ?? resolveApiKey)(provider);
+  } catch (e) {
+    return `vision    ${provider.name} API KEY ERROR: ${e.message}`;
+  }
+  const headers = apiKey ? { authorization: `Bearer ${apiKey}` } : {};
+  try {
+    const r = await (deps.fetch ?? fetch)(`${baseUrl}/models`, { headers, signal: AbortSignal.timeout(5000) });
+    const note = r.status === 401 && !apiKey ? " (reachable, auth required)" : "";
+    return `vision    ${provider.name} (${provider.model}, ${provider.convention}, stream=${provider.stream ?? true}) HTTP ${r.status}${note} at ${provider.baseUrl}`;
+  } catch (e) {
+    return `vision    ${provider.name} UNREACHABLE at ${provider.baseUrl}: ${e.message}`;
   }
 }

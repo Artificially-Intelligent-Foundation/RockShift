@@ -5,7 +5,7 @@ import { createExecutor } from "../src/executor/native/backend.js";
 import { NativeExecutor } from "../src/executor/native.js";
 import { OpenSkydiveExecutor } from "../src/executor/openskydive.js";
 import { findHelper, helperCandidates, launchHelper } from "../src/executor/native/helper.js";
-import { doctorLines, screenLines } from "../src/executor/native/doctor.js";
+import { doctorLines, screenLines, visionDoctorLine } from "../src/executor/native/doctor.js";
 import { Engine } from "../src/engine.js";
 import { fakeHelper, socketPath } from "./native-fake.js";
 import { darwin } from "../src/platform/darwin.js";
@@ -106,4 +106,26 @@ test("doctor screen line: unlocked, switched out, or absent on an older helper",
   assert.deepEqual(screenLines("t", { session: "active" }), ["t  screen: unlocked, session on screen"]);
   assert.match(screenLines("t", { session: "not-on-console" })[0], /NOT READY: this user's session is not on screen/);
   assert.deepEqual(screenLines("t", {}), []);
+});
+
+test("visionDoctorLine sends Bearer auth when apiKey is configured and notes auth required on unauthenticated 401", async () => {
+  const seen = [];
+  const fakeFetch = async (url, opts) => {
+    seen.push({ url, auth: opts?.headers?.authorization ?? null });
+    return { status: opts?.headers?.authorization === "Bearer secret-key" ? 200 : 401 };
+  };
+  const authed = await visionDoctorLine(
+    { name: "hosted", baseUrl: "https://api.example/v1/", model: "m", convention: "norm1000", apiKey: "secret-key" },
+    { fetch: fakeFetch },
+  );
+  assert.match(authed, /HTTP 200 at https:\/\/api\.example\/v1\//);
+  assert.equal(seen[0].url, "https://api.example/v1/models");
+  assert.equal(seen[0].auth, "Bearer secret-key");
+
+  const unauthed = await visionDoctorLine(
+    { name: "hosted", baseUrl: "https://api.example/v1", model: "m", convention: "norm1000" },
+    { fetch: fakeFetch },
+  );
+  assert.match(unauthed, /HTTP 401 \(reachable, auth required\)/);
+  assert.equal(seen[1].auth, null);
 });

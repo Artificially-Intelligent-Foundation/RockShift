@@ -13,13 +13,14 @@ export class ChatBrain {
     this.model = cfg.model;
     this.apiKey = resolveApiKey(cfg);
     this.extraBody = cfg.agentExtraBody ?? cfg.extraBody ?? {};
+    this.toolChoice = cfg.agentToolChoice ?? cfg.toolChoice;
     this.maxTokens = cfg.agentMaxTokens ?? 1024;
     this.timeoutMs = cfg.timeoutMs ?? 120000;
   }
 
   // One model turn. Resolves { text, toolCalls, finishReason, ms, firstTokenMs }; rejects with
   // the signal's reason when aborted (steer or stop).
-  async turn({ messages, tools, signal, onText, onThought, onToolCall, onRetry }) {
+  async turn({ messages, tools, toolChoice, signal, onText, onThought, onToolCall, onRetry }) {
     const t0 = Date.now();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(new Error(`model timeout after ${this.timeoutMs} ms`)), this.timeoutMs);
@@ -30,6 +31,8 @@ export class ChatBrain {
     try {
       if (signal?.aborted) throw signal.reason;
       const body = { model: this.model, messages, tools, stream: true, max_tokens: this.maxTokens, ...this.extraBody };
+      if (toolChoice !== undefined) body.tool_choice = toolChoice;
+      else if (tools?.length && this.toolChoice !== undefined && body.tool_choice === undefined) body.tool_choice = this.toolChoice;
       const res = await this.post(JSON.stringify(body), headers, ctl.signal, onRetry);
       const acc = new ToolCallAccumulator(onToolCall);
       let text = "";

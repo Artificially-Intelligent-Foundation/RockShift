@@ -156,8 +156,8 @@ enum AppResolver {
         }
         let screenWidths = Set(NSScreen.screens.map { Int($0.frame.width.rounded()) })
         let axMain = AXIsProcessTrusted() ? AXHelpers.mainWindowID(pid: pid) : nil
-        var onscreen: WindowInfo?
-        var fallback: WindowInfo?
+        var infos: [WindowInfo] = []
+        var candidates: [WindowCandidate] = []
 
         for entry in list {
             guard let ownerPID = entry[kCGWindowOwnerPID as String] as? pid_t, ownerPID == pid else { continue }
@@ -167,18 +167,11 @@ enum AppResolver {
                   rect.width > 50, rect.height > 50 else { continue }
             guard let num = entry[kCGWindowNumber as String] as? UInt32 else { continue }
             let title = entry[kCGWindowName as String] as? String ?? ""
-            let info = WindowInfo(id: CGWindowID(num), frame: rect, title: title)
             let isOn = (entry[kCGWindowIsOnscreen as String] as? Bool) ?? false
-            if isOn, info.id == axMain { return info }
-            if isOn, onscreen == nil {
-                onscreen = info
-                if axMain == nil { break }
-            }
-            if fallback == nil, !screenWidths.contains(Int(rect.width.rounded())) {
-                fallback = info
-            }
+            infos.append(WindowInfo(id: CGWindowID(num), frame: rect, title: title))
+            candidates.append(WindowCandidate(id: num, width: Double(rect.width), height: Double(rect.height), title: title, onscreen: isOn))
         }
-        return onscreen ?? fallback
+        return WindowPick.main(candidates, axMain: axMain, screenWidths: screenWidths).map { infos[$0] }
     }
 
     /// The window an AX element sits in, with its frame's pixel size: an indexed click or scroll that

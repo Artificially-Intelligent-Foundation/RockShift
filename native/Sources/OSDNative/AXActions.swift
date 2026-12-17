@@ -1,6 +1,7 @@
 import ApplicationServices
 import CoreGraphics
 import Foundation
+import OSDNativeSupport
 
 struct ElementPoint {
     let x: Double
@@ -114,21 +115,28 @@ enum AXActions {
         guard let el = store.element(pid: pid, index: index) else {
             throw NativeError.notFound("element index \(index) not in last ax snapshot")
         }
+        let dirKey = direction.lowercased()
         let actionNames: [String]
-        switch direction.lowercased() {
-        case "up": actionNames = ["AXScrollUpByPage", "AXDecrement"]
-        case "down": actionNames = ["AXScrollDownByPage", "AXIncrement"]
-        case "left": actionNames = ["AXScrollLeftByPage", "AXDecrement"]
-        case "right": actionNames = ["AXScrollRightByPage", "AXIncrement"]
+        let scrollDir: ScrollDirection
+        switch dirKey {
+        case "up": actionNames = ["AXScrollUpByPage", "AXDecrement"]; scrollDir = .up
+        case "down": actionNames = ["AXScrollDownByPage", "AXIncrement"]; scrollDir = .down
+        case "left": actionNames = ["AXScrollLeftByPage", "AXDecrement"]; scrollDir = .left
+        case "right": actionNames = ["AXScrollRightByPage", "AXIncrement"]; scrollDir = .right
         default: throw NativeError.invalidArgs("unsupported scroll direction: \(direction)")
         }
 
         let steps = max(1, Int(pages.rounded()))
-        let isVertical = (direction.lowercased() == "up" || direction.lowercased() == "down")
-        let delta = (direction.lowercased() == "down" || direction.lowercased() == "right") ? 0.25 * pages : -0.25 * pages
+        let isVertical = (scrollDir == .up || scrollDir == .down)
+        let delta = (scrollDir == .down || scrollDir == .right) ? 0.25 * pages : -0.25 * pages
         var cur: AXUIElement? = el
+        var scrollContainer: AXUIElement?
         var depth = 0
         while let node = cur, depth < 8 {
+            if scrollContainer == nil {
+                let role = AXHelpers.str(node, kAXRoleAttribute)
+                if role == "AXScrollArea" || role == "AXWebArea" { scrollContainer = node }
+            }
             let available = Set(AXHelpers.actions(node))
             for action in actionNames where available.contains(action) {
                 var ok = false
@@ -153,7 +161,44 @@ enum AXActions {
             cur = AXHelpers.attr(node, kAXParentAttribute).map { $0 as! AXUIElement }
             depth += 1
         }
-        return false
+        return scrollByVisible(container: scrollContainer ?? el, direction: scrollDir, steps: steps)
+    }
+
+    /// Fallback for web content (e.g. Safari) whose scroll area exposes neither page-scroll actions
+    /// nor a settable scrollbar AXValue: find the nearest off-screen descendant in `direction` and
+    /// perform `AXScrollToVisible` on it, re-querying per step as layout shifts.
+    private static func scrollByVisible(container: AXUIElement, direction: ScrollDirection, steps: Int) -> Bool {
+        guard let rect = AXHelpers.frame(container), rect.width > 0, rect.height > 0 else { return false }
+        let viewport = ScrollRect(minX: Double(rect.minX), minY: Double(rect.minY), maxX: Double(rect.maxX), maxY: Double(rect.maxY))
+        var scrolled = false
+        for step in 0..<steps {
+            guard let target = findOffscreenDescendant(in: container, viewport: viewport, direction: direction) else { break }
+            guard AXUIElementPerformAction(target, "AXScrollToVisible" as CFString) == .success else { break }
+            scrolled = true
+            if step + 1 < steps { usleep(40_000) }
+        }
+        return scrolled
+    }
+
+    private static func findOffscreenDescendant(in container: AXUIElement, viewport: ScrollRect, direction: ScrollDirection) -> AXUIElement? {
+        var queue: [(AXUIElement, Int)] = AXHelpers.children(container).map { ($0, 1) }
+        var visited = 0
+        var elements: [AXUIElement] = []
+        var rects: [ScrollRect] = []
+        while !queue.isEmpty && visited < 400 {
+            let (node, d) = queue.removeFirst()
+            visited += 1
+            if let r = AXHelpers.frame(node), r.width > 0, r.height > 0,
+               AXHelpers.actions(node).contains("AXScrollToVisible") {
+                elements.append(node)
+                rects.append(ScrollRect(minX: Double(r.minX), minY: Double(r.minY), maxX: Double(r.maxX), maxY: Double(r.maxY)))
+            }
+            if d < 16 {
+                for c in AXHelpers.children(node) { queue.append((c, d + 1)) }
+            }
+        }
+        guard let idx = ScrollPick.nextOffscreen(viewport: viewport, candidates: rects, direction: direction) else { return nil }
+        return elements[idx]
     }
 
     /// Global screen point centre of a cached element index.

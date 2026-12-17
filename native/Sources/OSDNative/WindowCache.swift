@@ -1,4 +1,5 @@
 import Foundation
+import OSDNativeSupport
 import ScreenCaptureKit
 
 /// ScreenCaptureKit windows kept between captures of one request.
@@ -35,9 +36,16 @@ final class WindowCache: @unchecked Sendable {
     func window(pid: pid_t, window: WindowInfo, fresh: Bool = false) async throws -> SCWindow {
         if !fresh, let hit = lookup(window.id) { return hit }
         let all = try await enumerate()
-        guard let scWin = all.first(where: { $0.windowID == window.id })
-                ?? all.first(where: { $0.owningApplication?.processID == pid && $0.frame.width > 50 && $0.frame.height > 50 }) else {
-            throw NativeError.notFound("window \(window.id) not found in ScreenCaptureKit")
+        let scWin: SCWindow
+        if let exact = all.first(where: { $0.windowID == window.id }) {
+            scWin = exact
+        } else {
+            let owned = all.filter { $0.owningApplication?.processID == pid && $0.frame.width > 50 && $0.frame.height > 50 }
+            let cands = owned.map { WindowCandidate(id: $0.windowID, width: Double($0.frame.width), height: Double($0.frame.height), title: $0.title ?? "", onscreen: $0.isOnScreen) }
+            guard let idx = WindowPick.captureFallback(cands) else {
+                throw NativeError.notFound("window \(window.id) not found in ScreenCaptureKit")
+            }
+            scWin = owned[idx]
         }
         store(scWin, pid: pid)
         return scWin

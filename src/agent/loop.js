@@ -179,7 +179,7 @@ export class AgentRun {
     let text = "";
     try {
       const r = await this.brain.turn({
-        messages: [...this.view(), wrapUp(why)], tools: this.tools(), signal,
+        messages: [...this.view(), wrapUp(why)], tools: this.tools(), toolChoice: "none", signal,
         onText: (delta) => this.emit({ type: "text", delta }), onToolCall: () => {},
       });
       this.stats.turns++;

@@ -77,10 +77,37 @@ enum KeyInput {
                 up.keyboardSetUnicodeString(stringLength: buf.count, unicodeString: buf.baseAddress)
             }
         }
-        down.postToPid(pid)
-        usleep(paceUs)
-        up.postToPid(pid)
-        usleep(paceUs)
+        withKeyWindow(pid: pid, targetID: winID) {
+            down.postToPid(pid)
+            usleep(paceUs)
+            up.postToPid(pid)
+            usleep(paceUs)
+        }
+    }
+
+    /// Apps route CGEvent keystrokes to their key/main window rather than the event's windowNumber.
+    /// Temporarily make `targetID` the app's AX main window when it differs, and restore the
+    /// previous one afterwards, without activating the app or stealing on-screen focus.
+    private static func withKeyWindow(pid: pid_t, targetID: CGWindowID, body: () -> Void) {
+        guard targetID != 0 else { body(); return }
+        let appEl = AXUIElementCreateApplication(pid)
+        let prevMain = AXHelpers.attr(appEl, kAXMainWindowAttribute).map { $0 as! AXUIElement }
+        if prevMain.flatMap(AXHelpers.windowID(of:)) == targetID {
+            body()
+            return
+        }
+        guard let wins = AXHelpers.attr(appEl, kAXWindowsAttribute) as? [AXUIElement],
+              let targetWin = wins.first(where: { AXHelpers.windowID(of: $0) == targetID }) else {
+            body()
+            return
+        }
+        let switched = AXUIElementSetAttributeValue(targetWin, kAXMainAttribute as CFString, kCFBooleanTrue) == .success
+        defer {
+            if switched, let prevMain {
+                _ = AXUIElementSetAttributeValue(prevMain, kAXMainAttribute as CFString, kCFBooleanTrue)
+            }
+        }
+        body()
     }
 
     private static func toNSFlags(_ flags: CGEventFlags) -> NSEvent.ModifierFlags {

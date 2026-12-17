@@ -31,8 +31,7 @@ enum FrameCapture {
             if let maxWidth, maxWidth > 0, frame.width * scale > Double(maxWidth) {
                 scale = Double(maxWidth) / Double(frame.width)
             }
-            let image = try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: scWin),
-                                                                   configuration: config(frame, scale: scale))
+            let image = try await captureImage(scWin: scWin, config: config(frame, scale: scale))
             let pngData = try encodePNG(image)
             return CapturedFrame(
                 pngBase64: pngData.base64EncodedString(),
@@ -51,8 +50,7 @@ enum FrameCapture {
             throw NativeError.permission("screen-recording")
         }
         return try await WindowCache.shared.with(pid: pid, window: window) { scWin in
-            let image = try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: scWin),
-                                                                   configuration: config(currentFrame(scWin, window), scale: 1))
+            let image = try await captureImage(scWin: scWin, config: config(currentFrame(scWin, window), scale: 1))
             guard let provider = image.dataProvider, let data = provider.data as Data? else {
                 return fnv1aHex(try encodePNG(image))
             }
@@ -64,6 +62,26 @@ enum FrameCapture {
     /// for, else (the app's fallback window) the frame ScreenCaptureKit enumerated.
     static func currentFrame(_ scWin: SCWindow, _ window: WindowInfo) -> CGRect {
         scWin.windowID == window.id && window.frame.width > 0 && window.frame.height > 0 ? window.frame : scWin.frame
+    }
+
+    /// Single-shot capture with one brief retry for momentary blips; turns opaque ScreenCaptureKit
+    /// errors on unrendered off-screen/other-Space windows into an actionable message.
+    private static func captureImage(scWin: SCWindow, config: SCStreamConfiguration) async throws -> CGImage {
+        let filter = SCContentFilter(desktopIndependentWindow: scWin)
+        do {
+            return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        } catch {
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            do {
+                return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+            } catch let retryErr {
+                let title = (scWin.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let label = title.isEmpty ? "window \(scWin.windowID)" : "window \(scWin.windowID) (\"\(title)\")"
+                throw NativeError.failed(
+                    "\(label) could not be captured: macOS is not rendering it (it may be off screen, hidden, or on another Space); bring it on screen once to resume rendering (\(retryErr.localizedDescription))"
+                )
+            }
+        }
     }
 
     private static func config(_ frame: CGRect, scale: Double) -> SCStreamConfiguration {

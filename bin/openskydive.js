@@ -58,14 +58,9 @@ if (cmd === "serve") {
   process.exitCode = await launchAntigravity(rest[0] === "--" ? rest.slice(1) : rest);
 } else if (cmd === "doctor") {
   const cfg = loadConfig();
-  const { doctorLines } = await import("../src/executor/native/doctor.js");
+  const { doctorLines, visionDoctorLine } = await import("../src/executor/native/doctor.js");
   for (const l of await doctorLines(cfg.executor)) console.log(l);
-  try {
-    const r = await fetch(`${cfg.provider.baseUrl}/models`, { signal: AbortSignal.timeout(5000) });
-    console.log(`vision    ${cfg.provider.name} (${cfg.provider.model}, ${cfg.provider.convention}, stream=${cfg.provider.stream ?? true}) HTTP ${r.status} at ${cfg.provider.baseUrl}`);
-  } catch (e) {
-    console.log(`vision    ${cfg.provider.name} UNREACHABLE at ${cfg.provider.baseUrl}: ${e.message}`);
-  }
+  console.log(await visionDoctorLine(cfg.provider));
 } else if (cmd === "queue") {
   const { queueCommand } = await import("../src/live-queue.js");
   process.exitCode = await queueCommand(rest);
