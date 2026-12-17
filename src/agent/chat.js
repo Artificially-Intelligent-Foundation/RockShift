@@ -69,7 +69,15 @@ const MAX_RETRIES = 4;
 
 ChatBrain.prototype.post = async function post(body, headers, signal, onRetry) {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`${this.baseUrl}/chat/completions`, { method: "POST", headers, signal, body });
+    let res;
+    try {
+      res = await fetch(`${this.baseUrl}/chat/completions`, { method: "POST", headers, signal, body });
+    } catch (e) {
+      if (signal?.aborted) throw signal.reason;
+      const cause = e.cause?.code || e.cause?.message;
+      const detail = cause && cause !== e.message ? `${e.message} (${cause})` : e.message;
+      throw new Error(`${this.name} (${this.baseUrl}) unreachable: ${detail}. Check Settings → Model, start your local model server, or connect an MCP agent.`, { cause: e });
+    }
     if (res.ok) return res;
     const text = await res.text();
     if (!RETRY.has(res.status) || attempt >= MAX_RETRIES) throw new Error(`${this.name}: HTTP ${res.status} ${text.slice(0, 400)}`);

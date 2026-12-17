@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { fakeLLM, text, call, finish } from "./fake-llm.js";
 import { ChatBrain, isThought } from "../src/agent/chat.js";
 
@@ -39,4 +40,25 @@ test("ChatBrain sends configurable toolChoice when tools are non-empty, and hono
   assert.equal(llm.requests[1].tool_choice, undefined);
   assert.equal(llm.requests[2].tool_choice, "none");
   llm.close();
+});
+
+test("ChatBrain surfaces provider, URL, cause and hint on network fetch failure", async () => {
+  const srv = createServer().listen(0, "127.0.0.1");
+  await new Promise((ok) => srv.once("listening", ok));
+  const { port } = srv.address();
+  await new Promise((ok) => srv.close(ok));
+  const baseUrl = `http://127.0.0.1:${port}/v1`;
+  const brain = new ChatBrain({ name: "local-qwen4", baseUrl, model: "qwen4" });
+  await assert.rejects(
+    () => brain.turn({ messages: [{ role: "user", content: "hi" }], tools: [] }),
+    (err) => {
+      assert.match(err.message, /local-qwen4/);
+      assert.ok(err.message.includes(baseUrl), err.message);
+      assert.match(err.message, /fetch failed/i);
+      assert.match(err.message, /ECONNREFUSED/i);
+      assert.match(err.message, /Settings/);
+      assert.ok(err.cause instanceof Error);
+      return true;
+    },
+  );
 });
