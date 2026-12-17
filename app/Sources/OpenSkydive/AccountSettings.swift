@@ -5,7 +5,7 @@ import SwiftUI
 
 @MainActor
 final class AccountModel: ObservableObject {
-    @Published var status = AccountStatus()
+    @Published var status = AccountStatus() { didSet { MarsVoice.shared.update(status) } }
     @Published var error: String?
     @Published var waiting = false
     @Published var notes: [MemoryNote] = []

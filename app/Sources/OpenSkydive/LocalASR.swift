@@ -21,16 +21,22 @@ final class LocalASR: StreamingRecognizer, @unchecked Sendable {
     private var pending = [Float]()
     private var finished = false
     private var lastSegment = -1
+    /// What errors are prefixed with: the local model, or Mars Voice.
+    private let label: String
 
     /// Callbacks arrive on a background queue.
-    init(model: String, port: Int, onPartial: @escaping (String) -> Void, onUtterance: @escaping (String) -> Void,
+    /// `query`: more parameters for the service (Mars Voice: locale and phrases).
+    init(model: String, port: Int, label: String = String(ui: "Local voice model"), query: [String: String] = [:],
+         onPartial: @escaping (String) -> Void, onUtterance: @escaping (String) -> Void,
          onFinished: @escaping () -> Void, onError: @escaping (String) -> Void) {
+        self.label = label
         self.onPartial = onPartial
         self.onUtterance = onUtterance
         self.onFinished = onFinished
         self.onError = onError
         var url = URLComponents(string: "ws://127.0.0.1:\(port)/voice/stream")!
         url.queryItems = [URLQueryItem(name: "model", value: model)]
+            + query.sorted { $0.key < $1.key }.filter { !$0.value.isEmpty }.map { URLQueryItem(name: $0.key, value: $0.value) }
         task = URLSession.shared.webSocketTask(with: url.url!)
         task.resume()
         receive()
@@ -84,7 +90,7 @@ final class LocalASR: StreamingRecognizer, @unchecked Sendable {
     private func send(_ samples: [Float]) {
         let data = samples.withUnsafeBufferPointer { Data(buffer: $0) } // Float32, little-endian on every Mac
         task.send(.data(data)) { [weak self] error in
-            if let error, self?.finished == false { self?.onError(String(ui: "Local voice model: \(error.localizedDescription)")) }
+            if let error, self?.finished == false { self?.onError("\(self?.label ?? ""): \(error.localizedDescription)") }
         }
     }
 
@@ -93,7 +99,7 @@ final class LocalASR: StreamingRecognizer, @unchecked Sendable {
             guard let self else { return }
             switch result {
             case .failure(let error):
-                if !self.finished { self.onError(String(ui: "Local voice model: \(error.localizedDescription)")) }
+                if !self.finished { self.onError("\(self.label): \(error.localizedDescription)") }
             case .success(.string(let text)):
                 if self.handle(text) { self.receive() }
             case .success:
@@ -107,7 +113,7 @@ final class LocalASR: StreamingRecognizer, @unchecked Sendable {
     /// Returns false once the stream is over (is_eof or an error).
     private func handle(_ message: String) -> Bool {
         guard let r = try? JSONDecoder().decode(Result.self, from: Data(message.utf8)) else { return true }
-        if let error = r.error { onError(String(ui: "Local voice model: \(error)")); return false }
+        if let error = r.error { onError("\(label): \(localizedLookup(error))"); return false }
         let text = (r.text ?? "").trimmingCharacters(in: .whitespaces)
         if r.is_final == true {
             if !text.isEmpty, (r.segment ?? 0) != lastSegment || r.is_eof != true {

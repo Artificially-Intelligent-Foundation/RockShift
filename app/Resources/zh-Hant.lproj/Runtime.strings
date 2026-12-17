@@ -49,3 +49,12 @@
 "**OpenAI's open-source Whisper**: about 100 languages, **with punctuation**; the text appears after each pause" = "**OpenAI 開源的 Whisper**：約 100 種語言，**自帶標點**；每次停頓後出字";
 "**A small Whisper** for slower computers; about 100 languages; the text appears after each pause" = "**小號 Whisper**，適合較慢的電腦；約 100 種語言；每次停頓後出字";
 "**NVIDIA's fast English model**, **with punctuation**; the text appears after each pause" = "**NVIDIA 的快速英文模型**，**自帶標點**；每次停頓後出字";
+
+/* Mars Voice refusals (src/voice/mars.js) */
+"Sign in to OpenSkydive to use Mars Voice" = "登入 OpenSkydive 後即可使用 Mars 語音";
+"Sign in to OpenSkydive again to use Mars Voice" = "請重新登入 OpenSkydive 以使用 Mars 語音";
+"Mars Voice needs an OpenSkydive plan" = "Mars 語音需要 OpenSkydive 方案";
+"This month's credits are used up" = "本月額度已用完";
+"Mars Voice is unavailable right now" = "Mars 語音暫時無法使用";
+"Mars Voice could not be reached" = "無法連線至 Mars 語音";
+"Mars Voice could not hear that. Try again" = "Mars 語音沒有聽清楚，請再說一次";

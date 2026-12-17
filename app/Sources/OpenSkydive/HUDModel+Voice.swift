@@ -62,6 +62,7 @@ extension HUDModel {
 
     private var languageLine: String {
         if case .doubao = engine { return String(ui: "Listening · Doubao (Volcengine)") }
+        if case .mars = engine { return String(ui: "Listening · Mars Voice · cloud") }
         if case .local(let id, _) = engine {
             return String(ui: "Listening · \(LocalVoiceModels.shared.model(id)?.displayName ?? id) · on this computer")
         }
@@ -69,7 +70,8 @@ extension HUDModel {
         return locale.map { String(ui: "Listening in \(SpeechLanguage.displayName($0)) · on this Mac") } ?? ""
     }
 
-    /// Doubao when it is chosen and has credentials, a local model when it is chosen and installed (or the
+    /// Doubao when it is chosen and has credentials, Mars Voice when chosen and included in the account, a local
+    /// model when it is chosen and installed (or the
     /// list is not read yet: the service then says what is wrong); otherwise Apple's recognizer on this
     /// Mac, so a choice that cannot run still listens instead of failing.
     private var engine: SpeechEngine {
@@ -79,6 +81,10 @@ extension HUDModel {
         }
         if settings.speechEngine == "doubao", let credentials = DoubaoASR.credentials(appID: settings.doubaoAppID) {
             return .doubao(credentials)
+        }
+        // Mars Voice while the account includes it; signed out or after the plan, Apple below.
+        if settings.speechEngine == MarsVoice.engine, MarsVoice.shared.available {
+            return .mars(port: settings.servicePort, locale: SpeechLanguage.locale(for: settings.speechLanguage) ?? Locale(identifier: "en-US"))
         }
         return .apple(SpeechLanguage.locale(for: settings.speechLanguage) ?? Locale(identifier: "en-US"))
     }

@@ -1,6 +1,6 @@
 // The Voice capsule at the left of the command bar's status row: a GlassDropdown that picks, with
-// checkmarks, the voice input model (Apple on this Mac, Doubao streaming ASR 2.0 on Volcengine, or a
-// local model downloaded in Settings) and, for Apple, the recognition language. Picking Doubao without
+// checkmarks, the voice input model (Apple on this Mac, Mars Voice in the account's cloud, Doubao streaming ASR
+// 2.0 on Volcengine, or a local model downloaded in Settings) and, for Apple, the recognition language. Picking Doubao without
 // an App ID and Access Token, or asking for more local models, opens Settings > Voice, where each model
 // is set up.
 import SwiftUI
@@ -9,6 +9,7 @@ struct VoiceMenu: View {
     @ObservedObject var model: HUDModel
     @ObservedObject var settings = AppSettings.shared
     @ObservedObject var local = LocalVoiceModels.shared
+    @ObservedObject var mars = MarsVoice.shared
     /// Opens the Settings window (after Settings > Voice is requested).
     var openSettings: () -> Void
     @State private var open = false
@@ -42,6 +43,11 @@ struct VoiceMenu: View {
     @ViewBuilder private func rows(_ dismiss: @escaping () -> Void) -> some View {
         header("Voice input model")
         pick(Text("Apple · on this Mac"), "apple", dismiss)
+        GlassMenuRow(title: Text("Mars Voice · cloud"), checked: settings.speechEngine == MarsVoice.engine,
+                     detail: mars.available ? Text("Plan credits") : Text("Sign in…")) {
+            dismiss()
+            if mars.available { settings.speechEngine = MarsVoice.engine } else { SettingsView.request(.account); openSettings() }
+        }
         GlassMenuRow(title: Text("Doubao streaming ASR 2.0 · Volcengine"), checked: settings.speechEngine == "doubao",
                      detail: doubaoReady ? nil : Text("Set up…")) {
             dismiss()
@@ -55,7 +61,7 @@ struct VoiceMenu: View {
             dismiss()
             showVoiceSettings()
         }
-        if settings.speechEngine == "apple" {
+        if settings.speechEngine == "apple" || settings.speechEngine == MarsVoice.engine {
             separator
             header("Language")
             GlassMenuRow(title: Text("Automatic (follow the input source)"), checked: settings.speechLanguage == SpeechLanguage.automatic) {
@@ -94,6 +100,7 @@ struct VoiceMenu: View {
     private func refresh() {
         doubaoReady = DoubaoASR.credentials(appID: settings.doubaoAppID) != nil
         local.refresh()
+        mars.refresh()
     }
 
     private func showVoiceSettings() {
@@ -109,6 +116,9 @@ struct VoiceMenu: View {
         }
         if settings.speechEngine == "doubao" {
             return doubaoReady ? String(ui: "Doubao 2.0") : String(ui: "Doubao · not set up")
+        }
+        if settings.speechEngine == MarsVoice.engine {
+            return mars.available ? String(ui: "Mars Voice") : String(ui: "Mars Voice · sign in")
         }
         guard settings.speechLanguage != SpeechLanguage.automatic else { return "Apple" }
         return "Apple · " + Self.languageName(settings.speechLanguage)

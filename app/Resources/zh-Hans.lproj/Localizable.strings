@@ -430,7 +430,6 @@
 "Speech is recognised on this computer by the local model as you talk; nothing is sent anywhere. Download, add or delete models under Local models." = "边说边由本地模型在这台电脑上识别，不会发送到任何地方。在“本地模型”中下载、添加或删除模型。";
 "Use" = "使用";
 "Listening · %@ · on this computer" = "聆听中 · %@ · 本机";
-"Local voice model: %@" = "本地语音模型：%@";
 "Local · removed" = "本地 · 已移除";
 "%@ · not downloaded" = "%@ · 未下载";
 "The service refused the request" = "服务拒绝了这个请求";
@@ -479,3 +478,15 @@
 "Volcengine's cloud model: **strong on Chinese, names and mixed speech**. Audio is sent to Volcengine." = "火山引擎的云端模型：**中文、人名和中英混说识别强**。语音会发送到火山引擎。";
 "Chinese, English" = "中文、英语";
 "After each pause" = "停顿后出字";
+
+/* Mars Voice (MarsVoice.swift, VoiceMarsCard.swift) */
+"Mars Voice" = "Mars 语音";
+"Mars Voice · cloud" = "Mars 语音 · 云端";
+"Mars Voice · sign in" = "Mars 语音 · 需登录";
+"Plan credits" = "套餐额度";
+"Sign in" = "登录";
+"Sign in…" = "登录…";
+"Local voice model" = "本地语音模型";
+"Listening · Mars Voice · cloud" = "聆听中 · Mars 语音 · 云端";
+"Included with your plan" = "套餐自带";
+"OpenSkydive's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the OpenSkydive account server; it uses your plan's credits." = "OpenSkydive 的云端模型：中英文**边说边出字**、**带标点**，并认得**你的词汇表**。语音会发送到 OpenSkydive 账户服务器，消耗套餐额度。";

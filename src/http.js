@@ -117,7 +117,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
     const url = new URL(req.url, `http://${req.headers.host}`);
     const auth = req.headers.authorization ?? (url.searchParams.get("token") ? `Bearer ${url.searchParams.get("token")}` : undefined);
     if (token && auth !== `Bearer ${token}`) { socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
-    if (!voiceUpgrade(req, socket, url, voice, (m) => rt.log(m))) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
+    if (!voiceUpgrade(req, socket, url, voice, (m) => rt.log(m), rt.account)) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
   });
   http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
   const stop = async () => { clearInterval(skillsTimer); voice.stop(); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };

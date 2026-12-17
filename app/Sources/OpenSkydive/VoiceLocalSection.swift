@@ -44,9 +44,9 @@ struct VoiceLocalSection: View {
     }
 
     /// What a card is, for the filters: online, needs a key, and its accuracy, speed and punctuation.
-    private struct Traits { var online = false; var api = false; var accuracy = 0; var speed = 0; var punctuation = false }
+    struct Traits { var online = false; var api = false; var accuracy = 0; var speed = 0; var punctuation = false }
 
-    private func shows(_ t: Traits) -> Bool {
+    func shows(_ t: Traits) -> Bool {
         switch filter {
         case .all: return true
         case .online: return t.online
@@ -82,6 +82,7 @@ struct VoiceLocalSection: View {
         .onAppear { local.refresh() }
         ForEach(models.filter { $0.recommended == true && shows(traits($0)) }) { localCard($0) }
         if shows(appleTraits) { appleCard }
+        if shows(marsTraits) { marsCard }
         if shows(doubaoTraits) { doubaoCard }
         ForEach(models.filter { $0.recommended != true && shows(traits($0)) }) { localCard($0) }
         if filter == .all || filter == .local {
@@ -180,7 +181,7 @@ struct VoiceLocalSection: View {
     }
 
     /// One model card. `engine` nil: the model cannot be used yet (not downloaded or not set up).
-    private func card<Trailing: View, Body: View>(icon: BrandTile, name: Text, highlight: Text?, engine: String?, detail: Text,
+    func card<Trailing: View, Body: View>(icon: BrandTile, name: Text, highlight: Text?, engine: String?, detail: Text,
                                                   chips: [AnyView], error: String? = nil, @ViewBuilder trailing: () -> Trailing,
                                                   @ViewBuilder body: () -> Body) -> some View {
         let inUse = engine != nil && settings.speechEngine == engine
@@ -221,7 +222,7 @@ struct VoiceLocalSection: View {
         .listRowBackground(inUse ? Color.accentColor.opacity(0.10) : nil)
     }
 
-    private func chip(_ symbol: String, _ label: Text, dots: Int? = nil) -> AnyView {
+    func chip(_ symbol: String, _ label: Text, dots: Int? = nil) -> AnyView {
         AnyView(HStack(spacing: 4) {
             Image(systemName: symbol).imageScale(.small)
             label

@@ -17,6 +17,8 @@ struct AccountStatus: Decodable, Equatable {
     var planEndsAt: String?
     var credits: Credits?
     var hostedModel: String?
+    /// Mars Voice is included (signed in, a plan runs): MarsVoice.
+    var voice = false
     var useHosted = true
     var memorySync = false
     /// The usage log (docs/usage-log.md): on while signed in unless turned off.

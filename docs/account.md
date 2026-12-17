@@ -48,8 +48,10 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 | `GET /api/openskydive/skills` | none | `{skills: [skill]}`; enabled skills only, newest updated first |
 | `GET /api/openskydive/support/identity` | none | `{app_id, user_id, token}`; signed Intercom identity |
 | `POST /api/openskydive/v1/chat/completions` | OpenAI Chat Completions, streaming | OpenAI-compatible; metered against the plan |
+| `GET /api/openskydive/v1/transcriptions/stream` | WebSocket, query `locale`, `phrases` | Mars Voice, below; metered against the plan |
 
-`account` is `{user_id, email, plan, plan_ends_at, plan_cancelled_at, credits: {used, limit}, gateway}`. `plan` is `trial` during the
+`account` is `{user_id, email, plan, plan_ends_at, plan_cancelled_at, credits: {used, limit}, gateway, voice}`; `voice` is
+`{path, model}` while a plan runs and the server has Mars Voice (below), `null` otherwise. `plan` is `trial` during the
 free trial (below), a plan id while a paid plan runs, and `null` otherwise. `gateway` is `null` until a plan is active, then
 `{base_url, model, convention, context_tokens, models}`. `models` lists every hosted model as
 `{id, convention, reasoning_style, default_reasoning, context_tokens}`, default first: `Mars-1.8 Ember`,
@@ -186,6 +188,29 @@ app read it and show these values only while it cannot be reached.
 | `starter` | 1.9 | 12.9 | Trying hosted models on light daily tasks |
 | `pro` | 26.9 | 179 | Everyday use across apps |
 | `max` | 100 | 669 | Heavy, all-day automation |
+
+## Mars Voice
+
+A cloud voice input model that comes with every plan, the trial included: Settings > Voice and the command bar's
+Voice capsule list it as "Mars Voice". It needs no setup: the first time a signed-in account includes it on a Mac
+that still uses Apple dictation, the app switches to it; any later pick of the user's stands. While the account
+does not include it (signed out, no plan) a Mac that picked it listens with Apple dictation.
+
+The apps stream to the local service as for a local model (`/voice/stream?model=mars&locale=<BCP 47>&phrases=<the
+vocabulary, comma-separated>`, Float32 16 kHz). The service holds the device token and relays the audio
+(`src/voice/mars.js`) to `GET <base>/api/openskydive/v1/transcriptions/stream` (`account.voice.path`), a WebSocket with
+`Authorization: Bearer <device token>`:
+
+- Client: binary frames of 16 kHz mono 16-bit little-endian PCM (at most 16 KB each), then the text frame
+  `{"type":"stop"}`.
+- Server: `{"type":"ready"}`, then `{"type":"text","final","interim"}` as words settle (`final` is all settled text so
+  far, `interim` follows it), then `{"type":"done","text"}` with the whole dictation, or `{"type":"error","error"}`.
+- Refusals before the upgrade use the error shape above: 401 `unauthorized`, 402 `plan_required` or
+  `credits_exhausted`, 503 `voice_unavailable`.
+
+The service turns each newly settled part into one final segment of the local contract and the apps show its own
+words for a refusal. Audio leaves the computer for the account server and is never stored. A dictation is billed
+when it ends, by the recognized audio's length, in credits, as one usage row named `Mars Voice`.
 
 ## Log upload
 

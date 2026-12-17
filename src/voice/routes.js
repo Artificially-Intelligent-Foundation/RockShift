@@ -7,8 +7,10 @@
 //   POST /voice/models/load     {id}        load the model now, so the first take starts without a wait
 //   WS   /voice/stream?model=<id>           binary frames: Float32 LE samples, 16 kHz mono; text "Done"
 //                                           ends the audio. Text frames back: {text, segment, is_final,
-//                                           is_eof} as sherpa-onnx's server sends, or {error}.
+//                                           is_eof} as sherpa-onnx's server sends, or {error}. model=mars
+//                                           is Mars Voice (mars.js), with &locale= and &phrases=.
 import { acceptWebSocket } from "./ws.js";
+import { MARS_VOICE, openMarsVoice } from "./mars.js";
 
 async function body(req) {
   const chunks = [];
@@ -41,7 +43,7 @@ export async function voiceRoute(req, res, url, voice) {
 }
 
 /** The HTTP server's "upgrade" handler for /voice/stream. Returns false for any other path. */
-export function voiceUpgrade(req, socket, url, voice, log = () => {}) {
+export function voiceUpgrade(req, socket, url, voice, log = () => {}, account = null) {
   if (url.pathname !== "/voice/stream") return false;
   const ws = acceptWebSocket(req, socket);
   if (!ws) return true;
@@ -58,7 +60,8 @@ export function voiceUpgrade(req, socket, url, voice, log = () => {}) {
     const samples = new Float32Array(new Uint8Array(m).buffer, 0, m.length >> 2);
     stream ? stream.feed(samples) : pending.push(samples);
   });
-  voice.open(id, (r) => {
+  const open = id === MARS_VOICE ? (cb) => openMarsVoice(account, url.searchParams, cb, log) : (cb) => voice.open(id, cb);
+  open((r) => {
     if (r.type === "error") { ws.send(JSON.stringify({ error: r.message })); ws.close(); return; }
     ws.send(JSON.stringify({ text: r.text, segment: r.segment, is_final: r.is_final, is_eof: r.is_eof }));
     if (r.is_eof) ws.close();

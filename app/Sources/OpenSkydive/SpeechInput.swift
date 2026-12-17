@@ -1,6 +1,7 @@
 // Voice input. Engines behind one StreamingRecognizer contract: Apple on this Mac (AppleASR: SpeechAnalyzer
 // dictation on macOS 26+, streaming, with the user's vocabulary; LegacyASR: SFSpeechRecognizer before that),
-// Doubao streaming ASR on Volcengine (DoubaoASR, cloud), or a local model the service runs (LocalASR). In continuous mode with AppleASR, Doubao or a local model the
+// Doubao streaming ASR on Volcengine (DoubaoASR, cloud), a local model the service runs (LocalASR), or Mars Voice,
+// the account's cloud model the service relays (LocalASR with model "mars", MarsVoice). In continuous mode with AppleASR, Doubao or a local model the
 // microphone stays open across utterances, so nothing is lost to a restart. Doubao's server VAD delivers
 // whole utterances. AppleASR finalizes segments at short pauses, even at a comma, so its segments are joined
 // until a 1.2 s pause and then delivered as one utterance (a 0.7 s pause first asks it to finalize). Text that
@@ -16,6 +17,8 @@ enum SpeechEngine {
     case doubao(DoubaoASR.Credentials)
     /// A local model (src/voice), streamed to the service on this port.
     case local(model: String, port: Int)
+    /// Mars Voice (MarsVoice): streamed to the service like a local model, which relays it to the account server.
+    case mars(port: Int, locale: Locale)
 }
 
 @MainActor
@@ -85,6 +88,11 @@ final class SpeechInput {
             case .local(let model, let port):
                 recognizer = LocalASR(model: model, port: port, onPartial: partial, onUtterance: utterance,
                                       onFinished: finished, onError: failed)
+                streamingUtterances = continuous
+            case .mars(let port, let locale):
+                recognizer = LocalASR(model: MarsVoice.engine, port: port, label: String(ui: "Mars Voice"),
+                                      query: ["locale": locale.identifier(.bcp47), "phrases": vocabulary.joined(separator: ",")],
+                                      onPartial: partial, onUtterance: utterance, onFinished: finished, onError: failed)
                 streamingUtterances = continuous
             case .apple(let locale):
                 if #available(macOS 26, *), let dictation = await AppleASR.supportedLocale(for: locale) {
