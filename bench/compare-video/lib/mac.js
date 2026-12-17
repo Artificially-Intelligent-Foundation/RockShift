@@ -144,16 +144,21 @@ export const launch = (bundle) => run("open", ["-g", "-b", bundle]);
 // Whether two rectangles {x, y, w, h} overlap.
 export const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-// Process names (the window owner names) of apps by bundle id, read from their bundles.
+// Process names (the window owner names) of apps by bundle id: running copies' names and the bundle's.
 const NAMES = `ObjC.import('AppKit');
 function run(argv) {
-  return JSON.stringify(argv.map((b) => {
+  const out = [];
+  for (const b of argv) {
+    // Running copies first: their names are the window owner names. LaunchServices may resolve
+    // the bundle id to another copy whose CFBundleName differs ("Chrome" for "Google Chrome").
+    const run = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(b);
+    for (let i = 0; i < run.count; i++) out.push(ObjC.unwrap(run.objectAtIndex(i).localizedName));
     const u = $.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier(b);
-    if (u.isNil()) return null;
-    const info = $.NSBundle.bundleWithURL(u).infoDictionary;
-    const n = info.objectForKey('CFBundleName');
-    return n.isNil() ? ObjC.unwrap(u.lastPathComponent).replace(/\\.app$/, '') : ObjC.unwrap(n);
-  }).filter(Boolean));
+    if (u.isNil()) continue;
+    const n = $.NSBundle.bundleWithURL(u).infoDictionary.objectForKey('CFBundleName');
+    out.push(n.isNil() ? ObjC.unwrap(u.lastPathComponent).replace(/\\.app$/, '') : ObjC.unwrap(n));
+  }
+  return JSON.stringify([...new Set(out.filter(Boolean))]);
 }`;
 export const appNames = async (bundles) => (bundles.length ? JSON.parse(await jxa(NAMES, bundles)) : []);
 
