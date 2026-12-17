@@ -21,6 +21,9 @@
 //   openskydive trust allow|revoke <bundle id | App.app> | list
 //                                     manage the apps the executor may control (approved
 //                                     automatically when a task names one; high-risk apps never)
+//   openskydive traces [show <run id> | path] [--limit 20] [--json]
+//                                     local run traces: newest runs, one run's events, or the folder
+//                                     (docs/run-traces.md)
 import { loadConfig } from "../src/config.js";
 
 const [cmd = "help", ...rest] = process.argv.slice(2);
@@ -74,6 +77,9 @@ if (cmd === "serve") {
 } else if (cmd === "trust") {
   const { trust } = await import("../src/trust.js");
   process.exitCode = trust(rest);
+} else if (cmd === "traces") {
+  const { tracesCommand } = await import("../src/telemetry/cli.js");
+  process.exitCode = tracesCommand(loadConfig(), rest);
 } else {
-  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [--app <bundle id>]... [-- <command>] | claude [-- <claude args>] | antigravity [-- <agy args>] | channel [--tools-only] | doctor | jianying schedule|plan|rebuild <source> | trust allow|revoke <app> | trust list");
+  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [--app <bundle id>]... [-- <command>] | claude [-- <claude args>] | antigravity [-- <agy args>] | channel [--tools-only] | doctor | jianying schedule|plan|rebuild <source> | trust allow|revoke <app> | trust list | traces [show <run id> | path]");
 }

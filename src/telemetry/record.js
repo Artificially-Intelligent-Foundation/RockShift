@@ -90,11 +90,12 @@ export function plannerOf(p) {
 const OUTCOMES = ["done", "error", "stopped", "paused"];
 
 // One built-in agent run: result is AgentRun.result ({ok, state, turns, tool_calls, ms}).
-export function runRecord({ result, message, apps = [], planner, at }) {
+// id: the run's own id (its local trace file); trace: raw trajectory entries, rebuilt here from allowed fields.
+export function runRecord({ result, message, apps = [], planner, at, id, trace }) {
   const paused = /^paused/.test(message ?? "");
   const outcome = paused ? "paused" : OUTCOMES.includes(result.state) ? result.state : result.ok ? "done" : "error";
   const ok = outcome === "done";
-  return {
+  const r = {
     ...base("run", at, result.ms ?? 0, "agent", ok, outcome === "stopped" ? "aborted" : message),
     outcome,
     turns: result.turns ?? 0,
@@ -102,4 +103,40 @@ export function runRecord({ result, message, apps = [], planner, at }) {
     apps: [...new Set(apps.map(appId).filter(Boolean))].slice(0, MAX_APPS),
     planner: plannerOf(planner),
   };
+  if (UUID.test(id ?? "")) r.id = id;
+  if (Array.isArray(trace)) r.trace = trajectory(trace);
+  return r;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const MAX_TRACE = 200;
+export const TRACE_TOOLS = ["observe", "click", "type_text", "press_key", "scroll", "wait_for", "open_app", "activate_app", "draw",
+  "quit_app", "open_settings", "resize_bar", "change_settings", "product_docs"];
+const int = (v) => Number.isFinite(v) ? Math.max(0, Math.round(v)) : null;
+
+// Trajectory entries (docs/usage-log.md): turn {n, model_ms, first_token_ms, calls} and tool
+// {n, tool, app, ok, error_code, ms}. Error text becomes a code; arguments and results are dropped.
+export function trajectory(entries) {
+  const out = [];
+  for (const e of entries) {
+    if (out.length >= MAX_TRACE) break;
+    if (e?.t === "turn") out.push({ t: "turn", n: int(e.n) ?? 0, model_ms: int(e.model_ms), first_token_ms: int(e.first_token_ms), calls: int(e.calls) ?? 0 });
+    else if (e?.t === "tool") {
+      out.push({ t: "tool", n: int(e.n) ?? 0, tool: TRACE_TOOLS.includes(e.tool) ? e.tool : "other", app: appId(e.app),
+        ok: !!e.ok, error_code: e.ok ? null : errorCode(e.error), ms: int(e.ms) ?? 0 });
+    }
+  }
+  return out;
+}
+
+export const EVENTS = ["install", "update", "launch", "permission", "sign_in"];
+const flag = (v) => (typeof v === "boolean" ? v : null);
+
+// One install-path event: name, from_version (update), and the executor's ax, screen and helper checks.
+export function eventRecord({ name, at = Date.now(), from_version = null, ax = null, screen = null, helper = null }) {
+  if (!EVENTS.includes(name)) throw new Error(`unknown event ${name}`);
+  const bad = helper === false ? "executor" : ax === false || screen === false ? "permission" : null;
+  const v = typeof from_version === "string" && /^[0-9A-Za-z.+-]{1,32}$/.test(from_version) ? from_version : null;
+  return { ...base("event", at, 0, "app", !bad, bad), error_code: bad, name, from_version: name === "update" ? v : null,
+    ax: flag(ax), screen: flag(screen), helper: flag(helper) };
 }

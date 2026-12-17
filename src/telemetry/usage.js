@@ -1,13 +1,15 @@
 // The usage log (docs/usage-log.md): records of a signed-in device wait in a JSONL file in the state
 // dir and go to POST /api/openskydive/usage in batches. Recording never blocks or throws into an
-// action; signed out, or with the log turned off, nothing is recorded or kept.
+// action; signed out, or with the log turned off, nothing is recorded or kept, except install-path
+// events made while signed out, which wait (text-free) in `pending` until a sign-in.
 import { appendFileSync, readFileSync, writeFileSync, rmSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { actionRecord, runRecord } from "./record.js";
+import { actionRecord, runRecord, eventRecord } from "./record.js";
 
 export const MAX_QUEUE = 5000;
 const TRIM_AT = MAX_QUEUE + 500; // trimmed back to MAX_QUEUE in one rewrite, not on every record
 export const BATCH = 200;
+export const MAX_PENDING = 500;
 const SOON = 50;
 const EVERY_MS = 60_000;
 const FIRST_BACKOFF_MS = 30_000;
@@ -17,8 +19,9 @@ const MAX_BODY = 256 * 1024;
 export class UsageLog {
   // account: Account (token, store, api.base); device(): the upload's device object;
   // deps (tests): {fetch, now, everyMs}.
-  constructor({ account, file, device, log = () => {}, deps = {} }) {
-    Object.assign(this, { account, file, device, log });
+  // traces: TraceLog (local run traces, docs/run-traces.md); pending: the file of signed-out events.
+  constructor({ account, file, device, log = () => {}, deps = {}, traces = null, pending = null }) {
+    Object.assign(this, { account, file, device, log, traces, pending });
     this.fetch = deps.fetch ?? globalThis.fetch;
     this.now = deps.now ?? Date.now;
     this.everyMs = deps.everyMs ?? EVERY_MS;
@@ -43,8 +46,37 @@ export class UsageLog {
 
   stop() { clearInterval(this.timer); this.timer = null; }
 
-  action(fields) { this.add(() => actionRecord(fields)); }
-  run(fields) { this.add(() => runRecord(fields)); }
+  action(fields) {
+    if (fields?.client !== "agent") this.traces?.action(fields); // a run's own actions are in its trace
+    this.add(() => actionRecord(fields));
+  }
+
+  // A built-in run: its id and trajectory come from the local trace of the same run.
+  run(fields) {
+    const t = this.traces?.trajectoryOf(fields.result);
+    this.add(() => runRecord({ ...fields, ...(t && { id: t.id, trace: t.trace }) }));
+  }
+
+  // An install-path event (record.js eventRecord): queued when on, held when signed out, dropped when turned off.
+  event(record) {
+    this.traces?.lifecycle(record);
+    if (this.enabled) return this.add(() => record);
+    if (this.account.token || !this.pending) return;
+    try {
+      mkdirSync(dirname(this.pending), { recursive: true });
+      const held = readLines(this.pending).slice(-(MAX_PENDING - 1));
+      writeFileSync(this.pending, [...held, record].map((r) => JSON.stringify(r)).join("\n") + "\n", { mode: 0o600 });
+    } catch (e) { this.log(`usage: event not held: ${e.message}`); }
+  }
+
+  // Just signed in: the held events join the queue, then the sign-in itself.
+  signedIn() {
+    const held = this.pending ? readLines(this.pending) : [];
+    if (this.pending) rmSync(this.pending, { force: true });
+    if (!this.enabled) return;
+    for (const r of held) this.add(() => r);
+    this.event(eventRecord({ name: "sign_in" }));
+  }
 
   add(build) {
     try {
@@ -58,10 +90,7 @@ export class UsageLog {
     } catch (e) { this.log(`usage: record dropped: ${e.message}`); }
   }
 
-  read() {
-    if (!existsSync(this.file)) return [];
-    return readFileSync(this.file, "utf8").split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
-  }
+  read() { return readLines(this.file); }
 
   // Records waiting; counted from the file once, then kept in memory so recording stays cheap.
   size() {
@@ -135,6 +164,11 @@ export class UsageLog {
     this.log(`usage: batch of ${records.length} refused (HTTP ${res.status})`);
     return "refused";
   }
+}
+
+function readLines(file) {
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8").split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
 }
 
 // The longest head of the batch whose body stays under the server's limit.

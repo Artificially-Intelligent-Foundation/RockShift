@@ -85,6 +85,7 @@ export class Account {
     if (!r.token) throw new AccountApiError(502, "no_token", "The server answered without a token.");
     this.store.save({ ...this.store.load(), token: r.token, account: r.account ?? null, memory_sent: [] });
     this.applyProvider();
+    this.usage?.signedIn?.(); // install-path events held while signed out, then the sign-in (docs/usage-log.md)
     this.log(`account: signed in as ${r.account?.email ?? "?"} (plan ${r.account?.plan ?? "none"})`);
     return this.status();
   }

@@ -16,6 +16,7 @@ import { modelStatus, noteClient } from "./status.js";
 import { Account } from "./account/index.js";
 import { UsageLog } from "./telemetry/usage.js";
 import { deviceInfo } from "./telemetry/device.js";
+import { startTraces, startLifecycle } from "./telemetry/wire.js";
 import { Cloud } from "./account/cloud.js";
 import { accountRoute, accountCallback } from "./account/routes.js";
 import { VoiceModels } from "./voice/models.js";
@@ -51,9 +52,12 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
   rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
   rt.cloud = new Cloud(rt.account, { logDir: rt.cfg.logDir, version: VERSION, doctor: () => doctorLines(rt.cfg.executor) });
+  // Local run traces (docs/run-traces.md); runs is set below, before the first run.
+  let runs = null;
+  const traces = startTraces(rt, { version: VERSION, lookup: (id) => runs?.runs.get(id) });
   // The usage log of a signed-in device (docs/usage-log.md): kinds and codes, never text.
   rt.usage = new UsageLog({
-    account: rt.account, file: join(rt.cfg.logDir, "usage-queue.jsonl"), log: rt.log,
+    account: rt.account, file: join(rt.cfg.logDir, "usage-queue.jsonl"), log: rt.log, traces, pending: join(rt.cfg.logDir, "usage-pending.jsonl"),
     device: deviceInfo({ version: VERSION, executor: rt.cfg.executor.backend }),
     deps: { everyMs: Number(process.env.OPENSKYDIVE_USAGE_FLUSH_MS) || undefined },
   });
@@ -68,7 +72,9 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
     if (rt.account.token) rt.cloud.pullSkills().catch((e) => rt.log(`account: skills sync failed: ${e.message}`));
   }, skillsPollMs);
   skillsTimer.unref?.();
-  const runs = new RunManager(rt);
+  runs = new RunManager(rt);
+  if (traces) runs.subscribe((ev) => traces.event(ev));
+  rt.lifecycle = startLifecycle(rt, { version: VERSION, check: () => doctorLines(rt.cfg.executor) });
   const voice = new VoiceModels({ dir: process.env.OPENSKYDIVE_VOICE_DIR || join(platform.stateDir(), "voice"), log: (m) => rt.log(m) });
   const started = new Date().toISOString();
   const seen = {};
