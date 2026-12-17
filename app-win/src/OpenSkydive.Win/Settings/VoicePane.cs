@@ -31,6 +31,7 @@ internal sealed partial class VoicePane
     readonly StackPanel cardsHost = new() { Spacing = 10 };
     readonly StackPanel addHost = new() { Spacing = 6 };
     readonly VoiceModelCard windowsCard, doubaoCard;
+    readonly List<VoiceModelCard> localCards = [];
     readonly DispatcherTimer retry = new() { Interval = TimeSpan.FromSeconds(2) };
     Filter filter = Filter.All;
     bool adding;
@@ -95,6 +96,7 @@ internal sealed partial class VoicePane
 
         var models = store.List?.Models ?? [];
         cardsHost.Children.Clear();
+        localCards.Clear();
         foreach (var m in models.Where(m => m.Recommended && Shows(filter, TraitsOf(m)))) cardsHost.Children.Add(LocalCard(m));
         if (Shows(filter, WindowsTraits)) cardsHost.Children.Add(windowsCard.Element);
         if (Shows(filter, DoubaoTraits)) cardsHost.Children.Add(doubaoCard.Element);
@@ -103,10 +105,12 @@ internal sealed partial class VoicePane
         RenderAdd();
     }
 
+    /// <summary>Marks the card in use after a pick (from a card, the command bar or a link) without rebuilding any.</summary>
     void SyncCards()
     {
         windowsCard.Sync();
         doubaoCard.Sync();
+        foreach (var c in localCards) c.Sync();
     }
 
     void RenderChips()

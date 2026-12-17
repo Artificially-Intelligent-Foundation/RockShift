@@ -135,6 +135,7 @@ internal sealed partial class VoicePane
             card.Trailing.Children.Add(more);
         }
         card.Sync();
+        localCards.Add(card);
         return card.Element;
     }
 
