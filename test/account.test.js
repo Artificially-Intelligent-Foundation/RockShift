@@ -17,9 +17,12 @@ import { fakeAccountServer } from "./fake-account-server.js";
 const fakes = [];
 after(() => { for (const f of fakes) f.close(); });
 
-// Only the user may read the token file: mode 0600, or on Windows an ACL with one entry, the user's.
-function assertPrivate(file) {
+// Only the user may read the token file: mode 0600, or on Windows an ACL with one entry, the user's
+// (set asynchronously once the save created the file: wait for it).
+async function assertPrivate(store) {
+  const file = store.file;
   if (process.platform !== "win32") return assert.equal(statSync(file).mode & 0o777, 0o600);
+  assert.equal(await store.restricted, true, "the ACL step succeeded");
   const me = execFileSync("whoami").toString().trim().toLowerCase(); // domain\user
   const aces = execFileSync("icacls", [file]).toString().split(/\r?\n/).filter((l) => /:\(/.test(l));
   assert.equal(aces.length, 1, aces.join("\n"));
@@ -60,7 +63,7 @@ test("sign-in exchanges a one-time code with PKCE and adds the hosted model", as
   const p = cfg.providers.find((x) => x.name === CLOUD_PROVIDER);
   assert.equal(p.model, "fake-vision");
   assert.match(p.apiKey, /^osd_/);
-  assertPrivate(cfg.account.file);
+  await assertPrivate(account.store);
   assert.equal(account.hostedProvider(), CLOUD_PROVIDER);
   assert.equal(account.setUseHosted(false).use_hosted, false);
   assert.equal(account.hostedProvider(), null);

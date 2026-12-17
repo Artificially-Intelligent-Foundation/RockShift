@@ -7,11 +7,14 @@ import { Account, CLOUD_PROVIDER } from "../src/account/index.js";
 import { Cloud } from "../src/account/cloud.js";
 import { fakeAccountServer } from "./fake-account-server.js";
 
-async function setup() {
+async function setup(t) {
   const fake = await fakeAccountServer({ plan: null }).start();
+  const made = [];
+  // Closed even when an assertion fails: an open server kept the file alive until its 120 s timeout.
+  t.after(() => { for (const a of made) a.orders.stop(); fake.closeAllConnections(); fake.close(); });
   const dir = mkdtempSync(join(tmpdir(), "osd-orders-"));
   const cfg = { account: { api: fake.base, file: join(dir, "account.json") }, providers: [], logDir: dir };
-  const make = () => new Account({ cfg, port: 18790, deps: { playbookDir: join(dir, "playbooks"), orders: { fastMs: 5, slowMs: 5 } } });
+  const make = () => made[made.push(new Account({ cfg, port: 18790, deps: { playbookDir: join(dir, "playbooks"), orders: { fastMs: 5, slowMs: 5 } } })) - 1];
   const account = make();
   const { url } = account.login();
   const back = new URL((await fetch(url, { redirect: "manual" })).headers.get("location"));
@@ -24,8 +27,8 @@ const until = async (check, ms = 2000) => {
   assert.fail("timed out");
 };
 
-test("after checkout the service watches the order and switches the plan on once it is paid", async () => {
-  const { fake, cfg, account, cloud } = await setup();
+test("after checkout the service watches the order and switches the plan on once it is paid", async (t) => {
+  const { fake, cfg, account, cloud } = await setup(t);
   assert.equal(account.status().hosted_model, null);
   const co = await cloud.checkout("pro", "USD");
   assert.equal(co.order_no, "OSD1");
@@ -39,12 +42,10 @@ test("after checkout the service watches the order and switches the plan on once
   assert.ok(cfg.providers.some((p) => p.name === CLOUD_PROVIDER));
   assert.equal(s.pending_order, null);
   assert.deepEqual(s.paid_order, { order_no: "OSD1", plan: "pro" });
-  account.orders.stop();
-  fake.close();
 });
 
-test("an expired or unknown order stops the watch; a restart resumes a pending one", async () => {
-  const { fake, account, cloud, make } = await setup();
+test("an expired or unknown order stops the watch; a restart resumes a pending one", async (t) => {
+  const { fake, account, cloud, make } = await setup(t);
   await cloud.checkout("starter");
   fake.state.orders.get("OSD1").status = "expired";
   await until(() => account.status().pending_order === null);
@@ -60,5 +61,4 @@ test("an expired or unknown order stops the watch; a restart resumes a pending o
 
   restarted.orders.watch("OSDgone", "pro");
   await until(() => restarted.status().pending_order === null);
-  fake.close();
 });

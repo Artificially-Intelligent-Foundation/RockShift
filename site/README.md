@@ -101,8 +101,8 @@ in both themes.
 
 ## Deploy
 
-`.github/workflows/site.yml` publishes `site/` on every push to `main` that touches it: it syncs the folder to
-`gs://mars-crm-public-media/openskydive-site` in our GCP project (keyless, through Workload Identity Federation).
+The Cloud Build trigger `osd-site` (`ci/gcp/site.sh`, [docs/ci.md](../docs/ci.md)) publishes `site/` on every push to
+`main` that touches it: it syncs the folder to `gs://mars-crm-public-media/openskydive-site` in our GCP project.
 The openskydive.bot edge (our production load balancer, `136.82.3.221`; `www` redirects to the apex) serves those
 files and routes `/console/*`, `/openskydive/connect`, `/openskydive/checkout` and the account API to the MarsDataAI
 web app, so a visitor never leaves openskydive.bot. The pricing page reads plans and links checkout on

@@ -77,7 +77,7 @@ test("a download with the wrong checksum leaves nothing behind", async () => {
 });
 
 /** A served model archive and npm-style runtime packages, with a VoiceModels over them. */
-async function fixture() {
+async function fixture(t) {
   const src = tmp();
   touch(join(src, "build", "toy-model"), "tokens.txt", "encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx");
   execFileSync("tar", ["-cjf", join(src, "toy.tar.bz2"), "-C", join(src, "build"), "toy-model"]);
@@ -90,16 +90,18 @@ async function fixture() {
   const runtime = { id: "rt-test", packages: [pkg("wrapper"), pkg("native")], size: 20 };
   const catalog = [{ id: "toy", name: "Toy", url: `${srv.url}/toy.tar.bz2`, size: 100, sha256: sha256(join(src, "toy.tar.bz2")) }];
   const voice = new VoiceModels({ dir: tmp(), runtime, catalog, worker: FAKE_WORKER });
+  // Closed even when an assertion fails: an open server kept the file alive until its 120 s timeout.
+  t.after(() => { voice.stop(); srv.close(); });
   return { voice, srv };
 }
 
-async function until(fn, ms = 10_000) {
+async function until(fn, ms = 10_000, what = () => "") {
   const end = Date.now() + ms;
-  while (!fn()) { if (Date.now() > end) throw new Error("timed out"); await new Promise((r) => setTimeout(r, 20)); }
+  while (!fn()) { if (Date.now() > end) throw new Error(`timed out ${what()}`); await new Promise((r) => setTimeout(r, 20)); }
 }
 
-test("install downloads the runtime and the model; remove deletes the model", async () => {
-  const { voice, srv } = await fixture();
+test("install downloads the runtime and the model; remove deletes the model", async (t) => {
+  const { voice } = await fixture(t);
   assert.deepEqual(voice.list().models.map((m) => [m.id, m.installed]), [["toy", false]]);
   voice.install("toy");
   assert.equal(voice.list().models[0].state, "downloading");
@@ -107,25 +109,25 @@ test("install downloads the runtime and the model; remove deletes the model", as
   assert.equal(voice.list().runtime.installed, true);
   voice.remove("toy");
   assert.equal(voice.list().models[0].installed, false);
-  srv.close();
 });
 
-test("models are added by folder or by link; a folder without a model is refused", async () => {
-  const { voice, srv } = await fixture();
+test("models are added by folder or by link; a folder without a model is refused", async (t) => {
+  const { voice } = await fixture(t);
   assert.throws(() => voice.add({ name: "Empty", path: tmp() }), /no sherpa-onnx model/);
   assert.throws(() => voice.add({ name: "Bad", url: "ftp://x" }), /download link/);
   const folder = touch(tmp(), "tokens.txt", "model.onnx");
   const id = voice.add({ name: "Mine", path: folder });
-  await until(() => voice.list().runtime.installed);
-  assert.equal(voice.list().models.find((m) => m.id === id).installed, true);
+  const mine = () => voice.list().models.find((m) => m.id === id);
+  // Not runtime.installed: that turns true when the last package is unpacked, before the job ends.
+  await until(() => mine().installed, 10_000, () => JSON.stringify(mine()));
+  assert.equal(voice.list().runtime.installed, true);
   voice.remove(id);
   assert.equal(existsSync(folder), true, "a folder model stays on disk");
   assert.equal(voice.list().models.some((m) => m.id === id), false);
-  srv.close();
 });
 
-test("the stream route sends audio to the worker and its results back", async () => {
-  const { voice, srv } = await fixture();
+test("the stream route sends audio to the worker and its results back", async (t) => {
+  const { voice } = await fixture(t);
   voice.install("toy");
   await until(() => voice.list().models[0].installed);
   const http = createServer((req, res) => voiceRoute(req, res, new URL(req.url, "http://x"), voice));
@@ -148,8 +150,6 @@ test("the stream route sends audio to the worker and its results back", async ()
     ws.onmessage = (e) => resolve(JSON.parse(e.data));
   });
   assert.match(refused.error, /unknown voice model/);
-  voice.stop();
   http.closeAllConnections();
   http.close();
-  srv.close();
 });

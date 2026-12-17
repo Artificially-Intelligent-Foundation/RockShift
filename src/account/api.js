@@ -23,7 +23,9 @@ export class AccountApi {
         method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (e) {
-      throw new AccountApiError(0, "unreachable", `account server unreachable: ${e.message}`);
+      // undici says only "fetch failed"; its cause (ECONNRESET, ECONNREFUSED, a timeout) says why.
+      const why = e.cause?.code ?? e.cause?.message;
+      throw new AccountApiError(0, "unreachable", `account server unreachable: ${e.message}${why ? ` (${why})` : ""}`);
     }
     const text = await res.text();
     let data = {};
