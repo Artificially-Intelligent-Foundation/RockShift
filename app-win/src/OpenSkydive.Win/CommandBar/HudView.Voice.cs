@@ -23,7 +23,9 @@ public sealed partial class HudView
     {
         voiceMenuCard = new VoiceMenuCard(
             onClose: () => SetVoiceMenuOpen(false),
-            openVoiceSettings: () => { VoiceMenuCard.RequestVoicePane(); onOpenSettings(); });
+            openVoiceSettings: () => { VoiceMenuCard.RequestVoicePane(); onOpenSettings(); },
+            openAccountSettings: () => { VoiceMenuCard.RequestAccountPane(); onOpenSettings(); });
+        MarsVoice.Changed += () => DispatcherQueue.TryEnqueue(Refresh);
         AppPrefs.Shared.Changed += () => DispatcherQueue.TryEnqueue(() => { Refresh(); onLayoutChanged(); });
         LocalVoiceModels.Shared.Changed += () => DispatcherQueue.TryEnqueue(Refresh);
         model.MenusClosed += () => { voiceMenuOpen = false; agentMenuOpen = false; };
@@ -34,7 +36,7 @@ public sealed partial class HudView
     public void SetVoiceMenuOpen(bool open)
     {
         if (voiceMenuOpen == open) return;
-        if (open) { LocalVoiceModels.Shared.Refresh(); SetAgentMenuOpen(false); }
+        if (open) { LocalVoiceModels.Shared.Refresh(); MarsVoice.Refresh(); SetAgentMenuOpen(false); }
         voiceMenuOpen = open;
         model.Menu("voice", open);
         Refresh();

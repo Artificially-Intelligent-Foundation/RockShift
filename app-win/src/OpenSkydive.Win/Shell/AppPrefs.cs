@@ -30,6 +30,10 @@ public sealed class AppPrefs
     public string DoubaoAppId { get; set; } = "";
     public string Vocabulary { get; set; } = "";
     public bool VoiceRewrite { get; set; } = true;
+    /// <summary>Mars Voice was picked once for this PC (MarsVoice): a later pick of the user's stands.</summary>
+    public bool MarsVoiceOffered { get; set; }
+    /// <summary>The last account answer (MarsVoice), so a take right after launch already uses Mars Voice.</summary>
+    public bool MarsVoiceAvailable { get; set; }
 
     public int ServicePort
     {

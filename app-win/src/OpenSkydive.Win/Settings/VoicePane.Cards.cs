@@ -7,7 +7,7 @@ using OpenSkydive.Win.Shell;
 
 namespace OpenSkydive.Win.Settings;
 
-/// <summary>The cards of Settings &gt; Voice: Windows speech, Doubao, each local model, and "Add model".</summary>
+/// <summary>The cards of Settings &gt; Voice: Windows speech, Doubao, each local model, and "Add model" (Mars Voice: VoicePane.Mars.cs).</summary>
 internal sealed partial class VoicePane
 {
     VoiceModelCard WindowsCard()
@@ -16,17 +16,7 @@ internal sealed partial class VoicePane
             Loc.T("Voice_WindowsBadge"), Loc.T("Voice_WindowsDetail")) { Engine = "windows" };
         card.SetChips([VoiceParts.Chip("scope", Loc.T("Voice_Accuracy"), 4), VoiceParts.Chip("\uE945", Loc.T("Voice_Speed"), 5),
             VoiceParts.Chip("\uE823", Loc.T("Voice_RealTime")), VoiceParts.Chip("\uEDA2", Loc.T("Voice_Local"))]);
-        var codes = new List<string> { SpeechLanguages.Automatic };
-        codes.AddRange(SpeechLanguages.Choices());
-        var picked = AppPrefs.Shared.SpeechLanguage;
-        if (picked.Length > 0 && !codes.Contains(picked)) codes.Add(picked);
-        var labels = codes.Select(c => c.Length == 0 ? Loc.T("Voice_Automatic") : SpeechLanguages.Name(c)).ToArray();
-        var popup = WindowChrome.MakeMacPopup(labels, Math.Max(0, codes.IndexOf(picked)), i =>
-        {
-            AppPrefs.Shared.SpeechLanguage = codes[i];
-            AppPrefs.Shared.Save();
-        });
-        card.Body.Children.Add(WindowChrome.MakeLabeledRow(Loc.T("VoiceMenu_Language"), popup));
+        card.Body.Children.Add(LanguageRow());
         return card;
     }
 

@@ -363,4 +363,22 @@
   <data name="Rt_OpenAIsopensourceWhisperabout100languageswithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**OpenAI's open-source Whisper**: about 100 languages, **with punctuation**; the text appears after each pause</value></data>
   <data name="Rt_AsmallWhisperforslowercomputersabout100languagesthetextappearsaftereachpause" xml:space="preserve"><value>**A small Whisper** for slower computers; about 100 languages; the text appears after each pause</value></data>
   <data name="Rt_NVIDIAsfastEnglishmodelwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**NVIDIA's fast English model**, **with punctuation**; the text appears after each pause</value></data>
+  <data name="Voice_MarsName" xml:space="preserve"><value>Mars Voice</value></data>
+  <data name="VoiceMenu_Mars" xml:space="preserve"><value>Mars Voice · cloud</value></data>
+  <data name="VoiceMenu_MarsSignInTitle" xml:space="preserve"><value>Mars Voice · sign in</value></data>
+  <data name="VoiceMenu_PlanCredits" xml:space="preserve"><value>Plan credits</value></data>
+  <data name="VoiceMenu_SignIn" xml:space="preserve"><value>Sign in…</value></data>
+  <data name="Voice_SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Voice_ChoosePlan" xml:space="preserve"><value>Choose a plan</value></data>
+  <data name="Voice_ListeningMars" xml:space="preserve"><value>Listening · Mars Voice · cloud</value></data>
+  <data name="Voice_MarsBadge" xml:space="preserve"><value>Included with your plan</value></data>
+  <data name="Voice_MarsDetail" xml:space="preserve"><value>OpenSkydive's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the OpenSkydive account server; it uses your plan's credits.</value></data>
+  <data name="Voice_PrefixedError" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>Sign in to OpenSkydive to use Mars Voice</value></data>
+  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>Sign in to OpenSkydive again to use Mars Voice</value></data>
+  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars Voice needs an OpenSkydive plan</value></data>
+  <data name="Rt_Thismonthscreditsareusedup" xml:space="preserve"><value>This month's credits are used up</value></data>
+  <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars Voice is unavailable right now</value></data>
+  <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>Mars Voice could not be reached</value></data>
+  <data name="Rt_MarsVoicecouldnothearthatTryagain" xml:space="preserve"><value>Mars Voice could not hear that. Try again</value></data>
 </root>

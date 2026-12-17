@@ -71,6 +71,7 @@ public sealed class ShellApp : IDisposable
 
         Supervisor.StateChanged += () => _dispatcher.TryEnqueue(() => _tray?.UpdateTooltip(Supervisor.Summary));
         Supervisor.Start();
+        MarsVoice.Start(_dispatcher);
         _updates.Start(ReadOption(args, "--update-result"));
 
         // Create the command bar now: it owns the global shortcuts, which must work before the bar is first

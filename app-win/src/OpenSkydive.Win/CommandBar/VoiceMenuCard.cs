@@ -7,20 +7,23 @@ namespace OpenSkydive.CommandBar;
 
 /// <summary>
 /// The Voice capsule's dropdown card, as the macOS VoiceMenu.swift: picks, with checkmarks, the voice input model
-/// (Windows speech on this PC, Doubao streaming ASR 2.0 on Volcengine, or a local model downloaded in Settings) and,
-/// for Windows, the recognition language. Picking Doubao without an App ID and Access Token, or asking for more
-/// local models, opens Settings &gt; Voice, where each model is set up.
+/// (Windows speech on this PC, Mars Voice in the account's cloud, Doubao streaming ASR 2.0 on Volcengine, or a local
+/// model downloaded in Settings) and, for Windows speech and Mars Voice, the recognition language. Picking Doubao without an App ID and Access Token, or asking for more
+/// local models, opens Settings &gt; Voice, where each model is set up; picking Mars Voice while the account does not
+/// include it opens Settings &gt; Account.
 /// </summary>
 public sealed partial class VoiceMenuCard : Grid
 {
     readonly StackPanel rows = new() { Spacing = 0 };
     readonly Action onClose;
     readonly Action openVoiceSettings;
+    readonly Action openAccountSettings;
 
-    public VoiceMenuCard(Action onClose, Action openVoiceSettings)
+    public VoiceMenuCard(Action onClose, Action openVoiceSettings, Action openAccountSettings)
     {
         this.onClose = onClose;
         this.openVoiceSettings = openVoiceSettings;
+        this.openAccountSettings = openAccountSettings;
         MinWidth = 250;
         CornerRadius = new CornerRadius(18);
         HudGlass.Dress(this, 18);
@@ -39,6 +42,12 @@ public sealed partial class VoiceMenuCard : Grid
         rows.Children.Clear();
         rows.Children.Add(MenuRows.Header(Loc.T("VoiceMenu_Model")));
         rows.Children.Add(Pick(Loc.T("VoiceMenu_Windows"), "windows"));
+        var mars = MarsVoice.Available;
+        rows.Children.Add(MenuRows.Row(Loc.T("VoiceMenu_Mars"), engine == MarsVoice.Engine, () =>
+        {
+            if (mars) Set(MarsVoice.Engine);
+            else { onClose(); openAccountSettings(); }
+        }, Loc.T(mars ? "VoiceMenu_PlanCredits" : "VoiceMenu_SignIn")));
         rows.Children.Add(MenuRows.Row(Loc.T("VoiceMenu_Doubao"), engine == "doubao", () =>
         {
             Set("doubao");
@@ -79,7 +88,8 @@ public sealed partial class VoiceMenuCard : Grid
         AppPrefs.Shared.Save();
     }
 
-    /// <summary>"Windows", "Windows · Chinese (China)", "Doubao 2.0", "Doubao · not set up", a local model's name.</summary>
+    /// <summary>"Windows", "Windows · Chinese (China)", "Mars Voice", "Mars Voice · sign in", "Doubao 2.0", "Doubao · not set up",
+    /// a local model's name.</summary>
     public static string Title()
     {
         var prefs = AppPrefs.Shared;
@@ -91,9 +101,14 @@ public sealed partial class VoiceMenuCard : Grid
         }
         if (prefs.SpeechEngine == "doubao")
             return Loc.T(DoubaoToken.IsReady(prefs.DoubaoAppId) ? "VoiceMenu_Doubao20" : "VoiceMenu_DoubaoNotSetUp");
+        if (prefs.SpeechEngine == MarsVoice.Engine)
+            return Loc.T(MarsVoice.Available ? "Voice_MarsName" : "VoiceMenu_MarsSignInTitle");
         return prefs.SpeechLanguage.Length == 0 ? "Windows" : "Windows · " + SpeechLanguages.Name(prefs.SpeechLanguage);
     }
 
     /// <summary>The Settings page the card's "Voice settings…" and "Set up…" rows open.</summary>
     public static void RequestVoicePane() => SettingsPanes.Request(SettingsPaneId.Voice);
+
+    /// <summary>The Settings page the Mars Voice row opens while the account does not include it.</summary>
+    public static void RequestAccountPane() => SettingsPanes.Request(SettingsPaneId.Account);
 }

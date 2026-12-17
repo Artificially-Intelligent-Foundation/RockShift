@@ -6,7 +6,7 @@ using OpenSkydive.Win.Shell;
 namespace OpenSkydive.Win.Settings;
 
 /// <summary>
-/// Settings &gt; Voice (macOS VoiceSettings.swift + VoiceLocalSection.swift): first every voice input model as a card,
+/// Settings &gt; Voice (macOS VoiceSettings.swift + VoiceLocalSection.swift + VoiceMarsCard.swift): first every voice input model as a card,
 /// filtered by chips (All / Online / Local / API key / Fast / Accurate / Punctuation), then listen on open, the
 /// vocabulary and the rewrite. While a download runs only the cards are rebuilt, never the page, so text in the
 /// Doubao fields and the "Add model" form stays.
@@ -30,7 +30,7 @@ internal sealed partial class VoicePane
     readonly TextBlock description, problem, footer;
     readonly StackPanel cardsHost = new() { Spacing = 10 };
     readonly StackPanel addHost = new() { Spacing = 6 };
-    readonly VoiceModelCard windowsCard, doubaoCard;
+    readonly VoiceModelCard windowsCard, marsCard, doubaoCard;
     readonly List<VoiceModelCard> localCards = [];
     readonly DispatcherTimer retry = new() { Interval = TimeSpan.FromSeconds(2) };
     Filter filter = Filter.All;
@@ -49,6 +49,7 @@ internal sealed partial class VoicePane
         problem = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(WindowChrome.StatusRed) };
         footer = WindowChrome.MakeGroupFooter("");
         windowsCard = WindowsCard();
+        marsCard = MarsCard();
         doubaoCard = DoubaoCard();
 
         root.Children.Add(header);
@@ -62,9 +63,10 @@ internal sealed partial class VoicePane
         void OnPrefs() => root.DispatcherQueue.TryEnqueue(SyncCards);
         store.Changed += OnModels;
         AppPrefs.Shared.Changed += OnPrefs;
+        MarsVoice.Changed += OnPrefs;
         retry.Tick += (_, _) => { if (store.List is null || store.Problem is not null) store.Refresh(); };
-        root.Loaded += (_, _) => retry.Start();
-        root.Unloaded += (_, _) => { store.Changed -= OnModels; AppPrefs.Shared.Changed -= OnPrefs; retry.Stop(); };
+        root.Loaded += (_, _) => { retry.Start(); MarsVoice.Refresh(); };
+        root.Unloaded += (_, _) => { store.Changed -= OnModels; AppPrefs.Shared.Changed -= OnPrefs; MarsVoice.Changed -= OnPrefs; retry.Stop(); };
         // Settings asks for the list itself when it opens (it may open before the command bar ever did).
         store.Refresh();
         Render();
@@ -99,6 +101,7 @@ internal sealed partial class VoicePane
         localCards.Clear();
         foreach (var m in models.Where(m => m.Recommended && Shows(filter, TraitsOf(m)))) cardsHost.Children.Add(LocalCard(m));
         if (Shows(filter, WindowsTraits)) cardsHost.Children.Add(windowsCard.Element);
+        if (Shows(filter, MarsTraits)) cardsHost.Children.Add(marsCard.Element);
         if (Shows(filter, DoubaoTraits)) cardsHost.Children.Add(doubaoCard.Element);
         foreach (var m in models.Where(m => !m.Recommended && Shows(filter, TraitsOf(m)))) cardsHost.Children.Add(LocalCard(m));
         SyncCards();
@@ -109,6 +112,7 @@ internal sealed partial class VoicePane
     void SyncCards()
     {
         windowsCard.Sync();
+        marsSync?.Invoke();
         doubaoCard.Sync();
         foreach (var c in localCards) c.Sync();
     }

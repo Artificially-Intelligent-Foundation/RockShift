@@ -24,20 +24,29 @@ public sealed class LocalAsr : IDisposable
     readonly Action onFinished;
     volatile bool finished, over;
     int lastSegment = -1;
+    /// <summary>Mars Voice: errors read "Mars Voice: …" with the service's words looked up; null for a local model.</summary>
+    readonly string? label;
 
-    /// <summary>Callbacks arrive on a background thread.</summary>
+    /// <summary>Callbacks arrive on a background thread. <paramref name="query"/>: more parameters for the service
+    /// (Mars Voice: locale and phrases); <paramref name="label"/>: what errors are prefixed with (Mars Voice).</summary>
     public LocalAsr(string serviceUrl, string model, Action<string> onPartial, Action<string> onUtterance,
-        Action onFinished, Action<string> onError)
+        Action onFinished, Action<string> onError, IReadOnlyDictionary<string, string>? query = null, string? label = null)
     {
+        this.label = label;
         this.onPartial = onPartial;
         this.onUtterance = onUtterance;
         this.onFinished = onFinished;
         this.onError = onError;
-        var b = new UriBuilder(serviceUrl) { Path = "/voice/stream", Query = "model=" + Uri.EscapeDataString(model) };
+        var b = new UriBuilder(serviceUrl) { Path = "/voice/stream", Query = BuildQuery(model, query) };
         b.Scheme = b.Scheme == "https" ? "wss" : "ws";
         ws.Options.KeepAliveInterval = TimeSpan.Zero;
         _ = RunAsync(b.Uri);
     }
+
+    static string BuildQuery(string model, IReadOnlyDictionary<string, string>? extra) =>
+        string.Join("&", new[] { "model=" + Uri.EscapeDataString(model) }.Concat((extra ?? new Dictionary<string, string>())
+            .Where(p => p.Value.Length > 0).OrderBy(p => p.Key, StringComparer.Ordinal)
+            .Select(p => Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value))));
 
     async Task RunAsync(Uri uri)
     {
@@ -138,7 +147,7 @@ public sealed class LocalAsr : IDisposable
         try { root = JsonDocument.Parse(message).RootElement; } catch { return true; }
         if (root.TryGetProperty("error", out var err) && err.ValueKind == JsonValueKind.String)
         {
-            Fail(err.GetString() ?? "error");
+            Fail(err.GetString() ?? "error", fromService: true);
             return false;
         }
         var text = (root.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "").Trim();
@@ -159,11 +168,13 @@ public sealed class LocalAsr : IDisposable
         return true;
     }
 
-    void Fail(string message)
+    void Fail(string message, bool fromService = false)
     {
         if (over || cts.IsCancellationRequested) return;
         over = true;
-        onError(OpenSkydive.Win.Shell.Loc.Format("Voice_LocalError", message));
+        if (label is null) onError(OpenSkydive.Win.Shell.Loc.Format("Voice_LocalError", message));
+        else onError(OpenSkydive.Win.Shell.Loc.Format("Voice_PrefixedError", label,
+            fromService ? OpenSkydive.Win.Shell.Loc.Runtime(message) : message));
     }
 
     public void Cancel()

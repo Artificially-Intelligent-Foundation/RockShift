@@ -5,9 +5,10 @@ namespace OpenSkydive.CommandBar;
 
 /// <summary>
 /// One voice input session with the engine picked in the command bar's Voice capsule or Settings &gt; Voice
-/// (<see cref="AppPrefs.SpeechEngine"/>: "windows", "doubao" or "local:&lt;id&gt;"), as the macOS HUDModel+Voice.swift:
-/// a local model when it is picked and installed, Doubao when it is picked and has an App ID and Access Token,
-/// otherwise Windows speech recognition. Doubao and local models only need the microphone.
+/// (<see cref="AppPrefs.SpeechEngine"/>: "windows", "doubao", "mars" or "local:&lt;id&gt;"), as the macOS HUDModel+Voice.swift:
+/// a local model when it is picked and installed, Doubao when it is picked and has an App ID and Access Token, Mars Voice
+/// when it is picked and the account includes it (<see cref="MarsVoice"/>), otherwise Windows speech recognition.
+/// Doubao, Mars Voice and local models only need the microphone.
 /// </summary>
 public sealed class VoiceInput : IDisposable
 {
@@ -29,7 +30,7 @@ public sealed class VoiceInput : IDisposable
 
     public VoiceInput(DispatcherQueue dispatcher) => this.dispatcher = dispatcher;
 
-    /// <summary>The engine a take uses now: (kind, local model id or Windows language tag, Doubao credentials).</summary>
+    /// <summary>The engine a take uses now: (kind, local model id or language tag, Doubao credentials).</summary>
     public static (string Kind, string Arg, DoubaoAsr.Credentials? Creds) Resolve(AppPrefs prefs)
     {
         if (LocalVoiceModels.ModelId(prefs.SpeechEngine) is { } id)
@@ -39,6 +40,9 @@ public sealed class VoiceInput : IDisposable
         }
         if (prefs.SpeechEngine == "doubao" && DoubaoToken.Credentials(prefs.DoubaoAppId) is { } creds)
             return ("doubao", "", creds);
+        // Mars Voice while the account includes it; signed out or after the plan, Windows speech below.
+        if (prefs.SpeechEngine == MarsVoice.Engine && MarsVoice.Available)
+            return (MarsVoice.Engine, SpeechLanguages.Resolve(prefs.SpeechLanguage), null);
         return ("windows", SpeechLanguages.Resolve(prefs.SpeechLanguage), null);
     }
 
@@ -72,6 +76,18 @@ public sealed class VoiceInput : IDisposable
             var name = LocalVoiceModels.Shared.Model(arg)?.DisplayName ?? arg;
             ActiveEngineLabel = Loc.Format("Voice_ListeningLocal", name);
             localAsr = new LocalAsr(serviceUrl, arg, Partial, Utterance, () => OnMain(() => End(null)), err => OnMain(() => End(err)));
+            var micErr = mic.Start(pcm => localAsr?.AppendPcm(pcm), lvl => OnMain(() => onLevel(lvl)), scripted);
+            if (micErr is not null) { End(micErr); return; }
+            StartSilenceTimer();
+            return;
+        }
+
+        if (kind == MarsVoice.Engine)
+        {
+            ActiveEngineLabel = Loc.T("Voice_ListeningMars");
+            var query = new Dictionary<string, string> { ["locale"] = arg, ["phrases"] = string.Join(",", Hotwords(AppPrefs.Shared.Vocabulary)) };
+            localAsr = new LocalAsr(serviceUrl, MarsVoice.Engine, Partial, Utterance, () => OnMain(() => End(null)),
+                err => OnMain(() => End(err)), query, Loc.T("Voice_MarsName"));
             var micErr = mic.Start(pcm => localAsr?.AppendPcm(pcm), lvl => OnMain(() => onLevel(lvl)), scripted);
             if (micErr is not null) { End(micErr); return; }
             StartSilenceTimer();
@@ -114,7 +130,7 @@ public sealed class VoiceInput : IDisposable
         StartSilenceTimer();
     }
 
-    /// <summary>Vocabulary terms for Doubao's hotwords: "heard =&gt; meant" contributes what is meant.</summary>
+    /// <summary>Vocabulary terms for Doubao's hotwords and Mars Voice's phrases: "heard =&gt; meant" contributes what is meant.</summary>
     static string[] Hotwords(string vocabulary) =>
         [.. vocabulary.Split([',', '\n', '，'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(w => w.Contains("=>") ? w[(w.IndexOf("=>") + 2)..].Trim() : w)

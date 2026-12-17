@@ -363,4 +363,22 @@
   <data name="Rt_OpenAIsopensourceWhisperabout100languageswithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**OpenAI 開源的 Whisper**：約 100 種語言，**自帶標點**；每次停頓後出字</value></data>
   <data name="Rt_AsmallWhisperforslowercomputersabout100languagesthetextappearsaftereachpause" xml:space="preserve"><value>**小號 Whisper**，適合較慢的電腦；約 100 種語言；每次停頓後出字</value></data>
   <data name="Rt_NVIDIAsfastEnglishmodelwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**NVIDIA 的快速英文模型**，**自帶標點**；每次停頓後出字</value></data>
+  <data name="Voice_MarsName" xml:space="preserve"><value>Mars 語音</value></data>
+  <data name="VoiceMenu_Mars" xml:space="preserve"><value>Mars 語音 · 雲端</value></data>
+  <data name="VoiceMenu_MarsSignInTitle" xml:space="preserve"><value>Mars 語音 · 需登入</value></data>
+  <data name="VoiceMenu_PlanCredits" xml:space="preserve"><value>方案額度</value></data>
+  <data name="VoiceMenu_SignIn" xml:space="preserve"><value>登入…</value></data>
+  <data name="Voice_SignIn" xml:space="preserve"><value>登入</value></data>
+  <data name="Voice_ChoosePlan" xml:space="preserve"><value>選擇方案</value></data>
+  <data name="Voice_ListeningMars" xml:space="preserve"><value>聆聽中 · Mars 語音 · 雲端</value></data>
+  <data name="Voice_MarsBadge" xml:space="preserve"><value>方案內含</value></data>
+  <data name="Voice_MarsDetail" xml:space="preserve"><value>OpenSkydive 的雲端模型：中英文**邊說邊出字**、**附標點**，並認得**你的詞彙表**。語音會傳送到 OpenSkydive 帳號伺服器，消耗方案額度。</value></data>
+  <data name="Voice_PrefixedError" xml:space="preserve"><value>{0}：{1}</value></data>
+  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>登入 OpenSkydive 後即可使用 Mars 語音</value></data>
+  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>請重新登入 OpenSkydive 以使用 Mars 語音</value></data>
+  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars 語音需要 OpenSkydive 方案</value></data>
+  <data name="Rt_Thismonthscreditsareusedup" xml:space="preserve"><value>本月額度已用完</value></data>
+  <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars 語音暫時無法使用</value></data>
+  <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>無法連線至 Mars 語音</value></data>
+  <data name="Rt_MarsVoicecouldnothearthatTryagain" xml:space="preserve"><value>Mars 語音沒有聽清楚，請再說一次</value></data>
 </root>
