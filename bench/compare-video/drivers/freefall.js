@@ -12,6 +12,7 @@ import { FREEFALL, appVersion, closeFreefallBox, freefallBox, hotkey } from "./c
 import { focusedIn } from "../lib/ax.js";
 import { isRunning, launch, quit } from "../lib/mac.js";
 import { applescript, cliclick, run, sleep, tryRun, until } from "../lib/sh.js";
+import { typeLiteral } from "../lib/typing.js";
 
 const BRAIN_PORT = 8765;
 const brainUp = () => new Promise((ok) => {
@@ -56,7 +57,7 @@ export default {
     }
     if (!isField(focus)) throw new Error("Freefall's command field is not focused");
     if (focus.value) await cliclick("kd:cmd", "t:a", "ku:cmd", "kp:delete");
-    await cliclick(`t:${instruction}`);
+    await typeLiteral(instruction); // text replacements would expand a shortcut word
     const typed = await until(async () => { const f = await focusedIn(FREEFALL); return f?.value === instruction ? f : null; }, { timeout: 3000 });
     if (!typed) throw new Error(`typed text not in Freefall's field: ${(await focusedIn(FREEFALL))?.value?.slice(0, 120)}`);
     if (!submit) {
