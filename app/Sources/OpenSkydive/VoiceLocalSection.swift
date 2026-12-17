@@ -78,6 +78,8 @@ struct VoiceLocalSection: View {
             }
             .textCase(nil)
         }
+        // Settings may open before anything else asked for the list, or while the service restarts.
+        .onAppear { local.refresh() }
         ForEach(models.filter { $0.recommended == true && shows(traits($0)) }) { localCard($0) }
         if shows(appleTraits) { appleCard }
         if shows(doubaoTraits) { doubaoCard }

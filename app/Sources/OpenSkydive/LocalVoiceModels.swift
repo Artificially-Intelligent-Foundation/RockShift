@@ -45,6 +45,7 @@ final class LocalVoiceModels: ObservableObject {
     /// The last refused action or unreachable service, for Settings to show.
     @Published var problem: String?
     private var poll: Timer?
+    private var retry: Timer?
 
     var installed: [LocalVoiceModel] { list?.models.filter(\.installed) ?? [] }
 
@@ -104,7 +105,17 @@ final class LocalVoiceModels: ObservableObject {
             return (try? JSONDecoder().decode(Added.self, from: data))?.id ?? ""
         } catch {
             problem = String(ui: "The OpenSkydive service is not reachable")
+            retryLater()
             return nil
+        }
+    }
+
+    /// The service restarts in about a second, so ask again until it answers; otherwise the error
+    /// stays on screen after the service is back.
+    private func retryLater() {
+        guard retry == nil else { return }
+        retry = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { _ in
+            MainActor.assumeIsolated { self.retry = nil; self.refresh() }
         }
     }
 
