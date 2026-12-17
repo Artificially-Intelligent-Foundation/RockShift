@@ -203,6 +203,8 @@
   <data name="Bar_Steering" xml:space="preserve"><value>纠正：{0}</value></data>
   <data name="Bar_Continuing" xml:space="preserve"><value>继续：{0}</value></data>
   <data name="Bar_Queued" xml:space="preserve"><value>已排队：{0}（{1}）</value></data>
+  <data name="Bar_ServiceStopped" xml:space="preserve"><value>运行期间服务停止了，恢复后再试一次。</value></data>
+  <data name="Bar_RunLost" xml:space="preserve"><value>运行没有结果就结束了：服务已重启，请再试一次。</value></data>
   <data name="Bar_Unlimited" xml:space="preserve"><value>不限量</value></data>
   <data name="Bar_Left" xml:space="preserve"><value>剩余 {0}</value></data>
   <data name="Bar_Used" xml:space="preserve"><value> · 已用 {0}</value></data>

@@ -212,6 +212,7 @@ public sealed partial class HudModel : IDisposable
         {
             var changed = !Equals(Health, h);
             Health = h;
+            WatchRun(h);
             if (Phase == HudPhase.Queued && queued.Count > 0 && Health is { Ok: true })
             {
                 var next = queued[0];

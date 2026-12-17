@@ -6,7 +6,12 @@ namespace OpenSkydive.CommandBar;
 /// <summary>Snapshot of <c>GET /health</c> used by the command bar's status row.</summary>
 public sealed record HealthStatus
 {
-    [JsonPropertyName("ok")] public bool Ok { get; init; }
+    /// <summary>The service answered: GET /health carries no "ok" field, so its name says it is ours.</summary>
+    [JsonIgnore] public bool Ok => Name == "openskydive";
+    [JsonPropertyName("name")] public string? Name { get; init; }
+    /// <summary>GET /health `agent`: the run the service has in progress (null field: a service that does not report it).</summary>
+    [JsonPropertyName("agent")] public RunInfo? Run { get; init; }
+    public sealed record RunInfo([property: JsonPropertyName("active_run")] string? ActiveRun);
     [JsonPropertyName("model")] public string? Model { get; init; }
     [JsonPropertyName("provider")] public string? Provider { get; init; }
     [JsonPropertyName("models")] public ModelStatus? Models { get; init; }

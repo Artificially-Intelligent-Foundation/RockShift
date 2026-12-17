@@ -100,6 +100,9 @@ internal static class SystemPanes
                 cur.Stream = streamVal;
                 cur.ApiKeyEnv = apiKeyBox.Text.Trim();
                 config.ActiveProvider = cur.Name;
+                // The planner prefers agent.provider (src/agent/runs.js plannerName): a model picked earlier in the
+                // Agent menu would otherwise keep running after the user set up another one here.
+                if (config.AgentProvider.Length > 0) config.AgentProvider = cur.Name;
             }
             config.Decider = ConfigStore.Deciders[Math.Max(0, deciderIdx)];
             config.AntigravityModel = agyModelBox.Text.Trim();

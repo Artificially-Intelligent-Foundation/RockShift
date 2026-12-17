@@ -203,6 +203,8 @@
   <data name="Bar_Steering" xml:space="preserve"><value>Steering: {0}</value></data>
   <data name="Bar_Continuing" xml:space="preserve"><value>Continuing: {0}</value></data>
   <data name="Bar_Queued" xml:space="preserve"><value>Queued: {0} ({1})</value></data>
+  <data name="Bar_ServiceStopped" xml:space="preserve"><value>The service stopped during this run. Try again once it is back.</value></data>
+  <data name="Bar_RunLost" xml:space="preserve"><value>The run ended without a result: the service restarted. Try again.</value></data>
   <data name="Bar_Unlimited" xml:space="preserve"><value>unlimited</value></data>
   <data name="Bar_Left" xml:space="preserve"><value>{0} left</value></data>
   <data name="Bar_Used" xml:space="preserve"><value> · {0} used</value></data>

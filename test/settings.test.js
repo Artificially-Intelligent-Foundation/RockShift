@@ -69,3 +69,24 @@ test("saveAgentSettings updates decider, provider and claudeModel while preservi
   assert.throws(() => saveAgentSettings(rt, { decider: "invalid" }), /decider must be/);
   assert.throws(() => saveAgentSettings(rt, { provider: "missing" }), /unknown provider/);
 });
+
+test("providers saved to config.json without a restart reach the planner; hosted models stay", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "osd-")), "config.json");
+  const zen = { name: "zen", baseUrl: "https://zen.example/v1", model: "old" };
+  writeFileSync(file, JSON.stringify({ providers: [zen], provider: "zen", agent: { provider: "zen" } }));
+  const cloud = { name: "openskydive-cloud", baseUrl: "https://cloud/v1", model: "m" };
+  const rt = { cfg: { file, provider: zen, providers: [zen, cloud], agent: { provider: "zen" } } };
+  writeFileSync(file, JSON.stringify({ providers: [{ ...zen, model: "new" }, { name: "kilo", baseUrl: "https://kilo.example/v1", model: "vl" }], provider: "kilo", agent: { provider: "kilo" } }));
+  const s = agentSettings(rt);
+  assert.equal(s.provider, "kilo");
+  assert.deepEqual(rt.cfg.providers.map((p) => p.name), ["zen", "kilo", "openskydive-cloud"]);
+  assert.equal(rt.cfg.providers[0].model, "new", "an edited provider is read again");
+  assert.equal(rt.cfg.provider.name, "kilo");
+  writeFileSync(file, "{ not json");
+  agentSettings(rt);
+  assert.equal(rt.cfg.provider.name, "kilo", "an unreadable file keeps the last good providers");
+  assert.equal(rt.cfg.providers.length, 3);
+  writeFileSync(file, JSON.stringify({ agent: { speed: "fast" } }));
+  agentSettings(rt);
+  assert.equal(rt.cfg.provider.name, "kilo", "a file without providers does not reset them to the built-in default");
+});

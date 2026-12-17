@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadConfig } from "../config.js";
+import { isCloud } from "../account/index.js";
 import { SYSTEM_PROMPT } from "./tools.js";
 import { reasoningLevel, withReasoning, checkLevel, CLAUDE_EFFORTS } from "./reasoning.js";
 
@@ -23,11 +24,29 @@ const MEMORY_RUNS = 8;
 export function agentSettings(rt) {
   let agent = rt.cfg.agent ?? {};
   if (rt.cfg.file) {
-    try { agent = loadConfig({ ...process.env, OPENSKYDIVE_CONFIG: rt.cfg.file }).agent ?? agent; } catch (e) { rt.log?.(`agent: config not re-read: ${e.message}`); }
+    try {
+      const fresh = loadConfig({ ...process.env, OPENSKYDIVE_CONFIG: rt.cfg.file });
+      agent = fresh.agent ?? agent;
+      refreshProviders(rt, fresh);
+    } catch (e) { rt.log?.(`agent: config not re-read: ${e.message}`); }
   }
   const speed = SPEEDS[agent.speed] ? agent.speed : "fast";
   const reasoningBy = agent.reasoning && typeof agent.reasoning === "object" ? agent.reasoning : {};
   return { ...agent, speed, ...SPEEDS[speed], reasoningBy, maxTurns: agent.maxTurns ?? SPEEDS[speed].maxTurns };
+}
+
+// Providers saved in Settings without a restart (Windows "Save", a hand edit) reach the planner: the file's
+// list and default provider replace the ones read at start, and the plan's hosted models (in memory only,
+// account/index.js) stay. A file that is unreadable or lists no providers (loadConfig would fall back to the
+// built-in default) changes nothing. MCP grounding keeps its provider until a restart.
+function refreshProviders(rt, fresh) {
+  if (fresh.configError || fresh.configWarning || !Array.isArray(rt.cfg.providers) || !rt.cfg.provider) return;
+  let listed = false;
+  try { listed = JSON.parse(readFileSync(rt.cfg.file, "utf8").replace(/^\uFEFF/, "")).providers?.length > 0; } catch { /* unreadable */ }
+  if (!listed) return;
+  const cloud = rt.cfg.providers.filter((p) => isCloud(p.name));
+  rt.cfg.providers = [...fresh.providers.filter((p) => !isCloud(p.name)), ...cloud];
+  rt.cfg.provider = fresh.provider;
 }
 
 // Persist decider settings (decider, provider, claudeModel, claudeEffort, reasoning: {provider, level}) to config.json while preserving
