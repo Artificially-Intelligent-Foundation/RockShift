@@ -37,11 +37,8 @@ enum AXActions {
         if isRowOrSelectableCell(el) { return trySelectRow(el, available: available) }
         if let row = enclosingRow(of: el), trySelectRow(row, available: Set(AXHelpers.actions(row))) { return true }
 
-        let wasSelected = AXHelpers.bool(el, kAXSelectedAttribute)
         for action in ["AXPress", "AXConfirm", "AXPick", "AXOpen"] where available.contains(action) {
             if AXUIElementPerformAction(el, action as CFString) == .success {
-                // Selectable SwiftUI/remote-view buttons can report AXPress success while staying unselected.
-                if wasSelected == false { usleep(40_000); if AXHelpers.bool(el, kAXSelectedAttribute) == false { return false } }
                 MenuGuard.opened(el, pid: pid)
                 return true
             }
