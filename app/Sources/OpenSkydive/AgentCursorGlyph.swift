@@ -36,21 +36,45 @@ struct PointerStyle {
 }
 
 /// The pointer and its name tag, laid out from the top-left corner (tip at 9, 9).
+/// Only the pointer itself carries a soft bottom aura tinted with the cursor's accent colour;
+/// `pointerTilt` rocks the pointer clockwise/counter-clockwise around its bottom base.
 struct AgentCursorGlyph: View {
     let agent: String
     let accent: Color
     /// Optional multi-colour fill for the pointer and name tag; nil fills with `accent`.
     var fill: AnyShapeStyle? = nil
+    var glowIntensity: Double = 1.0
+    var pointerTilt: Double = 0
     @Environment(\.colorScheme) private var scheme
+
+    private static let pointerBaseAnchor = UnitPoint(x: 0.50, y: 0.86)
 
     var body: some View {
         let style = PointerStyle.forScheme(scheme)
+        let dark = scheme == .dark
+        let glow = max(0, glowIntensity)
+
         ZStack(alignment: .topLeading) {
+            // Soft coloured bottom aura under the pointer itself (none under the name card).
+            Ellipse()
+                .fill(accent.opacity((dark ? 0.34 : 0.24) * glow))
+                .frame(width: 42, height: 34)
+                .blur(radius: 14)
+                .offset(x: -4, y: 8)
+
+            Ellipse()
+                .fill(accent.opacity((dark ? 0.68 : 0.52) * glow))
+                .frame(width: 26, height: 20)
+                .blur(radius: 8)
+                .offset(x: 4, y: 13)
+
             AgentPointerShape()
                 .fill(fill ?? AnyShapeStyle(accent))
                 .overlay(AgentPointerShape().stroke(style.edge, lineWidth: 0.75))
                 .frame(width: 22, height: 23)
                 .shadow(color: style.shadow, radius: 2.5, x: 0, y: 1.5)
+                .shadow(color: accent.opacity((dark ? 0.55 : 0.38) * glow), radius: 8, x: 0, y: 4)
+                .rotationEffect(.degrees(pointerTilt), anchor: Self.pointerBaseAnchor)
                 .offset(x: 6, y: 6)
 
             if !agent.isEmpty {

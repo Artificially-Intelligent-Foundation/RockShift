@@ -61,14 +61,21 @@ private final class AgentCursor {
     let tint: CursorTint
     private let onDismiss: () -> Void
     private var hideWork: DispatchWorkItem?
+    private var cleanupWork: DispatchWorkItem?
 
-    static let size = NSSize(width: 210, height: 64)
+    static let glyphSize = NSSize(width: 210, height: 64)
+    /// Transparent margin around the glyph so the coloured bottom glow and blur fade-out never clip.
+    static let pad: CGFloat = 32
+    static let size = NSSize(width: glyphSize.width + pad * 2, height: glyphSize.height + pad * 2)
     /// Pointer tip offset from the panel's top-left corner (matches AgentCursorView layout).
-    static let tipOffset = CGPoint(x: 9, y: 9)
+    static let tipOffset = CGPoint(x: pad + 9, y: pad + 9)
+    static let disappearDuration: Double = 0.42
 
     init(agent: String, tint: CursorTint, slot: Int, onDismiss: @escaping () -> Void) {
+        let color = tint.color
         self.tint = tint
-        let state = AgentCursorState(agent: agent, accent: tint.color)
+        let seed = Double(slot) * 1.73 + Double(abs(agent.hashValue % 100)) * 0.0628
+        let state = AgentCursorState(agent: agent, accent: color, phaseSeed: seed)
         state.fill = tint.gradient == nil ? nil : tint.fill
         self.state = state
         self.slot = slot
@@ -86,16 +93,29 @@ private final class AgentCursor {
     }
 
     func follow(agent: String, point: CGPoint?, idleTimeout: Double) {
+        hideWork?.cancel()
+        cleanupWork?.cancel()
         state.agent = agent
+        let wasVisible = panel.isVisible
         if let point {
             let flippedY = (NSScreen.screens.first?.frame.height ?? 0) - point.y
             move(to: NSPoint(x: point.x, y: flippedY))
-        } else if !panel.isVisible {
+        } else if !wasVisible {
             let m = NSEvent.mouseLocation
             let step = CGFloat(slot % 4)
             move(to: NSPoint(x: m.x + 36 + step * 24, y: m.y - 36 - step * 28))
         }
         panel.orderFrontRegardless()
+        if !wasVisible {
+            // Commit the initial blurred/hidden frame first so SwiftUI animates the appear transition.
+            panel.layoutIfNeeded()
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.state.presence == .hidden else { return }
+                self.state.presence = .visible
+            }
+        } else if state.presence != .visible {
+            state.presence = .visible
+        }
         dismiss(after: idleTimeout)
     }
 
@@ -116,32 +136,105 @@ private final class AgentCursor {
 
     func dismiss(after seconds: Double) {
         hideWork?.cancel()
+        cleanupWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            self.panel.orderOut(nil)
-            self.onDismiss()
+            self.state.presence = .disappearing
+            let finish = DispatchWorkItem { [weak self] in
+                guard let self, self.state.presence == .disappearing else { return }
+                self.panel.orderOut(nil)
+                self.onDismiss()
+            }
+            self.cleanupWork = finish
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.disappearDuration + 0.04, execute: finish)
         }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
 }
 
+private enum CursorPresence {
+    case hidden
+    case visible
+    case disappearing
+}
+
 private final class AgentCursorState: ObservableObject {
     @Published var agent: String
     /// Multi-colour fill (the rainbow tint); nil fills with `accent`.
     var fill: AnyShapeStyle?
+    @Published var presence: CursorPresence = .hidden
     let accent: Color
-    init(agent: String, accent: Color) {
+    let phaseSeed: Double
+
+    init(agent: String, accent: Color, phaseSeed: Double) {
         self.agent = agent
         self.accent = accent
+        self.phaseSeed = phaseSeed
     }
 }
 
 private struct AgentCursorView: View {
     @ObservedObject var state: AgentCursorState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let panelTipAnchor = UnitPoint(x: AgentCursor.tipOffset.x / AgentCursor.size.width,
+                                                  y: AgentCursor.tipOffset.y / AgentCursor.size.height)
 
     var body: some View {
-        AgentCursorGlyph(agent: state.agent, accent: state.accent, fill: state.fill)
-            .frame(width: AgentCursor.size.width, height: AgentCursor.size.height, alignment: .topLeading)
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || state.presence == .hidden)) { ctx in
+            let active = !reduceMotion && state.presence != .hidden
+            let t = ctx.date.timeIntervalSinceReferenceDate + state.phaseSeed
+            let pointerTilt: Double = active ? (sin(t * 2.8) * 3.8 + sin(t * 5.9 + 1.1) * 1.2) : 0
+            let glowPulse: Double = active ? (0.90 + 0.14 * sin(t * 2.6)) : 1.0
+
+            AgentCursorGlyph(agent: state.agent, accent: state.accent, fill: state.fill, glowIntensity: glowPulse, pointerTilt: pointerTilt)
+                .frame(width: AgentCursor.glyphSize.width, height: AgentCursor.glyphSize.height, alignment: .topLeading)
+        }
+        .padding(AgentCursor.pad)
+        .frame(width: AgentCursor.size.width, height: AgentCursor.size.height, alignment: .topLeading)
+        .scaleEffect(presenceScale, anchor: Self.panelTipAnchor)
+        .offset(y: presenceOffsetY)
+        .blur(radius: presenceBlur)
+        .opacity(presenceOpacity)
+        .animation(presenceAnimation, value: state.presence)
+    }
+
+    private var presenceOpacity: Double {
+        state.presence == .visible ? 1 : 0
+    }
+
+    private var presenceBlur: CGFloat {
+        switch state.presence {
+        case .hidden: 9
+        case .visible: 0
+        case .disappearing: 12
+        }
+    }
+
+    private var presenceScale: CGFloat {
+        guard !reduceMotion else { return 1 }
+        return switch state.presence {
+        case .hidden: 0.72
+        case .visible: 1.0
+        case .disappearing: 0.86
+        }
+    }
+
+    private var presenceOffsetY: CGFloat {
+        guard !reduceMotion else { return 0 }
+        return switch state.presence {
+        case .hidden: 4
+        case .visible: 0
+        case .disappearing: -3
+        }
+    }
+
+    private var presenceAnimation: Animation {
+        switch state.presence {
+        case .visible: .spring(response: 0.34, dampingFraction: 0.78)
+        case .disappearing: .easeInOut(duration: AgentCursor.disappearDuration)
+        case .hidden: .linear(duration: 0.01)
+        }
     }
 }
