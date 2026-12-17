@@ -30,6 +30,9 @@ enum AXActions {
             return false
         }
         guard count == 1 else { return false }
+        // A text field (or a button inside one) also takes the keyboard focus (AXActions+Field).
+        let field = focusField(el)
+        if field == .selfField { return true }
 
         if isRowOrSelectableCell(el) {
             if trySelectRow(el, available: available) {
@@ -46,7 +49,7 @@ enum AXActions {
                 return true
             }
         }
-        return false
+        return field == .parentField
     }
 
     private static func isRowOrSelectableCell(_ el: AXUIElement) -> Bool {

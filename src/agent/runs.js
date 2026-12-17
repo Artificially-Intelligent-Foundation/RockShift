@@ -131,7 +131,7 @@ export class RunManager {
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name), screen: this.rt.screen ?? null, judge: !!this.rt.judge,
       maxTurns: maxTurns ?? settings.maxTurns,
-      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (this.rt.cloud?.memoryBlock() ?? "") + (drawing ? drawNote(canDraw) : ""),
+      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction) + (this.rt.cloud?.memoryBlock() ?? "") + (drawing ? drawNote(canDraw) : ""),
     });
     run.provider = p.name;
     run.closed = run.start(prev?.closed).then(() => this.recordRun(run, p)).then(() => this.afterRun(run, settings, p, limits));

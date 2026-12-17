@@ -5,9 +5,12 @@ import Foundation
 
 final class Router {
     private let axStore = AXStore()
-    private let stateLock = NSLock()
+    let stateLock = NSLock()
     private var lastFrameSize: [pid_t: CGSize] = [:]
     private var lastWindow: [pid_t: WindowInfo] = [:]
+    /// The app's window ids just before its last click; the next request of that app adopts a
+    /// window the click opened (Router+NewWindow).
+    var clickedFrom: [pid_t: Set<CGWindowID>] = [:]
     /// Requests run concurrently (SocketServer): background key and text input share this gate, and
     /// briefly taking the front for an inactive Electron editor (ElectronFocus) holds it alone.
     private let inputGate = InputGate()
@@ -124,6 +127,7 @@ final class Router {
             let count = intVal(req["count"]) ?? 1
             let holdMs = min(max(intVal(req["hold_ms"]) ?? 22, 0), 5000)
             let mods = req["modifiers"] as? [String]
+            noteClick(pid: app.pid)
             return try gestures.with(app.pid) { () throws -> [String: Any] in
                 if let idx = intVal(req["target"]) {
                     if try AXActions.clickElement(pid: app.pid, index: idx, button: button, count: count, store: axStore) {
@@ -219,6 +223,7 @@ final class Router {
         // (or launching) the app.
         try SessionProbe.check()
         let app = try await AppResolver.resolve(q)
+        adoptOpenedWindow(pid: app.pid)
         await ShareIndicator.shared.show(pid: app.pid, window: AppResolver.mainWindow(pid: app.pid)?.id, replace: false)
         return app
     }

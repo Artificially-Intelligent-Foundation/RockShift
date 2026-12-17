@@ -31,6 +31,18 @@ test("instructions and memory reach the system prompt; reset clears memory", () 
   assert.doesNotMatch(systemPrompt({}, mem), /Recent tasks/);
 });
 
+test("an earlier run with the same words as this request is left out of recent tasks", () => {
+  const past = [
+    { instruction: "Create a note named Plan.", answer: "I have created the note.", ok: true, state: "done" },
+    { instruction: "compute 2+2", answer: "4", ok: true, state: "done" },
+  ];
+  const p = systemPrompt({}, past, "  create a note named   Plan. ");
+  assert.doesNotMatch(p, /I have created the note/);
+  assert.match(p, /"compute 2\+2" -> 4/);
+  assert.match(p, /not the screen now/);
+  assert.doesNotMatch(systemPrompt({}, past.slice(0, 1), "Create a note named Plan."), /Recent tasks/);
+});
+
 test("AX lines give the element's identifier, text and label", () => {
   assert.deepEqual(parseAxLine("17 button Description: 5, ID: Five"), { id: "Five", text: "5", label: "5" });
   assert.deepEqual(parseAxLine("11 button Divide"), { id: undefined, text: "Divide", label: "Divide" });
