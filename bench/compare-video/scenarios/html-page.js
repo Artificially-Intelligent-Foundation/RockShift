@@ -34,6 +34,33 @@ async function closeFishTabs() {
   end tell`).catch(() => {});
 }
 
+// A running Safari's Start Page shows the user's Favourites and Privacy Report, and park() would
+// move it into the recorded region: setup closes empty Start Page windows and parks a blank one;
+// reset closes the blank window and opens the same number of Start Pages again.
+async function blankSafari() {
+  return Number(await applescript(`tell application id ${asq(SAFARI)}
+    set n to 0
+    repeat with w in (every window)
+      if (name of w) is "Start Page" and (count of tabs of w) is 1 then
+        close w
+        set n to n + 1
+      end if
+    end repeat
+    make new document with properties {URL:"about:blank"}
+    return n
+  end tell`).catch(() => 0)) || 0;
+}
+async function unblankSafari(startPages) {
+  await applescript(`tell application id ${asq(SAFARI)}
+    repeat with w in (every window)
+      if (URL of current tab of w as text) is "about:blank" and (count of tabs of w) is 1 then close w
+    end repeat
+    repeat ${startPages} times
+      make new document
+    end repeat
+  end tell`).catch(() => {});
+}
+
 export default {
   id: ID,
   apps: [TE, SAFARI],
@@ -42,7 +69,9 @@ export default {
     ensureRoot();
     rmSync(FILE, { force: true });
     await closeFishTabs();
-    saveState(ID, { te: await isRunning(TE), safari: await isRunning(SAFARI), docs: await teDocs() });
+    const safari = await isRunning(SAFARI);
+    const startPages = safari ? await blankSafari() : 0;
+    saveState(ID, { te: await isRunning(TE), safari, docs: await teDocs(), blank: safari, startPages });
   },
   async readback() {
     if (!existsSync(FILE)) return fail("fish.html not saved");
@@ -65,6 +94,7 @@ export default {
       await applescript(`tell application id ${asq(TE)} to close (every document whose name is ${asq(name)}) saving no`).catch(() => {});
     }
     rmSync(FILE, { force: true });
+    if (st.blank) await unblankSafari(st.startPages ?? 0);
     await quitIfNew(TE, st.te);
     await quitIfNew(SAFARI, st.safari);
     clearState(ID);

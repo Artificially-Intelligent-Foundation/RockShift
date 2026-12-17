@@ -88,6 +88,13 @@ async function main() {
     const masks = await privacyMasks(scenario.apps);
     row.masks = masks.length;
     row.maskRects = masks;
+    // Nothing but the scenario apps and the tools may be in the region when recording starts.
+    const pw = frameWatch([...TOOL_OWNERS, ...(await appNames(scenario.apps))]);
+    await pw.sample(0);
+    if (pw.dirty().length) {
+      row.pre_dirty = pw.dirty();
+      throw new Error(`harness: windows in the region before recording: ${pw.dirty().map((d) => d.owner).join(", ")}`);
+    }
     const pre = await scenario.readback();
     if (pre.pass) throw new Error(`readback passes before the instruction (${pre.detail}): the setup did not reset the state`);
     if (rehearse) {
