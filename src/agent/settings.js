@@ -36,7 +36,7 @@ export function saveAgentSettings(rt, patch = {}) {
   // The file wins when it reads: a key removed there (by hand or by the app's Settings) stays removed.
   let next = { ...(rt.cfg.agent ?? {}) };
   if (rt.cfg.file && existsSync(rt.cfg.file)) {
-    try { next = { ...(JSON.parse(readFileSync(rt.cfg.file, "utf8")).agent ?? {}) }; } catch { /* keep the copy in memory */ }
+    try { next = { ...(JSON.parse(readFileSync(rt.cfg.file, "utf8").replace(/^\uFEFF/, "")).agent ?? {}) }; } catch { /* keep the copy in memory */ }
   }
   if (patch.decider !== undefined) {
     if (!DECIDERS.includes(patch.decider)) throw new Error(`decider must be one of ${DECIDERS.join(", ")}`);
@@ -67,7 +67,15 @@ export function saveAgentSettings(rt, patch = {}) {
   }
   rt.cfg.agent = next;
   if (rt.cfg.file) {
-    const root = existsSync(rt.cfg.file) ? JSON.parse(readFileSync(rt.cfg.file, "utf8")) : {};
+    let root = {};
+    if (existsSync(rt.cfg.file)) {
+      try {
+        root = JSON.parse(readFileSync(rt.cfg.file, "utf8").replace(/^\uFEFF/, ""));
+      } catch (e) {
+        rt.log?.(`agent: config not written (unreadable): ${e.message}`);
+        return agentSettings(rt);
+      }
+    }
     root.agent = next;
     mkdirSync(dirname(rt.cfg.file), { recursive: true });
     writeFileSync(rt.cfg.file, JSON.stringify(root, null, 2) + "\n");

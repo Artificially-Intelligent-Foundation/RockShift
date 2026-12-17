@@ -14,7 +14,10 @@ struct ModelSettings: View {
                     ForEach(config.providers) { Text($0.name).tag($0.name) }
                 }
                 if let i = config.activeIndex {
-                    TextField("Name", text: $config.providers[i].name)
+                    TextField("Name", text: Binding(
+                        get: { config.providers[i].name },
+                        set: { config.renameActive(to: $0) }
+                    ))
                     TextField("Base URL", text: $config.providers[i].baseUrl)
                     TextField("Model", text: $config.providers[i].model)
                     Picker("Coordinates", selection: $config.providers[i].convention) {

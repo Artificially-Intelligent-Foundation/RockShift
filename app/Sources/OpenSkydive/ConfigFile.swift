@@ -64,8 +64,10 @@ final class ConfigFile: ObservableObject {
             }
             root = obj
         }
-        providers = (root["providers"] as? [[String: Any]])?.map(ProviderEntry.init(raw:)) ?? [.localDefault]
-        active = root["provider"] as? String ?? providers.first?.name ?? ""
+        let loaded = (root["providers"] as? [[String: Any]])?.map(ProviderEntry.init(raw:)) ?? []
+        providers = loaded.isEmpty ? [.localDefault] : loaded
+        let storedActive = root["provider"] as? String ?? ""
+        active = providers.contains(where: { $0.name == storedActive }) ? storedActive : (providers.first?.name ?? "")
         let agent = root["agent"] as? [String: Any] ?? [:]
         decider = agent["decider"] as? String ?? "auto"
         agentProvider = agent["provider"] as? String ?? ""
@@ -76,6 +78,24 @@ final class ConfigFile: ObservableObject {
 
     func save() {
         guard !unreadable else { return }
+        if providers.isEmpty { providers = [.localDefault] }
+        for i in providers.indices {
+            let trimmed = providers[i].name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                let wasActive = providers[i].name == active
+                var fallback = "provider-\(i + 1)"
+                while providers.contains(where: { $0.name == fallback }) { fallback += "-new" }
+                providers[i].name = fallback
+                if wasActive { active = fallback }
+            } else if trimmed != providers[i].name {
+                let old = providers[i].name
+                providers[i].name = trimmed
+                if active == old { active = trimmed }
+                if agentProvider == old { agentProvider = trimmed }
+            }
+        }
+        if !providers.contains(where: { $0.name == active }) { active = providers[0].name }
+        if !agentProvider.isEmpty && !providers.contains(where: { $0.name == agentProvider }) { agentProvider = "" }
         root["providers"] = providers.map(\.raw)
         root["provider"] = active
         var agent = root["agent"] as? [String: Any] ?? [:]
@@ -108,6 +128,14 @@ final class ConfigFile: ObservableObject {
         guard providers.count > 1 else { return }
         providers.removeAll { $0.name == active }
         active = providers[0].name
+    }
+
+    func renameActive(to newName: String) {
+        guard let i = activeIndex else { return }
+        let old = providers[i].name
+        providers[i].name = newName
+        active = newName
+        if agentProvider == old { agentProvider = newName }
     }
 
     var activeIndex: Int? { providers.firstIndex { $0.name == active } }

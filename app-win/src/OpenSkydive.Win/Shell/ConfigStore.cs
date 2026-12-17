@@ -127,6 +127,7 @@ public sealed class ConfigStore
         if (Providers.Count == 0) Providers.Add(ProviderItem.LocalDefault());
 
         ActiveProvider = _root["provider"]?.GetValue<string>() ?? Providers[0].Name;
+        if (!Providers.Any(p => p.Name == ActiveProvider)) ActiveProvider = Providers[0].Name;
         var agent = _root["agent"] as JsonObject ?? new JsonObject();
         Decider = agent["decider"]?.GetValue<string>() ?? "auto";
         AgentProvider = agent["provider"]?.GetValue<string>() ?? "";
@@ -139,6 +140,28 @@ public sealed class ConfigStore
     public bool Save()
     {
         if (_unreadable) return false;
+        if (Providers.Count == 0) Providers.Add(ProviderItem.LocalDefault());
+        for (var i = 0; i < Providers.Count; i++)
+        {
+            var trimmed = Providers[i].Name.Trim();
+            if (string.IsNullOrEmpty(trimmed))
+            {
+                var wasActive = Providers[i].Name == ActiveProvider;
+                var fallback = $"provider-{i + 1}";
+                while (Providers.Any(p => p.Name == fallback)) fallback += "-new";
+                Providers[i].Name = fallback;
+                if (wasActive) ActiveProvider = fallback;
+            }
+            else if (trimmed != Providers[i].Name)
+            {
+                var old = Providers[i].Name;
+                Providers[i].Name = trimmed;
+                if (ActiveProvider == old) ActiveProvider = trimmed;
+                if (AgentProvider == old) AgentProvider = trimmed;
+            }
+        }
+        if (!Providers.Any(p => p.Name == ActiveProvider)) ActiveProvider = Providers[0].Name;
+        if (!string.IsNullOrEmpty(AgentProvider) && !Providers.Any(p => p.Name == AgentProvider)) AgentProvider = "";
         var arr = new JsonArray();
         foreach (var p in Providers) arr.Add(p.Raw.DeepClone());
         _root["providers"] = arr;
