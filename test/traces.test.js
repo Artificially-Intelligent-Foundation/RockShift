@@ -164,3 +164,10 @@ test("traces: the status after final stays in the run's file", async () => {
   assert.equal(jsonl(join(dir, dayOf(new Date()), files[0])).at(-1).state, "done");
   assert.equal(jsonl(join(dir, "index.jsonl")).length, 1);
 });
+
+test("usage log: executor answers seen in real runs get their codes", async () => {
+  const { errorCode } = await import("../src/telemetry/record.js");
+  assert.equal(errorCode("failed: native type: screen-locked: the Mac's screen is locked; unlock it"), "permission");
+  assert.equal(errorCode("error: native ax: not-found: no accessible window for Numbers"), "not_found");
+  assert.equal(errorCode("native click: broken pipe somewhere"), "executor");
+});

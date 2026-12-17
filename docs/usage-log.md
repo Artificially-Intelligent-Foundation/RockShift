@@ -87,7 +87,7 @@ can both be counted.
 | Code | Meaning |
 |---|---|
 | `not_found` | the element, window or text to act on was not there |
-| `permission` | Accessibility or Screen Recording missing, or the app not approved |
+| `permission` | Accessibility or Screen Recording missing, the app not approved, or the screen locked |
 | `app_not_running` | the target app was not running or could not be opened |
 | `timeout` | a step or wait ran out of time |
 | `aborted` | the user stopped it, steered, or the client cancelled |

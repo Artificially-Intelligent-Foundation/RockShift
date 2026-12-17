@@ -50,3 +50,23 @@ ms}` with the steps as sent; `lifecycle.jsonl` lines are the usage log's `event`
 The files are plain JSONL. Find a run by time or words in `index.jsonl`, then read its file. A failed step is a
 `tool` line with `state: "failed"`; the `text` line before it holds what the model meant to do, and the `turn`
 lines give model time per turn. The usage log record of the same run carries the same `run_id` as its `id`.
+
+## Reading a signed-in user's runs on the server
+
+The text-free side lives in `crm.openskydive_activity` (Mars CRM, [usage-log.md](usage-log.md)). With the user's
+User ID, an agent with the Mars CRM database tools can replay the same runs without their words:
+
+```sql
+-- A user's runs, newest first, with each turn and tool call
+select occurred_at, outcome, planner, turns, tool_calls, apps, trace
+from crm.openskydive_activity where user_id = '<user id>' and kind = 'run' order by occurred_at desc limit 20;
+
+-- Where each device got to, from install to a first finished run
+select * from crm.openskydive_device_journey where user_id = '<user id>';
+
+-- Install path events of one device
+select occurred_at, event, from_version, ax, screen, helper
+from crm.openskydive_activity where device_id = '<device id>' and kind = 'event' order by occurred_at;
+```
+
+A run row's `id` is the run id: the user's own `openskydive traces show <id>` prints the same run with its words.

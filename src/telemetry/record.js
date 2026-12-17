@@ -10,14 +10,14 @@ const MAX_APPS = 20;
 const CODES = [
   ["aborted", /\b(aborted|interrupted|stopped by the user|cancell?ed|steered)\b/i],
   ["quota", /\b(402|plan_required|credits_exhausted|credits ran out|no active plan)\b/i],
-  ["permission", /\b(accessibility|screen recording|not trusted|ax_trusted|permission|not allowed|denied|not approved|dropped the mouse events)\b/i],
+  ["permission", /\b(accessibility|screen recording|not trusted|ax_trusted|permission|not allowed|denied|not approved|dropped the mouse events)\b|\b(screen-locked|no-desktop)\b/i],
   ["renumbered", /\belement indices may have changed\b/i],
   ["vision", /\b(vision could not|vision model|locate_click needs)\b/i],
   ["app_not_running", /\b(is not running|not found at|could not open|did not come to the front|no window of)\b|^open /i],
   ["timeout", /\b(timed? ?out|timeout)\b|\bnot met in \d+ ms/i],
-  ["not_found", /\b(no element|not found|no such|is not on the app.s window|not on the canvas)\b/i],
+  ["not_found", /\b(no element|not found|no such|is not on the app.s window|not on the canvas|not-found)\b/i],
   ["model", /\b(HTTP \d{3}|model|fetch failed|ENOTFOUND)\b/i],
-  ["executor", /\b(native helper|computer-use runtime|native \w+:|helper not found|ECONNREFUSED|EPIPE|socket)\b/i],
+  ["executor", /\b(native helper|computer-use runtime|helper not found|ECONNREFUSED|EPIPE|socket)\b|\bnative [\w-]+:/i],
   ["invalid_args", /\b(invalid-args|invalid args|must be|needs polylines|unknown step|unknown tool|not valid JSON|takes at most)\b/i],
 ];
 
