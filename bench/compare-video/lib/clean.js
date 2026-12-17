@@ -113,7 +113,9 @@ export async function privacyMasks(bundles) {
 }
 
 // Logs windows inside RECT whose owner is not allowed: [{owner, name, at}] with `at` in ms since t0.
-export function frameWatch(allowOwners) {
+// With the take's clean-frame state, an ordinary window (layer 0) that enters the region is hidden at
+// once (its app keeps running; restore() shows it again), so it stays in frame for one sample at most.
+export function frameWatch(allowOwners, state = null) {
   const allow = new Set([...SYSTEM_OWNERS, ...allowOwners]);
   const seen = new Map();
   let moving = null;
@@ -129,7 +131,11 @@ export function frameWatch(allowOwners) {
         if (w.x <= 0 && w.y <= 0 && w.w >= 2000 && w.h >= 1200) continue;
         if (!overlaps(w, RECT)) continue;
         const key = `${w.owner}|${w.name}`;
-        if (!seen.has(key)) seen.set(key, { owner: w.owner, name: w.name ? "(titled)" : "", layer: w.layer, at });
+        if (!seen.has(key)) seen.set(key, { owner: w.owner, name: w.name ? "(titled)" : "", layer: w.layer, at, hidden: Boolean(state && w.layer === 0) });
+        if (state && w.layer === 0 && w.pid > 0 && !state.hidden.includes(w.pid)) {
+          state.hidden.push(w.pid);
+          hidePids([w.pid]).catch(() => {});
+        }
       }
     },
     dirty: () => [...seen.values()],

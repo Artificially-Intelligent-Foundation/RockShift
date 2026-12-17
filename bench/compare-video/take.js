@@ -145,7 +145,7 @@ async function record(scenario, tool, file, dir, row, live) {
   const display = await mainDisplay();
   live.rec = new Recorder({ file, crop: RECT, scale: display.scale, masks });
   await live.rec.start();
-  const watch = frameWatch([...ownOwners(tool.id), ...(await appNames(scenario.apps))]);
+  const watch = frameWatch([...ownOwners(tool.id), ...(await appNames(scenario.apps))], live.state);
   await sleep(1000);
   live.running = true;
   const t0 = await tool.start(scenario.instruction);
