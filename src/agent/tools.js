@@ -81,19 +81,24 @@ export function drawNote(canDraw) {
 
 const str = (v) => typeof v === "string" && v.length > 0;
 
-// A table a model wrote with escaped separators (backslash-t, backslash-n: "Region\\tQ1\\nNorth\\t120")
-// would be typed as those characters into one cell. Text with no real tab or newline whose lines,
-// split at a literal \n, all split at a literal \t into the same number (2 or more) of values is
-// such a table, and gets real tabs and newlines. Anything else (a path such as C:\temp\new) is
-// typed as written.
-export function tableText(text) {
-  if (/[\t\n]/.test(text) || !text.includes("\\t")) return text;
-  const rows = text.split("\\n");
+// A table typed into a spreadsheet: rows on lines, values between tabs. Two fixes, for a table only
+// (2 or more lines that each hold the same number, 2 or more, of tab-separated values):
+// - escaped separators (backslash-t, backslash-n: "Region\\tQ1\\nNorth\\t120"), which would be typed
+//   as those characters into one cell, become real tabs and newlines, when the text has no real ones;
+// - a final newline is added when missing: a cell keeps typed text only once Return ends it, so
+//   without one the last value stays in edit mode and the next keys land in that cell.
+// Anything else (a path such as C:\temp\new, one row, ragged rows) is typed as written.
+const tableShape = (text, tab, nl) => {
+  const rows = text.split(nl);
   const body = rows.at(-1) === "" ? rows.slice(0, -1) : rows;
-  if (body.length < 2) return text;
-  const widths = new Set(body.map((r) => r.split("\\t").length));
-  if (widths.size !== 1 || [...widths][0] < 2) return text;
-  return text.replaceAll("\\t", "\t").replaceAll("\\n", "\n");
+  if (body.length < 2) return false;
+  const widths = new Set(body.map((r) => r.split(tab).length));
+  return widths.size === 1 && [...widths][0] >= 2;
+};
+export function tableText(text) {
+  let t = text;
+  if (!/[\t\n]/.test(t) && t.includes("\\t") && tableShape(t, "\\t", "\\n")) t = t.replaceAll("\\t", "\t").replaceAll("\\n", "\n");
+  return tableShape(t, "\t", "\n") && !t.endsWith("\n") ? `${t}\n` : t;
 }
 const num = (v) => typeof v === "number" && Number.isFinite(v);
 
