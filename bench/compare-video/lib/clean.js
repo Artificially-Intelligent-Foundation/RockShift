@@ -19,7 +19,7 @@ export const RECT = { x: 900, y: 0, w: 800, h: 1340 };
 export const PARK = { x: RECT.x + 20, y: 200, w: RECT.w - 40, h: RECT.h - 220 };
 const POINTER_REST = { x: RECT.x + RECT.w + 400, y: 800 };
 // Window owners never counted as dirty: the window server, the Dock and the menu bar.
-const SYSTEM_OWNERS = new Set(["Window Server", "Dock", "SystemUIServer", "Control Centre", "TextInputMenuAgent", "Spotlight", "AquaAppearanceHelper"]);
+const SYSTEM_OWNERS = new Set(["Window Server", "Dock", "SystemUIServer", "Control Centre", "TextInputMenuAgent", "Spotlight", "AquaAppearanceHelper", "screencapture"]);
 
 // System dialogs (another session's permission prompt, a keychain prompt) cannot be hidden and are
 // not ours to answer: they are moved out of the region, still waiting for their owner.
@@ -113,6 +113,8 @@ export function frameWatch(allowOwners) {
       }
       for (const w of ws) {
         if (w.layer === 24 || w.layer === 25 || !w.alpha || w.w * w.h < 16 || allow.has(w.owner)) continue;
+        // Full-display transparent layers (Notification Centre's container, overlays) show nothing.
+        if (w.x <= 0 && w.y <= 0 && w.w >= 2000 && w.h >= 1200) continue;
         if (!overlaps(w, RECT)) continue;
         const key = `${w.owner}|${w.name}`;
         if (!seen.has(key)) seen.set(key, { owner: w.owner, name: w.name ? "(titled)" : "", layer: w.layer, at });
