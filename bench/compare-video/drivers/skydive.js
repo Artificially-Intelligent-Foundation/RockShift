@@ -184,7 +184,8 @@ export default {
   },
 
   async disarm() {
-    if (this.inputPref !== undefined) {
+    // Inside skydive-batch.js the batch keeps the voice form for all its takes and restores it at the end.
+    if (this.inputPref !== undefined && !process.env.SKYDIVE_CONTINUE_FILE) {
       await run("defaults", ["write", SKYDIVE, "skydive.launcherInput", "-string", this.inputPref ?? "text"]).catch(() => null);
     }
     await closeSkydive();
