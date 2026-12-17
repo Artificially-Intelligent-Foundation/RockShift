@@ -75,6 +75,11 @@ public static class SettingsPanes
 
     public static SettingsPaneMeta Get(SettingsPaneId id) => All.First(p => p.Id == id);
 
+    static SettingsPaneId? requested;
+    /// <summary>Asks the next Settings window opening to show this page (the command bar's Voice card), as the macOS SettingsView.request.</summary>
+    public static void Request(SettingsPaneId id) => requested = id;
+    public static SettingsPaneId? TakeRequest() { var r = requested; requested = null; return r; }
+
     public static SettingsPaneId Parse(string? raw) => (raw ?? "").ToLowerInvariant() switch
     {
         "account" => SettingsPaneId.Account,

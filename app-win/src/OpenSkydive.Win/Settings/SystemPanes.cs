@@ -205,6 +205,7 @@ internal static class SystemPanes
             MakeValueRow(Loc.T("Service_VersionLabel"), h?.Version ?? "—"),
             MakeValueRow(Loc.T("Service_ProviderLabel"), h?.Provider ?? "—"),
             MakeValueRow(Loc.T("Service_ModelLabel"), h?.Model ?? "—"),
+            MakeValueRow(Loc.T("Service_McpToolsLabel"), h?.Models?.McpLabel ?? "—"),
             MakeValueRow(Loc.T("Service_StartedLabel"), ConnectedAgentsStore.DisplayTime(h?.Started)),
             WindowChrome.MakeLabeledRow(Loc.T("Service_HomeLabel"), homeBox),
             actions

@@ -49,7 +49,7 @@
   <data name="Pane_Shortcuts" xml:space="preserve"><value>快捷键</value></data>
   <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>打开命令栏、语音输入以及立即停止任务的按键。</value></data>
   <data name="Pane_Voice" xml:space="preserve"><value>语音</value></data>
-  <data name="Pane_Voice_Summary" xml:space="preserve"><value>语音引擎、识别语言、词库以及口语改写设置。</value></data>
+  <data name="Pane_Voice_Summary" xml:space="preserve"><value>可下载和使用的语音模型、你的词库，以及如何整理你说的话。</value></data>
   <data name="Pane_Model" xml:space="preserve"><value>模型</value></data>
   <data name="Pane_Model_Summary" xml:space="preserve"><value>识别屏幕与规划步骤的模型、决策器及记忆设置。</value></data>
   <data name="Pane_Agents" xml:space="preserve"><value>已连接的智能体</value></data>
@@ -81,11 +81,7 @@
   <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>轻点开始说话，再点一下发送；也可以按住说话。</value></data>
   <data name="Shortcuts_Hint" xml:space="preserve"><value>点按一个快捷键，然后按下新的组合键（Esc 取消）。在任何地方单独轻按左 Ctrl，即可打开命令栏并开始说话，再按一次发送。也可以按住左 Ctrl 说话，松开即发送。在命令栏中按 Esc 先停止聆听，再按停止任务。</value></data>
   <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>恢复默认快捷键</value></data>
-  <data name="Voice_Section" xml:space="preserve"><value>语音输入</value></data>
-  <data name="Voice_Engine" xml:space="preserve"><value>语音引擎</value></data>
   <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows 语音识别</value></data>
-  <data name="Voice_EngineDoubao" xml:space="preserve"><value>豆包流式语音识别</value></data>
-  <data name="Voice_Language" xml:space="preserve"><value>识别语言</value></data>
   <data name="Voice_Rewrite" xml:space="preserve"><value>发送前改写我说的话</value></data>
   <data name="Voice_RewriteDetail" xml:space="preserve"><value>纠正听错的词、补全标点并去掉口头语。</value></data>
   <data name="Voice_Vocabulary" xml:space="preserve"><value>词库</value></data>
@@ -285,4 +281,86 @@
   <data name="Preview_Task" xml:space="preserve"><value>打开计算器，计算 12 加 44</value></data>
   <data name="Preview_Clicking" xml:space="preserve"><value>在计算器中点按“+”</value></data>
   <data name="Preview_Steer" xml:space="preserve"><value>再加 7</value></data>
+  <data name="Bar_VoicePill" xml:space="preserve"><value>语音 · {0}</value></data>
+  <data name="Bar_VoiceHelp" xml:space="preserve"><value>点按选择语音输入模型。在“设置 &gt; 语音”中配置每个模型。</value></data>
+  <data name="Service_McpToolsLabel" xml:space="preserve"><value>MCP 工具</value></data>
+  <data name="VoiceMenu_Model" xml:space="preserve"><value>语音输入模型</value></data>
+  <data name="VoiceMenu_Windows" xml:space="preserve"><value>Windows · 本机</value></data>
+  <data name="VoiceMenu_Doubao" xml:space="preserve"><value>豆包流式语音识别 2.0 · 火山引擎</value></data>
+  <data name="VoiceMenu_SetUp" xml:space="preserve"><value>设置…</value></data>
+  <data name="VoiceMenu_Download" xml:space="preserve"><value>下载本地模型…</value></data>
+  <data name="VoiceMenu_Language" xml:space="preserve"><value>语言</value></data>
+  <data name="VoiceMenu_Settings" xml:space="preserve"><value>语音设置…</value></data>
+  <data name="VoiceMenu_LocalRemoved" xml:space="preserve"><value>本地 · 已移除</value></data>
+  <data name="VoiceMenu_NotDownloaded" xml:space="preserve"><value>{0} · 未下载</value></data>
+  <data name="VoiceMenu_Doubao20" xml:space="preserve"><value>豆包 2.0</value></data>
+  <data name="VoiceMenu_DoubaoNotSetUp" xml:space="preserve"><value>豆包 · 未设置</value></data>
+  <data name="Voice_Automatic" xml:space="preserve"><value>自动（跟随输入法）</value></data>
+  <data name="Voice_Local" xml:space="preserve"><value>本地</value></data>
+  <data name="Voice_ListeningLocal" xml:space="preserve"><value>聆听中 · {0} · 本机</value></data>
+  <data name="Voice_LocalError" xml:space="preserve"><value>本地语音模型：{0}</value></data>
+  <data name="Voice_ServiceTooOld" xml:space="preserve"><value>正在运行的服务还不支持本地语音模型。请在“设置 &gt; 服务”中重启服务。</value></data>
+  <data name="Voice_ServiceRefused" xml:space="preserve"><value>服务拒绝了这个请求</value></data>
+  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>无法连接 OpenSkydive 服务</value></data>
+  <data name="Voice_ModelsTitle" xml:space="preserve"><value>语音模型</value></data>
+  <data name="Voice_ModelsNote" xml:space="preserve"><value>选择听你说话的模型。本地模型只在这台电脑上运行；在线模型会把语音发送给服务商。</value></data>
+  <data name="Voice_ModelsOnlineNote" xml:space="preserve"><value>在线模型运行在服务商的云端：准确度高，但需要联网，语音会发送给服务商。</value></data>
+  <data name="Voice_ModelsLocalNote" xml:space="preserve"><value>本地模型在这台电脑上运行：保护隐私，下载后离线也能用。</value></data>
+  <data name="Voice_FilterAll" xml:space="preserve"><value>全部</value></data>
+  <data name="Voice_FilterOnline" xml:space="preserve"><value>在线</value></data>
+  <data name="Voice_FilterApi" xml:space="preserve"><value>API 密钥</value></data>
+  <data name="Voice_FilterFast" xml:space="preserve"><value>快速</value></data>
+  <data name="Voice_FilterAccurate" xml:space="preserve"><value>准确</value></data>
+  <data name="Voice_Punctuation" xml:space="preserve"><value>标点</value></data>
+  <data name="Voice_Accuracy" xml:space="preserve"><value>准确度</value></data>
+  <data name="Voice_Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="Voice_RealTime" xml:space="preserve"><value>实时</value></data>
+  <data name="Voice_AfterPause" xml:space="preserve"><value>停顿后出字</value></data>
+  <data name="Voice_AddedByYou" xml:space="preserve"><value>你添加的</value></data>
+  <data name="Voice_InUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="Voice_Use" xml:space="preserve"><value>使用</value></data>
+  <data name="Voice_Download" xml:space="preserve"><value>下载</value></data>
+  <data name="Voice_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Voice_Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Voice_Remove" xml:space="preserve"><value>移除</value></data>
+  <data name="Voice_WindowsBadge" xml:space="preserve"><value>Windows 内置</value></data>
+  <data name="Voice_WindowsDetail" xml:space="preserve"><value>**边说边出字**；每段语音只用一种语言。</value></data>
+  <data name="Voice_DoubaoName" xml:space="preserve"><value>豆包流式语音识别 2.0</value></data>
+  <data name="Voice_DoubaoBadge" xml:space="preserve"><value>中文首选</value></data>
+  <data name="Voice_DoubaoDetail" xml:space="preserve"><value>火山引擎的云端模型：**中文、人名和中英混说识别强**。语音会发送到火山引擎。</value></data>
+  <data name="Voice_ChineseEnglish" xml:space="preserve"><value>中文、英语</value></data>
+  <data name="Voice_Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="Voice_SetUp" xml:space="preserve"><value>设置</value></data>
+  <data name="Voice_Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Voice_DoubaoSaved" xml:space="preserve"><value>Access Token 已存入 Windows 凭据管理器。语音使用豆包流式语音识别 2.0，带二遍纠错和语义顺滑。</value></data>
+  <data name="Voice_DoubaoHelp" xml:space="preserve"><value>在火山引擎语音控制台创建一个开通了豆包流式语音识别 2.0 的应用。语音会发送到火山引擎。</value></data>
+  <data name="Voice_AddModel" xml:space="preserve"><value>添加模型…</value></data>
+  <data name="Voice_AddFolder" xml:space="preserve"><value>添加文件夹…</value></data>
+  <data name="Voice_Name" xml:space="preserve"><value>名称</value></data>
+  <data name="Voice_DownloadLink" xml:space="preserve"><value>下载链接</value></data>
+  <data name="Voice_Sha256" xml:space="preserve"><value>SHA-256（可选）</value></data>
+  <data name="Voice_AddAndDownload" xml:space="preserve"><value>添加并下载</value></data>
+  <data name="Voice_LocalFooter" xml:space="preserve"><value>本地模型在这台电脑上识别语音，下载后无需账号，也不用联网。任何 sherpa-onnx 模型都可以：流式的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附带 tokens.txt 即可。</value></data>
+  <data name="Voice_LocalFooterRuntime" xml:space="preserve"><value>本地模型在这台电脑上识别语音，下载后无需账号，也不用联网。任何 sherpa-onnx 模型都可以：流式的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附带 tokens.txt 即可。第一次下载会一并下载运行环境（{0}）。</value></data>
+  <data name="Voice_SectionVoice" xml:space="preserve"><value>语音</value></data>
+  <data name="Voice_ListenOnOpen" xml:space="preserve"><value>打开命令栏时开始聆听</value></data>
+  <data name="Voice_LangMul" xml:space="preserve"><value>多语种</value></data>
+  <data name="Voice_ListSeparator" xml:space="preserve"><value>、</value></data>
+  <data name="Rt_XASRChineseEnglish" xml:space="preserve"><value>X-ASR 中英双语</value></data>
+  <data name="Rt_StreamsasyoutalkinChineseandEnglishmixedwithpunctuationint8160mschunks" xml:space="preserve"><value>**边说边出字**，中英混说，**自带标点**；int8，160 毫秒分块</value></data>
+  <data name="Rt_ZipformerChinese14M" xml:space="preserve"><value>Zipformer 中文 14M</value></data>
+  <data name="Rt_SmallandfastforslowerMacsandPCsChineseonly" xml:space="preserve"><value>**小而快**，适合较慢的 Mac 和电脑；仅中文</value></data>
+  <data name="Rt_BestforChineseandEnglish" xml:space="preserve"><value>中英混说首选</value></data>
+  <data name="Rt_MostaccurateforChinese" xml:space="preserve"><value>中文最准</value></data>
+  <data name="Rt_Mostlanguages" xml:space="preserve"><value>语言最多</value></data>
+  <data name="Rt_BestforEnglish" xml:space="preserve"><value>英文首选</value></data>
+  <data name="Rt_Smallest" xml:space="preserve"><value>最小</value></data>
+  <data name="Rt_SenseVoiceSmall" xml:space="preserve"><value>SenseVoice Small</value></data>
+  <data name="Rt_Whisperlargev3turbo" xml:space="preserve"><value>Whisper large-v3 turbo</value></data>
+  <data name="Rt_Whisperbase" xml:space="preserve"><value>Whisper base</value></data>
+  <data name="Rt_ParakeetTDT110M" xml:space="preserve"><value>Parakeet TDT 110M</value></data>
+  <data name="Rt_VeryaccurateonChinesealsoCantoneseEnglishJapaneseandKoreanwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**中文识别很准**，也支持粤语、英语、日语和韩语，**自带标点**；每次停顿后出字</value></data>
+  <data name="Rt_OpenAIsopensourceWhisperabout100languageswithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**OpenAI 开源的 Whisper**：约 100 种语言，**自带标点**；每次停顿后出字</value></data>
+  <data name="Rt_AsmallWhisperforslowercomputersabout100languagesthetextappearsaftereachpause" xml:space="preserve"><value>**小号 Whisper**，适合较慢的电脑；约 100 种语言；每次停顿后出字</value></data>
+  <data name="Rt_NVIDIAsfastEnglishmodelwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**NVIDIA 的快速英文模型**，**自带标点**；每次停顿后出字</value></data>
 </root>

@@ -56,17 +56,19 @@ public sealed partial class HudView
         }
 
         statusIdleRow.Visibility = Visibility.Visible;
+        RefreshIdleCapsules();
         agentMenuCard.Visibility = agentMenuOpen ? Visibility.Visible : Visibility.Collapsed;
         if (agentMenuOpen) agentMenuCard.Update(model.Health?.Decider);
-        RefreshIdleCapsules();
+        RefreshVoiceMenu();
         RefreshTasks();
     }
 
     public void SetAgentMenuOpen(bool open)
     {
         if (agentMenuOpen == open) return;
+        if (open) SetVoiceMenuOpen(false);
         agentMenuOpen = open;
-        model.Expanded = open;
+        model.Menu("agent", open);
         Refresh();
         onLayoutChanged();
     }
@@ -74,9 +76,10 @@ public sealed partial class HudView
     void RefreshIdleCapsules()
     {
         idleCapsules.Children.Clear();
+        // The Voice capsule shows even while the service is down; MCP tools moved to Settings > Service.
+        idleCapsules.Children.Add(MakeVoicePill());
         if (model.Health?.Models is { } m)
         {
-            idleCapsules.Children.Add(MakePill(CreateMcpGlyph(), $"MCP · {m.McpLabel}"));
             var agentBtn = ControlPalette.CreateBareButton();
             agentBtn.Content = MakeAgentPill(m.AgentGlyph, Loc.Format("Bar_AgentPill", m.AgentLabel), agentMenuOpen);
             agentBtn.Click += (_, _) => SetAgentMenuOpen(!agentMenuOpen);
@@ -87,21 +90,24 @@ public sealed partial class HudView
             var text = model.Health is { Ok: true } h
                 ? Loc.Format("Bar_Ready", h.Model ?? Loc.T("Bar_Model"), h.Provider ?? "provider")
                 : Loc.T("Bar_Offline");
-            idleCapsules.Children.Add(MakePill(model.Health is { Ok: true } ? "\uE950" : "\uE7BA", text));
+            idleCapsules.Children.Add(MakePill(model.Health is { Ok: true } ? "\uE950" : "\uE7BA", text, maxWidth: 200));
         }
     }
 
-    static Grid MakeAgentPill(string glyph, string text, bool open)
+    static Grid MakeAgentPill(string glyph, string text, bool open) =>
+        MakeMenuPill(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new SolidColorBrush(Colors.White) }, text, open, 240, 152);
+
+    static Grid MakeMenuPill(UIElement icon, string text, bool open, double maxWidth, double textMax)
     {
         var host = new Grid
         {
             Height = 40,
-            MaxWidth = 240,
+            MaxWidth = maxWidth,
             CornerRadius = new CornerRadius(20),
         };
         HudGlass.Dress(host, 20);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(16, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new SolidColorBrush(Colors.White) });
+        row.Children.Add(icon);
         row.Children.Add(new TextBlock
         {
             Text = text,
@@ -111,7 +117,7 @@ public sealed partial class HudView
             Foreground = new SolidColorBrush(Colors.White),
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 1,
-            MaxWidth = 152,
+            MaxWidth = textMax,
         });
         row.Children.Add(new FontIcon
         {
@@ -240,28 +246,5 @@ public sealed partial class HudView
         foreach (var h in new[] { 5.0, 10.0, 15.0, 10.0, 5.0 })
             stack.Children.Add(new Border { Width = 2, Height = h, CornerRadius = new CornerRadius(1), Background = white, VerticalAlignment = VerticalAlignment.Center });
         return stack;
-    }
-
-    static UIElement CreateMcpGlyph()
-    {
-        var canvas = new Canvas { Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
-        var white = new SolidColorBrush(Colors.White);
-        static Line Edge(double x1, double y1, double x2, double y2, Brush stroke) => new()
-        {
-            X1 = x1, Y1 = y1, X2 = x2, Y2 = y2,
-            Stroke = stroke, StrokeThickness = 1.1,
-            StrokeDashArray = [1.4, 1.4],
-        };
-        canvas.Children.Add(Edge(3.5, 4, 12.5, 4, white));
-        canvas.Children.Add(Edge(3.5, 4, 8, 12.5, white));
-        canvas.Children.Add(Edge(12.5, 4, 8, 12.5, white));
-        foreach (var (cx, cy) in new[] { (3.5, 4.0), (12.5, 4.0), (8.0, 12.5) })
-        {
-            var dot = new Ellipse { Width = 3.8, Height = 3.8, Fill = white };
-            Canvas.SetLeft(dot, cx - 1.9);
-            Canvas.SetTop(dot, cy - 1.9);
-            canvas.Children.Add(dot);
-        }
-        return canvas;
     }
 }

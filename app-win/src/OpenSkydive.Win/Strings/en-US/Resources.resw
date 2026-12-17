@@ -49,7 +49,7 @@
   <data name="Pane_Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
   <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>The keys that open the command bar, start voice input and stop a running task.</value></data>
   <data name="Pane_Voice" xml:space="preserve"><value>Voice</value></data>
-  <data name="Pane_Voice_Summary" xml:space="preserve"><value>The speech engine, its language, your vocabulary and how what you say is cleaned up.</value></data>
+  <data name="Pane_Voice_Summary" xml:space="preserve"><value>Voice models to download and use, your vocabulary and how what you say is cleaned up.</value></data>
   <data name="Pane_Model" xml:space="preserve"><value>Model</value></data>
   <data name="Pane_Model_Summary" xml:space="preserve"><value>The models that see the screen and plan each step, how the agent decides and what it remembers.</value></data>
   <data name="Pane_Agents" xml:space="preserve"><value>Connected Agents</value></data>
@@ -81,11 +81,7 @@
   <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>Tap to talk and tap again to send, or hold while speaking.</value></data>
   <data name="Shortcuts_Hint" xml:space="preserve"><value>Click a shortcut, then press the new keys (Esc cancels). Tap Left Ctrl on its own, anywhere, to open the bar and start talking; tap again to send. Or hold Left Ctrl while you talk and let go to send. Esc in the bar stops listening, then the task.</value></data>
   <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>Restore default shortcuts</value></data>
-  <data name="Voice_Section" xml:space="preserve"><value>Speech input</value></data>
-  <data name="Voice_Engine" xml:space="preserve"><value>Speech engine</value></data>
   <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows Speech</value></data>
-  <data name="Voice_EngineDoubao" xml:space="preserve"><value>Doubao streaming ASR</value></data>
-  <data name="Voice_Language" xml:space="preserve"><value>Speech language</value></data>
   <data name="Voice_Rewrite" xml:space="preserve"><value>Rewrite what I say before sending</value></data>
   <data name="Voice_RewriteDetail" xml:space="preserve"><value>Fixes misheard words, adds punctuation and drops filler words.</value></data>
   <data name="Voice_Vocabulary" xml:space="preserve"><value>Vocabulary</value></data>
@@ -285,4 +281,86 @@
   <data name="Preview_Task" xml:space="preserve"><value>Open Calculator and add 12 and 44</value></data>
   <data name="Preview_Clicking" xml:space="preserve"><value>Clicking “+” in Calculator</value></data>
   <data name="Preview_Steer" xml:space="preserve"><value>Also add 7</value></data>
+  <data name="Bar_VoicePill" xml:space="preserve"><value>Voice · {0}</value></data>
+  <data name="Bar_VoiceHelp" xml:space="preserve"><value>Click to pick the voice input model. Set each one up in Settings &gt; Voice.</value></data>
+  <data name="Service_McpToolsLabel" xml:space="preserve"><value>MCP tools</value></data>
+  <data name="VoiceMenu_Model" xml:space="preserve"><value>Voice input model</value></data>
+  <data name="VoiceMenu_Windows" xml:space="preserve"><value>Windows · on this PC</value></data>
+  <data name="VoiceMenu_Doubao" xml:space="preserve"><value>Doubao streaming ASR 2.0 · Volcengine</value></data>
+  <data name="VoiceMenu_SetUp" xml:space="preserve"><value>Set up…</value></data>
+  <data name="VoiceMenu_Download" xml:space="preserve"><value>Download local models…</value></data>
+  <data name="VoiceMenu_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="VoiceMenu_Settings" xml:space="preserve"><value>Voice settings…</value></data>
+  <data name="VoiceMenu_LocalRemoved" xml:space="preserve"><value>Local · removed</value></data>
+  <data name="VoiceMenu_NotDownloaded" xml:space="preserve"><value>{0} · not downloaded</value></data>
+  <data name="VoiceMenu_Doubao20" xml:space="preserve"><value>Doubao 2.0</value></data>
+  <data name="VoiceMenu_DoubaoNotSetUp" xml:space="preserve"><value>Doubao · not set up</value></data>
+  <data name="Voice_Automatic" xml:space="preserve"><value>Automatic (follow the input method)</value></data>
+  <data name="Voice_Local" xml:space="preserve"><value>Local</value></data>
+  <data name="Voice_ListeningLocal" xml:space="preserve"><value>Listening · {0} · on this computer</value></data>
+  <data name="Voice_LocalError" xml:space="preserve"><value>Local voice model: {0}</value></data>
+  <data name="Voice_ServiceTooOld" xml:space="preserve"><value>The running service has no local voice models yet. Restart it in Settings &gt; Service.</value></data>
+  <data name="Voice_ServiceRefused" xml:space="preserve"><value>The service refused the request</value></data>
+  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>The OpenSkydive service is not reachable</value></data>
+  <data name="Voice_ModelsTitle" xml:space="preserve"><value>Voice models</value></data>
+  <data name="Voice_ModelsNote" xml:space="preserve"><value>Pick the model that hears you. Local models stay on this computer; online models send audio to their provider.</value></data>
+  <data name="Voice_ModelsOnlineNote" xml:space="preserve"><value>Online models run in the provider's cloud: strong accuracy, but they need the network and send your audio there.</value></data>
+  <data name="Voice_ModelsLocalNote" xml:space="preserve"><value>Local models run on this computer: private, and they work offline once downloaded.</value></data>
+  <data name="Voice_FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="Voice_FilterOnline" xml:space="preserve"><value>Online</value></data>
+  <data name="Voice_FilterApi" xml:space="preserve"><value>API key</value></data>
+  <data name="Voice_FilterFast" xml:space="preserve"><value>Fast</value></data>
+  <data name="Voice_FilterAccurate" xml:space="preserve"><value>Accurate</value></data>
+  <data name="Voice_Punctuation" xml:space="preserve"><value>Punctuation</value></data>
+  <data name="Voice_Accuracy" xml:space="preserve"><value>Accuracy</value></data>
+  <data name="Voice_Speed" xml:space="preserve"><value>Speed</value></data>
+  <data name="Voice_RealTime" xml:space="preserve"><value>Real-time</value></data>
+  <data name="Voice_AfterPause" xml:space="preserve"><value>After each pause</value></data>
+  <data name="Voice_AddedByYou" xml:space="preserve"><value>Added by you</value></data>
+  <data name="Voice_InUse" xml:space="preserve"><value>In use</value></data>
+  <data name="Voice_Use" xml:space="preserve"><value>Use</value></data>
+  <data name="Voice_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Voice_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Voice_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Voice_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Voice_WindowsBadge" xml:space="preserve"><value>Built into Windows</value></data>
+  <data name="Voice_WindowsDetail" xml:space="preserve"><value>**Streams as you talk**; one language per take.</value></data>
+  <data name="Voice_DoubaoName" xml:space="preserve"><value>Doubao streaming ASR 2.0</value></data>
+  <data name="Voice_DoubaoBadge" xml:space="preserve"><value>Best for Chinese</value></data>
+  <data name="Voice_DoubaoDetail" xml:space="preserve"><value>Volcengine's cloud model: **strong on Chinese, names and mixed speech**. Audio is sent to Volcengine.</value></data>
+  <data name="Voice_ChineseEnglish" xml:space="preserve"><value>Chinese, English</value></data>
+  <data name="Voice_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Voice_SetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="Voice_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Voice_DoubaoSaved" xml:space="preserve"><value>Access Token saved in Windows Credential Manager. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing.</value></data>
+  <data name="Voice_DoubaoHelp" xml:space="preserve"><value>From the Volcengine speech console: an app with Doubao streaming ASR 2.0 enabled. Speech is sent to Volcengine.</value></data>
+  <data name="Voice_AddModel" xml:space="preserve"><value>Add model…</value></data>
+  <data name="Voice_AddFolder" xml:space="preserve"><value>Add folder…</value></data>
+  <data name="Voice_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Voice_DownloadLink" xml:space="preserve"><value>Download link</value></data>
+  <data name="Voice_Sha256" xml:space="preserve"><value>SHA-256 (optional)</value></data>
+  <data name="Voice_AddAndDownload" xml:space="preserve"><value>Add and download</value></data>
+  <data name="Voice_LocalFooter" xml:space="preserve"><value>Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt.</value></data>
+  <data name="Voice_LocalFooterRuntime" xml:space="preserve"><value>Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt. The first download adds the runtime ({0}).</value></data>
+  <data name="Voice_SectionVoice" xml:space="preserve"><value>Voice</value></data>
+  <data name="Voice_ListenOnOpen" xml:space="preserve"><value>Start listening when the command bar opens</value></data>
+  <data name="Voice_LangMul" xml:space="preserve"><value>Many languages</value></data>
+  <data name="Voice_ListSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="Rt_XASRChineseEnglish" xml:space="preserve"><value>X-ASR Chinese–English</value></data>
+  <data name="Rt_StreamsasyoutalkinChineseandEnglishmixedwithpunctuationint8160mschunks" xml:space="preserve"><value>**Streams as you talk** in Chinese and English mixed, **with punctuation**; int8, 160 ms chunks</value></data>
+  <data name="Rt_ZipformerChinese14M" xml:space="preserve"><value>Zipformer Chinese 14M</value></data>
+  <data name="Rt_SmallandfastforslowerMacsandPCsChineseonly" xml:space="preserve"><value>**Small and fast**, for slower Macs and PCs; Chinese only</value></data>
+  <data name="Rt_BestforChineseandEnglish" xml:space="preserve"><value>Best for Chinese and English</value></data>
+  <data name="Rt_MostaccurateforChinese" xml:space="preserve"><value>Most accurate for Chinese</value></data>
+  <data name="Rt_Mostlanguages" xml:space="preserve"><value>Most languages</value></data>
+  <data name="Rt_BestforEnglish" xml:space="preserve"><value>Best for English</value></data>
+  <data name="Rt_Smallest" xml:space="preserve"><value>Smallest</value></data>
+  <data name="Rt_SenseVoiceSmall" xml:space="preserve"><value>SenseVoice Small</value></data>
+  <data name="Rt_Whisperlargev3turbo" xml:space="preserve"><value>Whisper large-v3 turbo</value></data>
+  <data name="Rt_Whisperbase" xml:space="preserve"><value>Whisper base</value></data>
+  <data name="Rt_ParakeetTDT110M" xml:space="preserve"><value>Parakeet TDT 110M</value></data>
+  <data name="Rt_VeryaccurateonChinesealsoCantoneseEnglishJapaneseandKoreanwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**Very accurate on Chinese**, also Cantonese, English, Japanese and Korean, **with punctuation**; the text appears after each pause</value></data>
+  <data name="Rt_OpenAIsopensourceWhisperabout100languageswithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**OpenAI's open-source Whisper**: about 100 languages, **with punctuation**; the text appears after each pause</value></data>
+  <data name="Rt_AsmallWhisperforslowercomputersabout100languagesthetextappearsaftereachpause" xml:space="preserve"><value>**A small Whisper** for slower computers; about 100 languages; the text appears after each pause</value></data>
+  <data name="Rt_NVIDIAsfastEnglishmodelwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**NVIDIA's fast English model**, **with punctuation**; the text appears after each pause</value></data>
 </root>

@@ -23,6 +23,7 @@ public sealed class ServiceHealth
     [JsonPropertyName("provider")] public string? Provider { get; set; }
     [JsonPropertyName("model")] public string? Model { get; set; }
     [JsonPropertyName("decider")] public DeciderInfo? Decider { get; set; }
+    [JsonPropertyName("models")] public global::OpenSkydive.CommandBar.ModelStatus? Models { get; set; }
 }
 
 /// <summary>

@@ -13,7 +13,7 @@ namespace OpenSkydive.CommandBar;
 
 /// <summary>
 /// Command bar layout matching the macOS HUD: 560x56 dark liquid-glass capsule (input, level meter,
-/// mic/stop control), 40 DIP status row (MCP &amp; Agent capsules + Settings gear), and TaskBoard rows.
+/// mic/stop control), 40 DIP status row (Voice &amp; Agent capsules + Settings gear), and TaskBoard rows.
 /// The run's result floats separately in <see cref="OutputFloat"/>.
 /// </summary>
 public sealed partial class HudView : Grid
@@ -209,13 +209,13 @@ public sealed partial class HudView : Grid
 
         agentMenuCard = new AgentMenuCard(
             onSelect: body => _ = model.SetDeciderAsync(body),
-            onClose: () => SetAgentMenuOpen(false))
-        { Margin = new Thickness(192, 0, 0, 0) };
+            onClose: () => SetAgentMenuOpen(false));
 
         taskRows = new StackPanel { Spacing = 8, Width = 560 };
 
         rootStack.Children.Add(barHost);
         rootStack.Children.Add(statusIdleRow);
+        rootStack.Children.Add(CreateVoiceMenu());
         rootStack.Children.Add(agentMenuCard);
         rootStack.Children.Add(taskRows);
         Children.Add(rootStack);

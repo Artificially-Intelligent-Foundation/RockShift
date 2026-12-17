@@ -11,7 +11,7 @@ public sealed partial class HudModel
     {
         IsListening = false;
         StartFresh = false;
-        Expanded = false;
+        CloseMenus();
         OutputOpen = false;
         LastRunId = null;
         Text = "";

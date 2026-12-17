@@ -47,9 +47,7 @@ public sealed partial class HudModel
         Text = "";
         takeStarted = DateTime.UtcNow;
         voice.Start(
-            SpeechLanguage,
-            DoubaoCredentials,
-            [],
+            serviceUrl,
             voiceContinuous,
             onPartial: partial => { Text = partial; Notify(); },
             onUtterance: utt =>
@@ -86,7 +84,7 @@ public sealed partial class HudModel
     void DeliverVoice(string heard)
     {
         var checkIntent = voiceChecksIntent;
-        var rewrite = VoiceRewrite;
+        var rewrite = AppPrefs.Shared.VoiceRewrite;
         if (!checkIntent)
         {
             if (!rewrite) { Submit(heard); return; }

@@ -57,6 +57,17 @@ public static class Loc
         return value == key ? word : value;
     }
 
+    /// <summary>A sentence the service sends in English (a voice model's name, detail or badge), stored under its English text
+    /// under "Rt_" and its letters and digits (the macOS Runtime.strings keys by the text itself); an unknown one is shown as sent.</summary>
+    public static string Runtime(string english)
+    {
+        if (string.IsNullOrEmpty(english)) return english;
+        var key = "Rt_" + new string([.. english.Where(char.IsAsciiLetterOrDigit)]);
+        if (key.Length > 123) key = key[..123];
+        var value = T(key);
+        return value == key ? english : value;
+    }
+
     public static string Format(string key, params object[] args)
     {
         var template = T(key);

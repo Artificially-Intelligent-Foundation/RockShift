@@ -4,8 +4,10 @@ using Microsoft.UI.Dispatching;
 namespace OpenSkydive.CommandBar;
 
 /// <summary>
-/// Unified voice input session: uses on-device Windows speech recognition when Windows offers it
-/// for the requested language, else falls back to Doubao streaming ASR when credentials are configured.
+/// One voice input session with the engine picked in the command bar's Voice capsule or Settings &gt; Voice
+/// (<see cref="AppPrefs.SpeechEngine"/>: "windows", "doubao" or "local:&lt;id&gt;"), as the macOS HUDModel+Voice.swift:
+/// a local model when it is picked and installed, Doubao when it is picked and has an App ID and Access Token,
+/// otherwise Windows speech recognition. Doubao and local models only need the microphone.
 /// </summary>
 public sealed class VoiceInput : IDisposable
 {
@@ -13,6 +15,7 @@ public sealed class VoiceInput : IDisposable
     readonly MicCapture mic = new();
     WindowsSpeechAsr? winAsr;
     DoubaoAsr? doubaoAsr;
+    LocalAsr? localAsr;
     DispatcherQueueTimer? silenceTimer;
     DispatcherQueueTimer? finalTimer;
     Action<string?, string?>? onEnd;
@@ -26,10 +29,21 @@ public sealed class VoiceInput : IDisposable
 
     public VoiceInput(DispatcherQueue dispatcher) => this.dispatcher = dispatcher;
 
+    /// <summary>The engine a take uses now: (kind, local model id or Windows language tag, Doubao credentials).</summary>
+    public static (string Kind, string Arg, DoubaoAsr.Credentials? Creds) Resolve(AppPrefs prefs)
+    {
+        if (LocalVoiceModels.ModelId(prefs.SpeechEngine) is { } id)
+        {
+            var store = LocalVoiceModels.Shared;
+            if (store.List is null || store.Model(id)?.Installed == true) return ("local", id, null);
+        }
+        if (prefs.SpeechEngine == "doubao" && DoubaoToken.Credentials(prefs.DoubaoAppId) is { } creds)
+            return ("doubao", "", creds);
+        return ("windows", SpeechLanguages.Resolve(prefs.SpeechLanguage), null);
+    }
+
     public async void Start(
-        string languageTag,
-        DoubaoAsr.Credentials? doubaoCreds,
-        IReadOnlyList<string> vocabulary,
+        string serviceUrl,
         bool continuous,
         Action<string> onPartial,
         Action<string> onUtterance,
@@ -39,63 +53,72 @@ public sealed class VoiceInput : IDisposable
         Stop();
         this.onEnd = onEnd;
         latest = "";
-        streamingUtterances = false;
+        streamingUtterances = continuous;
         lastChange = lastActivity = DateTime.UtcNow;
         var take = ++generation;
-
         var scripted = Environment.GetEnvironmentVariable("OPENSKYDIVE_VOICE_FILE");
-        var useDoubao = doubaoCreds is not null && (!WindowsSpeechAsr.IsLanguageSupported(languageTag) || !string.IsNullOrEmpty(scripted));
+        var (kind, arg, creds) = Resolve(AppPrefs.Shared);
 
         void OnMain(Action body) => dispatcher.TryEnqueue(() => { if (take == generation) body(); });
+        void Partial(string p) => OnMain(() => { latest = p; lastChange = lastActivity = DateTime.UtcNow; onPartial(p); });
+        void Utterance(string u) => OnMain(() =>
+        {
+            if (!string.IsNullOrEmpty(scripted)) CrashLog.Write($"voice: heard \"{u}\" ({kind}{(kind == "local" ? ":" + arg : "")})", null);
+            latest = ""; lastActivity = DateTime.UtcNow; onPartial(""); onUtterance(u);
+        });
 
-        if (useDoubao && doubaoCreds is not null)
+        if (kind == "local")
+        {
+            var name = LocalVoiceModels.Shared.Model(arg)?.DisplayName ?? arg;
+            ActiveEngineLabel = Loc.Format("Voice_ListeningLocal", name);
+            localAsr = new LocalAsr(serviceUrl, arg, Partial, Utterance, () => OnMain(() => End(null)), err => OnMain(() => End(err)));
+            var micErr = mic.Start(pcm => localAsr?.AppendPcm(pcm), lvl => OnMain(() => onLevel(lvl)), scripted);
+            if (micErr is not null) { End(micErr); return; }
+            StartSilenceTimer();
+            return;
+        }
+
+        if (kind == "doubao" && creds is not null)
         {
             ActiveEngineLabel = Loc.T("Voice_ListeningDoubao");
-            streamingUtterances = continuous;
-            doubaoAsr = new DoubaoAsr(
-                doubaoCreds, vocabulary,
-                partial => OnMain(() => { latest = partial; lastChange = lastActivity = DateTime.UtcNow; onPartial(partial); }),
-                utt => OnMain(() => { latest = ""; lastActivity = DateTime.UtcNow; onPartial(""); onUtterance(utt); }),
-                () => OnMain(() => End(null)),
-                err => OnMain(() => End(err)));
+            doubaoAsr = new DoubaoAsr(creds, Hotwords(AppPrefs.Shared.Vocabulary), Partial, Utterance,
+                () => OnMain(() => End(null)), err => OnMain(() => End(err)));
             var micErr = mic.Start(pcm => doubaoAsr?.AppendPcm(pcm), lvl => OnMain(() => onLevel(lvl)), scripted);
             if (micErr is not null) { End(micErr); return; }
             StartSilenceTimer();
             return;
         }
 
-        if (WindowsSpeechAsr.IsLanguageSupported(languageTag))
+        if (!WindowsSpeechAsr.IsLanguageSupported(arg))
         {
-            ActiveEngineLabel = Loc.Format("Voice_ListeningIn", LanguageName(languageTag));
-            streamingUtterances = continuous;
-            winAsr = new WindowsSpeechAsr();
-            // Start lightweight mic RMS meter alongside Windows SpeechRecognizer so the waveform stays live.
-            _ = mic.Start(_ => { }, lvl => OnMain(() => onLevel(lvl)));
-            var err = await winAsr.StartAsync(
-                languageTag,
-                partial => OnMain(() => { latest = partial; lastChange = lastActivity = DateTime.UtcNow; onPartial(partial); }),
-                utt => OnMain(() =>
-                {
-                    lastActivity = DateTime.UtcNow;
-                    if (continuous) { latest = ""; onPartial(""); onUtterance(utt); }
-                    else { latest = utt; lastChange = DateTime.UtcNow; onPartial(utt); }
-                }),
-                () => OnMain(() => End(null)),
-                msg => OnMain(() => End(msg)));
-            if (take != generation) return;
-            if (err is not null) { End(err); return; }
-            StartSilenceTimer();
+            End(Loc.Format("Voice_Unavailable", SpeechLanguages.Name(arg)));
             return;
         }
-
-        End(Loc.Format("Voice_Unavailable", LanguageName(languageTag)));
+        ActiveEngineLabel = Loc.Format("Voice_ListeningIn", SpeechLanguages.Name(arg));
+        winAsr = new WindowsSpeechAsr();
+        // A lightweight mic RMS meter alongside Windows SpeechRecognizer keeps the waveform live.
+        _ = mic.Start(_ => { }, lvl => OnMain(() => onLevel(lvl)));
+        var err = await winAsr.StartAsync(
+            arg,
+            Partial,
+            utt => OnMain(() =>
+            {
+                lastActivity = DateTime.UtcNow;
+                if (continuous) { latest = ""; onPartial(""); onUtterance(utt); }
+                else { latest = utt; lastChange = DateTime.UtcNow; onPartial(utt); }
+            }),
+            () => OnMain(() => End(null)),
+            msg => OnMain(() => End(msg)));
+        if (take != generation) return;
+        if (err is not null) { End(err); return; }
+        StartSilenceTimer();
     }
 
-    static string LanguageName(string tag)
-    {
-        try { return System.Globalization.CultureInfo.GetCultureInfo(tag).DisplayName; }
-        catch { return tag; }
-    }
+    /// <summary>Vocabulary terms for Doubao's hotwords: "heard =&gt; meant" contributes what is meant.</summary>
+    static string[] Hotwords(string vocabulary) =>
+        [.. vocabulary.Split([',', '\n', '，'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(w => w.Contains("=>") ? w[(w.IndexOf("=>") + 2)..].Trim() : w)
+            .Where(w => w.Length > 0).Distinct().Take(100)];
 
     void StartSilenceTimer()
     {
@@ -118,6 +141,7 @@ public sealed class VoiceInput : IDisposable
         silenceTimer?.Stop();
         mic.Stop();
         doubaoAsr?.Finish();
+        localAsr?.Finish();
         if (winAsr is not null) _ = winAsr.FinishAsync();
         finalTimer = dispatcher.CreateTimer();
         finalTimer.Interval = TimeSpan.FromSeconds(2);
@@ -138,6 +162,7 @@ public sealed class VoiceInput : IDisposable
         finalTimer?.Stop(); finalTimer = null;
         mic.Stop();
         doubaoAsr?.Dispose(); doubaoAsr = null;
+        localAsr?.Dispose(); localAsr = null;
         winAsr?.Dispose(); winAsr = null;
         var cb = onEnd;
         onEnd = null;

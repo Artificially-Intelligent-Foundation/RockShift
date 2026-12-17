@@ -6,7 +6,7 @@ using OpenSkydive.Win.Shell;
 namespace OpenSkydive.Win.Settings;
 
 /// <summary>
-/// Builds the General, Shortcuts, and Voice settings panes using macOS-parity neutral switches,
+/// Builds the General and Shortcuts settings panes (Voice is VoicePane) using macOS-parity neutral switches,
 /// borderless popup buttons, ticked grey sliders, and verbatim hints (W3, W5).
 /// </summary>
 internal static class GeneralPanes
@@ -120,54 +120,5 @@ internal static class GeneralPanes
         stack.Children.Add(row);
         stack.Children.Add(note);
         return stack;
-    }
-
-    public static UIElement BuildVoice()
-    {
-        var prefs = AppPrefs.Shared;
-        var root = new StackPanel { Spacing = 4 };
-        root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Voice_Section")));
-
-        string[] engineCodes = ["windows", "doubao"];
-        string[] engineLabels = [Loc.T("Voice_EngineWindows"), Loc.T("Voice_EngineDoubao")];
-        var enginePopup = WindowChrome.MakeMacPopup(engineLabels, prefs.SpeechEngine == "doubao" ? 1 : 0, i =>
-        {
-            prefs.SpeechEngine = engineCodes[i];
-            prefs.Save();
-        });
-
-        var langBox = WindowChrome.MakeMacTextField(prefs.SpeechLanguage, Loc.T("Lang_System"), 190);
-        langBox.TextChanged += (_, _) => { prefs.SpeechLanguage = langBox.Text.Trim(); prefs.Save(); };
-
-        var rewriteSwitch = WindowChrome.MakeMacSwitch(prefs.VoiceRewrite, on =>
-        {
-            prefs.VoiceRewrite = on;
-            prefs.Save();
-        });
-
-        var vocabStack = new StackPanel { Spacing = 6 };
-        vocabStack.Children.Add(new TextBlock { Text = Loc.T("Voice_Vocabulary"), FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) });
-        var vocabBox = new TextBox
-        {
-            Text = prefs.Vocabulary,
-            AcceptsReturn = true,
-            TextWrapping = TextWrapping.Wrap,
-            Height = 76,
-            PlaceholderText = Loc.T("Voice_VocabPlaceholder"),
-            IsTabStop = false,
-            UseSystemFocusVisuals = false
-        };
-        vocabBox.PointerPressed += (_, _) => vocabBox.IsTabStop = true;
-        vocabBox.TextChanged += (_, _) => { prefs.Vocabulary = vocabBox.Text; prefs.Save(); };
-        vocabStack.Children.Add(vocabBox);
-
-        root.Children.Add(WindowChrome.MakeGroupedCard([
-            WindowChrome.MakeLabeledRow(Loc.T("Voice_Engine"), enginePopup),
-            WindowChrome.MakeLabeledRow(Loc.T("Voice_Language"), langBox),
-            WindowChrome.MakeLabeledRow(Loc.T("Voice_Rewrite"), rewriteSwitch),
-            vocabStack
-        ]));
-        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Voice_RewriteDetail")));
-        return root;
     }
 }

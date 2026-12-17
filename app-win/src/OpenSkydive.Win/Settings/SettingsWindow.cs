@@ -280,7 +280,7 @@ public sealed class SettingsWindow : Window
             SettingsPaneId.Account => BuildAccountPlaceholder(),
             SettingsPaneId.General => GeneralPanes.BuildGeneral(_openSupport, _applyScale),
             SettingsPaneId.Shortcuts => GeneralPanes.BuildShortcuts(),
-            SettingsPaneId.Voice => GeneralPanes.BuildVoice(),
+            SettingsPaneId.Voice => VoicePane.Build(this),
             SettingsPaneId.Model => SystemPanes.BuildModel(_config, _supervisor),
             SettingsPaneId.Agents => SystemPanes.BuildAgents(_supervisor),
             SettingsPaneId.Service => SystemPanes.BuildService(_supervisor),

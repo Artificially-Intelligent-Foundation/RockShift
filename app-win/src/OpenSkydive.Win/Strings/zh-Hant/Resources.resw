@@ -49,7 +49,7 @@
   <data name="Pane_Shortcuts" xml:space="preserve"><value>快速鍵</value></data>
   <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>開啟命令列、開始語音輸入與立即停止任務的按鍵。</value></data>
   <data name="Pane_Voice" xml:space="preserve"><value>語音</value></data>
-  <data name="Pane_Voice_Summary" xml:space="preserve"><value>語音引擎、辨識語言、詞彙表與口語改寫設定。</value></data>
+  <data name="Pane_Voice_Summary" xml:space="preserve"><value>可下載和使用的語音模型、你的詞庫，以及如何整理你說的話。</value></data>
   <data name="Pane_Model" xml:space="preserve"><value>模型</value></data>
   <data name="Pane_Model_Summary" xml:space="preserve"><value>辨識畫面與規劃步驟的模型、決策器與記憶設定。</value></data>
   <data name="Pane_Agents" xml:space="preserve"><value>已連線的代理程式</value></data>
@@ -81,11 +81,7 @@
   <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>輕點開始說話，再點一下傳送；也可以按住說話。</value></data>
   <data name="Shortcuts_Hint" xml:space="preserve"><value>按一下快速鍵，然後按下新的組合鍵（Esc 取消）。在任何地方單獨輕按左側 Ctrl，即可打開命令列並開始說話，再按一次傳送。也可以按住左側 Ctrl 說話，放開即傳送。在命令列中按 Esc 先停止聆聽，再按停止任務。</value></data>
   <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>回復預設快速鍵</value></data>
-  <data name="Voice_Section" xml:space="preserve"><value>語音輸入</value></data>
-  <data name="Voice_Engine" xml:space="preserve"><value>語音引擎</value></data>
   <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows 語音辨識</value></data>
-  <data name="Voice_EngineDoubao" xml:space="preserve"><value>豆包串流語音辨識</value></data>
-  <data name="Voice_Language" xml:space="preserve"><value>辨識語言</value></data>
   <data name="Voice_Rewrite" xml:space="preserve"><value>傳送前改寫我說的話</value></data>
   <data name="Voice_RewriteDetail" xml:space="preserve"><value>修正聽錯的詞、補上標點並去除贅詞。</value></data>
   <data name="Voice_Vocabulary" xml:space="preserve"><value>詞彙表</value></data>
@@ -285,4 +281,86 @@
   <data name="Preview_Task" xml:space="preserve"><value>打開計算機，計算 12 加 44</value></data>
   <data name="Preview_Clicking" xml:space="preserve"><value>在計算機中按一下「+」</value></data>
   <data name="Preview_Steer" xml:space="preserve"><value>再加 7</value></data>
+  <data name="Bar_VoicePill" xml:space="preserve"><value>語音 · {0}</value></data>
+  <data name="Bar_VoiceHelp" xml:space="preserve"><value>按一下選擇語音輸入模型。在「設定 &gt; 語音」中設定每個模型。</value></data>
+  <data name="Service_McpToolsLabel" xml:space="preserve"><value>MCP 工具</value></data>
+  <data name="VoiceMenu_Model" xml:space="preserve"><value>語音輸入模型</value></data>
+  <data name="VoiceMenu_Windows" xml:space="preserve"><value>Windows · 本機</value></data>
+  <data name="VoiceMenu_Doubao" xml:space="preserve"><value>豆包串流語音辨識 2.0 · 火山引擎</value></data>
+  <data name="VoiceMenu_SetUp" xml:space="preserve"><value>設定…</value></data>
+  <data name="VoiceMenu_Download" xml:space="preserve"><value>下載本機模型…</value></data>
+  <data name="VoiceMenu_Language" xml:space="preserve"><value>語言</value></data>
+  <data name="VoiceMenu_Settings" xml:space="preserve"><value>語音設定…</value></data>
+  <data name="VoiceMenu_LocalRemoved" xml:space="preserve"><value>本機 · 已移除</value></data>
+  <data name="VoiceMenu_NotDownloaded" xml:space="preserve"><value>{0} · 未下載</value></data>
+  <data name="VoiceMenu_Doubao20" xml:space="preserve"><value>豆包 2.0</value></data>
+  <data name="VoiceMenu_DoubaoNotSetUp" xml:space="preserve"><value>豆包 · 尚未設定</value></data>
+  <data name="Voice_Automatic" xml:space="preserve"><value>自動（跟隨輸入方式）</value></data>
+  <data name="Voice_Local" xml:space="preserve"><value>本機</value></data>
+  <data name="Voice_ListeningLocal" xml:space="preserve"><value>聆聽中 · {0} · 本機</value></data>
+  <data name="Voice_LocalError" xml:space="preserve"><value>本機語音模型：{0}</value></data>
+  <data name="Voice_ServiceTooOld" xml:space="preserve"><value>正在執行的服務還不支援本機語音模型。請在「設定 &gt; 服務」中重新啟動服務。</value></data>
+  <data name="Voice_ServiceRefused" xml:space="preserve"><value>服務拒絕了這個請求</value></data>
+  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>無法連線到 OpenSkydive 服務</value></data>
+  <data name="Voice_ModelsTitle" xml:space="preserve"><value>語音模型</value></data>
+  <data name="Voice_ModelsNote" xml:space="preserve"><value>選擇聽你說話的模型。本機模型只在這台電腦上執行；線上模型會把語音傳送給服務商。</value></data>
+  <data name="Voice_ModelsOnlineNote" xml:space="preserve"><value>線上模型在服務商的雲端執行：準確度高，但需要連網，語音會傳送給服務商。</value></data>
+  <data name="Voice_ModelsLocalNote" xml:space="preserve"><value>本機模型在這台電腦上執行：保護隱私，下載後離線也能用。</value></data>
+  <data name="Voice_FilterAll" xml:space="preserve"><value>全部</value></data>
+  <data name="Voice_FilterOnline" xml:space="preserve"><value>線上</value></data>
+  <data name="Voice_FilterApi" xml:space="preserve"><value>API 金鑰</value></data>
+  <data name="Voice_FilterFast" xml:space="preserve"><value>快速</value></data>
+  <data name="Voice_FilterAccurate" xml:space="preserve"><value>準確</value></data>
+  <data name="Voice_Punctuation" xml:space="preserve"><value>標點</value></data>
+  <data name="Voice_Accuracy" xml:space="preserve"><value>準確度</value></data>
+  <data name="Voice_Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="Voice_RealTime" xml:space="preserve"><value>即時</value></data>
+  <data name="Voice_AfterPause" xml:space="preserve"><value>停頓後出字</value></data>
+  <data name="Voice_AddedByYou" xml:space="preserve"><value>你加入的</value></data>
+  <data name="Voice_InUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="Voice_Use" xml:space="preserve"><value>使用</value></data>
+  <data name="Voice_Download" xml:space="preserve"><value>下載</value></data>
+  <data name="Voice_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Voice_Delete" xml:space="preserve"><value>刪除</value></data>
+  <data name="Voice_Remove" xml:space="preserve"><value>移除</value></data>
+  <data name="Voice_WindowsBadge" xml:space="preserve"><value>Windows 內建</value></data>
+  <data name="Voice_WindowsDetail" xml:space="preserve"><value>**邊說邊出字**；每段語音只用一種語言。</value></data>
+  <data name="Voice_DoubaoName" xml:space="preserve"><value>豆包串流語音辨識 2.0</value></data>
+  <data name="Voice_DoubaoBadge" xml:space="preserve"><value>中文首選</value></data>
+  <data name="Voice_DoubaoDetail" xml:space="preserve"><value>火山引擎的雲端模型：**中文、人名和中英混說辨識能力強**。語音會傳送到火山引擎。</value></data>
+  <data name="Voice_ChineseEnglish" xml:space="preserve"><value>中文、英語</value></data>
+  <data name="Voice_Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Voice_SetUp" xml:space="preserve"><value>設定</value></data>
+  <data name="Voice_Save" xml:space="preserve"><value>儲存</value></data>
+  <data name="Voice_DoubaoSaved" xml:space="preserve"><value>Access Token 已存入 Windows 認證管理員。語音使用豆包串流語音辨識 2.0，帶二遍糾錯和語意順滑。</value></data>
+  <data name="Voice_DoubaoHelp" xml:space="preserve"><value>在火山引擎語音主控台建立一個已開通豆包串流語音辨識 2.0 的應用程式。語音會傳送到火山引擎。</value></data>
+  <data name="Voice_AddModel" xml:space="preserve"><value>加入模型…</value></data>
+  <data name="Voice_AddFolder" xml:space="preserve"><value>加入資料夾…</value></data>
+  <data name="Voice_Name" xml:space="preserve"><value>名稱</value></data>
+  <data name="Voice_DownloadLink" xml:space="preserve"><value>下載連結</value></data>
+  <data name="Voice_Sha256" xml:space="preserve"><value>SHA-256（選填）</value></data>
+  <data name="Voice_AddAndDownload" xml:space="preserve"><value>加入並下載</value></data>
+  <data name="Voice_LocalFooter" xml:space="preserve"><value>本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 模型都可以：串流的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附 tokens.txt 即可。</value></data>
+  <data name="Voice_LocalFooterRuntime" xml:space="preserve"><value>本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 模型都可以：串流的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附 tokens.txt 即可。第一次下載會一併下載執行環境（{0}）。</value></data>
+  <data name="Voice_SectionVoice" xml:space="preserve"><value>語音</value></data>
+  <data name="Voice_ListenOnOpen" xml:space="preserve"><value>打開命令列時開始聆聽</value></data>
+  <data name="Voice_LangMul" xml:space="preserve"><value>多語種</value></data>
+  <data name="Voice_ListSeparator" xml:space="preserve"><value>、</value></data>
+  <data name="Rt_XASRChineseEnglish" xml:space="preserve"><value>X-ASR 中英雙語</value></data>
+  <data name="Rt_StreamsasyoutalkinChineseandEnglishmixedwithpunctuationint8160mschunks" xml:space="preserve"><value>**邊說邊出字**，中英混說，**自帶標點**；int8，160 毫秒分塊</value></data>
+  <data name="Rt_ZipformerChinese14M" xml:space="preserve"><value>Zipformer 中文 14M</value></data>
+  <data name="Rt_SmallandfastforslowerMacsandPCsChineseonly" xml:space="preserve"><value>**小而快**，適合較慢的 Mac 和電腦；僅中文</value></data>
+  <data name="Rt_BestforChineseandEnglish" xml:space="preserve"><value>中英混說首選</value></data>
+  <data name="Rt_MostaccurateforChinese" xml:space="preserve"><value>中文最準</value></data>
+  <data name="Rt_Mostlanguages" xml:space="preserve"><value>語言最多</value></data>
+  <data name="Rt_BestforEnglish" xml:space="preserve"><value>英文首選</value></data>
+  <data name="Rt_Smallest" xml:space="preserve"><value>最小</value></data>
+  <data name="Rt_SenseVoiceSmall" xml:space="preserve"><value>SenseVoice Small</value></data>
+  <data name="Rt_Whisperlargev3turbo" xml:space="preserve"><value>Whisper large-v3 turbo</value></data>
+  <data name="Rt_Whisperbase" xml:space="preserve"><value>Whisper base</value></data>
+  <data name="Rt_ParakeetTDT110M" xml:space="preserve"><value>Parakeet TDT 110M</value></data>
+  <data name="Rt_VeryaccurateonChinesealsoCantoneseEnglishJapaneseandKoreanwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**中文辨識很準**，也支援粵語、英語、日語和韓語，**自帶標點**；每次停頓後出字</value></data>
+  <data name="Rt_OpenAIsopensourceWhisperabout100languageswithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**OpenAI 開源的 Whisper**：約 100 種語言，**自帶標點**；每次停頓後出字</value></data>
+  <data name="Rt_AsmallWhisperforslowercomputersabout100languagesthetextappearsaftereachpause" xml:space="preserve"><value>**小號 Whisper**，適合較慢的電腦；約 100 種語言；每次停頓後出字</value></data>
+  <data name="Rt_NVIDIAsfastEnglishmodelwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**NVIDIA 的快速英文模型**，**自帶標點**；每次停頓後出字</value></data>
 </root>

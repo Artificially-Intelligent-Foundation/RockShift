@@ -14,6 +14,7 @@ public sealed partial class HudModel : IDisposable
 {
     readonly DispatcherQueue dispatcher;
     readonly AgentClient client;
+    readonly string serviceUrl;
     readonly VoiceInput voice;
     readonly CancellationTokenSource cts = new();
     readonly List<string> transcript = [];
@@ -31,16 +32,19 @@ public sealed partial class HudModel : IDisposable
     public string Text { get; set; } = "";
     public string Activity { get; private set; } = "";
     public string ListeningStatus { get; private set; } = "";
-    public bool Expanded { get; set; }
+    /// <summary>The panel has room under the status row for an open menu (Voice or Agent), as the macOS HUDModel.menu(_:needsRoom:).</summary>
+    public bool Expanded => menusNeedingRoom.Count > 0;
+    readonly HashSet<string> menusNeedingRoom = new(StringComparer.Ordinal);
+    public void Menu(string name, bool needsRoom) { if (needsRoom) menusNeedingRoom.Add(name); else menusNeedingRoom.Remove(name); }
+    /// <summary>Closes every menu (a run starts, the bar is reset).</summary>
+    public event Action? MenusClosed;
+    void CloseMenus() { if (menusNeedingRoom.Count == 0) return; menusNeedingRoom.Clear(); MenusClosed?.Invoke(); }
     public bool OutputOpen { get; private set; }
     public bool StartFresh { get; private set; }
     public string? LastRunId { get; private set; }
     public HealthStatus? Health { get; private set; }
     public IReadOnlyList<string> Transcript => transcript;
     public IReadOnlyList<double> Levels => levels;
-    public string SpeechLanguage { get; set; } = "en-US";
-    public DoubaoAsr.Credentials? DoubaoCredentials { get; set; }
-    public bool VoiceRewrite { get; set; } = true;
     public bool IsBusy => Phase == HudPhase.Running || IsListening;
 
     public HudMode Mode => StartFresh ? HudMode.Fresh : Phase == HudPhase.Running ? HudMode.Steer : LastRunId is not null ? HudMode.ContinueLast : HudMode.Fresh;
@@ -54,6 +58,7 @@ public sealed partial class HudModel : IDisposable
     public HudModel(DispatcherQueue dispatcher, string serviceUrl = "http://127.0.0.1:18790")
     {
         this.dispatcher = dispatcher;
+        this.serviceUrl = serviceUrl;
         client = new AgentClient(serviceUrl);
         voice = new VoiceInput(dispatcher);
 
@@ -107,7 +112,7 @@ public sealed partial class HudModel : IDisposable
         StartFresh = true;
         LastRunId = null;
         Text = "";
-        if (Phase is not (HudPhase.Running or HudPhase.Queued)) { Phase = HudPhase.Idle; Activity = ""; Expanded = false; OutputOpen = false; }
+        if (Phase is not (HudPhase.Running or HudPhase.Queued)) { Phase = HudPhase.Idle; Activity = ""; CloseMenus(); OutputOpen = false; }
         Notify();
     }
 
@@ -124,7 +129,7 @@ public sealed partial class HudModel : IDisposable
         queued.Clear();
         Phase = HudPhase.Idle;
         Activity = "";
-        Expanded = false;
+        CloseMenus();
         OutputOpen = false;
         Notify();
     }
@@ -140,7 +145,7 @@ public sealed partial class HudModel : IDisposable
         Phase = HudPhase.Idle;
         Activity = Loc.T("Bar_Stopped");
         Note(Activity);
-        Expanded = false;
+        CloseMenus();
         OutputOpen = false;
         RunEnded?.Invoke(activeAgentId);
         activeAgentId = null;
@@ -163,7 +168,7 @@ public sealed partial class HudModel : IDisposable
         transcript.Clear();
         transcript.Add(line);
         streaming = false;
-        Expanded = false;
+        CloseMenus();
         OutputOpen = false;
         Notify();
         RunStarted?.Invoke();

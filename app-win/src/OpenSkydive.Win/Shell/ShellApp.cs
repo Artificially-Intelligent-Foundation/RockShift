@@ -33,7 +33,7 @@ public sealed class ShellApp : IDisposable
             {
                 _commandBar = new OpenSkydive.CommandBar.CommandBarHost(
                     Supervisor.BaseUri.ToString().TrimEnd('/'),
-                    onOpenSettings: () => _dispatcher.TryEnqueue(() => ShowSettings()));
+                    onOpenSettings: () => _dispatcher.TryEnqueue(() => ShowSettings(SettingsPanes.TakeRequest() ?? SettingsPaneId.General)));
                 _commandBar.ApplyScale(AppPrefs.Shared.HudScale);
             }
             return _commandBar;

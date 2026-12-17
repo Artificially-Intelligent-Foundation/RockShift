@@ -18,7 +18,7 @@ public sealed class HudWindow : IDisposable
 {
     const double BaseWidth = 600;
     const double BaseHeight = 136;
-    const double ExpandedExtra = 300;
+    const double ExpandedExtra = 340;
 
     readonly Window window;
     readonly HudBackdrop backdrop = new();
@@ -132,6 +132,8 @@ public sealed class HudWindow : IDisposable
         {
             window.Activate();
             TakeKeyboard();
+            // Summoning the bar starts listening when Settings > Voice asks for it (macOS HUDController listenOnOpen).
+            if (AppPrefs.Shared.ListenOnOpen && !Model.IsListening) Model.ToggleListening();
         }
         else
         {
@@ -145,6 +147,8 @@ public sealed class HudWindow : IDisposable
         var cli = Environment.GetCommandLineArgs();
         if (cli.Any(a => a.Equals("--agent-menu-open", StringComparison.OrdinalIgnoreCase)))
             view.SetAgentMenuOpen(true);
+        if (cli.Any(a => a.Equals("--voice-menu-open", StringComparison.OrdinalIgnoreCase)))
+            view.SetVoiceMenuOpen(true);
         window.DispatcherQueue.TryEnqueue(() => { view.Refresh(); ResizeForContent(); });
     }
 
