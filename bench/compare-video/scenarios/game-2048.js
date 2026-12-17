@@ -48,6 +48,12 @@ export default {
     end tell`);
     const ok = await until(async () => (await titles()).length > 0, 10000, 300);
     if (!ok) throw new Error("Chrome did not show the 2048 page");
+    // Starting Chrome with no window opens a blank one too; it would sit in the frame behind the game.
+    await applescript(`tell ${CHROME}
+      repeat with i from (count of windows) to 1 by -1
+        if (count of tabs of window i) is 1 and (URL of active tab of window i) is "chrome://newtab/" then close window i
+      end repeat
+    end tell`).catch(() => {});
     saveState(ID, {});
   },
   async readback() {

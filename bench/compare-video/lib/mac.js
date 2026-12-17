@@ -100,14 +100,20 @@ async function PROC(bundle) {
   const all = (await apps()).filter((a) => a.bundle === bundle);
   const pick = all.find((a) => /^\/(System\/)?Applications\//.test(a.path ?? "")) ?? all[0];
   const who = pick ? `first process whose unix id is ${pick.pid}` : `first process whose bundle identifier is ${asq(bundle)}`;
+  // "w" is the front standard window: a browser bubble ("Translate this page?") can be window 1.
   return `tell application "System Events"
-  tell (${who})`;
+  tell (${who})
+    set w to missing value
+    try
+      set w to first window whose subrole is "AXStandardWindow"
+    end try
+    if w is missing value and (count of windows) > 0 then set w to window 1`;
 }
 export async function windowFrame(bundle) {
   const out = await applescript(`${await PROC(bundle)}
-    if (count of windows) is 0 then return ""
-    set {px, py} to position of window 1
-    set {sw, sh} to size of window 1
+    if w is missing value then return ""
+    set {px, py} to position of w
+    set {sw, sh} to size of w
     return (px as text) & "," & (py as text) & "," & (sw as text) & "," & (sh as text)
   end tell
 end tell`).catch(() => "");
@@ -118,10 +124,11 @@ end tell`).catch(() => "");
 // Size first, then position (twice): a window with a fixed width is otherwise re-placed by the
 // size change.
 export const setWindowFrame = async (bundle, f) => applescript(`${await PROC(bundle)}
-    set size of window 1 to {${Math.round(f.w)}, ${Math.round(f.h)}}
-    set position of window 1 to {${Math.round(f.x)}, ${Math.round(f.y)}}
+    if w is missing value then return
+    set size of w to {${Math.round(f.w)}, ${Math.round(f.h)}}
+    set position of w to {${Math.round(f.x)}, ${Math.round(f.y)}}
     delay 0.2
-    set position of window 1 to {${Math.round(f.x)}, ${Math.round(f.y)}}
+    set position of w to {${Math.round(f.x)}, ${Math.round(f.y)}}
   end tell
 end tell`).catch(() => null);
 
