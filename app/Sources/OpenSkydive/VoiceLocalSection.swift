@@ -154,10 +154,11 @@ struct VoiceLocalSection: View {
             chips.append(chip("globe", Text(verbatim: m.languages.map { AppLanguage.locale.localizedString(forLanguageCode: $0) ?? $0 }.joined(separator: ", "))))
         }
         if m.punctuation == true { chips.append(chip("quote.opening", Text("Punctuation"))) }
+        chips.append(m.streaming == false ? chip("text.badge.checkmark", Text("After each pause")) : chip("clock", Text("Real-time")))
         chips.append(chip("internaldrive", m.builtin ? Text("Local") : Text("Added by you")))
         return card(icon: BrandTile(brand: m.brand, symbol: m.builtin ? "waveform" : "folder"),
                     name: Text(verbatim: m.displayName),
-                    highlight: m.recommended == true ? Text("Best for Chinese and English") : m.builtin ? Text("Smallest") : nil, engine: m.installed ? engine : nil,
+                    highlight: m.badge.map { Text(verbatim: localizedLookup($0)) }, engine: m.installed ? engine : nil,
                     detail: Text((try? AttributedString(markdown: m.displayDetail)) ?? AttributedString(m.displayDetail)), chips: chips, error: m.error) {
             if m.downloading {
                 ProgressView(value: m.progress).frame(width: 90)
@@ -238,9 +239,9 @@ struct VoiceLocalSection: View {
     /// The runtime size only once the service has said it (and only while the runtime is still to download).
     private var footer: Text {
         guard let r = local.list?.runtime, r.size > 0, !r.installed else {
-            return Text("Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt.")
+            return Text("Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt.")
         }
-        return Text("Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt. The first download adds the runtime (\(Self.megabytes(r.size))).")
+        return Text("Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt. The first download adds the runtime (\(Self.megabytes(r.size))).")
     }
 
     private func refreshToken() { tokenSaved = DoubaoASR.readToken(appID: settings.doubaoAppID) != nil }

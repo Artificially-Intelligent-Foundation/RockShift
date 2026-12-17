@@ -36,3 +36,16 @@
 "**Streams as you talk** in Chinese and English mixed, **with punctuation**; int8, 160 ms chunks" = "**邊說邊出字**，中英混說，**自帶標點**；int8，160 毫秒分塊";
 "Zipformer Chinese 14M" = "Zipformer 中文 14M";
 "**Small and fast**, for slower Macs and PCs; Chinese only" = "**小而快**，適合較慢的 Mac 和電腦；僅中文";
+"Best for Chinese and English" = "中英混說首選";
+"Most accurate for Chinese" = "中文最準";
+"Most languages" = "語言最多";
+"Best for English" = "英文首選";
+"Smallest" = "最小";
+"SenseVoice Small" = "SenseVoice Small";
+"Whisper large-v3 turbo" = "Whisper large-v3 turbo";
+"Whisper base" = "Whisper base";
+"Parakeet TDT 110M" = "Parakeet TDT 110M";
+"**Very accurate on Chinese**, also Cantonese, English, Japanese and Korean, **with punctuation**; the text appears after each pause" = "**中文辨識很準**，也支援粵語、英語、日語和韓語，**自帶標點**；每次停頓後出字";
+"**OpenAI's open-source Whisper**: about 100 languages, **with punctuation**; the text appears after each pause" = "**OpenAI 開源的 Whisper**：約 100 種語言，**自帶標點**；每次停頓後出字";
+"**A small Whisper** for slower computers; about 100 languages; the text appears after each pause" = "**小號 Whisper**，適合較慢的電腦；約 100 種語言；每次停頓後出字";
+"**NVIDIA's fast English model**, **with punctuation**; the text appears after each pause" = "**NVIDIA 的快速英文模型**，**自帶標點**；每次停頓後出字";

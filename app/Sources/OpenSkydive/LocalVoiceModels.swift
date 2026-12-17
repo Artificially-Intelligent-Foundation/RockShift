@@ -11,6 +11,10 @@ struct LocalVoiceModel: Decodable, Identifiable, Equatable {
     var size: Int
     var builtin: Bool
     var recommended: Bool?
+    /// The card's highlight from the catalog ("Most languages"), in English; Runtime.strings translates it.
+    var badge: String?
+    /// False for a whole-utterance model (Whisper, SenseVoice): its text appears after each pause.
+    var streaming: Bool?
     /// 1-5 dots in the model card; 0 or missing for a model the user added.
     var accuracy: Int?
     var speed: Int?

@@ -423,7 +423,7 @@
 "Download" = "下載";
 "In use" = "使用中";
 "Local models" = "本機模型";
-"Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt. The first download adds the runtime (%@)." = "本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 串流模型都可以：附 tokens.txt 的 transducer、paraformer 或 CTC 模型。第一次下載會一併下載執行環境（%@）。";
+"Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt. The first download adds the runtime (%@)." = "本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 模型都可以：串流的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附 tokens.txt 即可。第一次下載會一併下載執行環境（%@）。";
 "Local voice models need an Apple silicon or Intel Mac, or a 64-bit Windows PC." = "本機語音模型需要 Apple 晶片或 Intel 晶片的 Mac，或 64 位元 Windows 電腦。";
 "Local" = "本機";
 "SHA-256 (optional)" = "SHA-256（選填）";
@@ -437,7 +437,7 @@
 "The OpenSkydive service is not reachable" = "無法連線到 OpenSkydive 服務";
 "Choose a folder with a sherpa-onnx streaming model (tokens.txt and .onnx files)" = "選擇含有 sherpa-onnx 串流模型的資料夾（tokens.txt 和 .onnx 檔案）";
 "The running service has no local voice models yet. Restart it in Settings > Service." = "正在執行的服務還不支援本機語音模型。請在「設定 > 服務」中重新啟動服務。";
-"Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx streaming model works: a transducer, paraformer or CTC model with its tokens.txt." = "本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 串流模型都可以：附 tokens.txt 的 transducer、paraformer 或 CTC 模型。";
+"Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt." = "本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 模型都可以：串流的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附 tokens.txt 即可。";
 
 /* Settings > Voice > Voice models (VoiceLocalSection) */
 "Voice models" = "語音模型";
@@ -478,3 +478,4 @@
 "Best for Chinese" = "中文首選";
 "Volcengine's cloud model: **strong on Chinese, names and mixed speech**. Audio is sent to Volcengine." = "火山引擎的雲端模型：**中文、人名和中英混說辨識能力強**。語音會傳送到火山引擎。";
 "Chinese, English" = "中文、英語";
+"After each pause" = "停頓後出字";

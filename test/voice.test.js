@@ -42,8 +42,21 @@ test("model folders are recognised by their files, int8 first", () => {
   assert.equal(detectModel(join(tmp(), "missing")), null);
 });
 
+test("whole-utterance models run offline: Whisper, SenseVoice, Parakeet; a catalog engine wins over names", () => {
+  const whisper = detectModel(touch(join(tmp(), "sherpa-onnx-whisper-base"), "base-tokens.txt", "base-encoder.int8.onnx", "base-decoder.int8.onnx"));
+  assert.equal(whisper.mode, "offline");
+  assert.match(whisper.modelConfig.whisper.encoder, /base-encoder\.int8\.onnx$/);
+  const sense = detectModel(touch(join(tmp(), "sherpa-onnx-sense-voice-zh-en"), "tokens.txt", "model.int8.onnx"));
+  assert.deepEqual([sense.kind, sense.mode], ["sense-voice", "offline"]);
+  const nemo = detectModel(touch(join(tmp(), "sherpa-onnx-nemo-parakeet_tdt"), "tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx"));
+  assert.equal(nemo.modelConfig.modelType, "nemo_transducer");
+  const plain = touch(tmp(), "tokens.txt", "encoder.onnx", "decoder.onnx", "joiner.onnx");
+  assert.equal(detectModel(plain).mode, "online");
+  assert.equal(detectModel(plain, "nemo-transducer").mode, "offline");
+});
+
 test("a runtime exists for Apple silicon, Intel Macs and Windows x64 only", () => {
-  assert.deepEqual(runtimeFor("darwin", "arm64").packages.map((p) => p.name), ["sherpa-onnx-node", "sherpa-onnx-darwin-arm64"]);
+  assert.deepEqual(runtimeFor("darwin", "arm64").packages.map((p) => p.name), ["sherpa-onnx-node", "sherpa-onnx-darwin-arm64", "silero_vad.onnx"]);
   assert.equal(runtimeFor("win32", "x64").packages[1].name, "sherpa-onnx-win-x64");
   assert.match(runtimeFor("win32", "x64").packages[1].url, /^https:\/\/registry\.npmjs\.org\/sherpa-onnx-win-x64\/-\/sherpa-onnx-win-x64-2\.0\.4\.tgz$/);
   assert.equal(runtimeFor("linux", "riscv64"), null);
@@ -99,7 +112,7 @@ test("install downloads the runtime and the model; remove deletes the model", as
 
 test("models are added by folder or by link; a folder without a model is refused", async () => {
   const { voice, srv } = await fixture();
-  assert.throws(() => voice.add({ name: "Empty", path: tmp() }), /no sherpa-onnx streaming model/);
+  assert.throws(() => voice.add({ name: "Empty", path: tmp() }), /no sherpa-onnx model/);
   assert.throws(() => voice.add({ name: "Bad", url: "ftp://x" }), /download link/);
   const folder = touch(tmp(), "tokens.txt", "model.onnx");
   const id = voice.add({ name: "Mine", path: folder });

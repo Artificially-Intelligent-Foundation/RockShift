@@ -35,7 +35,12 @@ export class VoiceModels {
   runtimeDir() { return join(this.dir, "runtime", this.runtime?.id ?? "none"); }
 
   runtimeInstalled() {
-    return !!this.runtime && this.runtime.packages.every((p) => existsSync(join(this.runtimeDir(), "node_modules", p.name, "package.json")));
+    return !!this.runtime && this.runtime.packages.every((p) => this.hasPart(p));
+  }
+
+  /** A runtime part on disk: an npm package, or a raw file (the VAD model) beside node_modules. */
+  hasPart(p) {
+    return existsSync(p.raw ? join(this.runtimeDir(), p.name) : join(this.runtimeDir(), "node_modules", p.name, "package.json"));
   }
 
   /** What Settings shows: the runtime, then every model with its state. */
@@ -46,7 +51,7 @@ export class VoiceModels {
       models: this.entries().map((e) => {
         const job = this.jobs.get(e.id);
         return { id: e.id, name: e.name, detail: e.detail ?? "", languages: e.languages ?? [], size: e.size ?? 0,
-          builtin: !!e.builtin, recommended: !!e.recommended, accuracy: e.accuracy ?? 0, speed: e.speed ?? 0, punctuation: !!e.punctuation, brand: e.brand ?? null, url: e.url ?? null, path: e.path ?? null, installed: !job && !!detectModel(this.modelDir(e)),
+          builtin: !!e.builtin, recommended: !!e.recommended, badge: e.badge ?? null, accuracy: e.accuracy ?? 0, speed: e.speed ?? 0, punctuation: !!e.punctuation, brand: e.brand ?? null, url: e.url ?? null, path: e.path ?? null, installed: !job && !!detectModel(this.modelDir(e), e.engine), streaming: e.engine ? e.engine === "online" : detectModel(this.modelDir(e))?.mode !== "offline",
           state: job?.state ?? "idle", progress: job?.progress ?? 0, error: job?.error ?? e.error ?? null };
       }),
     };
@@ -71,28 +76,35 @@ export class VoiceModels {
   }
 
   async run(e, job) {
-    const downloads = join(this.dir, "downloads");
-    const parts = [];
-    if (!this.runtimeInstalled()) parts.push(...this.runtime.packages.map((p) => ({ ...p, runtime: true })));
-    if (e.url) parts.push({ name: e.id, url: e.url, size: e.size, sha256: e.sha256 });
-    const total = parts.reduce((n, p) => n + (p.size || 0), 0) || 1;
+    const missing = this.runtime.packages.filter((p) => !this.hasPart(p)).map((p) => ({ ...p, runtime: true }));
+    const model = e.url ? [{ name: e.id, url: e.url, size: e.size, sha256: e.sha256 }] : [];
+    const total = [...missing, ...model].reduce((n, p) => n + (p.size || 0), 0) || 1;
     let done = 0;
-    for (const p of parts) {
-      const file = join(downloads, `${p.name}.archive`);
-      await download(p.url, file, { sha256: p.sha256, sha512: p.sha512, signal: job.abort.signal,
-        onProgress: (got) => { job.progress = Math.min(0.99, (done + got) / total); } });
-      done += p.size || 0;
-      const dest = p.runtime ? join(this.runtimeDir(), "node_modules", p.name) : join(this.dir, "models", `${e.id}.unpacking`);
-      rmSync(dest, { recursive: true, force: true });
-      await extract(file, dest, p.runtime ? 1 : 0);
-      rmSync(file, { force: true });
-      if (!p.runtime) {
-        if (!detectModel(dest)) { rmSync(dest, { recursive: true, force: true }); throw new Error("the archive holds no sherpa-onnx streaming model (tokens.txt with encoder/decoder/joiner, paraformer or CTC .onnx files)"); }
-        rmSync(this.modelDir(e), { recursive: true, force: true });
-        renameSync(dest, this.modelDir(e));
-      }
+    const progress = (got) => { job.progress = Math.min(0.99, (done + got) / total); };
+    if (missing.length) {
+      // Several downloads started together share one runtime download (the same files on disk).
+      this.runtimeJob ??= (async () => { for (const p of missing) await this.fetchPart(p, e, job.abort.signal, progress); })()
+        .finally(() => { this.runtimeJob = null; });
+      await this.runtimeJob;
+      done += missing.reduce((n, p) => n + (p.size || 0), 0);
     }
-    if (!detectModel(this.modelDir(e))) throw new Error(`no model files in ${this.modelDir(e)}`);
+    for (const p of model) await this.fetchPart(p, e, job.abort.signal, progress);
+    if (!detectModel(this.modelDir(e), e.engine)) throw new Error(`no model files in ${this.modelDir(e)}`);
+  }
+
+  /** Downloads one part: a raw runtime file, an npm package (unpacked into node_modules) or the model. */
+  async fetchPart(p, e, signal, progress) {
+    const file = p.raw ? join(this.runtimeDir(), p.name) : join(this.dir, "downloads", `${p.name}.archive`);
+    await download(p.url, file, { sha256: p.sha256, sha512: p.sha512, signal, onProgress: progress });
+    if (p.raw) return;
+    const dest = p.runtime ? join(this.runtimeDir(), "node_modules", p.name) : join(this.dir, "models", `${e.id}.unpacking`);
+    rmSync(dest, { recursive: true, force: true });
+    await extract(file, dest, p.runtime ? 1 : 0);
+    rmSync(file, { force: true });
+    if (p.runtime) return;
+    if (!detectModel(dest, e.engine)) { rmSync(dest, { recursive: true, force: true }); throw new Error("the archive holds no sherpa-onnx model (tokens.txt with transducer, paraformer, CTC, Whisper or SenseVoice .onnx files)"); }
+    rmSync(this.modelDir(e), { recursive: true, force: true });
+    renameSync(dest, this.modelDir(e));
   }
 
   cancel(id) { this.jobs.get(id)?.abort.abort(); }
@@ -101,7 +113,7 @@ export class VoiceModels {
   add({ name, url, sha256, path }) {
     const label = String(name || "").trim() || (path ? path.split(/[\\/]/).filter(Boolean).pop() : "Custom model");
     if (path) {
-      if (!detectModel(path)) throw new Error(`no sherpa-onnx streaming model in ${path}`);
+      if (!detectModel(path)) throw new Error(`no sherpa-onnx model in ${path}`);
     } else if (!/^https?:\/\//.test(url || "")) {
       throw new Error("give a download link (https://…) or a folder");
     }
@@ -136,7 +148,7 @@ export class VoiceModels {
   async ready(id) {
     const e = this.entry(id);
     if (!e) throw new Error(`unknown voice model: ${id}`);
-    const found = detectModel(this.modelDir(e));
+    const found = detectModel(this.modelDir(e), e.engine);
     if (!found || !this.runtimeInstalled()) throw new Error(`voice model ${e.name} is not installed`);
     if (this.worker?.id === id) { this.touch(); return this.worker; }
     this.stop();
@@ -153,7 +165,8 @@ export class VoiceModels {
       const t = setTimeout(() => reject(new Error("voice model did not load within 60 s")), 60_000);
       child.once("message", (m) => { clearTimeout(t); m.type === "ready" ? resolve() : reject(new Error(m.message)); });
     });
-    child.send({ type: "load", runtime: this.runtimeDir(), modelConfig: found.modelConfig });
+    child.send({ type: "load", runtime: this.runtimeDir(), mode: found.mode, modelConfig: found.modelConfig,
+      vad: join(this.runtimeDir(), "silero_vad.onnx") });
     try { await w.ready; } catch (err) { this.stop(); throw err; }
     this.log(`voice: model ${id} loaded (${found.kind})`);
     this.touch();
