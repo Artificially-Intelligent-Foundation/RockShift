@@ -71,6 +71,9 @@ export default {
     await sh("open", ["-g", "-b", PREVIEW, FILE]);
   },
   async readback() {
+    // An Apple event would start Numbers with no document, and its iCloud Open panel (personal file
+    // names) then blocks quitting it: read nothing until a tool has started Numbers.
+    if (!(await isRunning(NUMBERS))) return fail("no Numbers document open (Numbers not running)");
     let list;
     try { list = await tables(); } catch (e) { return fail(`Numbers not readable: ${e.message.slice(0, 120)}`); }
     for (const t of list) {
