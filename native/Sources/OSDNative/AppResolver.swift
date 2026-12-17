@@ -109,7 +109,8 @@ enum AppResolver {
     }
 
     /// Several processes may share a bundle id or name (a main app beside its tray helper and
-    /// nested service apps): take the regular app with a window (InstancePick).
+    /// nested service apps, a second browser copy a tool started): take the regular app at the
+    /// location LaunchServices opens for its bundle id, else one with a window (InstancePick).
     private static func pick(_ apps: [NSRunningApplication]) -> NSRunningApplication? {
         if apps.count < 2 { return apps.first }
         let candidates = apps.map { app in
@@ -117,7 +118,10 @@ enum AppResolver {
                 pid: app.processIdentifier,
                 regular: app.activationPolicy == .regular,
                 hasWindow: mainWindow(pid: app.processIdentifier) != nil,
-                hidden: app.isHidden
+                hidden: app.isHidden,
+                registered: app.bundleIdentifier.map {
+                    InstancePick.sameBundle(app.bundleURL, NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0))
+                } ?? false
             )
         }
         return InstancePick.best(candidates).map { apps[$0] }

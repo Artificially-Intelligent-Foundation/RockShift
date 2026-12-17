@@ -26,3 +26,15 @@ test("one process, names and paths pass through", async () => {
   assert.equal(await names.resolve("/Applications/V.app"), "/Applications/V.app");
   assert.equal(foregroundPath("ASN:0x0-0x1-x:", []), null);
 });
+
+test("several Foreground copies of one id go to the helper by id, not the first one listed", async () => {
+  // A debug-port browser copy listed before the user's own: list order says nothing about intent.
+  const find = 'ASN:0x0-0x1-"Google Chrome": ASN:0x0-0x2-"Google Chrome": ASN:0x0-0x3-"Google Chrome":';
+  const info = {
+    "0x0-0x1": 'bundle path="/Users/x/Applications/Debug 9225.app"\n type="Foreground"',
+    "0x0-0x2": 'bundle path="/Applications/Google Chrome.app"\n type="Foreground"',
+    "0x0-0x3": 'bundle path="/Users/x/Library/Caches/headless/Google Chrome.app"\n type="BackgroundOnly"',
+  };
+  const names = new AppNames({ exec: async (args) => (args[0] === "find" ? find : info[args.at(-1).replace("ASN:", "")]) });
+  assert.equal(await names.resolve("com.google.Chrome"), "com.google.Chrome");
+});
