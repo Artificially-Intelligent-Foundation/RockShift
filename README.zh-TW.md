@@ -10,6 +10,8 @@
 
 <p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="在指令列輸入「打開備忘錄，畫一隻騎腳踏車的鵜鶘」，OpenSkydive 新增一則備忘錄並一筆一筆畫出圖案"><br><sub>在指令列輸入 “Open Notes and draw a pelican riding a bicycle”（打開備忘錄，畫一隻騎腳踏車的鵜鶘）。真實錄影，已加速。</sub></p>
 
+<p align="center"><b>重現這些示範：</b><a href="docs/reproduce-demos.md">逐步指南</a>（安裝、原樣指令、五指標 Excel 腳本，英文）</p>
+
 # OpenSkydive
 
 **平台：** macOS（已推出）和 Windows 11（預覽版）；Linux 規劃中。詳見[支援的平台](#支援的平台)。
