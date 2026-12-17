@@ -7,6 +7,13 @@ namespace OpenSkydive.CommandBar;
 /// </summary>
 public sealed partial class HudModel
 {
+    static string? PreviewResult()
+    {
+        var args = Environment.GetCommandLineArgs();
+        var i = Array.FindIndex(args, a => string.Equals(a, "--preview-result", StringComparison.OrdinalIgnoreCase));
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
     public void ApplyPreview(string state, TaskBoard board)
     {
         IsListening = false;
@@ -57,7 +64,8 @@ public sealed partial class HudModel
                 Phase = HudPhase.Finished;
                 LastRunId = "preview-run";
                 OutputOpen = state.Equals("output", StringComparison.OrdinalIgnoreCase);
-                Activity = "12 + 44 = 56";
+                // `--preview-result <text>`: a long or CJK result, to check that the collapsed card wraps inside its glass.
+                Activity = PreviewResult() ?? "12 + 44 = 56";
                 transcript.Add(Loc.T("Bar_Planning"));
                 transcript.Add(Loc.T("Preview_Clicking"));
                 transcript.Add("12 + 44 = 56");

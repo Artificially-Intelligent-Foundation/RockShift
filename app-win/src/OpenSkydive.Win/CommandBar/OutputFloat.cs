@@ -161,13 +161,16 @@ internal sealed class OutputFloat : IDisposable
 
     (int W, int H) MeasurePixelSize(uint dpi)
     {
-        card.Measure(new Size(560, 400));
+        // Unbounded height: a wrapped result makes the collapsed card taller than one 40 DIP row.
+        card.Measure(new Size(560, double.PositiveInfinity));
         var cardW = model.OutputOpen
             ? 560.0
             : (card.ActualWidth > 1 ? card.ActualWidth : card.DesiredSize.Width);
         if (cardW < 40) cardW = 560;
         var dipW = Math.Clamp(cardW, 80, 560) + 2 * MarginDip;
-        var dipH = PillHeight + 2 * MarginDip + (model.OutputOpen ? TranscriptHeight + PillInset : 0);
+        var dipH = 2 * MarginDip + (model.OutputOpen
+            ? PillHeight + TranscriptHeight + PillInset
+            : Math.Max(PillHeight, Math.Ceiling(card.DesiredSize.Height)));
         var pxScale = scale * dpi / 96.0;
         return ((int)Math.Ceiling(dipW * pxScale), (int)Math.Ceiling(dipH * pxScale));
     }

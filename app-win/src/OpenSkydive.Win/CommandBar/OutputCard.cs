@@ -13,13 +13,16 @@ namespace OpenSkydive.CommandBar;
 
 /// <summary>
 /// Floating output card matching macOS <c>OutputCard.swift</c>: hugs the text width (up to 560 DIP) while collapsed,
-/// expands to full width (560 DIP) when the transcript is open, with a 40 DIP circular close disc once finished.
+/// where a longer result wraps onto more lines and the card grows down; expands to full width (560 DIP) when the
+/// transcript is open, with a 40 DIP circular close disc once finished.
 /// </summary>
 public sealed partial class OutputCard : Grid
 {
     const double MaxTotalWidth = 560;
     const double DiscSize = 40;
     const double Gap = 8;
+    /// Above and below the collapsed text: one line sits centred in a 40 DIP row (macOS <c>OutputCard.textInset</c>).
+    const double TextInset = 9;
 
     readonly Grid cardHost;
     readonly Grid iconHost;
@@ -49,30 +52,30 @@ public sealed partial class OutputCard : Grid
         ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        iconHost = new Grid { Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Center };
+        // Top-aligned on the first line of a wrapped result, as macOS aligns the symbol to the first baseline.
+        iconHost = new Grid { Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) };
         headerText = new TextBlock
         {
             FontFamily = new FontFamily("Segoe UI Variable Text"),
             FontSize = 16,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Colors.White),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxLines = 1,
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
         };
         chevron = new FontIcon
         {
             Glyph = "\uE70D",
             FontSize = 12,
             Foreground = new SolidColorBrush(Color.FromArgb(170, 255, 255, 255)),
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 5, 0, 0),
         };
 
         var headerRow = new Grid
         {
-            Height = DiscSize,
+            MinHeight = DiscSize,
             ColumnSpacing = Gap,
-            Padding = new Thickness(16, 0, 16, 0),
+            Padding = new Thickness(16, TextInset, 16, TextInset),
         };
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -167,6 +170,10 @@ public sealed partial class OutputCard : Grid
         var maxCardW = closable ? MaxTotalWidth - DiscSize - Gap : MaxTotalWidth;
 
         headerText.Text = open ? Loc.T("Bar_Output") : model.Activity;
+        // Collapsed, the whole result shows, wrapped; open, the header is one line over the transcript.
+        headerText.TextWrapping = open ? TextWrapping.NoWrap : TextWrapping.Wrap;
+        headerText.TextTrimming = open ? TextTrimming.CharacterEllipsis : TextTrimming.None;
+        headerText.MaxLines = open ? 1 : 0;
         chevron.Glyph = open ? "\uE70E" : "\uE70D";
         chevron.Visibility = model.Phase == HudPhase.Running ? Visibility.Visible : Visibility.Collapsed;
 
