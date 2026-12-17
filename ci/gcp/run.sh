@@ -11,5 +11,5 @@ secret=$(g secrets versions access latest --secret osd-ci-webhook)
 key=$(g services api-keys get-key-string "$(g services api-keys list --filter 'displayName=osd-ci-webhook' --format 'value(name)' | head -1)" --format 'value(keyString)')
 curl -fsS -X POST -H 'content-type: application/json' \
   --data "{\"ref\":\"$ref\",\"after\":\"$sha\",\"before\":\"0000000000000000000000000000000000000000\",\"deleted\":false}" \
-  "https://cloudbuild.googleapis.com/v1/projects/$PROJECT/locations/$REGION/triggers/osd-$job:webhook?key=$key&secret=$secret" >/dev/null
+  "https://cloudbuild.googleapis.com/v1/projects/$PROJECT/locations/$REGION/triggers/osd-$job:webhook?key=$key&secret=$secret&trigger=osd-$job&projectId=$PROJECT" >/dev/null
 echo "osd-$job started for ${sha:0:7}: gcloud builds list --project $PROJECT --region $REGION --limit 3"

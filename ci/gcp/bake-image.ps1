@@ -9,6 +9,11 @@ if (Test-Path C:\osd-ci\baked) { Say "already baked"; exit 0 }
 New-Item -ItemType Directory -Force C:\osd-ci | Out-Null
 Set-Location C:\osd-ci
 try {
+  # The voice tests (and model installs) unpack .tar.bz2 with the system tar: Windows Server 2022's
+  # libarchive 3.5 has no bzip2; Server 2025's, like Windows 11 24H2's, does.
+  $tar = (tar --version) -join " "
+  Say "$tar"
+  if ($tar -notmatch "bz2lib") { throw "this tar cannot read .tar.bz2" }
   $node = Attr osd-node-version
   Say "node $node"
   Invoke-WebRequest "https://nodejs.org/dist/v$node/node-v$node-x64.msi" -OutFile node.msi

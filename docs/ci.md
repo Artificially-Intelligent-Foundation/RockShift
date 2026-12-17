@@ -6,7 +6,7 @@ Cloud Build and are not posted back to GitHub.
 
 | Trigger | Runs on | Does |
 |---|---|---|
-| `osd-windows` | a push to `main` that changes `src/`, `bin/`, `test/`, `native-win/`, `ci/gcp/` or `package*.json`; every `v*` tag | `npm test` (unit tests: fakes, temp dirs, port 0) and native-win's `cargo test --locked` on Windows Server 2022 |
+| `osd-windows` | a push to `main` that changes `src/`, `bin/`, `test/`, `native-win/`, `ci/gcp/` or `package*.json`; every `v*` tag | `npm test` (unit tests: fakes, temp dirs, port 0) and native-win's `cargo test --locked` on Windows Server 2025 |
 | `osd-site` | a push to `main` that changes `site/` | publishes `site/` of `main` to `gs://mars-crm-public-media/openskydive-site`, which https://openskydive.bot serves |
 
 Live tests (`test/e2e-*.js`) need a signed-in desktop and still run on a real PC. Pull requests are not built:

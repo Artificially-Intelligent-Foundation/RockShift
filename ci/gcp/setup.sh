@@ -18,7 +18,10 @@ g iam service-accounts describe "$win_sa" >/dev/null 2>&1 ||
 site_sa="openskydive-site-deploy@$PROJECT.iam.gserviceaccount.com"
 for binding in "$win_sa roles/compute.instanceAdmin.v1" "$win_sa roles/logging.logWriter" "$site_sa roles/logging.logWriter"; do
   set -- $binding
-  g projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$1" --role "$2" --condition None >/dev/null
+  for try in 1 2 3 4 5 6; do # a new service account takes a few seconds to be known to IAM
+    g projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$1" --role "$2" --condition None >/dev/null && break
+    ((try < 6)) || exit 1; sleep 10
+  done
 done
 
 # The secret in the webhook URL, read by Cloud Build's service agent.
@@ -46,7 +49,7 @@ trigger osd-windows "$win_sa" '_REF == "refs/heads/main" || _REF.startsWith("ref
 trigger osd-site "$site_sa" '_REF == "refs/heads/main"'
 
 hook() { # trigger name: one GitHub push webhook per trigger
-  local url="https://cloudbuild.googleapis.com/v1/projects/$PROJECT/locations/$REGION/triggers/$1:webhook?key=$key&secret=$secret"
+  local url="https://cloudbuild.googleapis.com/v1/projects/$PROJECT/locations/$REGION/triggers/$1:webhook?key=$key&secret=$secret&trigger=$1&projectId=$PROJECT"
   local id
   id=$(gh api "repos/$REPO/hooks" --jq ".[] | select(.config.url | startswith(\"https://cloudbuild.googleapis.com/v1/projects/$PROJECT/locations/$REGION/triggers/$1:\")) | .id" | head -1)
   local body
