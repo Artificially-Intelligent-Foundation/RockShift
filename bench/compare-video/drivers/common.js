@@ -69,7 +69,15 @@ export async function silence(tool) {
   const undo = { freefallQuit: false };
   if (tool !== "osd") await closeOsdBar();
   if (tool !== "skydive") await closeSkydive();
-  if (tool !== "freefall") await closeFreefallBox();
+  if (tool !== "freefall") {
+    await closeFreefallBox();
+    // Freefall's consent panel ("What Freefall sends") sat on top of an osd take and opens again as
+    // soon as it is closed: quit Freefall for the other tools' takes while it shows (never answer it).
+    if ((await windows()).some((w) => w.owner === "Freefall" && w.name === "What Freefall sends")) {
+      if (!(await quit(FREEFALL))) throw new Error("Freefall did not quit");
+      undo.freefallQuit = true;
+    }
+  }
   if (tool === "skydive" && (await isRunning(FREEFALL))) {
     if (!(await quit(FREEFALL))) throw new Error("Freefall did not quit");
     undo.freefallQuit = true;
