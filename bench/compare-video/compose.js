@@ -29,10 +29,13 @@ const ENC = ["-c:v", "hevc_videotoolbox", "-b:v", "24M", "-tag:v", "hvc1", "-pix
 
 // Areas blurred in every pane of a scenario, in points of the recorded region (lib/clean.js RECT;
 // the scenario's window is parked at the same place in every take). shortcuts-build: the user's
-// own shortcut names in the library grid and the folder list (lead, 2026-12-17). Anything another
+// own shortcut names in the library grid and the folder list; game-2048: Chrome's bookmarks bar
+// (lead, 2026-12-17). Anything another
 // window shows over these areas is blurred as well.
 const BLUR = {
   "shortcuts-build": [{ x: 262, y: 255, w: 520, h: 1070 }, { x: 25, y: 470, w: 215, h: 170 }],
+  // Chrome's bookmarks bar (a bookmark title of the user's), measured at y 132-173 in the takes.
+  "game-2048": [{ x: 0, y: 128, w: 800, h: 50 }],
 };
 const REGION_W = 800;
 
