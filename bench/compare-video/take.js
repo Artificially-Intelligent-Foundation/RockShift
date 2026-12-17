@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { TOOLS } from "./drivers/index.js";
 import { TOOL_BUNDLES, TOOL_OWNERS, silence, unsilence } from "./drivers/common.js";
 import { RECT, frameWatch, park, preflight, privacyMasks, restore } from "./lib/clean.js";
-import { appNames, mainDisplay } from "./lib/mac.js";
+import { appNames, hidePids, mainDisplay, windows } from "./lib/mac.js";
 import { Recorder } from "./lib/recorder.js";
 import { appendRow, outDir } from "./lib/results.js";
 import { loadScenario } from "./lib/scenarios.js";
@@ -89,8 +89,18 @@ async function main() {
     row.masks = masks.length;
     row.maskRects = masks;
     // Nothing but the scenario apps and the tools may be in the region when recording starts.
-    const pw = frameWatch([...TOOL_OWNERS, ...(await appNames(scenario.apps))]);
+    // An app hidden a moment ago can still have a window on screen: hide what is there once more.
+    let pw = frameWatch([...TOOL_OWNERS, ...(await appNames(scenario.apps))]);
     await pw.sample(0);
+    if (pw.dirty().length) {
+      const owners = new Set(pw.dirty().map((d) => d.owner));
+      const pids = [...new Set((await windows()).filter((w) => owners.has(w.owner)).map((w) => w.pid))];
+      live.state.hidden.push(...(await hidePids(pids)));
+      writeFileSync(saved, JSON.stringify(live.state));
+      await sleep(1000);
+      pw = frameWatch([...TOOL_OWNERS, ...(await appNames(scenario.apps))]);
+      await pw.sample(0);
+    }
     if (pw.dirty().length) {
       row.pre_dirty = pw.dirty();
       throw new Error(`harness: windows in the region before recording: ${pw.dirty().map((d) => d.owner).join(", ")}`);
