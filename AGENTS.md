@@ -10,6 +10,7 @@ Repository deltas on top of the host rules in `~/.codex/AGENTS.md`. `CLAUDE.md` 
 | `src/agent/` | built-in agent loop for the HUD (planner on local, open or streaming models) | plain JavaScript |
 | `native-win/` | Windows helper (`openskydive-native.exe`): same protocol as `native/`, contract in `docs/windows-executor.md` | Rust (`windows` crate) |
 | `app/` | macOS app: menu bar, permission onboarding, settings, control HUD, service lifecycle | Swift (AppKit, SwiftUI only where it is simpler) |
+| `ci/gcp/` | CI on Google Cloud Build: Windows unit tests and the site publish (`docs/ci.md`); GitHub Actions no longer runs on push | bash, PowerShell, Cloud Build YAML |
 | `design/` | icon and brand sources (SVG, Figma exports), app icon sets | SVG and PNG |
 
 ## Requirement for users
