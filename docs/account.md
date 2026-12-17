@@ -78,7 +78,7 @@ Settings. Profile, My orders and Appearance are the MarsDataAI settings pages th
 
 | Page | Path | Shows |
 |---|---|---|
-| Profile | `profile` | avatar and name, bind phone, bind email (shown masked, e.g. `b****@example.com`), set or change password, the user ID with a copy button, contact us, sign out. Each step opens under `profile/` (`phone`, `email`, `…/verify`, `…/merge`, `password`) |
+| Profile | `profile` | avatar and name, bind phone, bind email (shown masked, e.g. `b****@example.com`), set or change password, the user ID with a copy button, contact us (the support chat; when it cannot load, mail to `support@openskydive.bot`), sign out. Each step opens under `profile/` (`phone`, `email`, `…/verify`, `…/merge`, `password`) |
 | Usage | `usage` | credits used of the plan's limit, daily credits and tokens for a date range, split by model and by key |
 | API keys | `keys` | API keys (create, name, revoke; the secret is shown once) and the signed-in devices (sign one out) |
 | Billing | `billing` | a Free card, then the plans: buy or extend one (checkout); the current plan and its end date, with Cancel subscription while a paid plan runs, or the scheduled move to Free and Resume once cancelled (see Cancelling below); the order history |
