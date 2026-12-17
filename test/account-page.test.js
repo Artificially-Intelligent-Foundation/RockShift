@@ -12,7 +12,7 @@ test("callback page: language from Accept-Language", () => {
 
 test("callback page: icon, account pill, escaped error, link back to the app", () => {
   const ok = callbackPage({ ok: true, email: "a@b.example" });
-  assert.match(ok, /<img src="data:image\/png;base64,[^"]+" alt="" width="56" height="56">/);
+  assert.match(ok, /<img src="data:image\/png;base64,[^"]+" alt="OpenSkydive" width="84" height="84">/);
   assert.match(ok, /class="pill"><i><\/i>Signed in as a@b\.example/);
   assert.match(ok, /href="openskydive:\/\/settings"/);
   const fail = callbackPage({ ok: false, message: "<script>x</script>", acceptLanguage: "zh-CN" });

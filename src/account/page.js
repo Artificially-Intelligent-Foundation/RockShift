@@ -1,8 +1,14 @@
 // The page the browser shows on its return from the website's sign-in (GET /account/callback).
-// It follows the website's connect card (marsdata.ai/openskydive/connect): a 430 px column, the app icon,
-// a 24 px rounded card, a pill for the account and a 48 px pill button. English, Simplified or Traditional
-// Chinese from the browser's Accept-Language.
-import { ICON_PNG } from "./icon.js";
+// It matches the website's OpenSkydive sign-in card (marsdata.ai, DesktopAuthPanel): the Silk still behind a
+// white 24 px rounded card, 340 px of content inside 40/32 px padding, the 84 px app icon centred above a
+// 32 px title, grey pills and the orange 48 px capsule button. English, Simplified or Traditional Chinese
+// from the browser's Accept-Language. Assets: ./assets (Silk stills from Mars CRM web/public/silk).
+import { readFileSync } from "node:fs";
+
+const asset = (name, type) => `data:${type};base64,${readFileSync(new URL(`./assets/${name}`, import.meta.url)).toString("base64")}`;
+const ICON = asset("icon.png", "image/png");
+const SILK_DAY = asset("day.webp", "image/webp");
+const SILK_NIGHT = asset("night.webp", "image/webp");
 
 const COPY = {
   en: {
@@ -30,23 +36,25 @@ export function pageLanguage(acceptLanguage = "") {
 
 const escape = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const STYLE = `:root{--canvas:#fff;--control:#f2f2f7;--pill:#fff;--text:#171719;--muted:#6e6e73;--ok:#34c759;--fail:#ff3b30}
-@media(prefers-color-scheme:dark){:root{--canvas:#000;--control:#1c1c1e;--pill:#2c2c2e;--text:#f2f2f7;--muted:#aeaeb2;--ok:#30d158;--fail:#ff453a}}
-*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--text);
+// Colours are Mars CRM tokens: bg-canvas, bg-control, text-primary/secondary, accent-orange, status colours.
+const STYLE = `:root{--canvas:#fff;--control:#f2f2f7;--text:#171719;--muted:#6e6e73;--orange:#ff8a00;--ok:#34c759;--fail:#ff3b30;--silk:url(${SILK_DAY})}
+@media(prefers-color-scheme:dark){:root{--canvas:#121212;--control:#2c2c2e;--text:#f2f2f7;--muted:#aeaeb2;--ok:#30d158;--fail:#ff453a;--silk:url(${SILK_NIGHT})}}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:#000 var(--silk) center/cover no-repeat fixed;color:var(--text);
 font:16px/23px -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","PingFang TC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:430px;min-height:100dvh;margin:0 auto;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:24px}
-.brand{display:flex;align-items:center;gap:14px}
-.brand img{width:56px;height:56px;border-radius:13px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-.brand span{font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.card{display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:24px;background:var(--control)}
-h1{margin:0;font-size:24px;line-height:32px;font-weight:700}
-p{margin:0;color:var(--muted)}
-.pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:36px;padding:6px 14px;
-border-radius:999px;background:var(--pill);font-size:14px;line-height:20px;color:var(--text);overflow-wrap:anywhere}
+main{min-height:100dvh;display:flex;padding:65px 16px}
+.card{box-sizing:content-box;width:min(340px,calc(100% - 96px));margin:auto;padding:40px 32px;border-radius:24px;
+background:var(--canvas);display:flex;flex-direction:column;align-items:center;text-align:center}
+.card img{width:84px;height:84px;margin-bottom:16px}
+h1{margin:0;font-size:32px;line-height:34px;font-weight:600}
+p{margin:8px 0 0;font-size:14px;line-height:20px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:36px;margin-top:24px;padding:8px 16px;
+border-radius:999px;background:var(--control);font-size:14px;line-height:20px;text-align:left;overflow-wrap:anywhere}
 .pill i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}.pill.fail{border-radius:18px}.pill.fail i{background:var(--fail)}
-.button{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;padding:0 20px;border-radius:999px;
-background:var(--text);color:var(--canvas);font-size:16px;font-weight:600;text-decoration:none}
-.button:active{opacity:.8}`;
+.button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:24px;padding:0 14px;border-radius:999px;
+background:var(--orange);color:#fff;font-size:14px;font-weight:600;text-decoration:none}
+.button:active{opacity:.8}
+@media(max-width:480px){main{padding:24px 16px}.card{box-sizing:border-box;width:100%;padding:40px 16px}h1{font-size:28px;line-height:32px}}`;
 
 /** The callback page: `ok` after a finished sign-in, with `email` when the account has one; else `message`. */
 export function callbackPage({ ok, email = "", message = "", acceptLanguage = "" }) {
@@ -57,9 +65,9 @@ export function callbackPage({ ok, email = "", message = "", acceptLanguage = ""
     : message ? `<span class="pill fail"><i></i>${escape(message)}</span>` : "";
   return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>OpenSkydive</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
-<link rel="icon" href="${ICON_PNG}"><style>${STYLE}</style></head><body><main>
-<div class="brand"><img src="${ICON_PNG}" alt="" width="56" height="56"><span>OpenSkydive</span></div>
-<section class="card"><h1>${ok ? c.okTitle : c.failTitle}</h1>${pill}<p>${ok ? c.okBody : c.failBody}</p>
+<link rel="icon" href="${ICON}"><style>${STYLE}</style></head><body><main>
+<section class="card"><img src="${ICON}" alt="OpenSkydive" width="84" height="84">
+<h1>${ok ? c.okTitle : c.failTitle}</h1><p>${ok ? c.okBody : c.failBody}</p>${pill}
 <a class="button" href="openskydive://settings">${c.button}</a></section>
 </main></body></html>`;
 }
