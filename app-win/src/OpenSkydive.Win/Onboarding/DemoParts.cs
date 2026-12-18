@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
+using OpenSkydive.Companion;
 using OpenSkydive.Win.Shell;
 using Windows.Foundation;
 using Windows.UI;
@@ -42,31 +43,20 @@ internal static class DemoParts
         return prev.P;
     }
 
-    /// The agent's pointer as AgentCursorGlyph draws it: accent arrow with a white edge and, 24 pt right and
-    /// down of the tip, the agent's name in a capsule tag. The tip is the element's (0, 0).
+    /// The agent's pointer exactly as the on-screen companion draws it (AgentCursorRenderer, from
+    /// AgentCursorGlyph.swift): the rounded accent pointer with its soft aura and the capsule name tag, never the
+    /// system arrow. The tip is the element's (0, 0).
     public static Canvas MakeAgentPointer(string agent = "OpenSkydive")
     {
         var canvas = new Canvas { Width = 200, Height = 52, IsHitTestVisible = false };
-        canvas.Children.Add(MakeArrow(Ember, Colors.White));
-        var tag = OpenSkydive.Design.Controls.Capsule.Apply(new Border
-        {
-            Padding = new Thickness(8, 3.5, 8, 3.5),
-            MaxWidth = 168,
-            Background = new SolidColorBrush(Ember),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(71, 255, 255, 255)),
-            BorderThickness = new Thickness(0.6),
-            Child = new TextBlock
-            {
-                Text = agent, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Colors.White), TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap
-            }
-        });
-        Canvas.SetLeft(tag, 24);
-        Canvas.SetTop(tag, 24);
-        canvas.Children.Add(tag);
+        var glyph = AgentCursorImage.Create(agent);
+        Canvas.SetLeft(glyph, -AgentCursorRenderer.TipDipX);
+        Canvas.SetTop(glyph, -AgentCursorRenderer.TipDipY);
+        canvas.Children.Add(glyph);
         return canvas;
     }
 
+    /// <summary>The system arrow, for the user's own pointer in the demos (NSCursor.arrow on macOS).</summary>
     public static Polygon MakeArrow(Color fill, Color stroke) => new()
     {
         Fill = new SolidColorBrush(fill),

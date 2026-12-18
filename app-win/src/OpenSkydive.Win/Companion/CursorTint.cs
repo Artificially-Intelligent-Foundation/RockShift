@@ -48,9 +48,10 @@ public sealed record CursorTint(string Id, Color Color, Color[]? Gradient = null
     public static CursorTint PreferredFor(string agent)
     {
         if (ThemeFor(agent) is { } theme) return theme;
-        var hash = 0;
-        foreach (var ch in agent) hash = unchecked(hash * 31 + ch);
-        return Fallbacks[Math.Abs(hash) % Fallbacks.Length];
+        // Same hash as CursorTint.swift: 64-bit wrapping h = h * 31 + scalar over Unicode scalars.
+        long hash = 0;
+        foreach (var rune in agent.EnumerateRunes()) hash = unchecked(hash * 31 + rune.Value);
+        return Fallbacks[(int)(hash == long.MinValue ? 0 : Math.Abs(hash) % Fallbacks.Length)];
     }
 
     public static CursorTint Assign(string agent, IEnumerable<CursorTint> taken)
