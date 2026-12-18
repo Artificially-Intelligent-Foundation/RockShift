@@ -14,7 +14,7 @@ namespace OpenSkydive.CommandBar;
 /// default), stopped by Esc / the stop shortcut, voiced by Left Ctrl, scaled
 /// 70–160 %, and non-activating unless typing.
 /// </summary>
-public sealed class HudWindow : IDisposable
+public sealed partial class HudWindow : IDisposable
 {
     const double BaseWidth = 600;
     const double BaseHeight = 136;
@@ -41,7 +41,6 @@ public sealed class HudWindow : IDisposable
     bool hasUserDragged;
     bool hasCliScale;
     bool focusPending;
-    (bool WasVisible, string Draft)? beforeHold;
 
     public HudModel Model { get; }
     public bool IsVisible => visible;
@@ -86,18 +85,7 @@ public sealed class HudWindow : IDisposable
         view.Refresh();
 
         voiceKey = new VoiceKeyMonitor(window.DispatcherQueue);
-        voiceKey.Tapped += () => { if (Model.IsListening) Model.ToggleListening(); else { Show(takeKey: true); Model.StartVoice(continuous: true); } };
-        voiceKey.HoldStarted += () => { if (Model.IsListening) return; beforeHold = (visible, Model.Text); Show(takeKey: true); Model.StartVoice(continuous: false); };
-        voiceKey.HoldEnded += () => { if (Model.IsListening) Model.ToggleListening(); };
-        voiceKey.HoldAborted += () =>
-        {
-            if (beforeHold is not { } b) return;
-            beforeHold = null;
-            if (Model.IsListening) Model.Stop();
-            Model.Text = b.Draft;
-            if (!b.WasVisible && !Model.IsBusy) Hide();
-        };
-        voiceKey.Watch(VoiceKeyChoice.LeftControl);
+        WatchVoiceKey();
 
         Model.StepReceived += (id, agent, pt, line) =>
         {
