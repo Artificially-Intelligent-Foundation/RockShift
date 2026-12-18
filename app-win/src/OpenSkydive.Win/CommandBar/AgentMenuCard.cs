@@ -34,12 +34,21 @@ public sealed partial class AgentMenuCard : Grid
         Children.Add(rows);
     }
 
+    string? shown;
+
     public void Update(DeciderStatus? decider)
     {
-        rows.Children.Clear();
         var mode = decider?.Decider ?? "auto";
         var delegating = decider?.Delegating ?? false;
         var provider = decider?.Provider ?? "";
+        // The bar refreshes on every /health poll: rebuilding the rows between a press and its release dropped the
+        // click (issue #13), so the rows are rebuilt only when what they show changed.
+        var key = string.Join("|", mode, delegating, provider, Loc.CurrentLanguage,
+            string.Join(",", decider?.Bridges?.Select(b => $"{b.Id}:{b.Label}:{b.Active}") ?? []),
+            string.Join(",", decider?.Providers?.Select(p => $"{p.Name}:{p.Model}:{p.Kind}") ?? []));
+        if (key == shown && rows.Children.Count > 0) return;
+        shown = key;
+        rows.Children.Clear();
 
         rows.Children.Add(MakeHeader(Loc.T("Agent_DeciderMode")));
         rows.Children.Add(MakeRow(Loc.T("Agent_Auto"), mode == "auto", new() { ["decider"] = "auto" }));
