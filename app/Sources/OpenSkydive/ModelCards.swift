@@ -1,0 +1,140 @@
+// Settings > Model, top: the ways to give OpenSkydive a model, as cards like the voice models. The hosted model
+// (sign in, nothing to set up), local servers (Qwen4 on oMLX, measured; Qwen2.5-VL on Ollama) whose Set up opens
+// ModelSetupSheet with the steps and a prompt an agent can follow, and OpenRouter with an inline key. Use adds
+// the provider to config.json (docs/models.md presets), makes it active, saves and restarts the service.
+// The Provider section below stays the place to edit any provider by hand.
+import SwiftUI
+
+struct ModelPreset: Identifiable {
+    var id: String { entry.name }
+    let entry: ProviderEntry
+    let title: String
+    let detail: String
+    var badge: String? = nil
+    var online = false
+    var measured: String? = nil
+    var brand: String? = nil
+
+    static let qwen = ModelPreset(entry: .localDefault, title: String(ui: "Qwen4 on this Mac (oMLX)"),
+                                  detail: String(ui: "**Runs on this Mac**: private, free and no quota. The model OpenSkydive is measured with."),
+                                  badge: String(ui: "Most accurate clicks"), measured: String(ui: "20/20 clicks"))
+    static let ollama = ModelPreset(entry: ProviderEntry(raw: ["name": "ollama", "baseUrl": "http://127.0.0.1:11434/v1", "model": "qwen2.5vl:7b",
+                                                                "convention": "pixels", "stream": true]),
+                                    title: String(ui: "Qwen2.5-VL 7B on Ollama"),
+                                    detail: String(ui: "**Easiest local install**: one app and one download. Smaller, and not yet measured with OpenSkydive."))
+    static let openrouter = ModelPreset(entry: ProviderEntry(raw: ["name": "openrouter", "baseUrl": "https://openrouter.ai/api/v1",
+                                                                    "model": "qwen/qwen2.5-vl-72b-instruct", "apiKeyEnv": "OPENROUTER_API_KEY",
+                                                                    "convention": "pixels", "stream": true]),
+                                        title: "OpenRouter",
+                                        detail: String(ui: "**Many models, one key**: Qwen2.5-VL 72B to start. Screenshots are sent to OpenRouter."), online: true)
+}
+
+struct ModelCardsSection: View {
+    @ObservedObject var config: ConfigFile
+    @ObservedObject var supervisor: ServiceSupervisor
+    /// Stores pasted keys, saves config.json and restarts the service (ModelSettings).
+    var apply: () -> Void
+    @State private var setup: ModelPreset?
+    @State private var up: [String: Bool] = [:]
+    @State private var routerKey = ""
+    @State private var routerOpen = false
+
+    private var hostedInUse: Bool { supervisor.health?.models?.agent?.kind == "hosted" }
+
+    var body: some View {
+        Section {
+            EmptyView()
+        } header: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Choose a model").font(.title3.weight(.semibold)).foregroundStyle(.primary)
+                Text("The model sees the screen and finds what to click. Sign in for the hosted one, or run one on this Mac.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            .textCase(nil)
+        }
+        hostedCard
+        localCard(.qwen)
+        localCard(.ollama)
+        routerCard
+            .sheet(item: $setup, onDismiss: probeAll) { p in
+                ModelSetupSheet(preset: p) { use(p) }
+            }
+            .task {
+                probeAll()
+                if let id = SettingsPane.initialSheet { setup = [ModelPreset.qwen, .ollama].first { $0.id == id } }
+            }
+    }
+
+    private var hostedCard: some View {
+        SettingsCard(icon: BrandTile(symbol: "cloud.fill"), name: Text(verbatim: "Mars-2.0 Flare"), highlight: Text("Easiest"),
+                     detail: Text("**Nothing to install**: sign in and tasks run on OpenSkydive's hosted model. New accounts get free credits for 30 days."),
+                     chips: [hostedInUse ? cardChip("checkmark.circle.fill", Text("In use")) : nil, cardChip("cloud", Text("Online")),
+                             cardChip("person.crop.circle", Text("Account"))].compactMap { $0 },
+                     selected: hostedInUse) {
+            if !hostedInUse { Button("Sign in…") { SettingsView.request(.account) } }
+        } extra: { EmptyView() }
+    }
+
+    private func localCard(_ p: ModelPreset) -> some View {
+        let inUse = config.active == p.id && !hostedInUse
+        var chips = [AnyView]()
+        if inUse { chips.append(cardChip("checkmark.circle.fill", Text("In use"))) }
+        chips.append(cardChip("internaldrive", Text("Local")))
+        if let m = p.measured { chips.append(cardChip("scope", Text(verbatim: m))) } else { chips.append(cardChip("questionmark.circle", Text("Untested"))) }
+        switch up[p.id] {
+        case true?: chips.append(cardChip("circle.fill", Text("Running"), tint: .green))
+        case false?: chips.append(cardChip("circle", Text("Not running"), tint: .secondary))
+        case nil: break
+        }
+        return SettingsCard(icon: BrandTile(symbol: "desktopcomputer"), name: Text(verbatim: p.title), highlight: p.badge.map { Text(verbatim: $0) },
+                            detail: markdown(p.detail), chips: chips, selected: inUse) {
+            if up[p.id] == true {
+                if !inUse { Button("Use") { use(p) } }
+            } else {
+                Button { setup = p } label: { Label("Set up", systemImage: "wand.and.stars") }.buttonStyle(.borderedProminent)
+            }
+        } extra: { EmptyView() }
+    }
+
+    private var routerCard: some View {
+        let p = ModelPreset.openrouter, inUse = config.active == p.id && !hostedInUse
+        return SettingsCard(icon: BrandTile(symbol: "point.3.connected.trianglepath.dotted"), name: Text(verbatim: p.title), highlight: nil,
+                            detail: markdown(p.detail),
+                            chips: [inUse ? cardChip("checkmark.circle.fill", Text("In use")) : nil, cardChip("cloud", Text("Online")),
+                                    cardChip("key", Text("API key")), cardChip("questionmark.circle", Text("Untested"))].compactMap { $0 },
+                            selected: inUse) {
+            Button { routerOpen.toggle() } label: { Label(ModelKeys.has(p.id) ? "Settings" : "Set up", systemImage: "gearshape") }
+        } extra: {
+            if routerOpen {
+                HStack {
+                    SecureField("OpenRouter API key", text: $routerKey, prompt: Text(ModelKeys.has(p.id) ? "Saved in the Keychain · paste to replace" : "Paste a key"))
+                    Button("Save and use") {
+                        ModelKeys.save(routerKey, for: p.id)
+                        routerKey = ""
+                        routerOpen = false
+                        use(p)
+                    }
+                    .disabled(routerKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !ModelKeys.has(p.id))
+                }
+                Text("Create a key at openrouter.ai/keys. It is kept in the Keychain, never in config.json.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Adds the preset when config.json lacks a provider of that name, makes it the active one, saves and restarts.
+    private func use(_ p: ModelPreset) {
+        if !config.providers.contains(where: { $0.name == p.id }) { config.providers.append(p.entry) }
+        config.active = p.id
+        apply()
+    }
+
+    private func probeAll() {
+        for p in [ModelPreset.qwen, .ollama] {
+            let base = config.providers.first { $0.name == p.id }?.baseUrl ?? p.entry.baseUrl
+            Task { up[p.id] = await LocalModelProbe.models(base) != nil }
+        }
+    }
+
+    private func markdown(_ s: String) -> Text { Text((try? AttributedString(markdown: s)) ?? AttributedString(s)) }
+}

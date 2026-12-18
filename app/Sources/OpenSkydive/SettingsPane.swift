@@ -30,6 +30,14 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         return CommandLine.arguments[i + 1]
     }
 
+    /// `--settings-sheet <id>` opens that card's setup sheet on the first pane: an agent id on Connected Agents
+    /// (AgentCatalog), a provider name on Model (ModelPreset). For scripted screenshots.
+    static var initialSheet: String? {
+        guard let i = CommandLine.arguments.firstIndex(of: "--settings-sheet"), i + 1 < CommandLine.arguments.count
+        else { return nil }
+        return CommandLine.arguments[i + 1]
+    }
+
     var title: String {
         switch self {
         case .account: return String(ui: "Account")
@@ -56,7 +64,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .skills: return String(ui: "Step-by-step guides the agent follows when your words name a task: your own, your account's and the built-in ones.")
         case .memory: return String(ui: "What the agent remembers about you across sessions and Macs, kept in your account.")
         case .model: return String(ui: "The models that see the screen and plan each step, how the agent decides, and what it remembers.")
-        case .agents: return String(ui: "Agents that have called this Mac's OpenSkydive service over MCP, and how often.")
+        case .agents: return String(ui: "Connect DeepSeek Harness, WorkBuddy, Doubao and other agents to OpenSkydive, and see which ones have called it.")
         case .service: return String(ui: "The local service that does the work: its status, endpoint, version and log.")
         case .permissions: return String(ui: "The macOS approvals OpenSkydive needs to see and control apps for you.")
         case .support: return String(ui: "Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a guest.")
@@ -75,7 +83,8 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .memory: return ["memory", "remember", "context", "notes", "history", "记忆", "上下文", "长期记忆"]
         case .model: return ["provider", "vision", "planner", "decider", "claude", "api key", "base url", "speed",
                              "instructions", "memory", "coordinates", "stream"]
-        case .agents: return ["mcp", "client", "calls", "reload", "connected"]
+        case .agents: return ["mcp", "client", "calls", "reload", "connected", "connect", "deepseek", "workbuddy", "doubao", "cindy",
+                                "opencode", "claude code", "codex", "连接", "接入", "豆包"]
         case .service: return ["status", "endpoint", "port", "version", "log", "restart", "health"]
         case .permissions: return ["privacy", "screen recording", "accessibility", "microphone", "approval", "grant"]
         case .support: return ["support", "help", "contact", "chat", "feedback", "客服", "帮助", "联系", "反馈"]

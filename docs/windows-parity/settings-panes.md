@@ -177,94 +177,109 @@ Vocabulary parsing (`Vocabulary.swift`, no UI): entries split by `,` `，` newli
 
 ### 5.5 Model (`ModelSettings.swift`, shown in `SettingsView.swift:38`)
 
-Section "Provider" (`ModelSettings.swift:12-30`)
+Model cards first (`ModelCards.swift`, sheet `ModelSetupSheet.swift`): header "Choose a model" over "The model sees the screen and finds what to click. Sign in for the hosted one, or run one on this Mac.", then four cards in the voice card style:
+
+| Card | Badge, chips | Button |
+|---|---|---|
+| Mars-2.0 Flare | "Easiest"; "Online", "Account"; "In use" when `/health` `models.agent.kind` is `hosted` | "Sign in…" opens Account |
+| Qwen4 on this Mac (oMLX), preset `local-qwen4` | "Most accurate clicks"; "Local", "20/20 clicks", "Running" / "Not running" (GET `<baseUrl>/models`, 2 s timeout) | "Set up" (prominent) until the server answers, then "Use" |
+| Qwen2.5-VL 7B on Ollama, preset `ollama` (`http://127.0.0.1:11434/v1`, `qwen2.5vl:7b`, `pixels`) | "Local", "Untested", running state | same |
+| OpenRouter, preset `openrouter` (docs/models.md example) | "Online", "API key", "Untested" | "Set up" / "Settings" opens an inline key field and "Save and use" (key to the Keychain) |
+
+"Use" adds the preset to `providers` when no provider has that name, makes it active, stores pasted keys, saves and restarts the service. "Set up" on a local card opens a 580 × 600 sheet: 1. "Start the model server" (Ollama: `ollama pull <model>`; oMLX: serve a Qwen vision model under the model name) with a copyable prompt for any agent that can run commands; 2. "Check that it answers" ("Check connection": "Running and serving <model>.", "Nothing answers at <url> yet." or, in orange, the models it lists instead); 3. "Use it" ("Use this model", enabled once the server answers). `--settings-sheet local-qwen4|ollama` opens it for screenshots. The sections below are unchanged.
+
+Section "Provider" (`ModelSettings.swift:17-35`)
 
 | Row | Control | Copy (verbatim) | Source |
 |---|---|---|---|
-| Active provider | system default Picker over providers | "Active provider" | `ModelSettings.swift:13-15` |
-| Name | TextField (if active provider exists) | "Name" | `ModelSettings.swift:17` |
-| Base URL | TextField | "Base URL" | `ModelSettings.swift:18` |
-| Model | TextField | "Model" | `ModelSettings.swift:19` |
-| Coordinates | Picker over `ConfigFile.conventions` (not read) | "Coordinates" | `ModelSettings.swift:20-22` |
-| Stream | Toggle | "Stream responses" | `ModelSettings.swift:23` |
-| API key env | TextField with prompt | "API key environment variable", prompt "none (local)" | `ModelSettings.swift:24` |
-| Buttons | HStack: "Add provider"; "Remove" disabled when fewer than 2 providers | | `ModelSettings.swift:26-29` |
+| Active provider | system default Picker over providers | "Active provider" | `ModelSettings.swift:18-20` |
+| Name | TextField (if active provider exists) | "Name" | `ModelSettings.swift:22` |
+| Base URL | TextField | "Base URL" | `ModelSettings.swift:23` |
+| Model | TextField | "Model" | `ModelSettings.swift:24` |
+| Coordinates | Picker over `ConfigFile.conventions` (not read) | "Coordinates" | `ModelSettings.swift:25-27` |
+| Stream | Toggle | "Stream responses" | `ModelSettings.swift:28` |
+| API key env | TextField with prompt | "API key environment variable", prompt "none (local)" | `ModelSettings.swift:29` |
+| Buttons | HStack: "Add provider"; "Remove" disabled when fewer than 2 providers | | `ModelSettings.swift:31-34` |
 
-Section "Agent" (`ModelSettings.swift:31-66`)
+Section "Agent" (`ModelSettings.swift:36-71`)
 
 | Row | Control | Options and copy (verbatim) | Source |
 |---|---|---|---|
-| Decider | system default Picker | "Decider"; "Auto (attached MCP agent, else built-in)" (`auto`), "Attached MCP agent" (`mcp`), "Built-in planner" (`local`) | `ModelSettings.swift:32-36` |
-| Planner provider | system default Picker | "Planner provider"; "Same as vision provider" (empty value), then each provider as "\(name) (\(model))" | `ModelSettings.swift:37-40` |
-| Claude Code model | system default Picker | "Claude Code model"; "Default (Claude Code setting)" (empty), "Sonnet (faster)" (`sonnet`), "Opus" (`opus`), "Haiku (fastest)" (`haiku`) | `ModelSettings.swift:41-46` |
-| Caption | caption, secondary | "Decider and planner provider take effect on the next task after Save. Claude Code model applies when launching `openskydive claude` (use `/model sonnet` inside a running session)." | `ModelSettings.swift:47-48` |
-| Model speed | segmented Picker | "Model speed"; "Fast" (`fast`), "Balanced" (`balanced`), "Thorough" (`thorough`) | `ModelSettings.swift:49-54` |
-| Custom instructions | label + TextEditor | label "Custom instructions"; label spacing 6; editor font 12 pt, height 72, overlay stroke `Color.primary` at opacity 0.12, corner radius 6 (continuous not set, so circular) | `ModelSettings.swift:55-61` |
-| Reset | Button role destructive, with optional note | "Reset memory…"; note caption, secondary, shown after reset | `ModelSettings.swift:62-65` |
+| Decider | system default Picker | "Decider"; "Auto (attached MCP agent, else built-in)" (`auto`), "Attached MCP agent" (`mcp`), "Built-in planner" (`local`) | `ModelSettings.swift:37-41` |
+| Planner provider | system default Picker | "Planner provider"; "Same as vision provider" (empty value), then each provider as "\(name) (\(model))" | `ModelSettings.swift:42-45` |
+| Claude Code model | system default Picker | "Claude Code model"; "Default (Claude Code setting)" (empty), "Sonnet (faster)" (`sonnet`), "Opus" (`opus`), "Haiku (fastest)" (`haiku`) | `ModelSettings.swift:46-51` |
+| Caption | caption, secondary | "Decider and planner provider take effect on the next task after Save. Claude Code model applies when launching `openskydive claude` (use `/model sonnet` inside a running session)." | `ModelSettings.swift:52-53` |
+| Model speed | segmented Picker | "Model speed"; "Fast" (`fast`), "Balanced" (`balanced`), "Thorough" (`thorough`) | `ModelSettings.swift:54-59` |
+| Custom instructions | label + TextEditor | label "Custom instructions"; label spacing 6; editor font 12 pt, height 72, overlay stroke `Color.primary` at opacity 0.12, corner radius 6 (continuous not set, so circular) | `ModelSettings.swift:60-66` |
+| Reset | Button role destructive, with optional note | "Reset memory…"; note caption, secondary, shown after reset | `ModelSettings.swift:67-70` |
 
-Reset alert (`ModelSettings.swift:87-102`, `NSAlert`): message "Reset what OpenSkydive remembers?"; informative "Learned preferences and past task notes are deleted. Settings stay."; buttons "Reset" (first) and "Cancel". On confirm: POST to the service `agent/memory/reset`, deletes `agent-memory.json` beside the log. Result note: "Memory cleared" when status 200 or file removed, else "Nothing to clear yet".
+Reset alert (`ModelSettings.swift:92-107`, `NSAlert`): message "Reset what OpenSkydive remembers?"; informative "Learned preferences and past task notes are deleted. Settings stay."; buttons "Reset" (first) and "Cancel". On confirm: POST to the service `agent/memory/reset`, deletes `agent-memory.json` beside the log. Result note: "Memory cleared" when status 200 or file removed, else "Nothing to clear yet".
 
-Section without header (`ModelSettings.swift:67-82`)
-
-| Element | Value | Copy (verbatim) | Source |
-|---|---|---|---|
-| Save | Button, keyboard shortcut "s" (SwiftUI default modifier, Command) | "Save" | `ModelSettings.swift:69` |
-| Save and restart | Button, disabled unless the app owns the service | "Save and restart service" | `ModelSettings.swift:70-74` |
-| Status | Spacer, then red caption error or secondary caption "Saved" | "Saved" | `ModelSettings.swift:75-77` |
-| Footer | caption, secondary, leading | "Written to \(config path). The service reads it when it starts. Only local-qwen4 has been measured; check a new model's coordinate convention before relying on it." | `ModelSettings.swift:79-81` |
-
-### 5.6 Connected Agents (`AgentsSettings` in `SettingsPages.swift:4-42`; logic in `ConnectedAgents.swift`)
-
-Section header: HStack with "Connected agents" (`SettingsPages.swift:25-33`), Spacer, reload Button: `Image(systemName: "arrow.clockwise")`, `.borderless`, help "Reload the connected agents", accessibility label "Reload".
+Section without header (`ModelSettings.swift:72-87`)
 
 | Element | Value | Copy (verbatim) | Source |
 |---|---|---|---|
-| Empty state | `.secondary` | "No agent has called the service yet." | `SettingsPages.swift:10-12` |
-| Row | HStack; left VStack spacing 2 | | `SettingsPages.swift:14-15` |
-| Client name | 13 pt semibold | client name, or "Unnamed MCP client" for unknown client, or "OpenSkydive command bar (built-in agent)" for the built-in agent | `SettingsPages.swift:16`, `ConnectedAgents.swift:37,48` |
-| Last line | caption, secondary | "Last: \(lastCall) · \(time)" | `SettingsPages.swift:17-18` |
-| Count | monospaced digits, after Spacer | "\(n) runs" for the built-in agent, else "\(n) calls" | `SettingsPages.swift:20-21` |
-| Failures | orange, monospaced digits (shown only when > 0) | "· \(n) failed" | `SettingsPages.swift:22` |
-| Footer | caption, secondary, leading | "From \(log path). Register an agent with its MCP config pointing at http://127.0.0.1:\(port)/mcp." | `SettingsPages.swift:34-37` |
+| Save | Button, keyboard shortcut "s" (SwiftUI default modifier, Command) | "Save" | `ModelSettings.swift:74` |
+| Save and restart | Button, disabled unless the app owns the service | "Save and restart service" | `ModelSettings.swift:75-79` |
+| Status | Spacer, then red caption error or secondary caption "Saved" | "Saved" | `ModelSettings.swift:80-82` |
+| Footer | caption, secondary, leading | "Written to \(config path). The service reads it when it starts. Only local-qwen4 has been measured; check a new model's coordinate convention before relying on it." | `ModelSettings.swift:84-86` |
 
-Data rules: reads the last 2,000,000 bytes of the log (`ConnectedAgents.swift:24-32`); request lines are `observe` or `act` tool calls (`:47`); failed when `ok=false` or status `error` (`:51`); clients sorted by most recent first (`:63`); timestamps shown as abbreviated date plus short time, `DateFormatter`-style `.formatted(date: .abbreviated, time: .shortened)` (`:66-72`). Page loads on appear (`SettingsPages.swift:40`); reload button re-reads (`:29`).
+### 5.6 Connected Agents (`AgentsSettings.swift`; catalog `AgentCatalog.swift`, prompts `AgentPrompts.swift`, sheet `AgentConnectSheet.swift`, cards `SettingsCard.swift`, log reading `ConnectedAgents.swift`)
 
-### 5.7 Service (`ServiceSettings` in `SettingsPages.swift:44-71`)
+Styled like the voice model cards (5.4). First section: header "Connect an agent" (title3 semibold) over "Pick your agent and click Connect: OpenSkydive gives you a prompt to paste into it, and the agent sets up the connection itself." (callout, secondary), then filter chips "All", "Desktop apps", "Command line", "Connected" (`FilterChips`, same look as the voice chips).
 
-Section "Service" (`SettingsPages.swift:49-56`): all `LabeledContent` rows, system default.
+One card per agent, in this order: DeepSeek Harness, WorkBuddy, Doubao (豆包工作; zh "豆包工作"), Cindy, Claude Code, Codex, OpenCode, Oh My Pi, Hermes Agent, OpenClaw, Orca, Grok Bot. A card: 46 pt tile (Doubao's mark from `Brands/doubao.png`; the others an initials tile on a two-colour gradient, `MonogramTile`, never the maker's logo), name 14 pt semibold, one-line summary, chips ("Desktop app" or "Command line"; "Verified setup" when a `docs/clients/<guide>.md` exists; "Connected" with a green check and the last call's time once the log has the agent's calls), and at the bottom right "Connect" (prominent, link symbol) or, once connected, "Set up again". A connected card is highlighted (accent at 0.10) with a check at the top right.
+
+Connect opens a 580 × 600 sheet:
+
+1. "Copy the setup prompt": the prompt in a monospaced, selectable box; "Copy prompt" (prominent; reads "Copied" for 2 s) and "Open <agent>" when its app is installed (bundle id in the catalog).
+2. "Paste it into the agent": the agent's paste hint.
+3. "Check the connection": a spinner and "Waiting for <agent> to call OpenSkydive…" until the log shows its first `observe` or `act`, then a green "Connected. Last call: …". The sheet re-reads the log every 2 s. Orca and Grok Bot cannot be told apart in the log and show a hint instead.
+
+Below, a collapsed "Set it up by hand" lists the manual steps with the config snippet and "Copy", then "Full setup guide" (the GitHub guide) and "Done".
+
+The prompt: an intro naming the endpoint, numbered steps (edit the agent's own config file, keeping other entries; or run one command), "tell me to restart", and a check that calls `observe` on Calculator. Every endpoint carries `?client=<id>` (`http://127.0.0.1:<port>/mcp?client=deepseek-harness`), which the service logs as the client name (`src/http.js` `resolveHttpClient`), so detection does not depend on what the agent reports itself; a card also matches the names agents report without it (`dsh-mcp-client`, `omp-coding-agent`, `codex-mcp-client`, …). The prompts and steps are translated with the interface.
+
+Last section: the existing per-client list, header "Connected agents" with the reload button (help "Reload the connected agents"), empty state "No agent has called the service yet.", rows "Last: \(lastCall) · \(time)" with "\(n) calls" / "\(n) runs" and orange "· \(n) failed". Footer: "Another agent: point its MCP config at \(endpoint) (Streamable HTTP). From \(log path)." with a small "Copy URL" button.
+
+Data rules: reads the last 2,000,000 bytes of the log (`ConnectedAgents.swift:24-32`); request lines are `observe` or `act` tool calls (`:47`); failed when `ok=false` or status `error` (`:51`); clients sorted by most recent first (`:63`); timestamps shown as abbreviated date plus short time (`:66-72`). `--settings-sheet <agent id>` opens a card's sheet for scripted screenshots.
+
+### 5.7 Service (`ServiceSettings` in `SettingsPages.swift:4-31`)
+
+Section "Service" (`SettingsPages.swift:9-16`): all `LabeledContent` rows, system default.
 
 | Label | Value | Source |
 |---|---|---|
-| "Status" | supervisor status string | `SettingsPages.swift:50` |
-| "Endpoint" | base URL + "mcp" (absolute string) | `SettingsPages.swift:51` |
-| "Version" | health version or "—" | `SettingsPages.swift:52` |
-| "Vision provider" | health provider or "—" | `SettingsPages.swift:53` |
-| "Model" | health model or "—" | `SettingsPages.swift:54` |
-| "Started" | health start time formatted, or "—" | `SettingsPages.swift:55` |
+| "Status" | supervisor status string | `SettingsPages.swift:10` |
+| "Endpoint" | base URL + "mcp" (absolute string) | `SettingsPages.swift:11` |
+| "Version" | health version or "—" | `SettingsPages.swift:12` |
+| "Vision provider" | health provider or "—" | `SettingsPages.swift:13` |
+| "Model" | health model or "—" | `SettingsPages.swift:14` |
+| "Started" | health start time formatted, or "—" | `SettingsPages.swift:15` |
 
-Section without header (`SettingsPages.swift:57-68`):
-
-| Element | Value | Copy (verbatim) | Source |
-|---|---|---|---|
-| Restart | Button, disabled unless the app owns the service | "Restart service" | `SettingsPages.swift:59` |
-| Log | Button, opens the log file | "Open service log" | `SettingsPages.swift:60` |
-| Footer | caption, secondary, leading | owned: "The app hosts this service and stops it when you quit." / not owned: "Another process (for example a LaunchAgent) runs this service; restart it there to apply changes." | `SettingsPages.swift:63-66` |
-
-### 5.8 Permissions (`PermissionsSettings` in `SettingsPages.swift:74-105`)
-
-Section without header (`SettingsPages.swift:80-101`): one row per `Permission.allCases` (titles and details live in `Permissions.swift`, not read).
+Section without header (`SettingsPages.swift:17-28`):
 
 | Element | Value | Copy (verbatim) | Source |
 |---|---|---|---|
-| Row | HStack, top aligned, spacing 10 | | `SettingsPages.swift:83` |
-| Text stack | VStack leading, spacing 2 | title (default body text), detail caption secondary, `fixedSize` vertical | `SettingsPages.swift:84-87` |
-| Granted state | `Label("Granted", systemImage: "checkmark.circle.fill")`, green | "Granted" | `SettingsPages.swift:90-91` |
-| Not granted | Button | "Allow…" (calls the permission's request) | `SettingsPages.swift:92-94` |
-| Footer | caption, secondary, leading | "macOS ties each approval to OpenSkydive.app. Turning one off in System Settings takes effect at once." | `SettingsPages.swift:97-100` |
+| Restart | Button, disabled unless the app owns the service | "Restart service" | `SettingsPages.swift:19` |
+| Log | Button, opens the log file | "Open service log" | `SettingsPages.swift:20` |
+| Footer | caption, secondary, leading | owned: "The app hosts this service and stops it when you quit." / not owned: "Another process (for example a LaunchAgent) runs this service; restart it there to apply changes." | `SettingsPages.swift:23-26` |
 
-Second section (`SettingsPages.swift:102`): Button "Review permissions…" (opens onboarding page 1: `SettingsView.swift:41` calls the closure built at `AppDelegate.swift:140`).
+### 5.8 Permissions (`PermissionsSettings` in `SettingsPages.swift:34-65`)
 
-Granted state comes from `PermissionStatus` (`SettingsPages.swift:76`, `Permissions.swift:79`, not read).
+Section without header (`SettingsPages.swift:40-61`): one row per `Permission.allCases` (titles and details live in `Permissions.swift`, not read).
+
+| Element | Value | Copy (verbatim) | Source |
+|---|---|---|---|
+| Row | HStack, top aligned, spacing 10 | | `SettingsPages.swift:43` |
+| Text stack | VStack leading, spacing 2 | title (default body text), detail caption secondary, `fixedSize` vertical | `SettingsPages.swift:44-47` |
+| Granted state | `Label("Granted", systemImage: "checkmark.circle.fill")`, green | "Granted" | `SettingsPages.swift:50-51` |
+| Not granted | Button | "Allow…" (calls the permission's request) | `SettingsPages.swift:52-54` |
+| Footer | caption, secondary, leading | "macOS ties each approval to OpenSkydive.app. Turning one off in System Settings takes effect at once." | `SettingsPages.swift:57-60` |
+
+Second section (`SettingsPages.swift:62`): Button "Review permissions…" (opens onboarding page 1: `SettingsView.swift:41` calls the closure built at `AppDelegate.swift:140`).
+
+Granted state comes from `PermissionStatus` (`SettingsPages.swift:36`, `Permissions.swift:79`, not read).
 
 ---
 

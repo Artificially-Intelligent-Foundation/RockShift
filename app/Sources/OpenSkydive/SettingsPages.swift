@@ -1,45 +1,5 @@
-// Settings panes for Connected Agents, Service and Permissions.
+// Settings panes for Service and Permissions (Connected Agents: AgentsSettings.swift).
 import SwiftUI
-
-struct AgentsSettings: View {
-    @State private var agents: [AgentUsage] = []
-
-    var body: some View {
-        SettingsPage(pane: .agents) {
-            Section {
-                if agents.isEmpty {
-                    Text("No agent has called the service yet.").foregroundStyle(.secondary)
-                }
-                ForEach(agents) { a in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(a.client).font(.system(size: 13, weight: .semibold))
-                            Text("Last: \(a.lastCall) · \(ConnectedAgents.display(a.lastSeen))")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text(a.unit == "runs" ? "\(a.calls) runs" : "\(a.calls) calls").monospacedDigit()
-                        if a.failures > 0 { Text("· \(a.failures) failed").foregroundStyle(.orange).monospacedDigit() }
-                    }
-                }
-            } header: {
-                HStack {
-                    Text("Connected agents")
-                    Spacer()
-                    Button { agents = ConnectedAgents.load() } label: { Image(systemName: "arrow.clockwise") }
-                        .buttonStyle(.borderless)
-                        .help("Reload the connected agents")
-                        .accessibilityLabel("Reload")
-                }
-            } footer: {
-                Text("From \(ConnectedAgents.logURL.path). Register an agent with its MCP config pointing at http://127.0.0.1:\(String(AppSettings.shared.servicePort))/mcp.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .onAppear { agents = ConnectedAgents.load() }
-    }
-}
 
 struct ServiceSettings: View {
     @ObservedObject var supervisor: ServiceSupervisor
