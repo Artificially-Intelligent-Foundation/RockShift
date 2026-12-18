@@ -20,13 +20,23 @@ const REGION_W = 800, PAD = 6;
 // The pattern adds this Mac's account name and COMPARE_PRIVATE_EXTRA (a regex kept out of the repository, e.g.
 // names the user's own bookmarks or files carry).
 const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export const PRIVATE = [String.raw`/Users/|~/|Desktop/|Downloads/|Documents/|@[a-z0-9-]+\.[a-z]|Verify that it|Bookmarks|iCloud|\.numbers\b`,
+export const PRIVATE = [String.raw`/Users/|~/|Desktop/|Downloads/|Documents/|@[a-z0-9-]+\.[a-z]|Verify that it|Bookmarks|iCloud|[^.\s]\.numbers\b`,
   `\\b${escRe(userInfo().username)}\\b`, process.env.COMPARE_PRIVATE_EXTRA].filter(Boolean).join("|");
 // A match on a browser bookmarks bar ("All Bookmarks" sits at its end) blurs the whole bar: the other
 // bookmark titles are the user's too.
 const ROW = /Bookmarks/i;
 // The browser account chip ("Verify that it's you") starts with the account picture, left of its text.
 const LEFT = /Verify that it/i;
+// A file panel or Finder sidebar lists the user's folders, volumes and tags: a sidebar heading blurs the
+// column under it to the bottom of the region.
+const SIDEBAR = /^[•·\-\s]*(Recents|Favourites|Favorites|Locations|Tags|Shared|Applications)$/i;
+const SIDEBAR_W = 180;
+// File names the user owns (a search result, a recent document): a name with a file extension that is
+// not one of the scenarios' fixtures.
+const FILE = /[\w-]+\.(rs|js|ts|tsx|swift|py|go|md|json|ya?ml|sh|txt|rtf|docx?|xlsx?|pptx?|key|pages|numbers|pdf|png|jpe?g|heic|gif|mov|mp4|html?|zip|dmg)\b/gi;
+const FIXTURE = /^(fish|2048|sales|red-frame|chart|sales-chart|trip[ _-]*\d+|photo[ _-]*\d+|IMG_\d+|Untitled[\w -]*)\./i;
+const ownFile = (s) => [...s.matchAll(FILE)].some((m) => !FIXTURE.test(m[0]));
+const isPrivate = (re, s) => re.test(s) || SIDEBAR.test(s.trim()) || ownFile(s);
 
 const OCR = `ObjC.import('Foundation'); ObjC.import('Vision');
 function run(argv) {
@@ -61,12 +71,13 @@ export async function scanTake(file, re, every = 0.5) {
     for (const name of Object.keys(text).sort()) {
       const t = (Number(name.slice(1, 6)) - 1) * every;
       const seen = new Set();
-      for (const l of text[name].filter((l) => re.test(l.s))) {
+      for (const l of text[name].filter((l) => isPrivate(re, l.s))) {
         // Vision boxes are fractions of the frame with the origin at the bottom left; x and w go to
         // points here, y and h stay fractions of the height until the caller knows the frame size.
         const box = { x: l.x * REGION_W, w: l.w * REGION_W, yf: 1 - l.y - l.h, hf: l.h };
         if (ROW.test(l.s)) { box.x = 0; box.w = REGION_W; }
         if (LEFT.test(l.s)) { box.x -= 32; box.w += 32; }
+        if (SIDEBAR.test(l.s.trim())) { box.x = Math.max(0, box.x - 12); box.w = SIDEBAR_W; box.hf = 1 - box.yf; }
         const key = { x: box.x, y: box.yf * 1340, w: box.w };
         const hit = open.find((o) => !seen.has(o) && near(o.key, key));
         if (hit) {
