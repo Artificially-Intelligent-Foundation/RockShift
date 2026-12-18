@@ -15,10 +15,15 @@ public sealed class RequirementsReport
     public int SessionId { get; set; }
     public bool NormalIntegrity { get; set; }
     public string IntegrityLevel { get; set; } = "unknown";
+    public bool MicDeviceFound { get; set; }
+    public bool MicPrivacyAllowed { get; set; } = true;
+    public bool MicScripted { get; set; }
+    public bool MicReady => MicScripted || (MicDeviceFound && MicPrivacyAllowed);
     public bool AntigravityFound { get; set; }
     public string AntigravityPath { get; set; } = "";
 
     public bool AllReady => HelperFound && InteractiveSession && NormalIntegrity;
+    public bool VoiceReady => AllReady && MicReady;
 }
 
 /// <summary>
@@ -37,6 +42,11 @@ public static class RequirementsChecker
         var agy = ConnectedAgentsStore.FindAntigravityBinary();
         report.AntigravityFound = agy != null;
         report.AntigravityPath = agy ?? "";
+
+        var scriptedVoice = Environment.GetEnvironmentVariable("OPENSKYDIVE_VOICE_FILE");
+        report.MicScripted = !string.IsNullOrWhiteSpace(scriptedVoice) && File.Exists(scriptedVoice);
+        report.MicDeviceFound = waveInGetNumDevs() > 0;
+        report.MicPrivacyAllowed = IsMicrophonePrivacyAllowed();
 
         var pipeHealth = await ProbeHelperPipeAsync(ct);
         if (pipeHealth != null)
@@ -141,6 +151,33 @@ public static class RequirementsChecker
         finally { CloseHandle(token); }
     }
 
+    public static void OpenMicrophoneSettings()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:privacy-microphone") { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private static bool IsMicrophonePrivacyAllowed()
+    {
+        try
+        {
+            using var root = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone");
+            var globalVal = root?.GetValue("Value") as string;
+            if (string.Equals(globalVal, "Deny", StringComparison.OrdinalIgnoreCase)) return false;
+
+            using var desktop = root?.OpenSubKey("NonPackaged");
+            var desktopVal = desktop?.GetValue("Value") as string;
+            if (string.Equals(desktopVal, "Deny", StringComparison.OrdinalIgnoreCase)) return false;
+        }
+        catch { }
+        return true;
+    }
+
+    [DllImport("winmm.dll")] private static extern uint waveInGetNumDevs();
     [DllImport("kernel32.dll")] private static extern bool ProcessIdToSessionId(uint pid, out uint sessionId);
     [DllImport("kernel32.dll")] private static extern nint GetCurrentProcess();
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(nint handle);

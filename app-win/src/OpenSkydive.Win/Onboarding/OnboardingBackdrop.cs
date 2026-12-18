@@ -20,7 +20,7 @@ internal sealed class OnboardingBackdrop
     private static readonly Color Ember = WindowChrome.Hex(0xFD6C26);
     private static readonly Color Peach = WindowChrome.Hex(0xFDC799);
     private static readonly Color Core = WindowChrome.Hex(0xFFF3E6);
-    private static readonly float[] PageCentres = [0.15f, -0.7f, 0.45f];
+    private static readonly float[] PageCentres = [0.15f, -0.65f, -0.15f, 0.55f, 0.25f];
 
     private readonly CanvasControl _canvas;
     private readonly CanvasTextFormat _font = new()

@@ -15,9 +15,9 @@ public sealed class CommandBarHost : ICommandBarHost, IDisposable
     readonly HudWindow hud;
     Window? galleryWindow;
 
-    public CommandBarHost(string serviceUrl = "http://127.0.0.1:18790", Action? onOpenSettings = null)
+    public CommandBarHost(string serviceUrl = "http://127.0.0.1:18790", Action? onOpenSettings = null, Action? onOpenSetup = null)
     {
-        hud = new HudWindow(serviceUrl, onOpenSettings);
+        hud = new HudWindow(serviceUrl, onOpenSettings, onOpenSetup);
     }
 
     public HudWindow Window => hud;

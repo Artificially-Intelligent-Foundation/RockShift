@@ -494,4 +494,71 @@
   <data name="Notice_Later" xml:space="preserve"><value>稍后</value></data>
   <data name="Notice_Support" xml:space="preserve"><value>联系客服</value></data>
   <data name="Notice_OK" xml:space="preserve"><value>好</value></data>
+  <data name="Onb_GetStarted" xml:space="preserve"><value>开始体验</value></data>
+  <data name="Onb_FreeTrialBadge" xml:space="preserve"><value>30 天免费试用 · 2,000 积分 · Mars Voice + Mars-2.0 Flare</value></data>
+  <data name="Onb_AccountTitle" xml:space="preserve"><value>登录即享免费体验</value></data>
+  <data name="Onb_AccountSubtitle" xml:space="preserve"><value>登录 MarsDataAI 账号即可直接使用托管模型与语音控制，无需配置 API Key 或接入外部 Agent。</value></data>
+  <data name="Onb_TrialPillTitle" xml:space="preserve"><value>新账号自动到账</value></data>
+  <data name="Onb_BenefitTrialTitle" xml:space="preserve"><value>30 天免费试用 · 2,000 积分</value></data>
+  <data name="Onb_BenefitTrialBody" xml:space="preserve"><value>新账号赠送 2,000 积分，30 天内可用于托管模型，无需付款。</value></data>
+  <data name="Onb_BenefitModelTitle" xml:space="preserve"><value>开箱即用托管模型（Mars-2.0 Flare）</value></data>
+  <data name="Onb_BenefitModelBody" xml:space="preserve"><value>无需接入 Claude Code、Codex 或手动填密钥，装好就能操作 Windows 应用。</value></data>
+  <data name="Onb_BenefitVoiceTitle" xml:space="preserve"><value>内置 Mars Voice 云端语音</value></data>
+  <data name="Onb_BenefitVoiceBody" xml:space="preserve"><value>中英双语实时识别，仅在收音时按秒计费（0.08 积分/秒），说完即停。</value></data>
+  <data name="Onb_AccountChecking" xml:space="preserve"><value>正在检查登录状态…</value></data>
+  <data name="Onb_AccountSignedIn" xml:space="preserve"><value>已登录</value></data>
+  <data name="Onb_AccountTrialCredits" xml:space="preserve"><value>免费试用：剩余 {0} / {1} 积分</value></data>
+  <data name="Onb_AccountPlanCredits" xml:space="preserve"><value>{0} 套餐：剩余 {1} / {2} 积分</value></data>
+  <data name="Onb_AccountNoPlanWarn" xml:space="preserve"><value>你的免费试用已结束且当前无有效套餐。选择套餐后即可继续使用托管模型与 Mars Voice。</value></data>
+  <data name="Onb_AccountReadyNote" xml:space="preserve"><value>托管模型与 Mars Voice 已就绪，点击“继续”检查麦克风与运行环境。</value></data>
+  <data name="Onb_AccountWaitingTitle" xml:space="preserve"><value>请在浏览器中完成登录</value></data>
+  <data name="Onb_AccountWaitingBody" xml:space="preserve"><value>在 marsdata.ai 确认授权后，本窗口会自动刷新并继续。</value></data>
+  <data name="Onb_AccountSignedOutTitle" xml:space="preserve"><value>尚未登录</value></data>
+  <data name="Onb_AccountSignedOutBody" xml:space="preserve"><value>新账号赠送 2,000 积分，30 天内可用于托管模型。无需付款，登录即可开始。</value></data>
+  <data name="Onb_SignInAction" xml:space="preserve"><value>登录并开始免费试用</value></data>
+  <data name="Onb_SkipSignIn" xml:space="preserve"><value>暂不登录（使用自有模型或接入 MCP Agent）</value></data>
+  <data name="Onb_SetupLeftNote" xml:space="preserve"><value>正在检查麦克风与 Windows 桌面运行环境，确保语音控制开箱稳定可用。</value></data>
+  <data name="Onb_SetupAllReadyNote" xml:space="preserve"><value>麦克风与 Windows 助手均已就绪，下一步直接开口完成第一个任务。</value></data>
+  <data name="Onb_SetupMicNeededTitle" xml:space="preserve"><value>需要检查麦克风</value></data>
+  <data name="Onb_SetupFixNeededTitle" xml:space="preserve"><value>运行环境需要处理</value></data>
+  <data name="Onb_SetupFixNeededNote" xml:space="preserve"><value>请先修复高亮项，避免任务执行受阻或白白消耗积分。</value></data>
+  <data name="Req_Microphone" xml:space="preserve"><value>麦克风权限与设备</value></data>
+  <data name="Req_MicReady" xml:space="preserve"><value>已检测到麦克风且隐私权限已开启</value></data>
+  <data name="Req_MicPrivacyOff" xml:space="preserve"><value>Windows 隐私设置已关闭麦克风权限，请开启桌面应用的麦克风访问。</value></data>
+  <data name="Req_MicNoDevice" xml:space="preserve"><value>未检测到麦克风设备。连接麦克风后可语音控制，也可继续使用打字输入。</value></data>
+  <data name="Req_OpenMicSettings" xml:space="preserve"><value>打开麦克风设置</value></data>
+  <data name="Onb_VoiceTitle" xml:space="preserve"><value>用语音完成第一个任务</value></data>
+  <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>点下方麦克风按钮（或在任意界面按 {0}）说一句话，看 OpenSkydive 替你完成。</value></data>
+  <data name="Onb_VoiceTryPrompts" xml:space="preserve"><value>推荐示范指令（开口说一句，或点右侧“试跑”）：</value></data>
+  <data name="Onb_Prompt1" xml:space="preserve"><value>打开计算器，算一下 128 乘以 36</value></data>
+  <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows 计算器 · 约 5 秒</value></data>
+  <data name="Onb_Prompt2" xml:space="preserve"><value>打开记事本，写一句你好 OpenSkydive</value></data>
+  <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows 记事本 · 约 5 秒</value></data>
+  <data name="Onb_Prompt3" xml:space="preserve"><value>打开系统设置，查看当前系统版本</value></data>
+  <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows 设置 · 约 6 秒</value></data>
+  <data name="Onb_VoiceBillingNote" xml:space="preserve"><value>Mars Voice 仅在收音时按秒计费（0.08 积分/秒）。说完会自动发送，12 秒无声也会自动停止，不会空跑。</value></data>
+  <data name="Onb_VoiceStartBtn" xml:space="preserve"><value>点击开始说话</value></data>
+  <data name="Onb_VoiceStopBtn" xml:space="preserve"><value>停止并发送</value></data>
+  <data name="Onb_VoiceTryAnotherBtn" xml:space="preserve"><value>再说一个任务</value></data>
+  <data name="Onb_VoiceReadyTitle" xml:space="preserve"><value>随时准备听你说</value></data>
+  <data name="Onb_VoiceReadyDetail" xml:space="preserve"><value>点击上方按钮，照着左侧任意一条示范指令说出来。未点击前不会开启麦克风或计费。</value></data>
+  <data name="Onb_VoiceSpeakNow" xml:space="preserve"><value>请说话，说完停顿一下或点“停止并发送”…</value></data>
+  <data name="Onb_VoiceReleaseToSend" xml:space="preserve"><value>停顿一下或点“停止并发送”即可执行…</value></data>
+  <data name="Onb_VoiceIdleStopped" xml:space="preserve"><value>已自动停止收音以节省积分</value></data>
+  <data name="Onb_VoiceIdleStoppedHint" xml:space="preserve"><value>12 秒未检测到语音，已自动关闭收音。准备好后再点麦克风按钮即可。</value></data>
+  <data name="Onb_VoiceMicFailed" xml:space="preserve"><value>麦克风暂不可用</value></data>
+  <data name="Onb_VoiceNothingHeard" xml:space="preserve"><value>没有听清刚才的内容</value></data>
+  <data name="Onb_VoiceTryAgainHint" xml:space="preserve"><value>可再次点击麦克风说话，或点左侧示例旁的“试跑”用文字体验。</value></data>
+  <data name="Onb_VoiceRunning" xml:space="preserve"><value>正在执行“{0}”</value></data>
+  <data name="Onb_VoiceExecuting" xml:space="preserve"><value>正在操作 Windows 应用…</value></data>
+  <data name="Onb_VoiceSuccessTitle" xml:space="preserve"><value>第一个任务已完成！</value></data>
+  <data name="Onb_VoiceRunFailed" xml:space="preserve"><value>任务未能执行</value></data>
+  <data name="Onb_VoiceServiceError" xml:space="preserve"><value>无法连接本地服务</value></data>
+  <data name="Onb_VoiceTryText" xml:space="preserve"><value>试跑</value></data>
+  <data name="Onb_VoiceTryTextFallback" xml:space="preserve"><value>改用文字试跑示例</value></data>
+  <data name="Onb_GoSignIn" xml:space="preserve"><value>前往登录</value></data>
+  <data name="Onb_VoiceSkip" xml:space="preserve"><value>跳过示范</value></data>
+  <data name="Onb_AdvancedMcpLink" xml:space="preserve"><value>高级：接入你自己的 MCP Agent（Claude Code、Codex、Antigravity）›</value></data>
+  <data name="Bar_CheckSetup" xml:space="preserve"><value>检查环境</value></data>
+  <data name="Agent_NotReady" xml:space="preserve"><value>Windows 运行环境尚未就绪，请先检查权限与助手状态，避免浪费积分。</value></data>
 </root>

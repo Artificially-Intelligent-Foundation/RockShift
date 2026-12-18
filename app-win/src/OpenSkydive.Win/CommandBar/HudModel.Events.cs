@@ -57,6 +57,7 @@ public sealed partial class HudModel
                 break;
             case AgentEvent.Final fin when IsMine(fin.RunId):
                 OffersSignIn = fin.Code is "no_model" or "no_plan"; // both are fixed under Settings > Account
+                OffersSetup = fin.Code is "not_ready" or "permission"; // fixed in Onboarding Setup
                 Finish(fin.RunId, fin.Ok, fin.Result);
                 break;
         }

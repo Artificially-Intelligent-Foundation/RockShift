@@ -32,11 +32,8 @@ const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
   // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
-  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", only = null, gate = null, verify = true, screen = null, judge = false }) {
-    // judge: an answer after changes gets a verdict from one more request (verify.js).
-    // screen(): a "[Screen: ...]" line naming the windows on screen at the start (screen.js), or null.
-    // only: the tool names this run may see; gate(name, args, signal): why a call may not run, or null (tasks.js).
-    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent, only, gate, screen, judge });
+  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", only = null, gate = null, verify = true, screen = null, judge = false, preflight = null }) {
+    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent, only, gate, screen, judge, preflight });
     this.thread = thread ?? new Thread();
     this.threadId = this.thread.id;
     this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
@@ -87,9 +84,9 @@ export class AgentRun {
     t.busy = false;
     t.lastActive = Date.now();
     const ms = Date.now() - this.stats.started;
-    this.result = { ok, text, state, ...this.stats, ms };
+    this.result = { ok, text, state, ...(this.code && { code: this.code }), ...this.stats, ms };
     this.endMessage = message; // classified into an error code by the usage log, never sent
-    this.emit({ type: "final", ok, text, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent, video_streamed: this.video.streamed }), ...(this.brain?.usage?.turns && { usage: { ...this.brain.usage } }) });
+    this.emit({ type: "final", ok, text, ...(this.code && { code: this.code }), turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent, video_streamed: this.video.streamed }), ...(this.brain?.usage?.turns && { usage: { ...this.brain.usage } }) });
     this.status(state, message);
     return this.result;
   }
@@ -116,6 +113,10 @@ export class AgentRun {
     t.lastActive = Date.now();
     t.activate();
     this.runStart = t.log.length;
+    if (this.preflight) {
+      const c = await this.preflight().catch((e) => ({ ok: false, code: "not_ready", message: e.message }));
+      if (c?.ok === false) { this.code = c.code ?? "not_ready"; return this.finish(false, c.message || "OpenSkydive is not ready yet.", "error", c.message); }
+    }
     this.video = videoFor(this.brain, this.rt); // live frames of the app being worked on (video.js)
     const seen = this.screen ? await this.screen().catch(() => "") : "";
     t.push({ role: "user", content: (seen ? `${seen}\n` : "") + withContext(this.instruction, this.context) }, { kind: "instruction", run: this.id });

@@ -30,8 +30,12 @@ public sealed partial class HudModel : IDisposable
     public HudPhase Phase { get; private set; } = HudPhase.Idle;
     /// <summary>The run ended because nothing can decide (signed out, no model): the output card offers Sign in.</summary>
     public bool OffersSignIn { get; private set; }
+    /// <summary>The run ended before turn 1 because the helper or permissions are not ready: the output card offers Check setup.</summary>
+    public bool OffersSetup { get; private set; }
     /// <summary>Opens Settings &gt; Account (HudWindow).</summary>
     public Action? OpenAccount { get; set; }
+    /// <summary>Opens Onboarding Setup &amp; Permissions page (HudWindow).</summary>
+    public Action? OpenSetup { get; set; }
     public bool IsListening { get; private set; }
     public string Text { get; set; } = "";
     public string Activity { get; private set; } = "";
@@ -132,6 +136,7 @@ public sealed partial class HudModel : IDisposable
         if (Phase is HudPhase.Running or HudPhase.Idle) return;
         queued.Clear();
         OffersSignIn = false;
+        OffersSetup = false;
         Phase = HudPhase.Idle;
         Activity = "";
         CloseMenus();
@@ -168,6 +173,7 @@ public sealed partial class HudModel : IDisposable
         if (runId is not null) endedRuns.Add(runId);
         pendingSteers.Clear();
         OffersSignIn = false;
+        OffersSetup = false;
         Phase = HudPhase.Running;
         runId = null;
         Activity = line;
