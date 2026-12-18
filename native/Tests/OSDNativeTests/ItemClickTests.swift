@@ -14,6 +14,17 @@ final class ItemClickTests: XCTestCase {
         XCTAssertFalse(ItemClick.selectsRow(role: "AXCheckBox", focusable: false))
     }
 
+    func testACellOfARowStandsForTheRow() {
+        XCTAssertTrue(ItemClick.cellStandsForRow(role: "AXCell", parentRole: "AXRow", rowsSettable: true, cellsSettable: false))
+        XCTAssertFalse(ItemClick.cellStandsForRow(role: "AXCell", parentRole: "AXTable", rowsSettable: true, cellsSettable: false))
+        XCTAssertFalse(ItemClick.cellStandsForRow(role: "AXTextField", parentRole: "AXRow", rowsSettable: true, cellsSettable: false))
+    }
+
+    func testACellKeepsItsClickUnlessTheListSelectsRowsOnly() {
+        XCTAssertFalse(ItemClick.cellStandsForRow(role: "AXCell", parentRole: "AXRow", rowsSettable: true, cellsSettable: true))
+        XCTAssertFalse(ItemClick.cellStandsForRow(role: "AXCell", parentRole: "AXRow", rowsSettable: false, cellsSettable: false))
+    }
+
     func testOpenIsADoubleClickOnly() {
         XCTAssertFalse(ItemClick.actions(count: 1).contains("AXOpen"))
         XCTAssertEqual(ItemClick.actions(count: 2), ["AXOpen"])
