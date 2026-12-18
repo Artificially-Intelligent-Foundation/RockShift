@@ -257,8 +257,8 @@ public sealed partial class OnboardingWindow : Window
         mid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var rows = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        rows.Children.Add(AddSceneRow(MakeKeyChip(ActiveHotkeys.VoiceKeyLabel(prefs.VoiceKey)), Loc.T("Onb_KeyVoice"), 0, textMaxWidth: 175));
-        rows.Children.Add(AddSceneRow(MakeKeyChip(ActiveHotkeys.LauncherDisplay), Loc.T("Onb_KeyOpen"), 1, textMaxWidth: 175));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(ActiveHotkeys.LauncherDisplay), Loc.T("Onb_KeyOpen"), 0, textMaxWidth: 175));
+        rows.Children.Add(AddSceneRow(MakeKeyChip(ActiveHotkeys.VoiceKeyLabel(prefs.VoiceKey)), Loc.T("Onb_KeyVoice"), 1, textMaxWidth: 175));
         rows.Children.Add(AddSceneRow(MakeKeyChip(ActiveHotkeys.StopDisplay), Loc.T("Onb_KeyStop"), 2, textMaxWidth: 175));
         Grid.SetColumn(rows, 0);
         mid.Children.Add(rows);

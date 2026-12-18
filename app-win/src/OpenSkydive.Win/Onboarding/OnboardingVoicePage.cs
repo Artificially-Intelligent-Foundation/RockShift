@@ -31,6 +31,8 @@ internal sealed partial class OnboardingVoicePage : IDisposable
     private readonly TextBlock _statusDetail;
     private readonly StackPanel _fallbackActions = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
     private readonly Button _micBtn;
+    private readonly Grid _typeRow;
+    private readonly TextBox _typeBox;
     private readonly TextBlock _micBtnLabel;
     private readonly FontIcon _micBtnIcon;
     private readonly Button _nextBtn;
@@ -131,6 +133,22 @@ internal sealed partial class OnboardingVoicePage : IDisposable
         AutomationProperties.SetName(_micBtn, Loc.T("Onb_VoiceStartBtn"));
         _micBtn.Click += (_, _) => ToggleMic();
 
+        _typeBox = new TextBox
+        {
+            PlaceholderText = Loc.T("Onb_VoiceTypePlaceholder"),
+            FontSize = 14,
+            VerticalAlignment = VerticalAlignment.Center,
+            UseSystemFocusVisuals = false
+        };
+        _typeBox.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) SubmitTypedTask(); };
+        var sendTypedBtn = OnboardingWindow.MakeActionPill(Loc.T("Account_Send"), SubmitTypedTask);
+        _typeRow = new Grid { ColumnSpacing = 8, Visibility = Visibility.Collapsed };
+        _typeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        _typeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _typeRow.Children.Add(_typeBox);
+        Grid.SetColumn(sendTypedBtn, 1);
+        _typeRow.Children.Add(sendTypedBtn);
+
         _statusTitle = new TextBlock
         {
             Text = Loc.T("Onb_VoiceReadyTitle"),
@@ -150,6 +168,7 @@ internal sealed partial class OnboardingVoicePage : IDisposable
         var rightCardBody = new StackPanel { Spacing = 14 };
         rightCardBody.Children.Add(topRow);
         rightCardBody.Children.Add(_micBtn);
+        rightCardBody.Children.Add(_typeRow);
         rightCardBody.Children.Add(_meter);
         rightCardBody.Children.Add(_statusTitle);
         rightCardBody.Children.Add(_statusDetail);
@@ -186,6 +205,7 @@ internal sealed partial class OnboardingVoicePage : IDisposable
         grid.Children.Add(footer);
 
         Element = grid;
+        _ = CheckMicModeAsync();
         _ = FollowEventsAsync(_sseCts.Token);
     }
 

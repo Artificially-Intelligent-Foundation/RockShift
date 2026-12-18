@@ -11,6 +11,27 @@ namespace OpenSkydive.Win.Onboarding;
 /// <summary>Voice capture, agent run dispatch, SSE tracking and failure fallbacks for <see cref="OnboardingVoicePage"/>.</summary>
 internal sealed partial class OnboardingVoicePage
 {
+    private async Task CheckMicModeAsync()
+    {
+        var r = await RequirementsChecker.CheckAsync();
+        if (_disposed || r.MicReady) return;
+        _dispatcher.TryEnqueue(() =>
+        {
+            if (_disposed) return;
+            _micBtn.Visibility = Visibility.Collapsed;
+            _typeRow.Visibility = Visibility.Visible;
+            _statusDetail.Text = Loc.T("Onb_VoiceNoMicDetail");
+        });
+    }
+
+    private void SubmitTypedTask()
+    {
+        var text = _typeBox.Text.Trim();
+        if (text.Length == 0) return;
+        _typeBox.Text = "";
+        _ = RunPromptAsync(text);
+    }
+
     private void ToggleMic()
     {
         if (_listening)
@@ -132,7 +153,8 @@ internal sealed partial class OnboardingVoicePage
                     {
                         _succeeded = true;
                         UpdateMicButton();
-                        SetStatus(Loc.T("Onb_VoiceSuccessTitle"), string.IsNullOrWhiteSpace(fin.Result) ? Loc.T("Bar_Done") : fin.Result, WindowChrome.StatusGreen);
+                        var cleaned = (fin.Result ?? "").Replace("**", "").Trim();
+                        SetStatus(Loc.T("Onb_VoiceSuccessTitle"), string.IsNullOrWhiteSpace(cleaned) ? Loc.T("Bar_Done") : cleaned, WindowChrome.StatusGreen);
                         _fallbackActions.Children.Clear();
                     }
                     else

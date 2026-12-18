@@ -561,4 +561,6 @@
   <data name="Onb_AdvancedMcpLink" xml:space="preserve"><value>高级：接入你自己的 MCP Agent（Claude Code、Codex、Antigravity）›</value></data>
   <data name="Bar_CheckSetup" xml:space="preserve"><value>检查环境</value></data>
   <data name="Agent_NotReady" xml:space="preserve"><value>Windows 运行环境尚未就绪，请先检查权限与助手状态，避免浪费积分。</value></data>
+  <data name="Onb_VoiceNoMicDetail" xml:space="preserve"><value>在上方输入一个任务，或点左侧示例旁的“试跑”。未点击前不会执行任何操作。</value></data>
+  <data name="Onb_VoiceTypePlaceholder" xml:space="preserve"><value>输入一个任务，例如打开计算器…</value></data>
 </root>

@@ -561,4 +561,6 @@
   <data name="Onb_AdvancedMcpLink" xml:space="preserve"><value>Advanced: Connect your own MCP agent (Claude Code, Codex, Antigravity) ›</value></data>
   <data name="Bar_CheckSetup" xml:space="preserve"><value>Check setup</value></data>
   <data name="Agent_NotReady" xml:space="preserve"><value>OpenSkydive's Windows helper is not ready. Open Setup to fix it before running tasks.</value></data>
+  <data name="Onb_VoiceNoMicDetail" xml:space="preserve"><value>Type a task above, or click Try next to any example. Nothing runs until you start.</value></data>
+  <data name="Onb_VoiceTypePlaceholder" xml:space="preserve"><value>Type a task, e.g. Open Calculator…</value></data>
 </root>
