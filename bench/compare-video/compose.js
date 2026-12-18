@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ORDER, TOOLS } from "./drivers/index.js";
+import { ORDER, SET, TOOLS } from "./drivers/index.js";
 import { drawCards, rect, text } from "./lib/cards.js";
 import { latest, outDir, readRows } from "./lib/results.js";
 import { scenarioOrder } from "./lib/scenarios.js";
@@ -87,7 +87,7 @@ export async function composeScenario(out, id, rows) {
   tools.forEach((t, i) => {
     const r = t.row;
     items.push(text(TOOLS[t.id].name, paneX(i) + PANE_W / 2, 132, 52, "#ffffff", "bold", "center"));
-    const how = r?.input_route === "voice" ? ` · spoken prompt${r.speech_ms ? ` ${secs(r.speech_ms)}` : ""}` : "";
+    const how = r?.input_route === "voice" ? ` · spoken prompt${r.speech_ms ? ` ${secs(r.speech_ms)}` : ""}` : SET === "brains" && r?.tool_note ? ` · ${r.tool_note}` : "";
     items.push(text(r ? `${r.model ?? "model not shown"}${r.version ? ` · v${r.version.split(" ")[0]}` : ""}${how}` : "", paneX(i) + PANE_W / 2, 196, 30, GREY, "regular", "center"));
     items.push(rect(paneX(i), PANE_Y, PANE_W, PANE_H, "#1a1d24"));
     if (!r) items.push(text("not recorded", paneX(i) + PANE_W / 2, PANE_Y + PANE_H / 2, 40, GREY, "regular", "center"));

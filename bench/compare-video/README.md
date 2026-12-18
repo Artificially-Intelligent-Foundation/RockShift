@@ -69,3 +69,19 @@ shows as a PASS or FAIL badge, with the pane outlined in the same colour; a pane
 early holds its last frame. The reel joins the clips in scenario order and ends on a scoreboard.
 Labels are drawn with AppKit ([`lib/cards.js`](lib/cards.js)); decoding, scaling and encoding run on
 VideoToolbox only.
+
+## One OpenSkydive, three brains
+
+`COMPARE_SET=brains` records the same take with three planners instead of three products
+([`drivers/brains.js`](drivers/brains.js)): `live` (a Gemini Live provider; the app window streams into
+the session as video), `claude` (the Claude Code decider started with `openskydive claude`; it sees the
+app through MCP observe screenshots) and `deepseek` (a hosted chat provider; a screenshot with each
+observe). `calculator` is a short scenario kept for this set (not in `SCENARIOS`).
+
+```sh
+COMPARE_SET=brains node bench/compare-video/take.js calculator live --out <dir>
+COMPARE_SET=brains node bench/compare-video/compose.js calculator --out <dir>
+```
+
+The provider names come from `COMPARE_LIVE_PROVIDER` (default `gemini-live`, which needs
+`agent.realtime: true`) and `COMPARE_CHAT_PROVIDER` (default `deepseek-aisa`).

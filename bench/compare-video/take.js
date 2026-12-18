@@ -44,6 +44,7 @@ async function main() {
   const scenario = await loadScenario(scenarioId);
   if (!process.env.OPENSKYDIVE_QUEUE_HELD) return requeue(scenario);
   const tool = TOOLS[toolId];
+  const family = tool.family ?? tool.id; // the brains are all OpenSkydive
   const out = outDir(process.argv);
   const info = await tool.info();
   const dir = join(out, "takes", scenario.id);
@@ -78,7 +79,7 @@ async function main() {
   for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, async () => { row.error = `interrupted (${sig})`; await cleanup(); process.exit(130); });
 
   try {
-    live.undo = await silence(tool.id);
+    live.undo = await silence(family);
     live.state = await preflight({ keep: [...scenario.apps, ...TOOL_BUNDLES, ...tool.keep], dark: !scenario.ownsAppearance });
     writeFileSync(saved, JSON.stringify(live.state));
     await tool.arm();
@@ -93,7 +94,7 @@ async function main() {
     row.maskRects = masks;
     // Nothing but the scenario apps and the tools may be in the region when recording starts.
     // An app hidden a moment ago can still have a window on screen: hide what is there once more.
-    let pw = frameWatch([...ownOwners(tool.id), ...(await appNames(scenario.apps))]);
+    let pw = frameWatch([...ownOwners(family), ...(await appNames(scenario.apps))]);
     await pw.sample(0);
     if (pw.dirty().length) {
       const owners = new Set(pw.dirty().map((d) => d.owner));
@@ -101,7 +102,7 @@ async function main() {
       live.state.hidden.push(...(await hidePids(pids)));
       writeFileSync(saved, JSON.stringify(live.state));
       await sleep(1000);
-      pw = frameWatch([...ownOwners(tool.id), ...(await appNames(scenario.apps))]);
+      pw = frameWatch([...ownOwners(family), ...(await appNames(scenario.apps))]);
       await pw.sample(0);
     }
     // A hidden app can leave a window in the list that draws nothing (Shortcuts, measured by
@@ -145,7 +146,7 @@ async function record(scenario, tool, file, dir, row, live) {
   const display = await mainDisplay();
   live.rec = new Recorder({ file, crop: RECT, scale: display.scale, masks });
   await live.rec.start();
-  const watch = frameWatch([...ownOwners(tool.id), ...(await appNames(scenario.apps))], live.state);
+  const watch = frameWatch([...ownOwners(tool.family ?? tool.id), ...(await appNames(scenario.apps))], live.state);
   await sleep(1000);
   live.running = true;
   const t0 = await tool.start(scenario.instruction);
@@ -172,6 +173,7 @@ async function record(scenario, tool, file, dir, row, live) {
   await tool.stop();
   live.running = false;
   await sleep(3500);
+  if (tool.stats) row.tool_stats = await tool.stats().catch(() => null);
   await watch.sample(Date.now() - t0);
   const r = await live.rec.stop();
   live.rec = null;
