@@ -40,9 +40,29 @@ enum KeyInput {
 
     static func postKey(
         pid: pid_t, keyCode: CGKeyCode, flags: CGEventFlags = [], unicode: [UniChar]? = nil,
-        chars: String? = nil, charsIgnoring: String? = nil, paceUs: useconds_t = 8_000
+        chars: String? = nil, charsIgnoring: String? = nil, paceUs: useconds_t = 8_000,
+        windowID: CGWindowID? = nil
     ) throws {
+        if let winID = windowID {
+            try postKeyToWindow(pid: pid, winID: winID, keyCode: keyCode, flags: flags, unicode: unicode, chars: chars, charsIgnoring: charsIgnoring, paceUs: paceUs)
+            return
+        }
+        try withTargetWindow(pid: pid) { winID in
+            try postKeyToWindow(pid: pid, winID: winID, keyCode: keyCode, flags: flags, unicode: unicode, chars: chars, charsIgnoring: charsIgnoring, paceUs: paceUs)
+        }
+    }
+
+    /// Resolve the target window and hold it as AXMain once across a batch of keystrokes, avoiding
+    /// per-character CGWindowList and AX IPC that stalls background apps and drops characters.
+    static func withTargetWindow<T>(pid: pid_t, body: (CGWindowID) throws -> T) rethrows -> T {
         let winID = AppResolver.mainWindow(pid: pid)?.id ?? 0
+        return try withKeyWindow(pid: pid, targetID: winID) { try body(winID) }
+    }
+
+    private static func postKeyToWindow(
+        pid: pid_t, winID: CGWindowID, keyCode: CGKeyCode, flags: CGEventFlags, unicode: [UniChar]?,
+        chars: String?, charsIgnoring: String?, paceUs: useconds_t
+    ) throws {
         let evChars = unicode.map { String(utf16CodeUnits: $0, count: $0.count) } ?? chars ?? ""
         let evCharsIgnoring = unicode.map { String(utf16CodeUnits: $0, count: $0.count) } ?? charsIgnoring ?? evChars
         let nsFlags = toNSFlags(flags)
@@ -70,39 +90,33 @@ enum KeyInput {
         } else {
             throw NativeError.failed("failed to create CGEvent for keyCode \(keyCode)")
         }
-        if !flags.isEmpty {
-            down.flags = flags
-            up.flags = flags
-        }
+        down.flags = flags
+        up.flags = flags
         if let u = unicode, !u.isEmpty {
             u.withUnsafeBufferPointer { buf in
                 down.keyboardSetUnicodeString(stringLength: buf.count, unicodeString: buf.baseAddress)
                 up.keyboardSetUnicodeString(stringLength: buf.count, unicodeString: buf.baseAddress)
             }
         }
-        withKeyWindow(pid: pid, targetID: winID) {
-            down.postToPid(pid)
-            usleep(paceUs)
-            up.postToPid(pid)
-            usleep(paceUs)
-        }
+        down.postToPid(pid)
+        usleep(paceUs)
+        up.postToPid(pid)
+        usleep(paceUs)
     }
 
     /// Apps route CGEvent keystrokes to their key/main window rather than the event's windowNumber.
     /// Temporarily make `targetID` the app's AX main window when it differs, and restore the
     /// previous one afterwards, without activating the app or stealing on-screen focus.
-    private static func withKeyWindow(pid: pid_t, targetID: CGWindowID, body: () -> Void) {
-        guard targetID != 0 else { body(); return }
+    private static func withKeyWindow<T>(pid: pid_t, targetID: CGWindowID, body: () throws -> T) rethrows -> T {
+        guard targetID != 0 else { return try body() }
         let appEl = AXUIElementCreateApplication(pid)
         let prevMain = AXHelpers.attr(appEl, kAXMainWindowAttribute).map { $0 as! AXUIElement }
         if prevMain.flatMap(AXHelpers.windowID(of:)) == targetID {
-            body()
-            return
+            return try body()
         }
         guard let wins = AXHelpers.attr(appEl, kAXWindowsAttribute) as? [AXUIElement],
               let targetWin = wins.first(where: { AXHelpers.windowID(of: $0) == targetID }) else {
-            body()
-            return
+            return try body()
         }
         let switched = AXUIElementSetAttributeValue(targetWin, kAXMainAttribute as CFString, kCFBooleanTrue) == .success
         defer {
@@ -110,7 +124,7 @@ enum KeyInput {
                 _ = AXUIElementSetAttributeValue(prevMain, kAXMainAttribute as CFString, kCFBooleanTrue)
             }
         }
-        body()
+        return try body()
     }
 
     private static func toNSFlags(_ flags: CGEventFlags) -> NSEvent.ModifierFlags {
@@ -123,50 +137,51 @@ enum KeyInput {
         return out
     }
 
-    /// True when `spec` is a Command shortcut whose matching AppKit menu item is disabled while the
-    /// app is inactive (AppKit disables document/responder menu items like File > Save, Edit > Select
-    /// All, and Format > Make Plain Text until the app has an active key window), or a sheet/panel
-    /// shortcut like Cmd+Shift+G while an Open/Save panel or sheet is open.
-    static func needsBriefFocusForMenuShortcut(pid: pid_t, spec: String) -> Bool {
-        let parts = spec.split(separator: "+").map { String($0).trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }
-        guard parts.count >= 2, let key = parts.last, key.count == 1 else { return false }
-        let mods = Set(parts.dropLast())
-        guard mods.contains("cmd") || mods.contains("command") || mods.contains("super") || mods.contains("meta") else { return false }
-        var axMod = 0
-        if mods.contains("shift") { axMod |= 1 }
-        if mods.contains("alt") || mods.contains("opt") || mods.contains("option") { axMod |= 2 }
-        if mods.contains("ctrl") || mods.contains("control") { axMod |= 4 }
-
-        guard AXIsProcessTrusted() else { return false }
+    private static func findMenuItem(pid: pid_t, key want: String, axMod: Int) -> AXUIElement? {
+        guard AXIsProcessTrusted() else { return nil }
         let appEl = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(appEl, 0.3)
+        guard let bar = AXHelpers.attr(appEl, kAXMenuBarAttribute) else { return nil }
+        for top in AXHelpers.children(bar as! AXUIElement) {
+            for menu in AXHelpers.children(top) {
+                for item in AXHelpers.children(menu) {
+                    guard AXHelpers.str(item, "AXMenuItemCmdChar").uppercased() == want else { continue }
+                    let itemMod = (AXHelpers.attr(item, "AXMenuItemCmdModifiers") as? NSNumber)?.intValue ?? 0
+                    if itemMod == axMod { return item }
+                }
+            }
+        }
+        return nil
+    }
 
-        // Open/Save panel shortcuts (e.g. Cmd+Shift+G Go to Folder) aren't in the app's menu bar.
-        if key == "g" && axMod == 1, let win = AXHelpers.mainWindowElement(pid: pid) {
+    /// True when `spec` is a Command shortcut whose matching AppKit menu item is disabled while the
+    /// app is inactive, or a sheet/panel key (`cmd+shift+g`, `Return`) while an Open/Save panel is open.
+    static func needsBriefFocusForMenuShortcut(pid: pid_t, spec: String) -> Bool {
+        let lower = spec.trimmingCharacters(in: .whitespaces).lowercased()
+        if (lower == "return" || lower == "enter"), let win = AXHelpers.mainWindowElement(pid: pid) {
+            if AXHelpers.str(win, kAXIdentifierAttribute).lowercased().contains("panel") { return true }
+        }
+        guard let (want, axMod) = ShortcutSpec.parseCmd(spec) else { return false }
+        if want == "G" && axMod == 1, let win = AXHelpers.mainWindowElement(pid: pid) {
             let winId = AXHelpers.str(win, kAXIdentifierAttribute).lowercased()
             let hasSheet = ((AXHelpers.attr(win, "AXSheets") as? [AnyObject])?.isEmpty == false)
             if hasSheet || winId.contains("panel") { return true }
         }
+        guard let item = findMenuItem(pid: pid, key: want, axMod: axMod) else { return false }
+        return AXHelpers.bool(item, kAXEnabledAttribute) == false
+    }
 
-        guard let bar = AXHelpers.attr(appEl, kAXMenuBarAttribute) else { return false }
-        let want = key.uppercased()
-        for top in AXHelpers.children(bar as! AXUIElement) {
-            for menu in AXHelpers.children(top) {
-                for item in AXHelpers.children(menu) {
-                    let ch = AXHelpers.str(item, "AXMenuItemCmdChar").uppercased()
-                    guard ch == want else { continue }
-                    let itemMod = (AXHelpers.attr(item, "AXMenuItemCmdModifiers") as? NSNumber)?.intValue ?? 0
-                    if itemMod == axMod && AXHelpers.bool(item, kAXEnabledAttribute) == false {
-                        return true
-                    }
-                }
-            }
-        }
-        return false
+    /// Invoke an enabled AppKit menu item matching a Command shortcut via AXPress.
+    /// More reliable than synthetic Shift+Cmd CGEvents for menu items like Make Plain Text.
+    static func pressMenuShortcut(pid: pid_t, spec: String) -> Bool {
+        guard let (want, axMod) = ShortcutSpec.parseCmd(spec),
+              let item = findMenuItem(pid: pid, key: want, axMod: axMod),
+              AXHelpers.bool(item, kAXEnabledAttribute) == true else { return false }
+        return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
     }
 
     /// Characters for `NSEvent.keyEvent` so AppKit menu key equivalents (`cmd+s`, `cmd+shift+t`)
-    /// see real `characters` and `charactersIgnoringModifiers` instead of empty strings.
+    /// see real `characters` and `charactersIgnoringModifiers` (which preserves Shift in AppKit).
     static func keyCharacters(for token: String, flags: CGEventFlags) -> (String, String) {
         switch token.lowercased() {
         case "return", "enter", "kp_enter": return ("\r", "\r")
@@ -181,12 +196,7 @@ enum KeyInput {
             let s = String(ch)
             return (s, s)
         }
-        if token.count == 1, let ch = token.first {
-            let base = ch.lowercased()
-            let shifted = flags.contains(.maskShift) ? ch.uppercased() : base
-            return (shifted, base)
-        }
-        return ("", "")
+        return ShortcutSpec.letterCharacters(for: token, shift: flags.contains(.maskShift)) ?? ("", "")
     }
 
     /// Map an xdotool key name or single ASCII character to (macOS virtual keycode, shift required).
@@ -207,41 +217,25 @@ enum KeyInput {
     }
 
     private static let namedKeys: [String: CGKeyCode] = [
-        "return": CGKeyCode(kVK_Return),
-        "enter": CGKeyCode(kVK_Return),
-        "kp_enter": CGKeyCode(kVK_ANSI_KeypadEnter),
-        "kp_multiply": CGKeyCode(kVK_ANSI_KeypadMultiply),
-        "kp_add": CGKeyCode(kVK_ANSI_KeypadPlus),
-        "kp_subtract": CGKeyCode(kVK_ANSI_KeypadMinus),
-        "kp_divide": CGKeyCode(kVK_ANSI_KeypadDivide),
-        "kp_decimal": CGKeyCode(kVK_ANSI_KeypadDecimal),
-        "kp_equal": CGKeyCode(kVK_ANSI_KeypadEquals),
-        "tab": CGKeyCode(kVK_Tab),
-        "space": CGKeyCode(kVK_Space),
-        "backspace": CGKeyCode(kVK_Delete),
-        "delete": CGKeyCode(kVK_ForwardDelete),
-        "escape": CGKeyCode(kVK_Escape),
-        "esc": CGKeyCode(kVK_Escape),
-        "left": CGKeyCode(kVK_LeftArrow),
-        "right": CGKeyCode(kVK_RightArrow),
-        "up": CGKeyCode(kVK_UpArrow),
-        "down": CGKeyCode(kVK_DownArrow),
-        "home": CGKeyCode(kVK_Home),
-        "end": CGKeyCode(kVK_End),
-        "page_up": CGKeyCode(kVK_PageUp),
-        "prior": CGKeyCode(kVK_PageUp),
-        "page_down": CGKeyCode(kVK_PageDown),
-        "next": CGKeyCode(kVK_PageDown),
+        "return": CGKeyCode(kVK_Return), "enter": CGKeyCode(kVK_Return),
+        "kp_enter": CGKeyCode(kVK_ANSI_KeypadEnter), "kp_multiply": CGKeyCode(kVK_ANSI_KeypadMultiply),
+        "kp_add": CGKeyCode(kVK_ANSI_KeypadPlus), "kp_subtract": CGKeyCode(kVK_ANSI_KeypadMinus),
+        "kp_divide": CGKeyCode(kVK_ANSI_KeypadDivide), "kp_decimal": CGKeyCode(kVK_ANSI_KeypadDecimal),
+        "kp_equal": CGKeyCode(kVK_ANSI_KeypadEquals), "tab": CGKeyCode(kVK_Tab),
+        "space": CGKeyCode(kVK_Space), "backspace": CGKeyCode(kVK_Delete),
+        "delete": CGKeyCode(kVK_ForwardDelete), "escape": CGKeyCode(kVK_Escape), "esc": CGKeyCode(kVK_Escape),
+        "left": CGKeyCode(kVK_LeftArrow), "right": CGKeyCode(kVK_RightArrow),
+        "up": CGKeyCode(kVK_UpArrow), "down": CGKeyCode(kVK_DownArrow),
+        "home": CGKeyCode(kVK_Home), "end": CGKeyCode(kVK_End),
+        "page_up": CGKeyCode(kVK_PageUp), "prior": CGKeyCode(kVK_PageUp),
+        "page_down": CGKeyCode(kVK_PageDown), "next": CGKeyCode(kVK_PageDown),
         "f1": CGKeyCode(kVK_F1), "f2": CGKeyCode(kVK_F2), "f3": CGKeyCode(kVK_F3),
         "f4": CGKeyCode(kVK_F4), "f5": CGKeyCode(kVK_F5), "f6": CGKeyCode(kVK_F6),
         "f7": CGKeyCode(kVK_F7), "f8": CGKeyCode(kVK_F8), "f9": CGKeyCode(kVK_F9),
         "f10": CGKeyCode(kVK_F10), "f11": CGKeyCode(kVK_F11), "f12": CGKeyCode(kVK_F12),
-        "minus": CGKeyCode(kVK_ANSI_Minus),
-        "equal": CGKeyCode(kVK_ANSI_Equal),
-        "plus": CGKeyCode(kVK_ANSI_KeypadPlus),
-        "slash": CGKeyCode(kVK_ANSI_Slash),
-        "period": CGKeyCode(kVK_ANSI_Period),
-        "comma": CGKeyCode(kVK_ANSI_Comma),
+        "minus": CGKeyCode(kVK_ANSI_Minus), "equal": CGKeyCode(kVK_ANSI_Equal),
+        "plus": CGKeyCode(kVK_ANSI_KeypadPlus), "slash": CGKeyCode(kVK_ANSI_Slash),
+        "period": CGKeyCode(kVK_ANSI_Period), "comma": CGKeyCode(kVK_ANSI_Comma),
     ]
 
     private static let asciiKeys: [Character: (CGKeyCode, Bool)] = [
