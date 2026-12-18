@@ -113,6 +113,7 @@ public static class ActiveHotkeys
     public static string VoiceKeyLabel(string code) => code switch
     {
         "LeftCtrl" => Loc.T("Key_LeftCtrl"),
+        "LeftAlt" => Loc.T("Key_LeftAlt"),
         "RightAlt" => Loc.T("Key_RightAlt"),
         "Off" => Loc.T("Key_Off"),
         _ => code

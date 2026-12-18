@@ -264,6 +264,7 @@
   <data name="Shortcuts_Press" xml:space="preserve"><value>请按下快捷键…</value></data>
   <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} 已被其他 App 占用，请换一个快捷键。</value></data>
   <data name="Key_LeftCtrl" xml:space="preserve"><value>左 Ctrl</value></data>
+  <data name="Key_LeftAlt" xml:space="preserve"><value>左 Alt</value></data>
   <data name="Key_RightAlt" xml:space="preserve"><value>右 Alt</value></data>
   <data name="Key_Off" xml:space="preserve"><value>关闭</value></data>
   <data name="Demo_Groceries" xml:space="preserve"><value>购物清单</value></data>

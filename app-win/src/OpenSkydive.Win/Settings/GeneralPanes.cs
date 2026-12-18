@@ -139,7 +139,7 @@ internal static class GeneralPanes
             v => { prefs.LauncherHotkey = v; prefs.Save(); }, () => ActiveHotkeys.LauncherDisplay);
         var stop = new ShortcutRecorder(Loc.T("Shortcuts_Stop"), () => prefs.StopHotkey,
             v => { prefs.StopHotkey = v; prefs.Save(); }, () => ActiveHotkeys.StopDisplay);
-        string[] voiceCodes = ["LeftCtrl", "RightAlt", "Off"];
+        string[] voiceCodes = ["LeftCtrl", "LeftAlt", "RightAlt", "Off"];
         string[] voiceLabels = [.. voiceCodes.Select(ActiveHotkeys.VoiceKeyLabel)];
         var voicePopup = WindowChrome.MakeMacPopup(voiceLabels, Math.Max(0, Array.IndexOf(voiceCodes, prefs.VoiceKey)), i =>
         {

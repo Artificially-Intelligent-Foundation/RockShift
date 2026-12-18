@@ -3,7 +3,7 @@ using Microsoft.UI.Dispatching;
 
 namespace OpenSkydive.CommandBar;
 
-public enum VoiceKeyChoice { LeftControl, RightControl, RightAlt, Off }
+public enum VoiceKeyChoice { LeftControl, RightControl, LeftAlt, RightAlt, Off }
 
 /// <summary>
 /// Watches a single modifier key globally via <c>WH_KEYBOARD_LL</c> (Left Ctrl by default):
@@ -19,6 +19,7 @@ public sealed class VoiceKeyMonitor : IDisposable
     const int WM_SYSKEYUP = 0x0105;
     const uint VK_LCONTROL = 0xA2;
     const uint VK_RCONTROL = 0xA3;
+    const uint VK_LMENU = 0xA4;
     const uint VK_RMENU = 0xA5;
     const uint LLKHF_INJECTED = 0x10;
     static readonly TimeSpan HoldThreshold = TimeSpan.FromMilliseconds(400);
@@ -66,6 +67,7 @@ public sealed class VoiceKeyMonitor : IDisposable
         {
             VoiceKeyChoice.LeftControl => VK_LCONTROL,
             VoiceKeyChoice.RightControl => VK_RCONTROL,
+            VoiceKeyChoice.LeftAlt => VK_LMENU,
             VoiceKeyChoice.RightAlt => VK_RMENU,
             _ => 0,
         };

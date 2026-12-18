@@ -264,6 +264,7 @@
   <data name="Shortcuts_Press" xml:space="preserve"><value>Press a shortcut…</value></data>
   <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} is taken by another app. Pick another shortcut.</value></data>
   <data name="Key_LeftCtrl" xml:space="preserve"><value>Left Ctrl</value></data>
+  <data name="Key_LeftAlt" xml:space="preserve"><value>Left Alt</value></data>
   <data name="Key_RightAlt" xml:space="preserve"><value>Right Alt</value></data>
   <data name="Key_Off" xml:space="preserve"><value>Off</value></data>
   <data name="Demo_Groceries" xml:space="preserve"><value>Groceries</value></data>

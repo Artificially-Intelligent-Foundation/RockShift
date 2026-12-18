@@ -9,7 +9,7 @@ import Carbon.HIToolbox
 import os
 
 enum VoiceKey: String, CaseIterable, Identifiable {
-    case leftControl, fn, rightOption, rightCommand, off
+    case leftControl, fn, leftOption, rightOption, rightCommand, off
 
     /// Left Control: every keyboard sends it, while many external keyboards keep Fn to themselves.
     static let standard = VoiceKey.leftControl
@@ -20,6 +20,7 @@ enum VoiceKey: String, CaseIterable, Identifiable {
         switch self {
         case .leftControl: return String(ui: "Left ⌃ Control")
         case .fn: return "Fn (🌐)"
+        case .leftOption: return String(ui: "Left ⌥ Option")
         case .rightOption: return String(ui: "Right ⌥ Option")
         case .rightCommand: return String(ui: "Right ⌘ Command")
         case .off: return String(ui: "Off")
@@ -31,6 +32,7 @@ enum VoiceKey: String, CaseIterable, Identifiable {
         switch self {
         case .leftControl: return String(ui: "Left ⌃")
         case .fn: return "Fn"
+        case .leftOption: return String(ui: "Left ⌥")
         case .rightOption: return String(ui: "Right ⌥")
         case .rightCommand: return String(ui: "Right ⌘")
         case .off: return ""
@@ -41,6 +43,7 @@ enum VoiceKey: String, CaseIterable, Identifiable {
         switch self {
         case .leftControl: return Int64(kVK_Control)
         case .fn: return Int64(kVK_Function)
+        case .leftOption: return Int64(kVK_Option)
         case .rightOption: return Int64(kVK_RightOption)
         case .rightCommand: return Int64(kVK_RightCommand)
         case .off: return nil
@@ -51,7 +54,7 @@ enum VoiceKey: String, CaseIterable, Identifiable {
         switch self {
         case .leftControl: return .maskControl
         case .fn: return .maskSecondaryFn
-        case .rightOption: return .maskAlternate
+        case .leftOption, .rightOption: return .maskAlternate
         case .rightCommand: return .maskCommand
         case .off: return []
         }
