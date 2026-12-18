@@ -65,6 +65,34 @@ test("engine: an app still up after the quit gets Escape and a second quit", asy
   assert.deepEqual(x.calls, [["quit", "Chromium"], ["key", "Chromium", "Escape"], ["quit", "Chromium"]]);
 });
 
+test("replaceStale stops a helper that predates the service with screenRecording=false", async () => {
+  const killed = [];
+  const stale = { call: async () => ({ pid: 52, screenRecording: false }) };
+  const d = { path: () => "/A.app/Contents/MacOS/OSDNative", started: () => 1_000_000, modified: () => 900_000, serviceStarted: () => 1_010_000, kill: (p) => killed.push(p) };
+  assert.equal(await replaceStale(stale, () => {}, d), true);
+  assert.deepEqual(killed, [52]);
+});
+
+test("client: permission: screen-recording restarts the helper once and retries", async () => {
+  const path = socketPath();
+  const old = await fakeHelper(path, { health: () => ({ pid: 101, screenRecording: false }), frame: () => { throw new Error("permission: screen-recording"); } });
+  let fresh = null;
+  const killed = [];
+  const c = new NativeClient({
+    path, launchWaitMs: 2000, retryMs: 20,
+    killPid: (pid) => { killed.push(pid); old.close(); },
+    launch: async () => { fresh = await fakeHelper(path, { health: () => ({ pid: 102, screenRecording: true }), frame: () => ({ png: "ok" }) }); },
+  });
+  try {
+    const res = await c.call("frame", { app: "Notes" });
+    assert.equal(res.png, "ok");
+    assert.deepEqual(killed, [101]);
+  } finally {
+    c.close();
+    await fresh?.close();
+  }
+});
+
 test("engine: still up after Escape, the step fails and says not to report it closed", async () => {
   const x = fakeX(["running", "running"]);
   const r = await new Engine(x, {}).plan({ app: "Edge", steps: [{ quit: true }], state: "none" });

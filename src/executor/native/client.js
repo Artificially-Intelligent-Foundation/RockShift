@@ -11,10 +11,11 @@ export class ConnectionLost extends Error {
 }
 
 export class NativeClient {
-  constructor({ path, launch = null, verify = null, log = () => {}, launchWaitMs = 15000, retryMs = 150 }) {
+  constructor({ path, launch = null, verify = null, killPid = (pid) => process.kill(pid, "SIGTERM"), log = () => {}, launchWaitMs = 15000, retryMs = 150 }) {
     this.path = path;
     this.launch = launch;
     this.verify = verify;
+    this.killPid = killPid;
     this.log = log;
     this.launchWaitMs = launchWaitMs;
     this.retryMs = retryMs;
@@ -23,6 +24,7 @@ export class NativeClient {
     this.pending = new Map();
     this.nextId = 0;
     this.buf = "";
+    this.screenRetriedPids = new Set();
   }
 
   get connected() { return !!this.sock && !this.sock.destroyed; }
@@ -97,8 +99,22 @@ export class NativeClient {
   }
 
   // One request. Rejects on {ok:false}, on timeout, or when the connection drops first.
-  async call(op, args = {}, { timeoutMs = 30000, launch = true } = {}) {
+  async call(op, args = {}, { timeoutMs = 30000, launch = true, _screenRetried = false } = {}) {
     const sock = await this.open({ launch });
+    try {
+      return await this.send(sock, op, args, timeoutMs);
+    } catch (err) {
+      // macOS caches CGPreflightScreenCaptureAccess() per process: if the helper started before the user
+      // granted Screen Recording, restart it once so the relaunched helper picks up the new grant.
+      if (!_screenRetried && launch && op !== "health" && err?.native === "permission: screen-recording") {
+        const restarted = await this.restartForScreenGrant(sock);
+        if (restarted) return this.call(op, args, { timeoutMs, launch, _screenRetried: true });
+      }
+      throw err;
+    }
+  }
+
+  send(sock, op, args, timeoutMs) {
     const id = ++this.nextId;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -108,6 +124,17 @@ export class NativeClient {
       this.pending.set(id, { op, resolve, reject, timer });
       sock.write(`${JSON.stringify({ id, op, ...args })}\n`);
     });
+  }
+
+  async restartForScreenGrant(sock) {
+    let pid;
+    try { pid = (await this.send(sock, "health", {}, 3000)).pid; } catch { return false; }
+    if (!Number.isInteger(pid) || pid <= 0 || this.screenRetriedPids.has(pid)) return false;
+    this.screenRetriedPids.add(pid);
+    this.log(`native: helper pid ${pid} reported permission: screen-recording; restarting once to refresh TCC grant`);
+    try { this.killPid(pid); } catch { return false; }
+    await gone(sock, this.launchWaitMs);
+    return true;
   }
 
   close() {
