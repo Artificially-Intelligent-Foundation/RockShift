@@ -2,7 +2,7 @@
 // request's words fit its class, and a repeated key becomes that many key steps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { taskNotes, VIDEO_NOTE, COPY_NOTE, NEW_DOC_NOTE } from "../src/agent/notes.js";
+import { taskNotes, VIDEO_NOTE, COPY_NOTE, NEW_DOC_NOTE, AUTOMATION_NOTE } from "../src/agent/notes.js";
 import { toPlan, MAX_REPEAT } from "../src/agent/tools.js";
 
 test("a request gets the notes of its classes only", () => {
@@ -31,6 +31,20 @@ test("the video note keeps the movie paused and steps frames instead of playing"
   assert.match(VIDEO_NOTE, /never play the video to look for the moment/);
   assert.match(VIDEO_NOTE, /press_key Right with repeat 15, then observe with screenshot/);
   assert.match(VIDEO_NOTE, /video paused/);
+});
+
+test("an automation request gets the automation note; a keyboard shortcut does not", () => {
+  assert.equal(taskNotes("Create a shortcut named 'Greet' that shows the text Hi."), AUTOMATION_NOTE);
+  assert.equal(taskNotes("建一个快捷指令，显示文字你好"), AUTOMATION_NOTE);
+  assert.equal(taskNotes("Build a workflow that resizes images."), AUTOMATION_NOTE);
+  assert.equal(taskNotes("Press the keyboard shortcut for Save."), "");
+  assert.equal(taskNotes("Use the shortcut key cmd+s."), "");
+  assert.match(taskNotes("Make a shortcut.", { mod: "ctrl" }), /press ctrl\+a, type the name/);
+  assert.match(AUTOMATION_NOTE, /never add it in place of the action asked for/);
+  assert.match(AUTOMATION_NOTE, /click double true/);
+  assert.match(AUTOMATION_NOTE, /Name it first: click its name field, press cmd\+a/);
+  assert.match(AUTOMATION_NOTE, /click its search field first/);
+  assert.match(AUTOMATION_NOTE, /click the token, observe, then type_text/);
 });
 
 test("press_key repeat presses the key that many times, in one plan", () => {

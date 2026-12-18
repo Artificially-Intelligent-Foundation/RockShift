@@ -1,6 +1,6 @@
 // Task-class notes: a few lines added to the planner's system prompt when the request is of a class
 // whose background route is not obvious from the screen. Each note names a class of task (a moment
-// in a video, a copy from a source, a new document), never an app's task, and is added only when the
+// in a video, a copy from a source, a new document, an automation), never an app's task, and is added only when the
 // request's words fit that class, so other runs read the prompt they always did.
 //
 // Why each exists (measured 2026-12-18 with Mars-1.8 Ember, low):
@@ -10,9 +10,14 @@
 // - copy: a run typed a made-up table into a spreadsheet without once looking at the PDF it named.
 // - new document: a document app launched with no document opened on an Open panel; the run clicked
 //   Cancel four times and never made a document, while cmd+n (File > New) makes one.
+// - automation: asked for a shortcut that shows a text, runs added a plain Text action (which holds a
+//   value and shows nothing), clicked a library action once (which only selects it) and never filled
+//   the added action's parameter token; one run never named the shortcut, which the editor then named
+//   after its first action, and typed a search without clicking the search field.
 
 const VIDEO = /视频|影片|电影|帧|画面|\b(video|movie|clip|film|footage|frames?|playhead|timeline|scrub)\b/i;
 const COPY = /复制|拷贝|抄|转录|导入|\b(copy|transfer|transcribe|import|extract|paste)\b/i;
+const AUTOMATION = /快捷指令|自动化|工作流|(?<!keyboard\s)\bshortcuts?\b(?!\s+keys?\b)|\b(automations?|workflows?|macros?)\b/i;
 const NEW_DOC = /新建|新的|\bnew\b(?:\s+[\w-]+){0,2}\s+(?:document|doc|sheet|spreadsheet|workbook|presentation|deck|file|page)s?\b|\bblank\b/i;
 
 export const VIDEO_NOTE = `
@@ -30,12 +35,21 @@ export const NEW_DOC_NOTE = `
 
 Making a new document: a document app with no document open may show an Open panel or a template chooser instead. Press cmd+n for a new document (Cancel only closes the panel). In a template chooser, click a blank template's picture on the screenshot, then its Create button, and observe again: work in the new document's window.`;
 
+export const AUTOMATION_NOTE = `
+
+Building an automation (a shortcut, workflow or macro) from a library of actions:
+- Name it first: click its name field, press cmd+a, type the name the user asked for and press Return, then observe that the window's title shows that name (until it is named, the editor may name it after its first action).
+- Add the action that itself does what the user asked, the one named for that verb (to show something, an action whose name starts with Show; to speak, Speak; to open, Open). A plain value action such as Text only holds a value and does nothing with it: never add it in place of the action asked for. To search the library, click its search field first, type the verb, then observe and read the names it lists before adding.
+- In the library a single click only selects an action: add it with click double true, then observe.
+- An added action's values are placeholder tokens inside it (a button named for the value, such as Content or Text): click the token, observe, then type_text the value into the text entry it opens.`;
+
 // The notes for one request: the user's words of this run (instruction and recent user messages).
 export function taskNotes(words, { mod = "cmd" } = {}) {
   const text = [].concat(words).filter((w) => typeof w === "string").join("\n");
   let out = "";
   if (VIDEO.test(text)) out += VIDEO_NOTE;
   if (COPY.test(text)) out += COPY_NOTE;
+  if (AUTOMATION.test(text)) out += AUTOMATION_NOTE.replace("cmd+a", `${mod}+a`);
   if (NEW_DOC.test(text)) out += NEW_DOC_NOTE.replace("cmd+n", `${mod}+n`);
   return out;
 }

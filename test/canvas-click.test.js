@@ -38,6 +38,7 @@ test("a dead click on a canvas is clicked once more with the app in front, holdi
   const x = fakeX();
   const r = await canvasClick(x, "App", [100, 50], {}, sender(x.log), deps(x.log));
   assert.match(r, /^clicked; .*briefly in front/);
+  assert.match(r, /A text field or text entry it opened takes type_text now/);
   // [100, 50] px of a 200x100 frame of a 100x50 pt window at (10, 20) -> (60, 45) on screen.
   assert.deepEqual(x.log, ["hash", "click", "hash", "hash", "hash", "hit 60,45", "desk", "reset App", "front App 7", "front click 100,50", "end", "desk released"]);
 });
