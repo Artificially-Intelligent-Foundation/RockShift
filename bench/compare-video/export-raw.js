@@ -5,11 +5,11 @@
 //
 // The kept takes are the ones compose.js uses: OpenSkydive from --out, Skydive and Freefall from --base
 // (the first round). Each becomes <dest>/<scenario>-<tool>.mp4 at the recorded size: compose.js BLUR areas
-// for the whole take and privacy.js boxes while they show, blurred the same way as in the side-by-side
-// clips; H.264 on VideoToolbox so every browser plays it, faststart.
+// and compose.js PUBLIC_BLUR areas of the tool for the whole take, privacy.js boxes while they show; H.264 on VideoToolbox so every browser plays it, faststart.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BLUR } from "./compose.js";
+import * as compose from "./compose.js";
+const { BLUR } = compose, PUBLIC_BLUR = compose.PUBLIC_BLUR ?? {};
 import { latest, readRows } from "./lib/results.js";
 import { run } from "./lib/sh.js";
 
@@ -20,19 +20,24 @@ async function size(file) {
   return { w, h };
 }
 
+// One blurred copy of the frame shows through a grey mask: each area is a drawbox on the mask, timed
+// with enable, so the cost stays flat however many boxes a take has (a split/crop/overlay chain per
+// box ran for hours on takes with 50+ boxes).
 export async function exportTake(row, boxes, file, bitrate = "6M") {
   const { w: W, h: H } = await size(row.file);
   const k = W / REGION_W;
-  const area = (r, j, on = "") => {
+  const area = (r, on = "") => {
     const x = Math.round(r.x * k / 2) * 2, y = Math.round(r.y * k / 2) * 2;
     const w = Math.max(8, Math.min(Math.round(r.w * k / 2) * 2, W - x)), h = Math.max(8, Math.min(Math.round(r.h * k / 2) * 2, H - y));
-    const lr = Math.max(1, Math.min(24, Math.floor(Math.min(w, h) / 2) - 1)), cr = Math.max(1, Math.floor(Math.min(w, h) / 4) - 1);
-    return `split[k${j}][s${j}];[s${j}]crop=${w}:${h}:${x}:${y},boxblur=${lr}:2:${cr}:2[b${j}];[k${j}][b${j}]overlay=${x}:${y}:format=yuv420${on},`;
+    return `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:c=white:t=fill${on}`;
   };
-  const fixed = (BLUR[row.scenario] ?? []).map((r, j) => area(r, `f${j}`)).join("");
-  const timed = boxes.map((r, j) => area(r, `p${j}`, `:enable='between(t,${r.from_s.toFixed(2)},${r.to_s.toFixed(2)})'`)).join("");
-  const vf = `format=yuv420p,${fixed}${timed}format=nv12`;
-  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-hwaccel", "videotoolbox", "-i", row.file, "-filter_complex", `[0:v]${vf}[v]`, "-map", "[v]", "-an",
+  const marks = [...(BLUR[row.scenario] ?? []).map((r) => area(r)),
+    ...(PUBLIC_BLUR[row.tool] ?? []).map((r) => area(r)),
+    ...boxes.map((r) => area(r, `:enable='between(t,${r.from_s.toFixed(2)},${r.to_s.toFixed(2)})'`))];
+  const vf = marks.length
+    ? `[0:v]format=yuv420p,split=3[m][b][k];[k]format=gray,lut=y=0,${marks.join(",")}[a];[b]boxblur=24:2:12:2[bb];[bb][a]alphamerge[ba];[m][ba]overlay=format=yuv420,format=nv12[v]`
+    : "[0:v]format=nv12[v]";
+  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-hwaccel", "videotoolbox", "-i", row.file, "-filter_complex", vf, "-map", "[v]", "-an",
     "-c:v", "h264_videotoolbox", "-b:v", bitrate, "-movflags", "+faststart", "-y", file], { timeout: 1800000 });
   return file;
 }
