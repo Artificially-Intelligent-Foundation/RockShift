@@ -139,12 +139,11 @@ internal static class ModelPane
     static FrameworkElement KeyRow(string provider, out PasswordBox box, Action removed)
     {
         var saved = ModelKeys.Has(provider);
-        box = new PasswordBox
+        box = OpenSkydive.Design.Controls.MacField.Apply(new PasswordBox
         {
-            Width = 180, FontSize = 13, MinHeight = 22, BorderThickness = new Thickness(0), UseSystemFocusVisuals = false,
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            Width = 180, FontSize = 13, MinHeight = 22, UseSystemFocusVisuals = false, HorizontalContentAlignment = HorizontalAlignment.Right,
             PlaceholderText = Loc.T(saved ? "Model_ApiKeySaved" : "Model_ApiKeyPaste")
-        };
+        }, WindowChrome.TextPrimary);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         row.Children.Add(box);
         if (saved) row.Children.Add(WindowChrome.MakeMacButton(Loc.T("Model_RemoveProvider"), () => { ModelKeys.Delete(provider); removed(); }));

@@ -320,7 +320,8 @@ public static class WindowChrome
             VerticalAlignment = VerticalAlignment.Center,
             UseSystemFocusVisuals = false
         };
-        return tb;
+        // No white fill or accent line while focused (macOS Form rows): Design/Controls/MacField.
+        return OpenSkydive.Design.Controls.MacField.Apply(tb, TextPrimary);
     }
 
     public static Border MakeCard(UIElement child, Thickness? padding = null, double radius = 10) => new()
