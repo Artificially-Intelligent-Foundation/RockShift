@@ -29,7 +29,7 @@ public sealed partial class HudView : Grid
     readonly Button actionBtn;
     readonly Grid micGlyph, stopGlyph;
     readonly Grid statusIdleRow;
-    readonly StackPanel idleCapsules;
+    readonly Grid idleCapsules;
     readonly AgentMenuCard agentMenuCard;
     readonly StackPanel taskRows;
     readonly Action onOpenSettings;
@@ -186,7 +186,8 @@ public sealed partial class HudView : Grid
         };
 
         // Status row (idle pills + settings gear, or output card)
-        idleCapsules = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        // Voice (auto) | Agent (fills to the gear, as macOS HUDView.status): every gap in the row is 8 DIP.
+        idleCapsules = new Grid { ColumnSpacing = 8 };
         var gearHost = new Grid { Width = 40, Height = 40 };
         var gearDisc = new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 40, Height = 40, IsHitTestVisible = false };
         HudGlass.Dress(gearDisc);
@@ -199,7 +200,7 @@ public sealed partial class HudView : Grid
         gearBtn.Click += (_, _) => this.onOpenSettings();
         HoverTip.Attach(gearBtn, Loc.T("Bar_Settings"));
 
-        statusIdleRow = new Grid { Width = 560, Height = 40 };
+        statusIdleRow = new Grid { Width = 560, Height = 40, ColumnSpacing = 8 };
         statusIdleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         statusIdleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(idleCapsules, 0);

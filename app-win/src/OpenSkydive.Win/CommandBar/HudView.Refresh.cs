@@ -76,28 +76,49 @@ public sealed partial class HudView
     void RefreshIdleCapsules()
     {
         idleCapsules.Children.Clear();
+        idleCapsules.ColumnDefinitions.Clear();
+        idleCapsules.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        idleCapsules.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         // The Voice capsule shows even while the service is down; MCP tools moved to Settings > Service.
         idleCapsules.Children.Add(MakeVoicePill());
+        UIElement second;
         if (model.Health?.Models is { } m)
         {
+            // The Agent capsule stretches to the gear (macOS HUDView.agentCapsule, fills: true).
             var agentBtn = ControlPalette.CreateBareButton();
-            agentBtn.Content = MakeAgentPill(m.AgentGlyph, Loc.Format("Bar_AgentPill", m.AgentLabel), agentMenuOpen);
+            agentBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+            agentBtn.Content = MakeAgentPill(m.AgentGlyph, Loc.Format("Bar_AgentPill", AgentTitle(m.AgentLabel)), agentMenuOpen);
             agentBtn.Click += (_, _) => SetAgentMenuOpen(!agentMenuOpen);
-            idleCapsules.Children.Add(agentBtn);
+            second = agentBtn;
         }
         else
         {
             var text = model.Health is { Ok: true } h
                 ? Loc.Format("Bar_Ready", h.Model ?? Loc.T("Bar_Model"), h.Provider ?? "provider")
                 : Loc.T("Bar_Offline");
-            idleCapsules.Children.Add(MakePill(model.Health is { Ok: true } ? "\uE950" : "\uE7BA", text, maxWidth: 200));
+            var pill = MakePill(model.Health is { Ok: true } ? "\uE950" : "\uE7BA", text, maxWidth: 200);
+            pill.HorizontalAlignment = HorizontalAlignment.Left;
+            second = pill;
         }
+        Grid.SetColumn((FrameworkElement)second, 1);
+        idleCapsules.Children.Add(second);
+    }
+
+    /// <summary>"antigravity/1.6.0 · mcp" -> "antigravity · mcp", as macOS HUDView.agentTitle: the client version only crowds the row.</summary>
+    internal static string AgentTitle(string label)
+    {
+        var s = System.Text.RegularExpressions.Regex.Replace(label, "/[0-9][0-9.]*", "");
+        const int limit = 26;
+        if (s.Length <= limit) return s;
+        var head = (limit - 1) / 2;
+        return s[..head] + "…" + s[^(limit - 1 - head)..];
     }
 
     static Grid MakeAgentPill(string glyph, string text, bool open) =>
-        MakeMenuPill(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new SolidColorBrush(Colors.White) }, text, open, 240, 152);
+        MakeMenuPill(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new SolidColorBrush(Colors.White) }, text, open, double.PositiveInfinity, double.PositiveInfinity, fills: true);
 
-    static Grid MakeMenuPill(UIElement icon, string text, bool open, double maxWidth, double textMax)
+    /// <summary>`fills`: the capsule takes the row's remaining width, text left-aligned and the chevron at its right end.</summary>
+    static Grid MakeMenuPill(UIElement icon, string text, bool open, double maxWidth, double textMax, bool fills = false)
     {
         var host = new Grid
         {
@@ -106,9 +127,11 @@ public sealed partial class HudView
             CornerRadius = new CornerRadius(20),
         };
         HudGlass.Dress(host, 20);
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(16, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(icon);
-        row.Children.Add(new TextBlock
+        var row = new Grid { ColumnSpacing = 8, Padding = new Thickness(16, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = fills ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var label = new TextBlock
         {
             Text = text,
             FontFamily = new FontFamily("Segoe UI Variable Text"),
@@ -118,14 +141,20 @@ public sealed partial class HudView
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 1,
             MaxWidth = textMax,
-        });
-        row.Children.Add(new FontIcon
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var chevron = new FontIcon
         {
             Glyph = open ? "\uE70E" : "\uE70D",
             FontSize = 12,
             Foreground = new SolidColorBrush(Colors.White),
             VerticalAlignment = VerticalAlignment.Center,
-        });
+        };
+        Grid.SetColumn(label, 1);
+        Grid.SetColumn(chevron, 2);
+        row.Children.Add(icon);
+        row.Children.Add(label);
+        row.Children.Add(chevron);
         host.Children.Add(row);
         return host;
     }
