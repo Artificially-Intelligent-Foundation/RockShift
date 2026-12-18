@@ -18,7 +18,7 @@ import { videoFor } from "./video.js";
 import { Thread, withContext } from "./thread.js";
 import { limitsFor, shrinkOn413 } from "./projection.js";
 import { Shots, quotesPixels } from "./shots.js";
-import { Verifier } from "./verify.js";
+import { Verifier, judgeOf } from "./verify.js";
 import { record } from "./record.js";
 import { Budget, wrapUp } from "./budget.js";
 import { observeApp } from "../screentext.js";
@@ -176,7 +176,7 @@ export class AgentRun {
         t.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." }, { kind: "nudge", run: this.id });
         continue;
       }
-      const back = !results.length && r.text ? await this.verifier.review(this.tools(), this.judge && !this.stateful ? { brain: this.brain, view: () => this.view(), signal } : null, r.text) : null;
+      const back = !results.length && r.text ? await this.verifier.review(this.tools(), judgeOf(this, signal), r.text) : null;
       if (back?.push) { t.push({ role: "user", content: back.push }, { kind: "verify", run: this.id }); this.status("planning", "verifying"); continue; }
       if (back?.end) return this.finish(false, back.end, "error", "not verified");
       if (!results.length) return this.finish(!!r.text, r.text || "The model gave no answer.");

@@ -1,0 +1,61 @@
+// The verdict request (see verify.js). The judge is blind to the run: it sees the user's request and,
+// for each app the run changed, that app's first and newest state (accessibility text and screenshot)
+// as the run read them. It never sees the planner's tool calls or claims: with them in view, a model
+// that typed "Call the dentist tomorrow at 9 AM" into a title read its own words as a due date set,
+// and one that inserted a second chart beside the first read "a bar chart now exists" as the first
+// one changed. It lists each part of the request, says where the newest state shows it, and ends
+// with one line: DONE or NOT DONE: <part>.
+import { imageSize } from "../vision/grounding.js";
+
+const STATE_CHARS = 12000; // per state; a long document tree is cut, its head is what the window shows
+
+export const JUDGE_SYSTEM = [
+  "You check whether a computer task was done. You see the user's request and, for each app that was changed, its state",
+  "before the work (when it was read) and now: the accessibility tree as text and a screenshot. You do not see what was",
+  "done or said; judge only from the states.",
+  "First list each part of the request: the object to make or change, and every name, value, date, time, text, content,",
+  "setting and place it asks for. For each part, quote where the NOW state shows it, or write \"missing\". Rules:",
+  "1. A value must be in its own place. A date or time written inside a title, name or text field is not a date or time set;",
+  "   a title must hold only the name the request gives.",
+  "2. Changing an existing object means that object itself shows the change. A new object added while the original is",
+  "   still there unchanged is wrong, unless the request asks to add one.",
+  "3. Content is what the app displays. In an app that edits source, the source text is the content. In an app that shows",
+  "   the result (a browser showing a page, a viewer), markup or code shown as literal characters (tags visible as text) is",
+  "   wrong; an empty document or page is missing.",
+  "4. A part the screen cannot show at all (a file saved to disk, keys pressed some number of times, something sent) counts",
+  "   as shown when a visible sign confirms it (a window title naming the file, a changed counter or score), or when nothing",
+  "   on screen contradicts it. Never call such a part missing only because it leaves no trace.",
+  "End with one last line, exactly: DONE if every part is shown, or NOT DONE: <the part that is missing or wrong, and what",
+  "the state shows instead>.",
+].join("\n");
+
+const imagePart = (png) => ({ type: "image_url", image_url: { url: `data:${imageSize(png)?.mime ?? "image/jpeg"};base64,${png.toString("base64")}` } });
+const cut = (s) => (s.length > STATE_CHARS ? `${s.slice(0, STATE_CHARS)}\n[… cut]` : s);
+
+// The messages of a verdict request. said: the user's words in this run; apps: [{app, before, now}],
+// each side {state, image} or undefined.
+export function judgeMessages(said, apps) {
+  const parts = [{ type: "text", text: `The user's request:\n${said.map((s) => `"${s}"`).join("\n")}` }];
+  for (const { app, before, now } of apps) {
+    for (const [label, side] of [["BEFORE the work", before], ["NOW", now]]) {
+      if (!side || (label !== "NOW" && side === now)) continue;
+      parts.push({ type: "text", text: `${app}, ${label}:\n${side.state ? cut(side.state) : "(no accessibility text)"}` });
+      if (side.image) parts.push(imagePart(side.image), { type: "text", text: `Screenshot of ${app}, ${label}.` });
+    }
+  }
+  parts.push({ type: "text", text: "List each part of the request with where the NOW state shows it, then the last line: DONE or NOT DONE: <what>." });
+  return [{ role: "system", content: JUDGE_SYSTEM }, { role: "user", content: parts }];
+}
+
+// The verdict in a judge's reply: {done: true}, {done: false, why}, or null when it gave none.
+// The last line that starts with DONE or NOT DONE counts; markdown marks and a "Verdict:" label are ignored.
+export function parseVerdict(text) {
+  const lines = String(text ?? "").split("\n").map((l) => l.replace(/[*_`#>]/g, "").replace(/^\s*(final\s+)?(verdict|answer|result)\s*:\s*/i, "").trim());
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const m = /^(NOT\s+DONE|DONE)\b\s*[:.\-–—]?\s*(.*)$/i.exec(lines[i]);
+    if (!m) continue;
+    if (/^DONE$/i.test(m[1])) return { done: true };
+    return { done: false, why: m[2].trim() || "the screen does not show the result" };
+  }
+  return null;
+}

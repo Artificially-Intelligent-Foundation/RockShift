@@ -104,7 +104,8 @@ test("judge: a NOT DONE verdict sends the run back; a later DONE lets the answer
   ]);
   const res = await runOf(brain, { judge: true }).start();
   assert.equal(brain.requests.length, 8);
-  assert.match(brain.requests[3].messages.at(-1).content, /^Review the result as a strict checker/);
+  assert.match(brain.requests[3].messages[0].content, /^You check whether a computer task was done/);
+  assert.equal(brain.requests[3].messages.length, 2, "the verdict request is blind: system and one user message");
   assert.match(brain.requests[4].messages.at(-1).content, /says the task is not done: the Light appearance is still selected/);
   assert.equal(res.ok, true);
   assert.equal(res.text, "Dark Mode is on now.");
