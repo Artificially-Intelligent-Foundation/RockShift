@@ -21,6 +21,7 @@ Everything here is generated from code; edit `src/` and re-render, never hand-ed
 | `icon/OpenSkydive.icns` | `iconutil` build of the same set | `app/` bundle when `actool` or the `.icon` is missing |
 | `glyph/companion.svg`, `glyph/companion-{64,128,256}.png` | Mark on a dark coin, transparent around it | HUD cursor companion |
 | `menubar/MenuBarTemplate.svg`, `MenuBarTemplate.png`, `MenuBarTemplate@2x.png` | Monochrome ring with pointer, 18 pt | `NSStatusItem` image (`isTemplate = true`) |
+| `dmg/background.svg`, `background.png`, `background@2x.png` | Disk-image window art (660 x 420 pt): caption, arrow in the ring colours from the app to a dashed drop ring around Applications, the pointer riding it (`src/dmg-background.js`, spots in `src/dmg-layout.js`) | `app/dmg.sh` through `app/dmg-spec.js` (appdmg) |
 
 ## Concepts
 
@@ -44,6 +45,7 @@ the 64 px favicon and `companion-128.png`; copy them again after a re-render. In
 node design/src/render.js [concept-id]   # default g-split-ring
 node design/src/icon-doc.js               # Icon Composer documents and the open-state PNGs (needs Xcode 26+)
 node design/src/fit-ring.js               # re-measure reference/g-split-ring-{check,pointer}.png into src/ring-data.js
+node design/src/dmg-background.js        # disk-image window background (design/dmg)
 ```
 
 Needs `playwright-core` (set `PLAYWRIGHT_CORE` to its `index.js`) and Google Chrome (`CHROME_PATH`); Chrome runs

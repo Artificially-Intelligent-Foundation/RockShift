@@ -23,8 +23,11 @@ node bin/release.js discard           # drop a ready candidate
 - `prepare` needs notarization credentials: `NOTARY_PROFILE` (a `notarytool` keychain profile), or
   `NOTARY_KEY_PATH`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID` (an App Store Connect API key).
 - After the zip, `prepare` runs `app/dmg.sh --out <dir>/OpenSkydive-X.Y.Z.dmg`: the app beside an Applications link in a
-  compressed image, signed with the app's Developer ID, notarized and stapled (`spctl` must accept it). The candidate
-  records it as `dmg` and `dmg_sha256`; `publish` refuses a missing or changed image.
+  compressed image whose window is laid out by `appdmg` (pinned in `dmg.sh`, fetched with `npx`): fixed size, hidden
+  toolbar, 128 pt icons at fixed spots over `design/dmg/background.png` (Retina `@2x` beside it), an arrow from the app
+  to the folder (layout `design/src/dmg-layout.js`, art `node design/src/dmg-background.js`), signed with the app's
+  Developer ID, notarized and stapled (`spctl` must accept it). The candidate records it as `dmg` and `dmg_sha256`;
+  `publish` refuses a missing or changed image.
 - `publish` uploads `OpenSkydive-X.Y.Z.dmg`, the same image again as `OpenSkydive.dmg`, and the zip. The fixed name
   makes `https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg` the newest release's
   image: the openskydive.bot home page's **Download for Mac** (shown to desktop Mac visitors, `site/download.js`) and
