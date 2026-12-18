@@ -22,7 +22,9 @@ Goal: deliver click (left/right/double), drag, and scroll into a background wind
 3. **SkyLight / CGS Private APIs**
    - Checked via `dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight")` + `dlsym` on macOS 27.2.1:
      - `SLSPostEventRecordTo` / `CGSPostEventRecordTo` / `SLSPostEventToWindow` / `SLSPostEventToConnection`: **not exported** (removed).
-     - `SLEventPostToPid`: exported; this is the underlying symbol wrapped by public `CGEventPostToPid`.
+     - `SLEventPostToPid`: exported. Not the same as public `CGEventPostToPid`: it also tickles WindowServer's
+       activity monitor, which Chromium and Catalyst views need before they treat an event as live input
+       (see "SkyLight route" below; `SLPSPostEventRecordTo`, a different symbol, is exported too).
      - `SLSPostMouseEvents` / `SLSPostEventRecord`: post to the global HID stream (move the real cursor / hit frontmost window) and are disqualified.
 
 4. **Accessibility Hit-Testing + Actions (`ax-pos` vs `ax-tree`)**
@@ -71,3 +73,50 @@ Implemented behind `BackgroundPointer` (`@objc(OSDPointerDriver) final class Poi
 3. **Scroll**:
    - Uses bounded **AX-tree `AXScrollArea`** (`AXScroll*ByPage` actions or `AXVerticalScrollBar`/`AXHorizontalScrollBar` `AXValue` adjustment).
    - If the target window has no accessible `AXScrollArea`/scrollbar at the point, throws `needs-focus: background scroll requires an accessible scroll area (CGEventPostToPid drops scrollWheel on macOS 27)` rather than silently succeeding.
+
+## SkyLight route (`route: "skylight"`)
+
+A second delivery route, chosen per request with `route: "skylight"` on `click`, `type` and `key`
+(the default stays `public`, above). It follows the technique of trycua's MIT-licensed Cua Driver
+(NOTICE.md), written in Swift here: `Pointer/SkyLight.swift`, `Pointer/ChromiumClick.swift`,
+`ElectronBackground.swift`. All symbols are resolved with `dlsym`; when one is missing the request
+falls back to the public route. Measured present on macOS 27.2.1: `SLEventPostToPid`,
+`SLEventSetAuthenticationMessage` (with `+[SLSEventAuthenticationMessage messageWithEventRecord:pid:version:]`),
+`CGEventSetWindowLocation`, `SLPSPostEventRecordTo`, `SLSGetWindowOwner`, `SLSGetConnectionPSN`.
+
+- **Post path.** `SLEventPostToPid` instead of `CGEventPostToPid`; keyboard events carry an
+  `SLSEventAuthenticationMessage`, which WindowServer requires before Chromium accepts synthetic keys.
+- **Key window without activation.** `SLPSPostEventRecordTo` sends AppKit's application-activated
+  record and the make-key record pair for the target window to the target process only. The app
+  believes it is active and its window key; WindowServer's front process, the user's key window and
+  the pointer do not change. The deactivated record is sent when the request ends. The activated
+  record alone was enough for a plain `<textarea>` but not for Monaco, which needs the make-key pair.
+- **Electron click** (left button): the activated record, a stamped `mouseMoved`, a primer
+  down/up at (-1, -1) that opens Chromium's user-activation gate, then the target pair; fields 40
+  (pid), 51/91/92 (window) and 58 (click group), and the window-local point as window location. It
+  clicks the exact point, where the AX fallback presses the centre of whatever element is there.
+- **Electron text and keys** skip the brief focus of ElectronFocus: text is confirmed by AX readback
+  (`verified: true`); when nothing landed the request falls back to the brief focus, and partial text
+  is never resent. A key has no readback (`verified: false`).
+
+Measured with `bench/skylight/run.js` (an Electron fixture whose page reports what it received, and
+Cursor's Monaco editor in a throwaway profile; results in `bench/skylight/results.json`):
+
+Run 2026-12-18 on macOS 27.2.1, 3 reps per row. "Front switched": another app came to the front
+during the op (sampled every 50 ms); "focus taken": the helper reported `focusTaken`.
+
+| Task | public | skylight |
+|---|---|---|
+| Fixture: click a `<div>` with a click handler | 3/3, 101 ms | 3/3, 265 ms |
+| Fixture: click a `<canvas>` 110 px left of its centre (hit within 6 px) | 1/3, 105 ms | **3/3**, 298 ms |
+| Fixture: type into a `<textarea>` (Chinese) | 2/3¹, 451 ms | 3/3, 573 ms |
+| Fixture: Escape key | 3/3, 465 ms, **front switched 3/3** | 3/3, 369 ms, no switch |
+| Cursor (Monaco): type Chinese, emoji, two lines, then Cmd-S; file on disk | 3/3, 1016 ms, **front switched 3/3** | 3/3, 1040 ms, no switch |
+
+¹ The run's first `type` request (always `public`, which runs first) enabled the page's accessibility and found
+no editable yet: an ordering effect, not a route difference.
+
+On every row of both routes the pointer did not move and the front app's AX focused window and element
+were the same before and after. The skylight route costs about 150 ms more per Electron click (the
+activated record waits 50 ms, the primer 100 ms). In an earlier diagnostic run without the make-key
+records, Monaco took no text (it fell back to the brief focus).

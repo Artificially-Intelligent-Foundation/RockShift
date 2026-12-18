@@ -98,9 +98,9 @@ enum KeyInput {
                 up.keyboardSetUnicodeString(stringLength: buf.count, unicodeString: buf.baseAddress)
             }
         }
-        down.postToPid(pid)
+        if InputRoute.skylight { SkyLight.post(down, to: pid, keyboard: true) } else { down.postToPid(pid) }
         usleep(paceUs)
-        up.postToPid(pid)
+        if InputRoute.skylight { SkyLight.post(up, to: pid, keyboard: true) } else { up.postToPid(pid) }
         usleep(paceUs)
     }
 

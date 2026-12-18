@@ -22,7 +22,7 @@ final class Router {
             return fail(id: id, error: NativeError.invalidArgs("missing op"))
         }
         do {
-            var payload = try await dispatch(op: op, req: req)
+            var payload = try await InputRoute.$requested.withValue(req["route"] as? String) { try await dispatch(op: op, req: req) }
             payload["ok"] = true
             if let id { payload["id"] = id }
             return payload

@@ -74,6 +74,11 @@ VS Code) that rejects background input, the helper briefly activates the target 
 sends window-tagged key events, verifies readback, and immediately restores the previous front app and key
 window, replying with `focusTaken: true` and `focusMs` (target under 1 s). No other app class takes focus.
 
+`click`, `type` and `key` take an optional `route`: `public` (the default) or `skylight`, the private
+SkyLight route ([native-pointer.md](native-pointer.md#skylight-route-route-skylight)). With `skylight` an Electron editor
+gets text and keys without the brief focus above (reply `route: "skylight"`, `focusTaken: false`,
+`verified` true when AX read the text back), and an Electron left click lands on the exact point.
+
 ## Activity indicator
 
 While the helper works on an app, macOS marks that app's window with its window-sharing indicator: a purple pill

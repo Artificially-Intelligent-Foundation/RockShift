@@ -33,6 +33,11 @@ final class PointerDriver: NSObject, BackgroundPointer {
 
         // Electron/Chromium ignores synthetic background NSEvents; prefer bounded AX-tree actions.
         if isElectronApp(pid: pid) {
+            // `route: "skylight"`: the Chromium click recipe first, so it is measured on its own.
+            if InputRoute.skylight, button == "left",
+               ChromiumClick.click(pid: pid, windowID: windowID, global: resolved.global, local: resolved.localTopLeft, count: count) {
+                return
+            }
             if AXPointerFallback.performClick(
                 pid: pid,
                 windowID: windowID,

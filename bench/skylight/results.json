@@ -1,0 +1,388 @@
+{
+ "at": "2026-12-18T09:00:00.000Z",
+ "reps": 3,
+ "cursor": true,
+ "rows": [
+  {
+   "name": "fixture-click",
+   "route": "public",
+   "pass": true,
+   "ms": 196,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-canvas-point",
+   "route": "public",
+   "pass": true,
+   "ms": 160,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-type",
+   "route": "public",
+   "pass": false,
+   "ms": 2838,
+   "error": "needs-focus: no accessible editable element in Electron app",
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app",
+    "com.github.Electron",
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-key",
+   "route": "public",
+   "pass": true,
+   "ms": 505,
+   "focusTaken": true,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app",
+    "com.github.Electron",
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-click",
+   "route": "skylight",
+   "pass": true,
+   "ms": 310,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-canvas-point",
+   "route": "skylight",
+   "pass": true,
+   "ms": 287,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-type",
+   "route": "skylight",
+   "pass": true,
+   "ms": 601,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-key",
+   "route": "skylight",
+   "pass": true,
+   "ms": 400,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-click",
+   "route": "public",
+   "pass": true,
+   "ms": 85,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-canvas-point",
+   "route": "public",
+   "pass": false,
+   "ms": 99,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-type",
+   "route": "public",
+   "pass": true,
+   "ms": 444,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-key",
+   "route": "public",
+   "pass": true,
+   "ms": 414,
+   "focusTaken": true,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app",
+    "com.github.Electron",
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-click",
+   "route": "skylight",
+   "pass": true,
+   "ms": 255,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-canvas-point",
+   "route": "skylight",
+   "pass": true,
+   "ms": 298,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-type",
+   "route": "skylight",
+   "pass": true,
+   "ms": 573,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-key",
+   "route": "skylight",
+   "pass": true,
+   "ms": 369,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-click",
+   "route": "public",
+   "pass": true,
+   "ms": 101,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-canvas-point",
+   "route": "public",
+   "pass": false,
+   "ms": 105,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-type",
+   "route": "public",
+   "pass": true,
+   "ms": 451,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-key",
+   "route": "public",
+   "pass": true,
+   "ms": 465,
+   "focusTaken": true,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app",
+    "com.github.Electron",
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-click",
+   "route": "skylight",
+   "pass": true,
+   "ms": 265,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-canvas-point",
+   "route": "skylight",
+   "pass": true,
+   "ms": 323,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-type",
+   "route": "skylight",
+   "pass": true,
+   "ms": 563,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "fixture-key",
+   "route": "skylight",
+   "pass": true,
+   "ms": 357,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "cursor-type-save",
+   "route": "public",
+   "pass": true,
+   "ms": 1011,
+   "focusTaken": true,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app",
+    "com.todesktop.230313mzl4w4u92",
+    "fun.brezza.openskydive.app",
+    "com.todesktop.230313mzl4w4u92",
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "cursor-type-save",
+   "route": "skylight",
+   "pass": true,
+   "ms": 1018,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "cursor-type-save",
+   "route": "public",
+   "pass": true,
+   "ms": 1028,
+   "focusTaken": true,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app",
+    "com.todesktop.230313mzl4w4u92",
+    "fun.brezza.openskydive.app",
+    "com.todesktop.230313mzl4w4u92",
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "cursor-type-save",
+   "route": "skylight",
+   "pass": true,
+   "ms": 1040,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "cursor-type-save",
+   "route": "public",
+   "pass": true,
+   "ms": 1016,
+   "focusTaken": true,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app",
+    "com.todesktop.230313mzl4w4u92",
+    "fun.brezza.openskydive.app",
+    "com.todesktop.230313mzl4w4u92",
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "cursor-type-save",
+   "route": "skylight",
+   "pass": true,
+   "ms": 1119,
+   "focusTaken": false,
+   "frontsDuring": [
+    "fun.brezza.openskydive.app"
+   ],
+   "pointerMoved": false,
+   "userFocusChanged": false
+  }
+ ]
+}

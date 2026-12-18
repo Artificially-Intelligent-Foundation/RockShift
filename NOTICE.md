@@ -16,6 +16,13 @@ OpenAI's terms; this repository does not include, modify or redistribute any par
 The command bar's voice glow is VoiceGlowKit from [Libraries.dev](https://github.com/Jakubantalik/Libraries.dev)
 by Jakub Antalik, under the MIT License. Its copy and license are in `app/Sources/VoiceGlowKit/`.
 
+The native helper's SkyLight input route (`native/Sources/OSDNative/Pointer/SkyLight.swift`,
+`ChromiumClick.swift`, `native/Sources/OSDNative/ElectronBackground.swift`) is written in Swift
+for this project after the technique in [Cua Driver](https://github.com/trycua/cua/tree/main/libs/cua-driver)
+(Copyright (c) 2026 Cua AI, Inc., MIT License): the `SLEventPostToPid` post path, the keyboard
+authentication message, the per-process application-activated records and the Chromium click
+sequence with its off-screen primer.
+
 ## Model makers' marks
 
 Settings > Voice shows each voice model with its maker's mark, only to say where the model comes

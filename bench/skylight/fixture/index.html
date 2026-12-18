@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font:14px system-ui;margin:0;padding:16px}
+#pad{width:260px;height:120px;background:#3a7;color:#fff;display:flex;align-items:center;justify-content:center;user-select:none}
+#ta{width:560px;height:120px;margin-top:16px}
+</style></head><body>
+<div id="pad">click pad</div><canvas id="cv" width="300" height="120" style="position:absolute;left:320px;top:16px;background:#246"></canvas>
+<textarea id="ta" aria-label="fixture editor"></textarea>
+<script>
+const pad = document.getElementById("pad"), ta = document.getElementById("ta");
+pad.addEventListener("click", (e) => { if (e.isTrusted) fx.send({ kind: "click" }); pad.textContent = "clicked"; });
+pad.addEventListener("dblclick", () => fx.send({ kind: "dblclick" }));
+ta.addEventListener("input", () => fx.send({ kind: "text", value: ta.value }));
+window.addEventListener("keydown", (e) => fx.send({ kind: "key", value: (e.metaKey ? "cmd+" : "") + e.key }));
+window.addEventListener("focus", () => fx.send({ kind: "focus", value: "focus" }));
+window.addEventListener("blur", () => fx.send({ kind: "focus", value: "blur" }));
+const cv=document.getElementById("cv");cv.addEventListener("mousedown",(e)=>fx.send({kind:"canvas",value:[e.offsetX,e.offsetY]}));
+</script></body></html>

@@ -11,6 +11,7 @@ import OSDNativeSupport
 /// and immediately restore the previous front app and key window. Never used for any other app class.
 enum ElectronFocus {
     static func typeWithBriefFocus(app: ResolvedApp, text: String) throws -> [String: Any] {
+        if let r = try ElectronBackground.type(app: app, text: text) { return r }
         AXHelpers.enableManualAccessibilityIfNeeded(pid: app.pid)
         let preEditable = TextInput.findEditableElement(pid: app.pid, isElectron: true)
         let before = preEditable.map { AXHelpers.str($0, kAXValueAttribute) } ?? ""
@@ -52,6 +53,7 @@ enum ElectronFocus {
     }
 
     static func keyWithBriefFocus(app: ResolvedApp, spec: String) throws -> [String: Any] {
+        if let r = try ElectronBackground.key(app: app, spec: spec) { return r }
         let ms = try withBriefFocus(app: app) {
             if AppResolver.isElectron(pid: app.pid) || !KeyInput.pressMenuShortcut(pid: app.pid, spec: spec) {
                 try KeyInput.press(pid: app.pid, spec: spec)
