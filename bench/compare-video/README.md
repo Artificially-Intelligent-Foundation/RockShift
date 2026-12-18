@@ -92,3 +92,10 @@ Repeated takes and their summary (the published live-video benchmark):
 node bench/compare-video/brains-bench.js --reps 5 --out <dir>          # 5 rounds x 2 scenarios x 3 brains
 node bench/compare-video/brains-bench.js --summary --since <ISO> --out <dir>   # -> <dir>/brains-summary.json
 ```
+
+Each round holds the live queue once. The published run used a service instance of its own, so other work on
+the Mac could not share it: start one from this checkout with `node bin/openskydive.js serve --port 18795`,
+point the takes at it with `OPENSKYDIVE_URL=http://127.0.0.1:18795`, and start the Claude decider for that
+port with `OPENSKYDIVE_PORT=18795 openskydive claude`. A take the harness broke (recorder or fixture error)
+is kept in the rows as `harness_error` and left out of every statistic. `node bench/site-live.js
+<dir>/brains-summary.json` writes the site pages and `site/benchmarks/live-video.json`.

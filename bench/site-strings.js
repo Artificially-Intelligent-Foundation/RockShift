@@ -32,7 +32,9 @@ export const LOCALES = {
     tableHead: "Task (median ms, passed/runs)",
     bold: "Bold: fastest tool among those that passed every run of the task.",
     machine: (s) => `Machine: ${s.model}, ${s.chip}, macOS ${s.macos}, ${s.commit ? `repository commit <code>${s.commit}</code>` : "repository commit not recorded"}.`,
+    liveTitle: "Live video vs screenshots",
     rerun: "Rerun it",
+    liveLink: "<a href=\"/benchmarks-live-video.html\">Live video vs screenshots: Gemini Live, Claude and DeepSeek driving OpenSkydive</a>, the same tasks through three planners that see the screen differently.",
     rerunText: (repo) => `Your scoreboard is written to <code>~/openskydive-bench/scoreboard.json</code> in the same shape as
         <a href="/benchmarks/scoreboard.json">ours</a>. What each column means, what every tool needs, the extended
         eleven-task suite and the known limits: <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>.
@@ -70,7 +72,9 @@ export const LOCALES = {
     tableHead: "任务（耗时中位数毫秒，通过/运行次数）",
     bold: "加粗：在该任务每次运行都通过的工具中最快的一个。",
     machine: (s) => `测试机器：${s.model}，${s.chip}，macOS ${s.macos}，${s.commit ? `代码提交 <code>${s.commit}</code>` : "未记录代码提交"}。`,
+    liveTitle: "实时视频 vs 截图",
     rerun: "自己复现",
+    liveLink: "<a href=\"/zh-CN/benchmarks-live-video.html\">实时视频 vs 截图：Gemini Live、Claude 和 DeepSeek 驱动 OpenSkydive</a>，三个看屏幕方式不同的规划模型执行同样的任务。",
     rerunText: (repo) => `结果会写到 <code>~/openskydive-bench/scoreboard.json</code>，格式和<a href="/benchmarks/scoreboard.json">我们的</a>相同。每一列的含义、每种工具的依赖、扩展的 11 项任务和已知限制见
         <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始数据：<a href="${repo}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，写一个后端并在 <a href="${repo}/blob/main/bench/compare/backends.js">backends.js</a> 里注册，再把结果发给我们。`,
   },
@@ -104,7 +108,9 @@ export const LOCALES = {
     tableHead: "任務（耗時中位數毫秒，通過/執行次數）",
     bold: "粗體：在該任務每次執行都通過的工具中最快的一個。",
     machine: (s) => `測試機器：${s.model}，${s.chip}，macOS ${s.macos}，${s.commit ? `程式碼提交 <code>${s.commit}</code>` : "未記錄程式碼提交"}。`,
+    liveTitle: "即時影片 vs 螢幕截圖",
     rerun: "自己重現",
+    liveLink: "<a href=\"/zh-TW/benchmarks-live-video.html\">即時影片 vs 螢幕截圖：Gemini Live、Claude 與 DeepSeek 驅動 OpenSkydive</a>，三個看螢幕方式不同的規劃模型執行相同的任務。",
     rerunText: (repo) => `結果會寫到 <code>~/openskydive-bench/scoreboard.json</code>，格式和<a href="/benchmarks/scoreboard.json">我們的</a>相同。每一欄的意義、每種工具的需求、延伸的 11 項任務和已知限制見
         <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始資料：<a href="${repo}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，寫一個後端並在 <a href="${repo}/blob/main/bench/compare/backends.js">backends.js</a> 裡註冊，再把結果傳給我們。`,
   },
