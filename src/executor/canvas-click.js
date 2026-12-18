@@ -46,8 +46,16 @@ export function hitAt(app, point) {
     (e, out) => { try { ok(e ? null : JSON.parse(out.trim())); } catch { ok(null); } }));
 }
 
-// Why the element at a point is not a canvas, or null when it is one.
-export function notCanvas(hit) {
+// A hit that names only the menu bar itself for a point inside the app's own window is a miss of the
+// app's hit test, not the menu bar: a view the app does not expose (a template chooser's grid of
+// thumbnails, measured in a spreadsheet app's new-document window 2026-12-18) answers the menu bar.
+const BAR_MISS = (hit, pt, win) => hit?.roles?.join() === "AXMenuBar,AXApplication" && !!pt && !!win &&
+  pt[0] >= win.x && pt[0] < win.x + win.width && pt[1] >= win.y && pt[1] < win.y + win.height;
+
+// Why the element at a point is not a canvas, or null when it is one. pt and win (screen points):
+// where the click aimed and the window it aimed in.
+export function notCanvas(hit, pt, win) {
+  if (BAR_MISS(hit, pt, win)) return null;
   if (!hit?.roles?.length) return "nothing of the app's at that point";
   const bad = hit.roles.find((r) => NOT_CANVAS.test(r));
   if (bad) return `on ${bad}`;
@@ -106,7 +114,7 @@ export async function canvasClick(x, app, target, opts, send, deps = {}) {
   }
   // Nothing changed: only a point on a canvas (no control, text or web content) is clicked again.
   const at = await aim(x, app, target, size, win);
-  if (!at?.pt || notCanvas(await d.hit(app, at.pt))) return r;
+  if (!at?.pt || notCanvas(await d.hit(app, at.pt), at.pt, win)) return r;
   const release = await d.desk();
   try {
     await x.reset(app);

@@ -12,7 +12,8 @@ import { limitsFor } from "./projection.js";
 import { scheduleObservation } from "./observer.js";
 import { contextTokens } from "../config.js";
 import { Channel } from "./channel.js";
-import { wantsDraw, drawNote } from "./tools.js";
+import { wantsDraw, drawNote, osWords } from "./tools.js";
+import { taskNotes } from "./notes.js";
 import { isLocal } from "../status.js";
 import { isCloud } from "../account/index.js";
 import { agentName } from "../step.js";
@@ -126,12 +127,14 @@ export class RunManager {
     // A picture needs a planner that can design one: a local model only says so (provider canDraw
     // overrides). "continue" on a drawing task keeps it a drawing task.
     const canDraw = p.canDraw ?? !isLocal(p);
-    const drawing = wantsDraw([{ role: "user", content: instruction }, ...t.log.filter((m) => m.role === "user").slice(-4)]);
+    // The user's words of this run: the instruction and the thread's last few requests ("continue" keeps the task's class).
+    const said = [instruction, ...t.log.filter((m) => m.role === "user").slice(-4).map((m) => m.content)];
+    const drawing = wantsDraw(said.map((content) => ({ role: "user", content })));
     const run = new AgentRun({
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name), screen: this.rt.screen ?? null, judge: !!this.rt.judge,
       maxTurns: maxTurns ?? settings.maxTurns,
-      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction) + (this.rt.cloud?.memoryBlock() ?? "") + (drawing ? drawNote(canDraw) : ""),
+      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction) + (this.rt.cloud?.memoryBlock() ?? "") + (drawing ? drawNote(canDraw) : "") + taskNotes(said, { mod: osWords().mod }),
     });
     run.provider = p.name;
     run.closed = run.start(prev?.closed).then(() => this.recordRun(run, p)).then(() => this.afterRun(run, settings, p, limits));

@@ -98,6 +98,18 @@ test("notCanvas names why a point is not a canvas", () => {
   assert.match(notCanvas(null), /nothing/);
 });
 
+test("a bare menu-bar hit inside the app's window is a hit-test miss (a canvas); at the bar itself it is not", async () => {
+  const BAR = { roles: ["AXMenuBar", "AXApplication"], actions: ["AXCancel"] };
+  const win = { x: 840, y: 84, width: 880, height: 713 };
+  assert.equal(notCanvas(BAR, [1192, 654], win), null);
+  assert.match(notCanvas(BAR, [1192, 12], win), /AXMenuBar/, "above the window: the real menu bar");
+  assert.match(notCanvas(BAR), /AXMenuBar/, "no point or window to check against");
+  assert.match(notCanvas({ roles: ["AXMenuBarItem", "AXMenuBar", "AXApplication"], actions: ["AXPress"] }, [1192, 654], win), /AXMenuBarItem/);
+  const x = fakeX();
+  const r = await canvasClick(x, "App", [100, 50], {}, sender(x.log), deps(x.log, BAR));
+  assert.match(r, /briefly in front/, "the window at (10, 20) 100x50 pt holds the point (60, 45)");
+});
+
 test("clickNote turns the helper's menu and chosen replies into results the planner reads", async () => {
   const { clickNote } = await import("../src/executor/canvas-click.js");
   assert.equal(clickNote({}), "ok");

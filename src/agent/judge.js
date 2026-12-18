@@ -26,6 +26,8 @@ export const JUDGE_SYSTEM = [
   "4. A part the screen cannot show at all (a file saved to disk, keys pressed some number of times, something sent) counts",
   "   as shown when a visible sign confirms it (a window title naming the file, a changed counter or score), or when nothing",
   "   on screen contradicts it. Never call such a part missing only because it leaves no trace.",
+  "5. Content copied from a source the request names (a file, document, page or app) must match that source's state value",
+  "   for value. When no state of that source is shown, the copy cannot be checked: NOT DONE: the source was never read.",
   "6. An option offered is not an option applied. A menu item, list entry, thumbnail or button named after a value (a type,",
   "   style or setting) shows only that it can be chosen: the object itself must show the value, or the control must be",
   "   selected or checked. An Open, Save or other dialog still on screen means that step has not happened yet.",

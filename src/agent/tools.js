@@ -13,6 +13,9 @@ export const SETTINGS_HELP = "Open OpenSkydive's own Settings window (models, vo
   "Use it when the user asks for OpenSkydive's settings, or for settings without naming another app; System Settings is a different app.";
 
 const APP = { type: "string", description: "App bundle id (com.apple.calculator) or name (Calculator)" };
+// press_key repeat: one call presses the key this many times, in order (step frames, pages, list rows).
+export const MAX_REPEAT = 100;
+const REPEAT = { type: "integer", description: `Press it this many times in a row (1-${MAX_REPEAT}, default 1)` };
 
 /** The system's words in the prompts and tool descriptions: macOS and cmd+ on the Mac, Windows and ctrl+ on Windows. */
 export function osWords(os = platform.name) {
@@ -34,7 +37,7 @@ export const agentTools = (os = platform.name, w = osWords(os)) => [
     "double true double-clicks: it opens an item in a list (a file) or adds an item from a library (an action into a shortcut) where a single click only selects it.",
     { app: APP, element: { type: "integer" }, description: { type: "string" }, x: { type: "number" }, y: { type: "number" }, option: { type: "string" }, double: { type: "boolean" } }, ["app"]),
   fn("type_text", "Type text into the focused field of the app. A tab (\\t) in text presses Tab and a newline (\\n) presses Return.", { app: APP, text: { type: "string" } }, ["app", "text"]),
-  fn("press_key", `Press one key or chord, e.g. Return, Escape, Tab, ${w.keys}.`, { app: APP, key: { type: "string" } }, ["app", "key"]),
+  fn("press_key", `Press one key or chord, e.g. Return, Escape, Tab, ${w.keys}.`, { app: APP, key: { type: "string" }, repeat: REPEAT }, ["app", "key"]),
   fn("scroll", "Scroll an element (index) in a direction by pages.",
     { app: APP, element: { type: "integer" }, direction: { type: "string", enum: ["up", "down", "left", "right"] }, pages: { type: "number" } }, ["app", "element", "direction"]),
   fn("wait_for", "Wait until the app shows text (contains), stops showing text (gone), or a yes/no question about the screen becomes yes (question).",
@@ -141,7 +144,11 @@ export function toPlan(name, a = {}) {
       try { return { plan: { app, steps: [{ draw: penLines(a.lines) }], screenshot: true } }; } catch (e) { return { error: e.message }; }
     }
     case "type_text": return typeof a.text === "string" ? { plan: { app, steps: [{ type: unescapeNewlines(tableText(a.text)) }] } } : { error: "text is required" };
-    case "press_key": return str(a.key) ? { plan: { app, steps: [{ key: a.key }] } } : { error: "key is required" };
+    case "press_key": {
+      if (!str(a.key)) return { error: "key is required" };
+      if (a.repeat != null && !(Number.isInteger(a.repeat) && a.repeat >= 1 && a.repeat <= MAX_REPEAT)) return { error: `repeat must be a whole number from 1 to ${MAX_REPEAT}` };
+      return { plan: { app, steps: Array.from({ length: a.repeat ?? 1 }, () => ({ key: a.key })) } };
+    }
     case "scroll":
       if (!Number.isInteger(a.element) || !["up", "down", "left", "right"].includes(a.direction)) return { error: "element and direction are required" };
       return { plan: { app, steps: [{ scroll: { target: a.element, direction: a.direction, pages: num(a.pages) ? a.pages : 1 } }] } };

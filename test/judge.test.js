@@ -96,6 +96,12 @@ test("a judge error or a reply without a verdict lets the answer stand, and is t
   assert.deepEqual(events.map((e) => e.error ?? e.done), ["HTTP 500", null]);
 });
 
+test("the judge checks copied content against its source, and a source never read is not done", () => {
+  const sys = judgeMessages(["Copy the table from report.pdf into a new sheet."], [])[0].content;
+  assert.match(sys, /copied from a source the request names .* must match that source's state value\s+for value/s);
+  assert.match(sys, /NOT DONE: the source was never read/);
+});
+
 test("the judge does not count an option offered (a menu item, a dialog still open) as applied", () => {
   const sys = judgeMessages(["Make it a bar chart."], [])[0].content;
   assert.match(sys, /An option offered is not an option applied/);
