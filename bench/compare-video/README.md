@@ -70,6 +70,20 @@ early holds its last frame. The reel joins the clips in scenario order and ends 
 Labels are drawn with AppKit ([`lib/cards.js`](lib/cards.js)); decoding, scaling and encoding run on
 VideoToolbox only.
 
+Freefall asks a person to confirm some steps (multi-line typing, Return where the focused element is
+unknown or may send, a high risk score). For the comparison its confirmations are off
+(`confirmations = false` in `~/.config/freefall/config.toml`), so it runs on, and the clip marks each
+step where it would have waited: an orange card on its pane and "asks a person to confirm N×" under
+its name; OpenSkydive, which has no confirmation step, reads "no confirmation needed". The steps come
+from Freefall's own verdicts, which it does not store: capture its brain's WebSocket while the takes
+run, then write them into the rows ([`lib/confirmMarks.js`](lib/confirmMarks.js),
+[`lib/wscap.js`](lib/wscap.js)):
+
+```
+sudo tcpdump -i lo0 -U -s 0 -w <capture.pcap> "tcp src port 8765"   # start it, then restart Freefall
+node bench/compare-video/freefall-verdicts.js <capture.pcap> --out <dir>
+```
+
 ## One OpenSkydive, three brains
 
 `COMPARE_SET=brains` records the same take with three planners instead of three products
@@ -121,7 +135,8 @@ node bench/site-everyday.js <dir>/summary.json --media <URL of the public dir>
 ```
 
 `privacy.js`'s pattern (`PRIVATE`) covers home paths, the account name, e-mail addresses, the browser's account
-chip and bookmarks bar (blurred across the whole bar) and iCloud document lists. Every public video is still looked
+chip and bookmarks bar (blurred across the whole bar), iCloud document lists and Chrome's New Tab page
+(everything below its search box: the shortcut tiles are the user's own sites). Every public video is still looked
 at frame by frame (contact sheet) before it is uploaded: OCR can miss a frame. The videos are not in this
 repository; they are uploaded beside the site, and the page links them. The summary lists discarded takes by
 reason category only, never their free-text note, which can name what was on screen.

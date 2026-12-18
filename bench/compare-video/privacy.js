@@ -32,8 +32,9 @@ const LEFT = /Verify that it/i;
 const SIDEBAR = /^[•·\-\s]*(Recents|Favourites|Favorites|Locations|Tags|Shared|Applications)$/i;
 const SIDEBAR_W = 180;
 // A browser new-tab page shows the user's shortcut tiles under its search box: the search box text blurs
-// the full width from there to the bottom of the region.
-const NEWTAB = /^\W*Ask Google$|Search Google or type a URL|Customi[sz]e Chrome|Add shortcut|开启 AI 模式/i;
+// the full width from there to the bottom of the region. OCR often reads the box cut short, with the logo as a
+// letter in front ("G Ask Google or ty", measured 2026-12-19).
+const NEWTAB = /^\W*Ask Google$|(Ask|Search) Google or( t|$)|Search Google or type a URL|Customi[sz]e Chrome|Add shortcut|开启 AI 模式/i;
 // File names the user owns (a search result, a recent document): a name with a file extension that is
 // not one of the scenarios' fixtures.
 const FILE = /[\w-]+\.(rs|js|ts|tsx|swift|py|go|md|json|ya?ml|sh|txt|rtf|docx?|xlsx?|pptx?|key|pages|numbers|pdf|png|jpe?g|heic|gif|mov|mp4|html?|zip|dmg)\b/gi;

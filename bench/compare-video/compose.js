@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ORDER, SET, TOOLS } from "./drivers/index.js";
 import { drawCards, rect, text } from "./lib/cards.js";
+import { autonomyNote, confirmCards, confirmNote } from "./lib/confirmMarks.js";
 import { latest, outDir, readRows } from "./lib/results.js";
 import { scenarioOrder } from "./lib/scenarios.js";
 import { run } from "./lib/sh.js";
@@ -120,11 +121,14 @@ export async function composeScenario(out, id, rows) {
     items.push(text(TOOLS[t.id].name, paneX(i) + PANE_W / 2, 132, 52, "#ffffff", "bold", "center"));
     if (LABELS[t.id]) items.push(...pill(paneX(i) + 140, 124, LABELS[t.id]));
     const how = r?.input_route === "voice" ? ` · spoken prompt${r.speech_ms ? ` ${secs(r.speech_ms)}` : ""}` : SET === "brains" && r?.tool_note ? ` · ${r.tool_note}` : "";
-    items.push(text(r ? `${r.model ?? "model not shown"}${r.version ? ` · v${r.version.split(" ")[0]}` : ""}${how}` : "", paneX(i) + PANE_W / 2, 196, 30, GREY, "regular", "center"));
+    items.push(text(r ? `${r.model ?? "model not shown"}${r.version ? ` · v${r.version.split(" ")[0]}` : ""}${how}${confirmNote(r)}${autonomyNote(t.id, tools.map((x) => x.row))}` : "", paneX(i) + PANE_W / 2, 196, 30, GREY, "regular", "center"));
     items.push(rect(paneX(i), PANE_Y, PANE_W, PANE_H, "#1a1d24"));
     if (!r) items.push(text("not recorded", paneX(i) + PANE_W / 2, PANE_Y + PANE_H / 2, 40, GREY, "regular", "center"));
   });
   const frames = [{ file: join(tmp, "bg.png"), w: W, h: H, bg: BG, items }];
+  // Freefall's confirmation moments (lib/confirmMarks.js), overlaid on its pane while they last.
+  const marks = tools.map((t, i) => confirmCards(t.row, tmp, PANE_W, PRE, i));
+  for (const m of marks) frames.push(...m.frames);
 
   // Timer band at 10 fps until every pane has its result.
   const n = Math.ceil((PRE + Math.max(...tools.map((t) => t.out.end)) + 0.3) * 10);
@@ -173,6 +177,12 @@ export async function composeScenario(out, id, rows) {
     chains.push(`${last}[p${i}]overlay=${paneX(i)}:${PANE_Y}:shortest=0[v${i}]`);
     last = `[v${i}]`;
     idx++;
+    for (const [j, c] of marks[i].cards.entries()) {
+      inputs.push("-loop", "1", "-framerate", String(FPS), "-t", total.toFixed(3), "-i", c.file);
+      chains.push(`${last}[${idx}:v]overlay=${paneX(i)}:${PANE_Y + 40}:enable='between(t,${c.from.toFixed(2)},${c.to.toFixed(2)})'[c${i}_${j}]`);
+      last = `[c${i}_${j}]`;
+      idx++;
+    }
   });
   chains.push(`${last}[1:v]overlay=0:${BAND_Y}:eof_action=repeat,format=nv12[out]`);
   const dir = composedDir(out);

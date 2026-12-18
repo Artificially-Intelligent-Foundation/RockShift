@@ -97,3 +97,20 @@ export function showsTyped(ocr, typed) {
   const want = norm(typed), got = norm(ocr);
   return got.includes(want.slice(-Math.min(want.length, 16)));
 }
+
+// Empties the focused text field of one app through accessibility (no key events, so no pending text
+// replacement fires); returns whether the attribute was set.
+const CLEAR = `ObjC.import('AppKit'); ObjC.import('ApplicationServices');
+function run(argv) {
+  const a = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(argv[0]);
+  if (!a.count) return "false";
+  const app = $.AXUIElementCreateApplication(a.objectAtIndex(0).processIdentifier);
+  const r = Ref();
+  if ($.AXUIElementCopyAttributeValue(app, $("AXFocusedUIElement"), r) !== 0) return "false";
+  const el = ObjC.castRefToObject(r[0]), role = Ref();
+  // Text fields only: never write the value of a list, outline or other control.
+  if ($.AXUIElementCopyAttributeValue(el, $("AXRole"), role) !== 0) return "false";
+  if (!/^AX(TextField|TextArea|ComboBox|SearchField)$/.test(ObjC.unwrap(ObjC.castRefToObject(role[0])))) return "false";
+  return String($.AXUIElementSetAttributeValue(el, $("AXValue"), $("")) === 0);
+}`;
+export const clearFocusedIn = async (bundle) => (await jxa(CLEAR, [bundle])).trim() === "true";

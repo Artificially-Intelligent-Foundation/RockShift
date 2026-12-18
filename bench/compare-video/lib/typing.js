@@ -35,14 +35,19 @@ export function planTyping(text, shortcuts) {
   return { typed, gaps };
 }
 
+// One cliclick command per character, so its -w pause falls between keys: a whole string in one `t:`
+// sometimes lost Shift ("HTmL", measured 2026-12-19), and the retype that followed set off a pending
+// replacement.
+const typeChars = (s) => cliclick(...[...s].map((c) => `t:${c}`));
+
 export async function typeLiteral(text) {
   const { typed, gaps } = planTyping(text, await replacementShortcuts());
-  await cliclick(`t:${typed}`);
+  await typeChars(typed);
   let caret = typed.length;
   for (const { at, word } of [...gaps].reverse()) {
     const left = Array(caret - at).fill("kp:arrow-left");
     if (left.length) await cliclick(...left);
-    await cliclick(`t:${word}`);
+    await typeChars(word);
     caret = at + word.length;
   }
   return gaps.length;

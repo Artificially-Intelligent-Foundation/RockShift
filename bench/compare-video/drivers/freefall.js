@@ -1,4 +1,4 @@
-// Freefall (github.com/walidboulanouar/freefall): its "open the command box" shortcut, ⇧⌘Space,
+// Freefall (github.com/walidboulanouar/freefall): its "open the command box" shortcut, â§âSpace,
 // shows the box under its menu-bar icon with the "Ask Freefall to do something" field focused;
 // the field is verified by accessibility, the prompt typed and checked, then Return, which must
 // empty the field (the prompt was taken).
@@ -8,8 +8,11 @@
 // app quit, then started again) and disarm() puts the user's value back. With it on, Freefall's
 // model also sees Freefall's own pills in its frames: a difference from its default, noted per take.
 import net from "node:net";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { FREEFALL, appVersion, closeFreefallBox, freefallBox, hotkey } from "./common.js";
-import { focusedIn } from "../lib/ax.js";
+import { clearFocusedIn, focusedIn } from "../lib/ax.js";
 import { isRunning, launch, quit } from "../lib/mac.js";
 import { applescript, cliclick, run, sleep, tryRun, until } from "../lib/sh.js";
 import { typeLiteral } from "../lib/typing.js";
@@ -30,6 +33,14 @@ async function restartWith(value) {
 }
 
 const isField = (f) => f && /text/i.test(f.role) && /ask freefall/i.test(`${f.placeholder} ${f.description}`);
+// Empties the field through accessibility: cliclick's Cmd-A did not select in Freefall's field, and a Cmd-A
+// set off a pending text replacement (measured 2026-12-19). Keys only if accessibility left text behind.
+const clearField = async () => {
+  await clearFocusedIn(FREEFALL);
+  if ((await focusedIn(FREEFALL))?.value) await applescript('tell application "System Events"\nkeystroke "a" using command down\nkey code 51\nend tell');
+};
+// Whether ~/.config/freefall/config.toml turns Freefall's confirmations off (founder decision C, 2026-12-19).
+const confirmationsOff = () => { try { return /^\s*confirmations\s*=\s*false\b/m.test(readFileSync(join(homedir(), ".config/freefall/config.toml"), "utf8")); } catch { return false; } };
 
 export default {
   id: "freefall",
@@ -57,17 +68,21 @@ export default {
       focus = await until(async () => { const f = await focusedIn(FREEFALL); return isField(f) ? f : null; }, { timeout: 3000 });
     }
     if (!isField(focus)) throw new Error("Freefall's command field is not focused");
+    // The ⇧⌘Space that opened the box can leave Shift and Command flagged: the first capitals then
+    // came out lower-case ("in textedit", measured 2026-12-19). Release both and let the field settle.
+    await cliclick("ku:shift", "ku:cmd");
+    await sleep(600);
     // Typed key events sometimes land with the wrong case (seen 2026-12-18: "SMALl", "fActs"); the field
     // is read back and the text typed again, at most three times, before the take gives up.
     let typed = null;
     for (let i = 0; i < 3 && !typed; i++) {
-      if (i || focus.value) await cliclick("kd:cmd", "t:a", "ku:cmd", "kp:delete");
+      if (i || focus.value) await clearField();
       await typeLiteral(instruction); // text replacements would expand a shortcut word
       typed = await until(async () => { const f = await focusedIn(FREEFALL); return f?.value === instruction ? f : null; }, { timeout: 3000 });
     }
     if (!typed) throw new Error(`typed text not in Freefall's field: ${(await focusedIn(FREEFALL))?.value?.slice(0, 120)}`);
     if (!submit) {
-      await cliclick("kd:cmd", "t:a", "ku:cmd", "kp:delete");
+      await clearField();
       await closeFreefallBox();
       return null;
     }
@@ -80,7 +95,9 @@ export default {
     }
     // A person watching answers Freefall's confirmation pills; each answer is logged in the row.
     this.watcher = answerConfirmations(t0);
-    this.extra = { confirms: this.watcher.confirms, confirm_misses: this.watcher.misses, confirm_policy: "harness clicks Now on each Freefall confirmation, as a person would" };
+    this.extra = { confirms: this.watcher.confirms, confirm_misses: this.watcher.misses, confirm_policy: confirmationsOff()
+      ? "confirmations off (config.toml): Freefall runs on where it would ask; would_confirm lists those steps"
+      : "harness clicks Now on each Freefall confirmation, as a person would" };
     return t0;
   },
 
