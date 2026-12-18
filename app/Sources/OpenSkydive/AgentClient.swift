@@ -15,7 +15,9 @@ enum AgentEvent {
     case final(runID: String?, ok: Bool, text: String, code: String? = nil)
 }
 
-enum AgentStart { case started(String), unavailable(String) }
+/// `refused`: the service will not start it until the user acts; "permission" is a hosted run while the macOS helper
+/// lacks Accessibility or Screen Recording (src/agent/permgate.js), refused before any credit is spent.
+enum AgentStart { case started(String), unavailable(String), refused(String) }
 
 struct AgentClient {
     let base: URL
@@ -28,6 +30,7 @@ struct AgentClient {
         do {
             let (status, json) = try await post("agent", body)
             if status == 404 { return .unavailable(String(ui: "the agent loop is not in this service yet")) }
+            if status == 409, let code = json["code"] as? String { return .refused(code) }
             guard (200..<300).contains(status) else { return .unavailable("HTTP \(status)") }
             return .started((json["run_id"] ?? json["id"]) as? String ?? "run")
         } catch {

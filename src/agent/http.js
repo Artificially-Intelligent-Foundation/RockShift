@@ -21,8 +21,12 @@
 //                      Replays kept events after Last-Event-ID (or ?after=); without one, replays the
 //                      events of ?run_id= or of the run in progress, so a HUD that subscribes just
 //                      after POST /agent misses nothing. Then streams live, with a ping every 15 s.
+// A run that would plan on a hosted model while the macOS helper lacks Accessibility or Screen Recording is
+// refused before any model call: 409 {error, code: "permission", missing: [...]} (permgate.js).
 // These endpoints drive the desktop, so browsers are refused: any request with an Origin header,
 // and POSTs that are not application/json (no CORS-simple form posts).
+
+import { assertCanRun } from "./permgate.js";
 
 const json = (res, code, v) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(v)); };
 
@@ -49,11 +53,13 @@ export async function agentRoute(req, res, url, runs) {
   try {
     if (url.pathname === "/agent") {
       if (body.thread !== undefined && body.thread !== "continue" && body.thread !== "new") throw new Error('thread must be "continue" or "new"');
+      await assertCanRun(runs, body.provider);
       const run = runs.start(body.instruction, { provider: body.provider, maxTurns: body.max_turns, context: body.context, thread: body.thread });
       return json(res, 200, { run_id: run.id, thread_id: run.threadId });
     }
     if (url.pathname === "/agent/task") {
       const client = String(req.headers["x-openskydive-client"] ?? "").trim().slice(0, 60) || "another app";
+      await assertCanRun(runs);
       const run = runs.tasks.start(body, client);
       return json(res, 200, { run_id: run.id });
     }
@@ -62,6 +68,7 @@ export async function agentRoute(req, res, url, runs) {
       return done ? json(res, 200, done) : json(res, 404, { error: "no such approval" });
     }
     if (url.pathname === "/agent/steer") {
+      await assertCanRun(runs, runs.runs.get(body.run_id)?.provider);
       const run = runs.steer(body.run_id, body.text, body.context);
       return run ? json(res, 200, { run_id: run.id, thread_id: run.threadId }) : json(res, 404, { error: "no such run" });
     }

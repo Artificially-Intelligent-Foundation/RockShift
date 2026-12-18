@@ -62,6 +62,11 @@ extension HUDModel {
             // `--preview-result <text>`: a long or CJK result, to check that the closed card wraps inside its glass.
             activity = Self.launchValue("--preview-result") ?? String(ui: "12 + 44 = 56")
             outputOpen = state == "output"
+        case "permission":
+            // A hosted run refused for missing approvals (permgate.js): the card offers Allow.
+            activity = String(ui: "Allow Screen Recording and Accessibility first: without them OpenSkydive cannot see or click, and no credits are used until then.")
+            phase = .failed(activity)
+            offersPermissions = true
         case "nomodel":
             // Signed out with no model (code no_model): the card offers Sign in.
             let line = String(ui: "No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model.")

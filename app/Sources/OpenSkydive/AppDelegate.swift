@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         hud = HUDController(settings: settings, supervisor: supervisor)
         hud.onOpenSettings = { [weak self] in self?.showSettings() }
+        hud.model.openPermissions = { [weak self] in self?.showOnboarding(page: 1) }
         // SIGTERM (kill, launchd, logout) goes through terminate so an owned service is stopped too.
         signal(SIGTERM, SIG_IGN)
         sigterm.setEventHandler { NSApp.terminate(nil) }
@@ -27,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         supervisor.start()
         MarsVoice.shared.start()
         // A scripted launch (a screenshot or check, maybe of a copy outside /Applications) leaves the login item alone.
-        if !scripted { LoginItem.apply() }
+        if !scripted { LoginItem.apply(); NoticeCenter.shared.start(base: supervisor.baseURL) }
         registerHotkeys()
         UpdateCheck.shared.onPrepareQuit = { [weak self] in self?.supervisor.stopOwnedService() }
         UpdateCheck.shared.start(resultPath: launchOption("--update-result"))
@@ -114,7 +115,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "running": hud.show(takeKey: false); hud.model.previewRunning()
         case "failed": hud.show(takeKey: false); hud.model.previewFailed()
         case "tasks": hud.show(takeKey: false); hud.model.previewTasks()
-        case "typing", "steer", "stopped", "finished", "output", "thinking", "nomodel": hud.show(takeKey: false); hud.model.preview(surface)
+        case "account": SettingsView.request(.account); showSettings(activate: false)
+        case "plans": showPlans()
+        case "notice": NoticeCenter.shared.start(base: supervisor.baseURL); Task { await NoticeCenter.shared.check(activate: false) }
+        case "typing", "steer", "stopped", "finished", "output", "thinking", "nomodel", "permission": hud.show(takeKey: false); hud.model.preview(surface)
         case "companion": hud.companion.preview()
         case "draghelper":
             NSWorkspace.shared.open(Permission.accessibility.settingsURL, configuration: Self.background)
@@ -197,6 +201,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return w
     }
 
+    /// The plans sheet in a window of its own, for scripted captures (`--show plans`).
+    private func showPlans() {
+        let model = AccountModel(base: supervisor.baseURL)
+        Task { await model.load() }
+        present(makeWindow(title: String(ui: "Choose a plan"), view: AccountPlansSheet(model: model), size: NSSize(width: 560, height: 520)), activate: false)
+    }
+
     /// User-initiated opens activate the app; scripted opens (launch options) only order front.
     private func present(_ w: NSWindow, activate: Bool) {
         if activate {
@@ -275,11 +286,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Writes the window numbers of the visible app windows (status items and hidden system windows excluded) so a script can capture them by id.
     private func writeWindowList(surface: String) {
         guard let path = launchOption("--window-list") else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            let lines = NSApp.windows.filter { $0.isVisible && !(String(describing: type(of: $0)).contains("StatusBar")) }.map { w in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+            let windows = NSApp.windows.filter { $0.isVisible && !(String(describing: type(of: $0)).contains("StatusBar")) }
+            let lines = windows.map { w in
                 "\(surface) \(w.windowNumber) \(type(of: w)) \(Int(w.frame.width))x\(Int(w.frame.height)) key=\(w.isKeyWindow)"
             }
             try? (lines.joined(separator: "\n") + "\n").write(toFile: path, atomically: true, encoding: .utf8)
+            if let dir = self.launchOption("--snapshot-dir") { WindowSnapshot.write(windows, surface: surface, to: dir) }
         }
     }
 }

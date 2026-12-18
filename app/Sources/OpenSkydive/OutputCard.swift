@@ -120,6 +120,7 @@ struct OutputCard: View {
                 .buttonStyle(.plain)
                 .help(model.outputOpen ? "Collapse the output" : "Expand the output")
                 if model.offersSignIn && !model.outputOpen { signIn }
+                if model.offersPermissions && !model.outputOpen { allow }
                 if model.phase == .running {
                     PillChevron(open: model.outputOpen).foregroundStyle(.secondary)
                 }
@@ -143,6 +144,18 @@ struct OutputCard: View {
         .buttonStyle(.plain)
         .fixedSize()
         .help("Open Settings > Account")
+    }
+
+    /// A hosted run refused for missing approvals: one press opens the permissions page again.
+    private var allow: some View {
+        Button { model.openPermissions?() } label: {
+            Text("Allow").font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                .padding(.horizontal, 12).padding(.vertical, 5)
+                .background(Capsule().fill(Color.white.opacity(0.18)))
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .help("Open the permissions page")
     }
 
     private var transcript: some View {

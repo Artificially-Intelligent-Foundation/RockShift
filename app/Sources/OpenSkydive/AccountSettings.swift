@@ -78,10 +78,13 @@ struct AccountSettings: View {
         Section {
             Text("Sign in to use hosted models, send logs to support, and unlock skills and long-term memory that sync across Macs. Signing in is optional: everything else on this Mac keeps working without it.")
                 .fixedSize(horizontal: false, vertical: true)
+            Label("New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed.", systemImage: "gift")
+                .font(.callout.weight(.medium)).foregroundStyle(.tint)
             HStack {
-                Button(model.waiting ? String(ui: "Waiting for the browser…") : String(ui: "Sign in with the website")) {
+                Button(model.waiting ? String(ui: "Waiting for the browser…") : String(ui: "Sign in and start free trial")) {
                     Task { await model.signIn() }
                 }
+                .buttonStyle(.borderedProminent)
                 .disabled(model.waiting)
                 if model.waiting { Button("Cancel") { model.waiting = false } }
                 Spacer()
@@ -111,6 +114,7 @@ struct AccountSettings: View {
                 LabeledContent("Usage this month") {
                     ProgressView(value: min(used / limit, 1)).frame(width: 160)
                 }
+                LabeledContent("Credits left", value: String(ui: "\(creditCount(max(limit - used, 0))) of \(creditCount(limit))"))
             }
             HStack {
                 Button(model.status.plan == nil || model.status.plan == "trial" ? String(ui: "Choose a plan") : String(ui: "Change plan")) { showPlans = true }
@@ -142,12 +146,12 @@ struct AccountSettings: View {
 
     private var planLabel: String {
         guard let p = model.status.plan else { return String(ui: "No plan") }
-        // The free trial (docs/account.md) ends; it does not renew.
+        // The free trial and every plan (docs/account.md) end; a plan is a one-time 30-day purchase and never renews.
         if p == "trial" {
             guard let end = model.status.planEndsAt?.prefix(10) else { return String(ui: "Free trial") }
             return String(ui: "Free trial, ends \(String(end))")
         }
         guard let end = model.status.planEndsAt?.prefix(10) else { return p.capitalized }
-        return String(ui: "\(p.capitalized), renews \(String(end))")
+        return String(ui: "\(p.capitalized), ends \(String(end))")
     }
 }

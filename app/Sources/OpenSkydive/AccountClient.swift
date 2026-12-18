@@ -5,6 +5,7 @@
 //   GET /account/memory, POST /account/memory {enabled}, DELETE /account/memory/<id>
 //   POST /account/usage-log {enabled} (docs/usage-log.md)
 //   GET /account/skills (no text), GET /account/skills/<id> (with text), POST /account/skills/sync
+//   POST /account/notices/seen {id} (a one-time notice was shown: AccountNotice.swift)
 import Foundation
 
 struct AccountStatus: Decodable, Equatable {
@@ -28,6 +29,15 @@ struct AccountStatus: Decodable, Equatable {
     var server: String?
     var pendingOrder: Order?
     var paidOrder: Order?
+    /// One-time notices from OpenSkydive not shown yet (absent from an older service).
+    var notices: [AccountNotice]?
+
+    /// The free trial runs and has credits left: buying now only adds a plan's credits to these.
+    var trialCreditsLeft: Double? {
+        guard plan == "trial", let c = credits, let limit = c.limit, limit > 0 else { return nil }
+        let left = limit - (c.used ?? 0)
+        return left > 0 ? left : nil
+    }
 }
 
 struct AccountPlan: Decodable, Identifiable, Equatable {
@@ -36,6 +46,8 @@ struct AccountPlan: Decodable, Identifiable, Equatable {
     let usd: Double
     let cny: Double?
     let period: String?
+    /// The credits the plan adds for 30 days (absent from an older service).
+    let credits: Double?
     let features: [String]?
 }
 
@@ -69,6 +81,7 @@ struct AccountClient {
     func useHosted(_ on: Bool) async throws -> AccountStatus { try await call("POST", "account/hosted", ["enabled": on]) }
     func memorySync(_ on: Bool) async throws -> AccountStatus { try await call("POST", "account/memory", ["enabled": on]) }
     func usageLog(_ on: Bool) async throws -> AccountStatus { try await call("POST", "account/usage-log", ["enabled": on]) }
+    func noticeSeen(_ id: String) async throws -> AccountStatus { try await call("POST", "account/notices/seen", ["id": id]) }
 
     func loginURL() async throws -> URL { try url(await call("POST", "account/login", [:]) as Link) }
     func checkoutURL(plan: String, currency: String) async throws -> URL {

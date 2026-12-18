@@ -8,9 +8,9 @@ import { writeSyncedSkills, clearSyncedSkills, countSyncedSkills } from "./skill
 
 // Shown only while the server's plan list cannot be read; the server is the source of truth.
 export const FALLBACK_PLANS = [
-  { id: "starter", name: "Starter", usd: 1.9, cny: 12.9, period: "month" },
-  { id: "pro", name: "Pro", usd: 26.9, cny: 179, period: "month" },
-  { id: "max", name: "Max", usd: 100, cny: 669, period: "month" },
+  { id: "starter", name: "Starter", usd: 1.9, cny: 12.9, period: "month", credits: 190 },
+  { id: "pro", name: "Pro", usd: 26.9, cny: 179, period: "month", credits: 2690 },
+  { id: "max", name: "Max", usd: 100, cny: 669, period: "month", credits: 10000 },
 ];
 const LOG_TAIL = 2 * 1024 * 1024;
 const MEMORY_NOTES = 40;
@@ -141,6 +141,8 @@ export class Cloud {
     const r = await this.account.api.call("GET", "/api/openskydive/skills", { token });
     const skills = Array.isArray(r.skills) ? r.skills : [];
     const synced = writeSyncedSkills(skills, this.playbookDir);
+    // The skills poll (every 5 minutes) also brings new one-time notices (notices.js).
+    await this.account.notices?.pull().catch((e) => this.account.log?.(`account: notices not read: ${e.message}`));
     return { skills, synced };
   }
 

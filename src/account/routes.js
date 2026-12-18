@@ -10,6 +10,7 @@
 //   POST /account/skills/sync      pull the account's skills now
 //   GET  /account/support-identity {app_id, user_id, token}; 401 signed out
 //   POST /account/usage-log {enabled}    share the usage log (docs/usage-log.md); off deletes the queue
+//   POST /account/notices/seen {id}      the app showed that notice (notices.js); answers the status
 // A request with an Origin header is refused: only local programs (the app, the CLI) may call
 // these, never a web page that guessed the port. JSON bodies only, so a page cannot post a form.
 
@@ -79,6 +80,7 @@ export async function accountRoute(req, res, url, { account, cloud }) {
     if (path === "/account/memory" && m === "GET") return send(res, 200, await cloud.listMemory());
     if (path === "/account/memory" && m === "POST") return send(res, 200, await cloud.setMemorySync(body.enabled));
     if (path.startsWith("/account/memory/") && m === "DELETE") return send(res, 200, await cloud.deleteMemory(decodeURIComponent(path.slice(16))));
+    if (path === "/account/notices/seen" && m === "POST") { await account.notices.seen(body.id); return send(res, 200, account.status()); }
     if (path === "/account/support-identity" && m === "GET") return send(res, 200, await cloud.supportIdentity());
     return send(res, 404, { error: "not_found" });
   } catch (e) {

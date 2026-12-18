@@ -7,6 +7,7 @@ import { AccountStore } from "./store.js";
 import { AccountApi, AccountApiError } from "./api.js";
 import { countSyncedSkills } from "./skills.js";
 import { OrderWatch } from "./orders.js";
+import { Notices } from "./notices.js";
 import { playbookDir } from "../agent/playbooks.js";
 
 export const CLOUD_PROVIDER = "openskydive-cloud";
@@ -26,6 +27,7 @@ export class Account {
     this.api = new AccountApi(cfg.account.api, deps.fetch);
     this.pending = new Map(); // state -> {verifier, redirect, at}
     this.orders = new OrderWatch(this, deps.orders); // a checkout's order, watched until paid
+    this.notices = new Notices(this); // one-time messages from OpenSkydive, shown once by the app
     this.applyProvider();
   }
 
@@ -39,7 +41,7 @@ export class Account {
       signed_in: !!s.token, user_id: s.token ? a.user_id ?? null : null, email: a.email ?? null, plan: a.plan ?? null, plan_ends_at: a.plan_ends_at ?? null,
       credits: a.credits ?? null, hosted_model: a.gateway ? CLOUD_PROVIDER : null, voice: !!(s.token && a.voice?.path), use_hosted: s.use_hosted !== false,
       memory_sync: !!s.memory_sync, skills_synced: s.token ? countSyncedSkills(this.playbookDir) : 0, server: this.cfg.account.api,
-      ...this.orders.view(),
+      ...this.orders.view(), notices: this.notices.list(),
       ...(this.usage?.status() ?? { usage_log: false, usage_queued: 0 }),
     };
   }
@@ -113,6 +115,7 @@ export class Account {
     try {
       const r = await this.api.call("GET", "/api/openskydive/me", { token });
       this.store.update({ account: r.account ?? null });
+      await this.notices.pull().catch((e) => this.log(`account: notices not read: ${e.message}`));
     } catch (e) {
       if (e.status === 401) { this.forget("token refused"); } else throw e;
     }

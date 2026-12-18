@@ -47,6 +47,8 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 | `DELETE /api/openskydive/memory/:id` | none | `{ok: true}` |
 | `GET /api/openskydive/skills` | none | `{skills: [skill]}`; enabled skills only, newest updated first |
 | `GET /api/openskydive/support/identity` | none | `{app_id, user_id, token}`; signed Intercom identity |
+| `GET /api/openskydive/notices` | none | `{notices: [notice]}`; unseen, unexpired, oldest first, at most 5 (Notices below) |
+| `POST /api/openskydive/notices/:id/seen` | `{}` | `{ok: true}`; idempotent; 404 for another account's notice |
 | `POST /api/openskydive/v1/chat/completions` | OpenAI Chat Completions, streaming | OpenAI-compatible; metered against the plan |
 | `GET /api/openskydive/v1/transcriptions/stream` | WebSocket, query `locale`, `phrases` | Mars Voice, below; metered against the plan |
 
@@ -203,7 +205,32 @@ Every account gets one free trial: plan `trial`, 30 days, 2,000 credits, metered
 it on the first read of the account (the sign-in exchange, `GET /api/openskydive/me` or the web console), so the
 sign-in answer already carries `plan: "trial"` and a `gateway`, and the hosted models work at once. It is granted once
 per account and never returns after it ends. It is not sold, so `GET /api/openskydive/plans` does not list it; buying a
-plan during the trial carries the unspent trial credits over.
+plan during the trial carries the unspent trial credits over. A buyer who paid before the account was ever read (the
+website's pricing page goes straight to checkout) still gets it: the grant adds the trial's credits to the running plan.
+
+The trial is shown before any purchase (founder 2026-12-18, after the first buyers paid without knowing it existed):
+the app's Account page and plans sheet and the website's pricing page say that new accounts get 2,000 free credits for
+30 days; signed out, the plans sheet's main button starts the trial (sign-in), and during the trial it shows the credits
+left and the end date, keeps "Keep using the free trial" as the main button and says what each plan adds ("Adds only 190
+credits to the 1,996 you have"). A plan is a one-time 30-day purchase: the app says it ends, never that it renews.
+
+### Notices
+
+The server can hold a one-time message for one account (credits added, a question from support), written by an
+operator. A notice is `{id, kind, texts: {"en"|"zh-CN"|"zh-TW": {title, body}}, action, created_at}`; `action` is
+`support_chat` (the window offers Chat with support, which opens the support chat) or null. The service pulls notices
+with every account refresh and on the 5-minute skills poll, keeps them in `account.json` and reports them in
+`GET /account` as `notices`; the app shows the first one once, in the interface language (Traditional Chinese, then
+Simplified Chinese, then English), and `POST /account/notices/seen {id}` marks it seen on the server. A server
+without the route answers 404, which reads as no notices.
+
+### Approvals before hosted runs
+
+On macOS a built-in run that would plan on a hosted model is refused before any model call while the native helper
+lacks Accessibility or Screen Recording: `POST /agent`, `/agent/steer` and `/agent/task` answer 409
+`{error, code: "permission", missing: ["accessibility" | "screen-recording"]}` (src/agent/permgate.js). A helper
+started before the Screen Recording grant is restarted once and asked again, so a task right after the grant runs. The
+command bar then shows the reason with an Allow button and opens the permissions page. Windows has no such approvals.
 
 Prices are monthly. The server's `GET /api/openskydive/plans` is the source of truth; the website and the
 app read it and show these values only while it cannot be reached.

@@ -16,6 +16,9 @@ final class HUDModel: ObservableObject {
     @Published var offersSignIn = false
     /// Opens Settings > Account (HUDController).
     var openAccount: (() -> Void)?
+    /// A hosted run was refused for missing approvals: the card offers Allow, which opens the permissions page.
+    @Published var offersPermissions = false
+    var openPermissions: (() -> Void)?
     @Published var isListening = false
     @Published var text = ""
     @Published var levels: [CGFloat] = Array(repeating: 0.12, count: 5)
@@ -146,6 +149,7 @@ final class HUDModel: ObservableObject {
         guard phase != .running && phase != .idle else { return }
         queued.removeAll()
         offersSignIn = false
+        offersPermissions = false
         phase = .idle
         activity = ""
         outputOpen = false
@@ -157,6 +161,7 @@ final class HUDModel: ObservableObject {
         if let runID { ended.insert(runID) }
         pending.removeAll()
         offersSignIn = false
+        offersPermissions = false
         phase = .running
         runID = nil
         activity = line
@@ -180,6 +185,15 @@ final class HUDModel: ObservableObject {
             activity = String(ui: "Queued: \(instruction) (\(why))")
             onRunEnded?(activeAgentID)
             activeAgentID = nil
+        case .refused:
+            guard phase == .running, runID == nil else { return }
+            pending.removeAll()
+            offersPermissions = true
+            activity = String(ui: "Allow Screen Recording and Accessibility first: without them OpenSkydive cannot see or click, and no credits are used until then.")
+            phase = .failed(activity)
+            onRunEnded?(activeAgentID)
+            activeAgentID = nil
+            openPermissions?()
         }
     }
 

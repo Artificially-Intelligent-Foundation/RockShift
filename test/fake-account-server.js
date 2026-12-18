@@ -1,20 +1,34 @@
 // A stand-in for the account server of docs/account.md, for the tests and for trying the app's
 // Account page without a real account: `node test/fake-account-server.js [port]`, then start the
 // service with OPENSKYDIVE_ACCOUNT_API=http://127.0.0.1:<port>. Its /openskydive/connect page
-// approves at once, as a signed-in user who clicked "Connect".
+// approves at once, as a signed-in user who clicked "Connect". From the shell, --plan trial|starter|none,
+// --used N --limit N and --notice set the account it reports (the app's plan sheet and notice captures).
 import { createServer } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
+export const PLANS = [
+  { id: "starter", name: "Starter", usd: 1.9, cny: 12.9, period: "month", credits: 190 },
+  { id: "pro", name: "Pro", usd: 26.9, cny: 179, period: "month", credits: 2690 },
+  { id: "max", name: "Max", usd: 100, cny: 669, period: "month", credits: 10000 },
+];
+export const GIFT_NOTICE = {
+  id: "n-gift", kind: "credit_gift", action: "support_chat", created_at: "2026-12-18T14:00:00Z",
+  texts: {
+    en: { title: "We added 2,000 credits", body: "Thanks for trying OpenSkydive. We added 2,000 credits to your account. Did something get in your way? Tell us in the support chat." },
+    "zh-CN": { title: "已赠送 2,000 积分", body: "感谢试用 OpenSkydive。我们已为你的账号赠送 2,000 积分。使用中卡在哪里了吗？在客服对话里告诉我们。" },
+  },
+};
+
 const b64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-export function fakeAccountServer({ plan = "pro" } = {}) {
+export function fakeAccountServer({ plan = "pro", credits = { used: 10, limit: 1000 }, notices = [] } = {}) {
   const codes = new Map(); // code -> {challenge, redirect}
   const tokens = new Set();
-  const state = { notes: [], logs: [], checkouts: [], skills: [], plan, orders: new Map() }; // orders: order_no -> {plan, status}
+  const state = { notes: [], logs: [], checkouts: [], skills: [], plan, credits, notices, seen: [], orders: new Map() }; // orders: order_no -> {plan, status}
   const account = () => ({
     user_id: "u-test", email: "test@example.com", plan: state.plan, plan_ends_at: state.plan ? "2027-01-16T00:00:00Z" : null,
-    credits: { used: 10, limit: 1000 },
+    credits: state.credits,
     gateway: state.plan ? {
       base_url: `${server.base}/api/openskydive/v1`, model: "fake-vision", convention: "norm1000", context_tokens: 65536,
       models: [
@@ -49,7 +63,7 @@ export function fakeAccountServer({ plan = "pro" } = {}) {
       tokens.add(t);
       return json(res, 200, { token: t, account: account() });
     }
-    if (p === "/api/openskydive/plans") return json(res, 200, { plans: [{ id: "starter", name: "Starter", usd: 1.9, cny: 12.9, period: "month" }] });
+    if (p === "/api/openskydive/plans") return json(res, 200, { plans: PLANS });
     if (!authed) return json(res, 401, { error: "unauthorized" });
     if (p === "/api/openskydive/device/token" && req.method === "DELETE") { tokens.delete(token); return json(res, 200, { ok: true }); }
     if (p === "/api/openskydive/me") return json(res, 200, { account: account() });
@@ -78,6 +92,14 @@ export function fakeAccountServer({ plan = "pro" } = {}) {
     if (p === "/api/openskydive/skills" && req.method === "GET") {
       return json(res, 200, { skills: state.skills.filter((s) => s.enabled !== false) });
     }
+    if (p === "/api/openskydive/notices" && req.method === "GET") return json(res, 200, { notices: state.notices.filter((n) => !state.seen.includes(n.id)) });
+    const seen = /^\/api\/openskydive\/notices\/([^/]+)\/seen$/.exec(p);
+    if (seen && req.method === "POST") {
+      const id = decodeURIComponent(seen[1]);
+      if (!state.notices.some((n) => n.id === id)) return json(res, 404, { error: "not_found" });
+      if (!state.seen.includes(id)) state.seen.push(id);
+      return json(res, 200, { ok: true });
+    }
     if (p === "/api/openskydive/support/identity") return json(res, 200, { app_id: "test-app", user_id: "u-test", token: "jwt.test" });
     return json(res, 404, { error: "not_found" });
   });
@@ -87,6 +109,12 @@ export function fakeAccountServer({ plan = "pro" } = {}) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const s = await fakeAccountServer().start(Number(process.argv[2] ?? 18791));
+  const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
+  const plan = arg("--plan") ?? "pro";
+  const s = await fakeAccountServer({
+    plan: plan === "none" ? null : plan,
+    credits: { used: Number(arg("--used") ?? 10), limit: Number(arg("--limit") ?? 1000) },
+    notices: process.argv.includes("--notice") ? [GIFT_NOTICE] : [],
+  }).start(Number(process.argv[2]?.startsWith("--") ? 18791 : process.argv[2] ?? 18791));
   console.log(`fake account server on ${s.base}`);
 }
