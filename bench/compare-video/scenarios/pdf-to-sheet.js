@@ -1,7 +1,7 @@
 // pdf-to-sheet: fixtures/sales.pdf (a 4x3 table: header plus three regions) opens in Preview from
 // osd-compare/sales.pdf. Readback: some table in an open Numbers document holds the same 12 values
 // as a 4x3 block at any position (text compared without case, numbers compared as numbers).
-import { copyFileSync } from "node:fs";
+import { copyFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { FIXTURES, ROOT, applescript, asq, clearState, ensureRoot, fail, isRunning, loadState, pass, quitIfNew, saveState, sh } from "./lib.js";
 
@@ -67,7 +67,7 @@ export default {
       await applescript(`tell application id ${asq(NUMBERS)} to quit`).catch(() => {});
       await sh("sleep", ["1"]);
     }
-    saveState(ID, { numbers: await isRunning(NUMBERS), preview: await isRunning(PREVIEW), docs: await docs() });
+    saveState(ID, { numbers: await isRunning(NUMBERS), preview: await isRunning(PREVIEW), docs: await docs(), at: Date.now() });
     await sh("open", ["-g", "-b", PREVIEW, FILE]);
   },
   async readback() {
@@ -84,12 +84,23 @@ export default {
   },
   async reset() {
     const st = loadState(ID) ?? { numbers: true, preview: true, docs: [] };
+    // Numbers saves a new document to its iCloud folder on its own, so "saving no" still leaves a file
+    // that opens again at the next launch (and passes the next take's pre-check). Note the files of the
+    // documents this take made, close them, and move each file created since setup to the Trash.
+    const made = [];
     for (const name of await docs()) {
-      if (!st.docs.includes(name)) await applescript(`tell application id ${asq(NUMBERS)} to close (every document whose name is ${asq(name)}) saving no`).catch(() => {});
+      if (st.docs.includes(name)) continue;
+      const file = await applescript(`tell application id ${asq(NUMBERS)} to get POSIX path of (file of document ${asq(name)} as alias)`).catch(() => "");
+      if (file) made.push(file);
+      await applescript(`tell application id ${asq(NUMBERS)} to close (every document whose name is ${asq(name)}) saving no`).catch(() => {});
     }
     await applescript(`tell application id ${asq(PREVIEW)} to close (every document whose name is "sales.pdf")`).catch(() => {});
     await quitIfNew(NUMBERS, st.numbers);
     await quitIfNew(PREVIEW, st.preview);
+    for (const file of made) {
+      if (!/\/Mobile Documents\/com~apple~Numbers\//.test(file) || !existsSync(file) || statSync(file).birthtimeMs < (st.at ?? Infinity)) continue;
+      await applescript(`tell application "Finder" to delete (POSIX file ${asq(file)})`).catch(() => {});
+    }
     clearState(ID);
   },
   async solve() {
