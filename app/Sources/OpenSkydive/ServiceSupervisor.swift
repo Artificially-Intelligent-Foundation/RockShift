@@ -32,16 +32,23 @@ final class ServiceSupervisor: ObservableObject {
     private var failures = 0
     private var restartDelay: Double = 2
 
-    /// "Service: running (hosted by the app) · qwen4", for the menu bar menu.
+    /// "Service: running (hosted by the app) · Mars-2.0 Flare", for the menu bar menu.
     var summary: String { String(ui: "Service: \(status)") }
+
+    /// The model the command bar actually runs (hosted/live/MCP/local), matching the agent capsule.
+    var displayModel: String {
+        if let m = health?.models?.agent?.model, !m.isEmpty { return m }
+        if let p = health?.models?.agent?.provider, !p.isEmpty { return p }
+        return health?.model ?? ""
+    }
 
     /// The state without the "Service:" label, for places that already say what it is about.
     var status: String {
         switch mode {
         case .probing: return String(ui: "looking for it on port \(String(port))…")
         case .starting: return String(ui: "starting…")
-        case .external: return String(ui: "running (managed outside the app) · \(health?.model ?? "")")
-        case .owned: return String(ui: "running (hosted by the app) · \(health?.model ?? "")")
+        case .external: return String(ui: "running (managed outside the app) · \(displayModel)")
+        case .owned: return String(ui: "running (hosted by the app) · \(displayModel)")
         case .down(let why): return String(ui: "not running · \(why)")
         }
     }

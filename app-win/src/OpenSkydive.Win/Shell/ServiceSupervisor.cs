@@ -50,12 +50,21 @@ public sealed class ServiceSupervisor : IDisposable
 
     public string Summary => Loc.Format("Service_Summary", StatusText);
 
+    /// <summary>The model the command bar actually runs (hosted/live/MCP/local), matching the agent capsule.</summary>
+    public static string DisplayModel(ServiceHealth? health)
+    {
+        var agent = health?.Models?.Agent;
+        if (!string.IsNullOrWhiteSpace(agent?.Model)) return agent.Model;
+        if (!string.IsNullOrWhiteSpace(agent?.Provider)) return agent.Provider;
+        return health?.Model ?? "";
+    }
+
     public string StatusText => Mode switch
     {
         ServiceMode.Probing => Loc.Format("Service_ProbingPort", Port),
         ServiceMode.Starting => Loc.T("Service_Starting"),
-        ServiceMode.External => Loc.Format("Service_External", Health?.Model ?? ""),
-        ServiceMode.Owned => Loc.Format("Service_Owned", Health?.Model ?? ""),
+        ServiceMode.External => Loc.Format("Service_External", DisplayModel(Health)),
+        ServiceMode.Owned => Loc.Format("Service_Owned", DisplayModel(Health)),
         _ => Loc.Format("Service_Down", DownReason)
     };
 
