@@ -245,7 +245,7 @@ enum AXActions {
         }
         let cached = store.allElements(pid: pid)
         if !cached.isEmpty, let found = matchIn(elements: Array(cached.values), wantID: wantID, wantText: wantText) { return found }
-        guard let win = AXHelpers.mainWindowElement(pid: pid) else { throw NativeError.notFound("no accessible window") }
+        guard let win = AXHelpers.mainWindowElement(pid: pid), !MediaWindow.isMedia(win) else { throw NativeError.notFound("no accessible window (a media window's contents are not read)") }
         var queue: [(AXUIElement, Int)] = [(win, 0)], visited = 0
         var best: (Int, ElementPoint)?
         while !queue.isEmpty && visited < 600 {

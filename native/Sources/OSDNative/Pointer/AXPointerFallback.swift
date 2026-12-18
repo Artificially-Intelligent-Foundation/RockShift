@@ -129,7 +129,7 @@ enum AXPointerFallback {
     }
 
     private static func treeHitTest(appEl: AXUIElement, windowID: CGWindowID, point: CGPoint) -> AXUIElement? {
-        guard let root = findWindow(appEl: appEl, windowID: windowID) else { return nil }
+        guard let root = findWindow(appEl: appEl, windowID: windowID), !MediaWindow.isMedia(root) else { return nil }
         let deadline = Date().addingTimeInterval(deadlineSec)
         var best: AXUIElement?
         var bestArea = Double.greatestFiniteMagnitude

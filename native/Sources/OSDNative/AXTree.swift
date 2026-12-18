@@ -68,7 +68,12 @@ enum AXTree {
         var labels: [Int: String] = [:]
         var nextIndex = 0
 
-        walk(winEl, depth: 0, lines: &lines, map: &map, labels: &labels, nextIndex: &nextIndex)
+        if MediaWindow.isMedia(winEl) {
+            map[nextIndex] = winEl
+            lines.append("\(nextIndex) \(MediaDocument.note(title: winTitle))"); nextIndex += 1
+        } else {
+            walk(winEl, depth: 0, lines: &lines, map: &map, labels: &labels, nextIndex: &nextIndex)
+        }
 
         if let menuBar = AXHelpers.attr(appEl, kAXMenuBarAttribute) {
             let mb = menuBar as! AXUIElement

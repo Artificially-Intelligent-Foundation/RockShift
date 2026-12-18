@@ -178,7 +178,7 @@ enum TextInput {
             let el = focused as! AXUIElement
             if isEditableText(el, allowUnsettable: isElectron) { return el }
         }
-        guard let win = AXHelpers.mainWindowElement(pid: pid) else { return nil }
+        guard let win = AXHelpers.mainWindowElement(pid: pid), !MediaWindow.isMedia(win) else { return nil }
         // A modal sheet (Save, Open, alert) blocks the document behind it: never search behind it.
         let sheets = (AXHelpers.attr(win, "AXSheets") as? [AXUIElement]) ?? []
         let root = sheets.last ?? win
