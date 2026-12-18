@@ -45,7 +45,14 @@ internal sealed partial class OnboardingVoicePage
                     SetStatus($"“{partial}”", Loc.T("Onb_VoiceReleaseToSend"), Colors.White);
                 }
             },
-            onUtterance: utt => { if (!string.IsNullOrWhiteSpace(utt)) _hasSpeech = true; },
+            onUtterance: utt =>
+            {
+                var said = utt.Trim();
+                if (said.Length == 0) return;
+                _hasSpeech = true;
+                StopListening();
+                _ = RunPromptAsync(said);
+            },
             onLevel: level =>
             {
                 for (var i = 0; i < _levels.Length - 1; i++) _levels[i] = _levels[i + 1];
