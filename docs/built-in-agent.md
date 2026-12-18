@@ -99,10 +99,16 @@ the built-in planner's provider. The run's `final` text says what changed, in th
   interrupt a turn themselves, and the session gets a sliding context window, since audio-video sessions end
   after about 2 minutes without one. Pixel coordinates keep referring to the last screenshot an observe or
   action returned, never to a video frame. Turn it off or tune it per provider with `"video": false` or
-  `"video": { "fps": 1, "maxWidth": 1024 }`. It needs the macOS native executor (a helper without streams sends
+  `"video": { "fps": 1, "maxWidth": 1024, "minTiles": 0 }` (`minTiles`: the changed 32 px tiles a new frame needs,
+  see [native-executor.md](native-executor.md#live-video-stream); 0, the default, sends every pixel change). It needs the macOS native executor (a helper without streams sends
   single-shot PNG frames instead) and a Live model; chat providers (local Qwen4 included) take screenshots per
-  request and get no video. The final event carries `video_frames` and `video_streamed` (frames that came from
-  the stream). Measured 2026-12-17 on gemini-3.1-flash-live-preview (built-in agent, spare-port service): a code
+  request and get no video. The final event carries `video_frames`, `video_streamed` (frames that came from
+  the stream) and `usage` (`prompt`, `response` and `image` tokens summed over the run's generations, from Live's
+  `usageMetadata`). Gemini Live bills every frame in full, with no reuse between frames: a 1024 px frame is 60
+  IMAGE tokens, identical or not, and stays in the context, so it is paid again in every later generation
+  (measured 2026-12-18, gemini-3.1-flash-live-preview, 5 identical frames 300 tokens). A frame not sent is the
+  only saving; in the Calculator runs the frames were a few per run and the screenshots and turns kept in the
+  context made most of the input. Measured 2026-12-17 on gemini-3.1-flash-live-preview (built-in agent, spare-port service): a code
   word shown only inside an image in TextEdit, observed without a screenshot, was read 9/10 with the streamed
   video (5/10 with the earlier single-shot frames, the same day; 0/5 without video); Calculator through
   `POST /agent` passed 10/10 with video (median 2.6 s) and 9/10 without (median 2.2 s), steer and stop passing on

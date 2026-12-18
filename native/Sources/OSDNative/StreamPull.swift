@@ -6,7 +6,8 @@ import Foundation
 /// and encode the frame ScreenCaptureKit last delivered, so a pull costs an encode, not a capture.
 ///
 /// Request: `stream: true`, `max_width`, `fps` (default 1), `after` (the last `seq` the client has),
-/// `format` ("jpeg", the default, or "png"), `quality` (JPEG, default 0.7).
+/// `format` ("jpeg", the default, or "png"), `quality` (JPEG, default 0.7), `min_tiles` (changed
+/// 32 px tiles a new frame needs, default 0: every pixel change; see LiveFrames).
 /// Reply: `{seq, data, mime, width, height, streaming: true}`, or `{seq, unchanged: true}` when the
 /// newest frame is the one named by `after`. When no stream frame exists yet (it is starting) or the
 /// stream cannot run, the reply is one single-shot capture with `streaming: false` and `seq` 0.
@@ -22,8 +23,10 @@ enum StreamPull {
         let after = (req["after"] as? NSNumber)?.intValue
         let jpeg = (req["format"] as? String ?? "jpeg") != "png"
         let quality = (req["quality"] as? NSNumber)?.doubleValue ?? 0.7
+        let minTiles = (req["min_tiles"] as? NSNumber)?.intValue ?? LiveFrames.defaultMinTiles
         do {
             let frames = try await ShareIndicator.shared.video(pid: app.pid, window: window, size: size(window, maxWidth: maxWidth), fps: fps)
+            frames.minTiles = minTiles
             var snap = frames.snapshot
             var waited = 0
             while snap == nil, waited < firstFrameWaitMs {
