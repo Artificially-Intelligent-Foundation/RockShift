@@ -9,7 +9,7 @@
   const TOKEN = "phc_AQGJHRbMWPkJSfg9Qg2JkDBhMDcmxmTGek7a6NA3tqem";
   const queue = [];
   let ph = null;
-  const capture = (event, props) => (ph ? ph.capture(event, props, { transport: "sendBeacon" }) : queue.push([event, props]));
+  const capture = (event, props) => (ph ? ph.capture(event, props, { send_instantly: true, transport: "sendBeacon" }) : queue.push([event, props]));
 
   const s = document.createElement("script");
   s.async = true;
