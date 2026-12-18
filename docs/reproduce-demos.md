@@ -139,7 +139,7 @@ the cursors never move the playhead under each other.
 | Symptom | Cause and fix |
 |---|---|
 | `screen-locked` | Unlock the Mac; keep it awake while the demo runs. |
-| Notes shows no drawing (Markup) pen in a new note, so nothing is drawn | On a small screen (a MacBook Air) a new note's window is too narrow and the Markup button goes into the toolbar overflow. Make the Notes window larger (or full width) before the run, then ask again. |
+| Notes shows no drawing (Markup) pen in a new note, so nothing is drawn | On a small screen (a MacBook Air) a new note's window is too narrow and the Markup button goes into the toolbar overflow. In builds after 0.1.4 the agent opens that overflow pop-up in the background (a click on a pop-up button lists its items, a click with `option` chooses one) and a draw that changes nothing fails with that hint instead of reporting success. With an older build, make the Notes window larger (or full width) before the run, then ask again. |
 | The command bar answers that drawing needs Claude or a hosted model | The planner is local; pick a hosted model or start `openskydive claude`. |
 | `402 credits_exhausted` | The hosted plan's monthly credits are spent; choose another provider. |
 | Only one cursor moves at a time | The plans type, press keys or click by element index, which take the app alone; use `write`/`chart`/`note` in Excel and `jianying` steps in 剪映. |

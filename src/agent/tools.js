@@ -76,7 +76,7 @@ export function toolsFor(messages, { canDraw = false, drawing = false, canQuit =
 // Added to the system prompt when the user asks for a picture.
 export function drawNote(canDraw) {
   return canDraw
-    ? `\n\nThe user asked for a picture. Open a canvas first (in Notes: a new note, then the drawing or Markup button, then the pen), observe with screenshot to see the empty canvas, then design the whole figure as polylines in that screenshot's pixels, inside the canvas, and draw it with one draw call. Curves need many points. Check the result on the screenshot the draw call returns.`
+    ? `\n\nThe user asked for a picture. Open a canvas first (in Notes: a new note, then the drawing or Markup button, then the pen; a button missing from a narrow window's toolbar is in its last pop-up button: click that to list the hidden items, then click it again with option set to the item), observe with screenshot to see the empty canvas, then design the whole figure as polylines in that screenshot's pixels, inside the canvas, and draw it with one draw call. Curves need many points. Check the result on the screenshot the draw call returns.`
     : `\n\nThe user asked for a picture, but this planner runs on a small local model that cannot design one. Do not try to draw with clicks or drags. Answer in one sentence, in the user's language, that drawing needs a stronger model deciding the command bar: run \`openskydive claude\` (Claude Code), or choose a hosted model in Settings.`;
 }
 
