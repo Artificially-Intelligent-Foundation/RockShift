@@ -65,12 +65,16 @@ export function win32Platform({ env = process.env, home = homedir(), user = safe
     reopenApp: async () => {},
 
     // front: shell activation, which brings the app forward. Background: the helper launches the
-    // app without activating it on the first observe or act that names it.
-    openApp(app, { front = false } = {}) {
-      if (!front) return Promise.resolve();
+    // app without activating it on the first observe or act that names it. With `file`, hands the
+    // local path to the app via Start-Process -ArgumentList (~ expands to the user's home folder).
+    openApp(app, { front = false, file = null } = {}) {
+      if (!front && !file) return Promise.resolve();
       const a = String(app);
-      const [cmd, args] = a.includes("!") ? ["explorer.exe", [`shell:AppsFolder\\${a}`]]
-        : ["powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `Start-Process -FilePath '${a.replaceAll("'", "''")}'`]];
+      const q = (s) => `'${String(s).replaceAll("'", "''")}'`;
+      const resolved = file ? expandWinPath(file, home) : null;
+      const [cmd, args] = a.includes("!") && !resolved ? ["explorer.exe", [`shell:AppsFolder\\${a}`]]
+        : ["powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+          `Start-Process -FilePath ${q(a)}${resolved ? ` -ArgumentList ${q(resolved)}` : ""}`]];
       return new Promise((ok, fail) => run(cmd, args, { timeout: 15000, windowsHide: true }, (e) =>
         (e && cmd !== "explorer.exe" ? fail(new Error(`open ${app}: ${e.message}`)) : ok())));
     },
@@ -111,6 +115,13 @@ export function win32Platform({ env = process.env, home = homedir(), user = safe
     stopService: (_pid, port) => openAppLink(`openskydive://restart?port=${port}`),
     probeApp: "explorer.exe",
   };
+}
+
+function expandWinPath(file, home) {
+  const f = String(file).trim();
+  if (f === "~") return home;
+  if (f.startsWith("~/") || f.startsWith("~\\")) return path.join(home, f.slice(2));
+  return f;
 }
 
 // The app's path from its per-user protocol registration (ProtocolRegistrar.cs): `"C:\...\OpenSkydive.exe" "%1"`.

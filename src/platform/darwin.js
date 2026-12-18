@@ -56,13 +56,27 @@ function reopenApp(app, run = execFile) {
   });
 }
 
+// Expand ~ or file:// URLs against the user's home directory so callers can pass "~/Desktop/foo"
+// without guessing the macOS username.
+export function expandPath(file, homeDir = home()) {
+  let f = String(file).trim();
+  if (/^file:\/\//i.test(f)) {
+    try { f = decodeURIComponent(f.replace(/^file:\/\//i, "")); } catch { f = f.replace(/^file:\/\//i, ""); }
+  }
+  if (f === "~") return homeDir;
+  if (f.startsWith("~/")) return join(homeDir, f.slice(2));
+  return f;
+}
+
 // Launch in the background: `open -g` never activates the app. With front, plain `open` launches
 // or activates it (and reopens a window if it has none); it needs no Apple Events permission.
-// Resolves with the name or id that opened it. A bundle id no installed app has (a guessed or an old
-// one: a planner wrote com.apple.iWork.Numbers for com.apple.Numbers) is tried once more by its last
-// part as the app's name, so the request does not move on to another app.
-function openApp(app, { front = false } = {}, run = execFile) {
-  const once = (target) => new Promise((ok, fail) => run("open", front ? target : ["-g", ...target], { timeout: 15000 }, (e) => (e ? fail(e) : ok())));
+// With `file`, hands the local path to the app (`open -g -a <app> <path>`), opening it without
+// stealing focus or driving an Open panel. Resolves with the name or id that opened it. A bundle id
+// no installed app has (e.g. com.apple.iWork.Numbers) is tried once more by its last part as name.
+function openApp(app, { front = false, file = null } = {}, run = execFile) {
+  const tail = file ? [expandPath(file)] : [];
+  const once = (target) => new Promise((ok, fail) => run("open", [...(front ? target : ["-g", ...target]), ...tail], { timeout: 15000 },
+    (e, _out, stderr) => (e ? fail(new Error((stderr || e.message).toString().trim())) : ok())));
   const failed = (e) => { throw new Error(`open ${app}: ${e.message}`); };
   if (!/^[\w-]+(\.[\w-]+)+$/.test(app) || app.endsWith(".app")) return once(["-a", app]).then(() => app, failed);
   const name = app.split(".").pop();

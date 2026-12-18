@@ -159,3 +159,19 @@ test("macOS: open_app tries an unknown bundle id once more by its last part as t
   await assert.rejects(darwin.openApp("com.example.Nothing", {}, run), /^Error: open com\.example\.Nothing: LSCopyApplicationURLs/);
   assert.deepEqual(ran, ["-g -b com.apple.Numbers", "-g -b com.apple.iWork.Numbers", "-g -a Numbers", "-a TextEdit", "-g -b com.example.Nothing", "-g -a Nothing"]);
 });
+
+test("open_app with file hands the expanded local path to the app in the background", async () => {
+  const ran = [];
+  const run = (cmd, args, _o, cb) => { ran.push([cmd, ...args]); cb(null); };
+  await darwin.openApp("Safari", { file: "~/Desktop/demo/page.html" }, run);
+  await darwin.openApp("com.apple.Safari", { file: "file:///tmp/my%20page.html" }, run);
+  assert.equal(ran[0][0], "open");
+  assert.deepEqual(ran[0].slice(1, 4), ["-g", "-a", "Safari"]);
+  assert.match(ran[0][4], /\/Desktop\/demo\/page\.html$/);
+  assert.deepEqual(ran[1], ["open", "-g", "-b", "com.apple.Safari", "/tmp/my page.html"]);
+
+  const winRan = [];
+  const w = win({ home: "C:\\Users\\alex", run: (cmd, args, _o, cb) => { winRan.push([cmd, ...args]); cb(null); } });
+  await w.openApp("msedge.exe", { file: "~/Desktop/page.html" });
+  assert.equal(winRan[0].at(-1), "Start-Process -FilePath 'msedge.exe' -ArgumentList 'C:\\Users\\alex\\Desktop\\page.html'");
+});

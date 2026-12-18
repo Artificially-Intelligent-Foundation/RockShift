@@ -39,7 +39,8 @@ export const agentTools = (os = platform.name, w = osWords(os)) => [
     { app: APP, element: { type: "integer" }, direction: { type: "string", enum: ["up", "down", "left", "right"] }, pages: { type: "number" } }, ["app", "element", "direction"]),
   fn("wait_for", "Wait until the app shows text (contains), stops showing text (gone), or a yes/no question about the screen becomes yes (question).",
     { app: APP, contains: { type: "string" }, gone: { type: "string" }, question: { type: "string" }, timeout_ms: { type: "integer" } }, ["app"]),
-  fn("open_app", "Launch an app in the background (it is never brought to the front).", { app: APP }, ["app"]),
+  fn("open_app", "Launch an app in the background (it is never brought to the front). Pass file (a local path, ~ allowed) to open that file directly in the app.",
+    { app: APP, file: { type: "string", description: "Optional local file path to open in the app (~ expands to the home folder)" } }, ["app"]),
   fn("activate_app", "Bring an app to the front, launching it if needed. This moves the user's focus: use it only when the user asks to switch to, show or bring up an app.",
     { app: APP }, ["app"]),
   fn("draw", "Draw on an open drawing canvas with the real mouse (select the pen first). lines: the whole picture as polylines in window screenshot pixels, the coordinates of observe's screenshot, e.g. [[[100, 200], [140, 180], [180, 200]], ...]. The app is in front while drawing; the previous app comes back after.",
@@ -124,7 +125,7 @@ export function toPlan(name, a = {}) {
   const app = a.app;
   switch (name) {
     case "observe": return { observe: { app, screenshot: !!a.screenshot } };
-    case "open_app": return { open: app };
+    case "open_app": return { open: app, ...(str(a.file) && { file: a.file }) };
     case "activate_app": return { open: app, front: true };
     case "quit_app": return { plan: { app, steps: [{ quit: true }], state: "none" } };
     case "click": {
@@ -162,7 +163,7 @@ export function laneApp(call) {
 
 // Launch in the background, never activating the app; with front, launch or activate it
 // (src/platform/: `open` on macOS, shell activation on Windows).
-export function openApp(app, { front = false } = {}) { return platform.openApp(app, { front }); }
+export function openApp(app, { front = false, file = null } = {}) { return platform.openApp(app, { front, file }); }
 export function openSettings() { return platform.openSettings(); }
 
 /** The planner's system prompt for this system (os: "darwin" or "win32"); the Mac's text is SYSTEM_PROMPT there. */
@@ -177,7 +178,7 @@ How to work:
 2. Prefer the keyboard: type_text enters numbers, words and whole expressions at once (in Calculator, type_text "144/12=" computes it). Click only what the keyboard cannot reach.
    Typing adds to what is already there, so clear first when you enter a new value: Escape in Calculator, ${w.mod}+a in a text field to replace it.
    To put a table into a spreadsheet, select the cell where its top-left value goes, then send the whole table in one type_text: each row's values separated by a tab character (\\t), and a newline (\\n) after every row, the last row too (a cell keeps typed text only once Return or Tab ends it). Never enter a table cell by cell, and never press Tab after the last value of a row.
-   When writing markup or code in a rich-text editor (a window with a Formatting toolbar), switch to plain text first (e.g. ${w.mod}+shift+t) so tags are saved literally; to open a local file in a browser, use its Open File command (${w.mod}+o) if typing a file:// URL does not load it.
+   When writing markup or code in a rich-text editor (a window with a Formatting toolbar), switch to plain text first (e.g. ${w.mod}+shift+t) so tags are saved literally; to open a local file in an app or browser, call open_app with file (e.g. ~/Desktop/...) rather than using an Open dialog or guessing a file:// URL.
 3. To click, use the element index exactly as observe printed it, after checking its label; use description only when the tree has no suitable element.
    Objects on a canvas (a chart, shape or picture on a slide or page) are often missing from the tree: select one by clicking it on the screenshot, and if the format sidebar does not change to that object's options, press Tab to step through the objects until it does. Toolbar and menu buttons that add or insert create a new object: to change an object that is already there, select it and use its own options, never insert another.
    ${w.rename} Rename one item per turn and observe before the next: the list re-sorts and its element numbers change.
