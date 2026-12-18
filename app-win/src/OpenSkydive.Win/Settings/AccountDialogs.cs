@@ -38,7 +38,7 @@ internal static class AccountDialogs
         var errorText = WindowChrome.MakeCaption("", 11);
         errorText.Foreground = new SolidColorBrush(WindowChrome.Hex(0xFF9F0A));
         body.Children.Add(errorText);
-        var dialog = Dialog(root, Loc.T("Account_ChoosePlan"), body, 520);
+        var dialog = Dialog(root, Loc.T("Account_ChoosePlan"), body, 480);
         var busy = false;
         List<AccountPlan> plans;
         try { plans = await AccountClient.Plans(); }
@@ -72,7 +72,7 @@ internal static class AccountDialogs
             card.Children.Add(buy);
             var tile = new Border
             {
-                Padding = new Thickness(16), MinHeight = 170, CornerRadius = new CornerRadius(16),
+                Padding = new Thickness(12), MinHeight = 170, CornerRadius = new CornerRadius(16),
                 Background = new SolidColorBrush(Windows.UI.Color.FromArgb(28, 255, 255, 255)), Child = card
             };
             Grid.SetColumn(tile, i);
