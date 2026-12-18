@@ -10,7 +10,7 @@
   <data name="Menu_Requirements" xml:space="preserve"><value>執行環境…</value></data>
   <data name="Menu_WhatsNew" xml:space="preserve"><value>最新動態</value></data>
   <data name="Menu_Settings" xml:space="preserve"><value>設定…</value></data>
-  <data name="Menu_ContactSupport" xml:space="preserve"><value>聯絡支援…</value></data>
+  <data name="Menu_ContactSupport" xml:space="preserve"><value>聯絡客服…</value></data>
   <data name="Menu_Quit" xml:space="preserve"><value>結束 OpenSkydive</value></data>
   <data name="Service_Summary" xml:space="preserve"><value>服務：{0}</value></data>
   <data name="Service_Probing" xml:space="preserve"><value>正在檢查服務…</value></data>
@@ -161,7 +161,7 @@
   <data name="WhatsNew_New" xml:space="preserve"><value>新增</value></data>
   <data name="WhatsNew_Improved" xml:space="preserve"><value>改善</value></data>
   <data name="WhatsNew_Fixed" xml:space="preserve"><value>修正</value></data>
-  <data name="Support_Title" xml:space="preserve"><value>OpenSkydive 支援</value></data>
+  <data name="Support_Title" xml:space="preserve"><value>OpenSkydive 客服</value></data>
   <data name="Support_Loading" xml:space="preserve"><value>正在連線支援服務…</value></data>
   <data name="Support_SignedIn" xml:space="preserve"><value>已登入帳號</value></data>
   <data name="Support_Visitor" xml:space="preserve"><value>訪客</value></data>
