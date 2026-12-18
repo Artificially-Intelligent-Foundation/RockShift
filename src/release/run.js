@@ -3,9 +3,10 @@
 // published or replaced; publish refuses a candidate whose base is no longer origin/main (docs/releasing.md).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { loadOssConfig, uploadReleaseToOss } from "./oss.js";
 import { bumpVersion, draftNotes, nextVersion, shipped } from "./plan.js";
 import { buildWindows } from "./windows.js";
 
@@ -96,8 +97,8 @@ export async function prepare(repo, { notesOnly = false, windows = true } = {}) 
   return candidate;
 }
 
-/** Publishes the ready candidate: version commit to main, tag, GitHub release with the zip, disk image, installers. */
-export function publish(repo, version, { unsignedWindows = false } = {}) {
+/** Publishes the ready candidate: version commit to main, tag, GitHub release, and OSS CDN upload (when configured). */
+export async function publish(repo, version, { unsignedWindows = false, skipOss = false } = {}) {
   const c = readCandidate();
   if (!c || c.state !== "ready") throw new Error("no ready candidate (node bin/release.js prepare)");
   if (c.version !== version) throw new Error(`the ready candidate is v${c.version}, not v${version}`);
@@ -107,8 +108,8 @@ export function publish(repo, version, { unsignedWindows = false } = {}) {
   if (createHash("sha256").update(readFileSync(c.zip)).digest("hex") !== c.sha256) throw new Error("the candidate zip changed since prepare");
   if (!c.dmg || createHash("sha256").update(readFileSync(c.dmg)).digest("hex") !== c.dmg_sha256) throw new Error("the candidate disk image is missing or changed since prepare");
   const winAssets = windowsAssets(c, { unsignedWindows });
-  // OpenSkydive.dmg is the same image under a fixed name, so releases/latest/download/OpenSkydive.dmg (the home
-  // page's Mac download) always names the newest release.
+  // OpenSkydive.dmg is the same image under a fixed name, so releases/latest/download/OpenSkydive.dmg (the fallback
+  // download) always names the newest release.
   const stable = join(STATE, version, "OpenSkydive.dmg");
   copyFileSync(c.dmg, stable);
   const src = join(STATE, version, "src");
@@ -117,9 +118,59 @@ export function publish(repo, version, { unsignedWindows = false } = {}) {
   git(src, "push", "-q", "origin", `v${version}`);
   const url = sh("gh", ["release", "create", `v${version}`, c.dmg, stable, c.zip, ...winAssets, "--repo", REPO, "--title", `OpenSkydive v${version}`,
     "--notes-file", c.notes, "--verify-tag"]);
-  const done = { ...c, state: "published", url, published_at: new Date().toISOString() };
+  const publishedAt = new Date().toISOString();
+  let oss = null;
+  if (!skipOss) {
+    const ossCfg = loadOssConfig();
+    if (ossCfg) {
+      log(`upload v${version} assets to OSS (${ossCfg.bucket}/${ossCfg.prefix})`);
+      oss = await uploadReleaseToOss(ossCfg, {
+        version,
+        publishedAt,
+        dmgPath: c.dmg,
+        zipPath: c.zip,
+        exePath: c.windows?.setup ?? null,
+      });
+    }
+  }
+  const done = { ...c, state: "published", url, published_at: publishedAt, ...(oss ? { oss: oss.uploaded } : {}) };
   writeFileSync(CANDIDATE, `${JSON.stringify(done, null, 2)}\n`);
   return done;
+}
+
+/** Downloads a published GitHub release's assets into a temp directory, verifies digests, and uploads them to OSS. */
+export async function syncCdn(version) {
+  const ossCfg = loadOssConfig();
+  if (!ossCfg) throw new Error("OSS upload is not configured (set OPENSKYDIVE_OSS_* or ~/.config/openskydive/release.json)");
+  const meta = JSON.parse(sh("gh", ["release", "view", `v${version}`, "--repo", REPO, "--json", "publishedAt,assets"]));
+  const byName = new Map(meta.assets.map((a) => [a.name, a]));
+  const dmgName = `OpenSkydive-${version}.dmg`;
+  const zipName = `OpenSkydive-${version}.zip`;
+  const exeName = `OpenSkydive-Setup-${version}.exe`;
+  if (!byName.has(dmgName)) throw new Error(`release v${version} is missing ${dmgName}`);
+  const dir = mkdtempSync(join(tmpdir(), `openskydive-sync-${version}-`));
+  try {
+    const want = [dmgName, ...(byName.has(zipName) ? [zipName] : []), ...(byName.has(exeName) ? [exeName] : [])];
+    for (const name of want) {
+      log(`download ${name} from GitHub release v${version}`);
+      sh("gh", ["release", "download", `v${version}`, "--repo", REPO, "--pattern", name, "--dir", dir]);
+      const expected = byName.get(name)?.digest?.replace(/^sha256:/, "");
+      if (expected) {
+        const actual = createHash("sha256").update(readFileSync(join(dir, name))).digest("hex");
+        if (actual !== expected) throw new Error(`${name} sha256 mismatch: expected ${expected}, got ${actual}`);
+      }
+    }
+    log(`upload v${version} assets to OSS (${ossCfg.bucket}/${ossCfg.prefix})`);
+    return await uploadReleaseToOss(ossCfg, {
+      version,
+      publishedAt: meta.publishedAt,
+      dmgPath: join(dir, dmgName),
+      zipPath: byName.has(zipName) ? join(dir, zipName) : null,
+      exePath: byName.has(exeName) ? join(dir, exeName) : null,
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /**

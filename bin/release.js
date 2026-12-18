@@ -4,14 +4,15 @@
 //   node bin/release.js prepare [--notes-only] [--no-windows]
 //                                              notarized candidate of origin/main from a fresh clone (no push),
 //                                              plus its Windows installer built on OPENSKYDIVE_WIN_HOST
-//   node bin/release.js publish --version X --yes [--unsigned-windows]
-//                                              version commit, tag vX and the GitHub release with every asset
+//   node bin/release.js publish --version X --yes [--unsigned-windows] [--skip-oss]
+//                                              version commit, tag vX, GitHub release and OSS CDN mirror
+//   node bin/release.js sync-cdn --version X   upload an already-published GitHub release's assets to OSS
 //   node bin/release.js windows --version X [--ref <rev>] [--out <dir>]
 //                                              trial Windows installer of any commit; touches no candidate
 //   node bin/release.js discard                drop the ready candidate
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { discard, prepare, publish, status, STATE } from "../src/release/run.js";
+import { discard, prepare, publish, status, syncCdn, STATE } from "../src/release/run.js";
 import { buildWindows } from "../src/release/windows.js";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -29,7 +30,11 @@ try {
   } else if (command === "publish") {
     const version = value("--version");
     if (!version || !flag("--yes")) throw new Error("publish needs --version <x.y.z> and --yes (a person confirmed this release)");
-    print(publish(repo, version, { unsignedWindows: flag("--unsigned-windows") }));
+    print(await publish(repo, version, { unsignedWindows: flag("--unsigned-windows"), skipOss: flag("--skip-oss") }));
+  } else if (command === "sync-cdn") {
+    const version = value("--version");
+    if (!version) throw new Error("sync-cdn needs --version <x.y.z>");
+    print(await syncCdn(version));
   } else if (command === "windows") {
     const version = value("--version");
     if (!version) throw new Error("windows needs --version <x.y.z>");
@@ -39,7 +44,7 @@ try {
   } else if (command === "discard") {
     print(discard());
   } else {
-    console.error("usage: node bin/release.js status [--json] | prepare [--notes-only] [--no-windows] | publish --version X --yes [--unsigned-windows] | windows --version X [--ref <rev>] [--out <dir>] | discard");
+    console.error("usage: node bin/release.js status [--json] | prepare [--notes-only] [--no-windows] | publish --version X --yes [--unsigned-windows] [--skip-oss] | sync-cdn --version X | windows --version X [--ref <rev>] [--out <dir>] | discard");
     process.exit(2);
   }
 } catch (error) {

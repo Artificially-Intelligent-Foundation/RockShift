@@ -1,8 +1,8 @@
 // Desktop downloads (home pages). Every desktop visitor can download both apps from the hero: their own platform's
 // button is the primary pill with its note, the other platform's is a ghost pill beside it, and View on GitHub
-// steps back to a ghost pill. Phones and tablets keep GitHub and Get started. GitHub's releases/latest/download
-// always names the newest release's OpenSkydive.dmg and OpenSkydive-Setup.exe (docs/releasing.md), so a release
-// needs no site change.
+// steps back to a ghost pill. Phones and tablets keep GitHub and Get started. /download/OpenSkydive.dmg and
+// /download/OpenSkydive-Setup.exe always redirect to the newest release (mainland China via CDN, global via GitHub
+// Releases; docs/releasing.md), so a release needs no site change.
 (() => {
   const ua = navigator.userAgent;
   // iPadOS Safari also says "Macintosh"; only it reports touch points.

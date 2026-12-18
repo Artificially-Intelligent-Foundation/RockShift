@@ -28,20 +28,31 @@ node bin/release.js discard           # drop a ready candidate
   to the folder (layout `design/src/dmg-layout.js`, art `node design/src/dmg-background.js`), signed with the app's
   Developer ID, notarized and stapled (`spctl` must accept it). The candidate records it as `dmg` and `dmg_sha256`;
   `publish` refuses a missing or changed image.
-- `publish` uploads `OpenSkydive-X.Y.Z.dmg`, the same image again as `OpenSkydive.dmg`, and the zip. The fixed name
-  makes `https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg` the newest release's
-  image: the openskydive.bot home page's **Download for Mac** (shown to desktop Mac visitors, `site/download.js`) and
-  the READMEs' Quick start link to it, so a release needs no site change.
+- `publish` uploads `OpenSkydive-X.Y.Z.dmg`, the same image again as `OpenSkydive.dmg`, and the zip to GitHub
+  Releases, then uploads the versioned files (`OpenSkydive-X.Y.Z.dmg`, `OpenSkydive-X.Y.Z.zip`,
+  `OpenSkydive-Setup-X.Y.Z.exe`) and `latest.json` to the configured object-storage bucket (`src/release/oss.js`).
+  - Website download buttons link to `https://openskydive.bot/download/OpenSkydive.dmg` and
+    `https://openskydive.bot/download/OpenSkydive-Setup.exe` (versioned paths `OpenSkydive-X.Y.Z.dmg` and
+    `OpenSkydive-Setup-X.Y.Z.exe` work too), with GitHub Releases kept as a fallback link.
+  - The `openskydive.bot` edge resolves unversioned aliases via `latest.json` (cached 60 s) and issues a 302
+    redirect: mainland China visitors receive the versioned file from the CDN origin, and other visitors receive the
+    GitHub Releases asset (Fastly global CDN). Checksums are byte-for-byte identical.
+  - OSS upload reads `OPENSKYDIVE_OSS_BUCKET`, `OPENSKYDIVE_OSS_ENDPOINT`, `OPENSKYDIVE_OSS_PREFIX`,
+    `OPENSKYDIVE_OSS_ACCESS_KEY_ID` and `OPENSKYDIVE_OSS_ACCESS_KEY_SECRET` (or a local `~/.config/openskydive/release.json`
+    outside the repository). When unconfigured, `publish` skips the OSS step cleanly; `node bin/release.js sync-cdn --version X.Y.Z`
+    re-uploads an already-published GitHub release after verifying SHA-256 digests.
 - `publish` refuses when `origin/main` moved after `prepare` (prepare again) or when the zip changed.
 - The candidate and its clone live in `~/.local/state/openskydive/release` (`OPENSKYDIVE_RELEASE_DIR` overrides).
 
 ## Update check in the app
 
 The app reads `https://api.github.com/repos/Mars-CRM-Agent/OpenSkydive/releases/latest` 10 s after launch,
-every 24 h and from **Check for Updates…** (app menu and menu bar menu). A newer tag turns that item into
-**Update Available (vX.Y.Z)…**, which opens the release page; nothing installs by itself. Drafts and
-pre-releases are never offered. For a scripted check, `OPENSKYDIVE_UPDATE_FEED=file:///path/release.json`
-replaces the feed and `--update-result <path>` writes one check's outcome as JSON.
+every 24 h and from **Check for Updates…** (app menu and menu bar menu). Background auto-update stays on GitHub
+Releases for now: the GitHub API provides signed/canonical asset SHA-256 digests alongside release notes and
+draft/prerelease filtering, and background downloads are non-blocking; interactive website downloads use
+`https://openskydive.bot/download/*` for immediate mainland China CDN acceleration. For a scripted check,
+`OPENSKYDIVE_UPDATE_FEED=file:///path/release.json` replaces the feed and `--update-result <path>` writes one
+check's outcome as JSON.
 
 ## Windows
 
