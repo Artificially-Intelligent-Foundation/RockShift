@@ -13,6 +13,7 @@ import { focusedIn } from "../lib/ax.js";
 import { isRunning, launch, quit } from "../lib/mac.js";
 import { applescript, cliclick, run, sleep, tryRun, until } from "../lib/sh.js";
 import { typeLiteral } from "../lib/typing.js";
+import { answerConfirmations } from "../lib/confirm.js";
 
 const BRAIN_PORT = 8765;
 const brainUp = () => new Promise((ok) => {
@@ -56,9 +57,14 @@ export default {
       focus = await until(async () => { const f = await focusedIn(FREEFALL); return isField(f) ? f : null; }, { timeout: 3000 });
     }
     if (!isField(focus)) throw new Error("Freefall's command field is not focused");
-    if (focus.value) await cliclick("kd:cmd", "t:a", "ku:cmd", "kp:delete");
-    await typeLiteral(instruction); // text replacements would expand a shortcut word
-    const typed = await until(async () => { const f = await focusedIn(FREEFALL); return f?.value === instruction ? f : null; }, { timeout: 3000 });
+    // Typed key events sometimes land with the wrong case (seen 2026-12-18: "SMALl", "fActs"); the field
+    // is read back and the text typed again, at most three times, before the take gives up.
+    let typed = null;
+    for (let i = 0; i < 3 && !typed; i++) {
+      if (i || focus.value) await cliclick("kd:cmd", "t:a", "ku:cmd", "kp:delete");
+      await typeLiteral(instruction); // text replacements would expand a shortcut word
+      typed = await until(async () => { const f = await focusedIn(FREEFALL); return f?.value === instruction ? f : null; }, { timeout: 3000 });
+    }
     if (!typed) throw new Error(`typed text not in Freefall's field: ${(await focusedIn(FREEFALL))?.value?.slice(0, 120)}`);
     if (!submit) {
       await cliclick("kd:cmd", "t:a", "ku:cmd", "kp:delete");
@@ -72,6 +78,9 @@ export default {
     if (!(await until(async () => (await focusedIn(FREEFALL))?.value === "" || !(await freefallBox()), { timeout: 3000 }))) {
       throw new Error("Freefall did not take the prompt on Return");
     }
+    // A person watching answers Freefall's confirmation pills; each answer is logged in the row.
+    this.watcher = answerConfirmations(t0);
+    this.extra = { confirms: this.watcher.confirms, confirm_misses: this.watcher.misses, confirm_policy: "harness clicks Now on each Freefall confirmation, as a person would" };
     return t0;
   },
 
@@ -79,6 +88,8 @@ export default {
 
   // Esc twice always stops Freefall.
   async stop() {
+    await this.watcher?.stop();
+    this.watcher = null;
     await cliclick("kp:esc", "w:150", "kp:esc");
     await sleep(300);
     await closeFreefallBox();
