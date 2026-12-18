@@ -5,6 +5,7 @@ import SwiftUI
 
 struct SettingsSidebar: View {
     @ObservedObject var supervisor: ServiceSupervisor
+    @ObservedObject var account: AccountModel
     @Binding var selection: SettingsPane
     let query: String
 
@@ -17,9 +18,7 @@ struct SettingsSidebar: View {
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                 Section {
                     ForEach(group) { pane in
-                        Label { Text(pane.title) } icon: { SettingsIcon(pane: pane, size: 22) }
-                            .labelStyle(SidebarRowLabel())
-                            .tag(pane)
+                        row(pane).tag(pane)
                     }
                 }
             }
@@ -28,6 +27,22 @@ struct SettingsSidebar: View {
             }
         }
         .listStyle(.sidebar)
+    }
+
+    /// Signed out, an account-only pane stays selectable (its page asks the user to sign in) but is dimmed and locked.
+    private func row(_ pane: SettingsPane) -> some View {
+        let locked = pane.needsAccount && account.loaded && !account.status.signedIn
+        return HStack(spacing: 0) {
+            Label { Text(pane.title) } icon: { SettingsIcon(pane: pane, size: 22).saturation(locked ? 0 : 1) }
+                .labelStyle(SidebarRowLabel())
+            Spacer(minLength: 4)
+            if locked {
+                Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("Sign in to unlock"))
+            }
+        }
+        .opacity(locked ? 0.45 : 1)
+        .help(locked ? String(ui: "Sign in to unlock syncing skills and memory") : "")
     }
 
     private var groups: [[SettingsPane]] {

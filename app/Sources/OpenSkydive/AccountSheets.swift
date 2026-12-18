@@ -1,5 +1,5 @@
-// The Account page's sheets and its memory section: the three plans with checkout in the browser,
-// the log-upload consent sheet (it lists every file before anything is sent) and the memory notes.
+// The Account page's sheets: the three plans with checkout in the browser and the log-upload consent
+// sheet (it lists every file before anything is sent). The memory notes moved to Settings > Memory.
 import SwiftUI
 
 /// Prices in yuan for a Mac set to mainland China, else in US dollars.
@@ -109,33 +109,3 @@ struct AccountLogsSheet: View {
     }
 }
 
-struct AccountMemorySection: View {
-    @ObservedObject var model: AccountModel
-
-    var body: some View {
-        Section {
-            Toggle("Keep a long-term memory in my account", isOn: Binding(
-                get: { model.status.memorySync },
-                set: { on in Task {
-                    await model.run { try await model.client.memorySync(on) }
-                    model.notes = on ? ((try? await model.client.memory()) ?? []) : []
-                } }))
-            ForEach(model.notes) { n in
-                HStack(alignment: .top) {
-                    Text(n.text).font(.callout).fixedSize(horizontal: false, vertical: true)
-                    Spacer()
-                    Button { Task {
-                        try? await model.client.deleteMemory(n.id)
-                        model.notes.removeAll { $0.id == n.id }
-                    } } label: { Image(systemName: "trash") }
-                        .buttonStyle(.borderless).accessibilityLabel("Delete")
-                }
-            }
-        } header: {
-            Text("Long-term memory")
-        } footer: {
-            Text("When on, what you ask for and the tasks the agent finishes are kept in your account and given to the agent on any Mac you sign in to. Delete any line here.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-    }
-}

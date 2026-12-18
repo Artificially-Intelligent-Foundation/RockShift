@@ -6,6 +6,9 @@ struct SettingsView: View {
     @ObservedObject var supervisor: ServiceSupervisor
     var onboarding: () -> Void
     @StateObject private var config = ConfigFile()
+    /// One account status for every pane: the sidebar dims the account-only panes from it, and Account, Skills and
+    /// Memory read and change the same model.
+    @StateObject private var account: AccountModel
     @State private var pane = SettingsView.shownPane ?? SettingsPane.initial
     /// The open pane, kept for the rebuild a language change makes (LocalizedRoot), so the window stays on it.
     private static var shownPane: SettingsPane?
@@ -18,9 +21,15 @@ struct SettingsView: View {
     }
     @State private var query = SettingsPane.initialQuery
 
+    init(supervisor: ServiceSupervisor, onboarding: @escaping () -> Void) {
+        self.supervisor = supervisor
+        self.onboarding = onboarding
+        _account = StateObject(wrappedValue: AccountModel(base: supervisor.baseURL))
+    }
+
     var body: some View {
         NavigationSplitView {
-            SettingsSidebar(supervisor: supervisor, selection: $pane, query: query)
+            SettingsSidebar(supervisor: supervisor, account: account, selection: $pane, query: query)
                 .frame(minWidth: 230)
                 .navigationSplitViewColumnWidth(min: 230, ideal: 230, max: 230)
                 .toolbar(removing: .sidebarToggle)
@@ -38,16 +47,19 @@ struct SettingsView: View {
             // The first match opens as you type, as in System Settings.
             if let first = SettingsPane.allCases.first(where: { $0.matches(query) }), !pane.matches(query) { pane = first }
         }
+        .task { await account.load() }
         .background(WindowGlass())
         .frame(width: 780, height: 620)
     }
 
     @ViewBuilder private var page: some View {
         switch pane {
-        case .account: AccountSettings(supervisor: supervisor)
+        case .account: AccountSettings(model: account)
         case .general: GeneralSettings()
         case .shortcuts: SettingsPage(pane: .shortcuts) { ShortcutSettingsSection(settings: AppSettings.shared) }
         case .voice: SettingsPage(pane: .voice) { VoiceSettingsSection(settings: AppSettings.shared) }
+        case .skills: SkillsSettings(account: account)
+        case .memory: MemorySettings(account: account)
         case .model: ModelSettings(config: config, supervisor: supervisor)
         case .agents: AgentsSettings()
         case .service: ServiceSettings(supervisor: supervisor)

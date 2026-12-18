@@ -64,6 +64,22 @@ struct SettingsIcon: View {
                 let x = 0.24 + Double(i) * 0.13
                 ctx.fill(Path(roundedRect: CGRect(x: x - 0.04, y: 0.5 - h / 2, width: 0.08, height: h), cornerRadius: 0.04), with: white)
             }
+        case .skills:
+            // A lightning bolt: a learned move the agent plays at once.
+            ctx.fill(Path { p in
+                p.addLines([CGPoint(x: 0.56, y: 0.14), CGPoint(x: 0.27, y: 0.56), CGPoint(x: 0.47, y: 0.56),
+                            CGPoint(x: 0.42, y: 0.86), CGPoint(x: 0.73, y: 0.43), CGPoint(x: 0.53, y: 0.43)])
+                p.closeSubpath()
+            }, with: white)
+        case .memory:
+            // Three stacked layers: what earlier sessions left behind.
+            func layer(_ y: CGFloat) -> Path {
+                Path { $0.addLines([CGPoint(x: 0.5, y: y - 0.13), CGPoint(x: 0.8, y: y), CGPoint(x: 0.5, y: y + 0.13),
+                                    CGPoint(x: 0.2, y: y)]); $0.closeSubpath() }
+            }
+            line(layer(0.64), 0.055)
+            line(layer(0.5), 0.055)
+            ctx.fill(layer(0.36), with: white)
         case .model:
             ctx.fill(sparkle(cx: 0.45, cy: 0.55, r: 0.29), with: white)
             ctx.fill(sparkle(cx: 0.72, cy: 0.27, r: 0.11), with: white)

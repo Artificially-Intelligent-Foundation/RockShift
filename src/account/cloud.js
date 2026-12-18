@@ -26,8 +26,8 @@ export function redact(text) {
 }
 
 export class Cloud {
-  constructor(account, { logDir, version, doctor = async () => [], playbookDir } = {}) {
-    Object.assign(this, { account, logDir, version, doctor, playbookDir: playbookDir ?? account.playbookDir });
+  constructor(account, { logDir, version, doctor = async () => [], playbookDir, builtinDir } = {}) {
+    Object.assign(this, { account, logDir, version, doctor, playbookDir: playbookDir ?? account.playbookDir, builtinDir });
     this.notes = []; // newest memory notes, for the planner's system prompt
   }
 
