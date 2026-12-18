@@ -130,6 +130,8 @@ final class Router {
             noteClick(pid: app.pid)
             return try gestures.with(app.pid) { () throws -> [String: Any] in
                 if let idx = intVal(req["target"]) {
+                    // A pop-up or menu button: its menu is read, or the option chosen, in this click.
+                    if button == "left", count == 1, let r = try AXActions.choose(pid: app.pid, index: idx, option: req["option"] as? String, store: axStore) { return r }
                     if try AXActions.clickElement(pid: app.pid, index: idx, button: button, count: count, store: axStore) {
                         return [:]
                     }

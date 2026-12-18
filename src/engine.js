@@ -18,6 +18,7 @@ import { elementTargets, modifiersOf, penLines } from "./stepargs.js";
 export { penLines };
 
 const q = (v) => JSON.stringify(v);
+const DREW_NOTHING = (app, n) => `posted ${n} stroke segment(s) with the real mouse, but nothing changed in ${app}'s window: no drawing tool was active. Choose the pen first and check it on a screenshot; when the drawing or markup button is not in the toolbar, the window is too narrow for it: open the toolbar's overflow pop-up at its right end, or use the app's menu bar`;
 // Warm executor kernel overhead is ~3-13 ms/call; 12 code points per chunk keeps overhead
 // small while letting a voice or typed correction cut in within ~150-300 ms.
 export const DEFAULT_TYPE_CHUNK_SIZE = 12;
@@ -133,7 +134,8 @@ export class Engine {
       await on("click", Array.isArray(t) ? t : null, Array.isArray(t) ? this.x.lastSize?.(app) : null, Array.isArray(t) ? undefined : `element ${t}`);
       checkAbort(sig);
       if (step.hold_ms != null && !(Number.isFinite(step.hold_ms) && step.hold_ms >= 0 && step.hold_ms <= 5000)) throw new Error("hold_ms must be 0-5000");
-      const opts = { ...(step.hold_ms != null && { holdMs: step.hold_ms }), ...(modifiersOf(step) && { modifiers: modifiersOf(step) }) };
+      if (step.option != null && (typeof step.option !== "string" || Array.isArray(t))) throw new Error("option takes the title of a menu item, with an element index of a pop-up or menu button");
+      const opts = { ...(step.hold_ms != null && { holdMs: step.hold_ms }), ...(modifiersOf(step) && { modifiers: modifiersOf(step) }), ...(step.option != null && { option: step.option }) };
       const r = await this.x.click(app, t, Object.keys(opts).length ? opts : undefined);
       return typeof r === "string" && r.startsWith("clicked; ") ? r : "clicked";
     }
@@ -164,8 +166,11 @@ export class Engine {
       await on("draw", lines[0][0], this.x.lastSize?.(app), `${lines.length} stroke(s)`);
       checkAbort(sig);
       if (!this.x.drawFront) throw new Error("drawing is not available in this OpenSkydive service; nothing was drawn");
+      const before = await this.x.hash?.(app).catch(() => null);
       const r = await this.x.drawFront(app, lines, sig);
       const n = typeof r === "number" ? r : r.segments;
+      // Strokes with no drawing tool active (the pen not chosen, or its button hidden) change nothing.
+      if (before != null && n > 0 && (await this.x.hash(app).catch(() => null)) === before) throw new Error(DREW_NOTHING(app, n));
       return `drew ${n} segment(s) with the real mouse${r.where ? ` (${r.where})` : ""}; ${app} was in front while drawing`;
     }
     if ("shift" in step) { checkAbort(sig); return shiftStep(this.x, app, { ...step.shift, ...(step.modifiers && { modifiers: modifiersOf(step) }) }, { signal: sig, onStep: hooks.onStep, maxWidth: hooks.maxWidth }); }

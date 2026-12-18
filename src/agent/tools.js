@@ -27,8 +27,9 @@ const fn = (name, description, properties, required) =>
 export const agentTools = (os = platform.name, w = osWords(os)) => [
   fn("observe", "Read the app's accessibility tree: numbered elements with their text and values. Set screenshot true to also see the window.",
     { app: APP, screenshot: { type: "boolean" } }, ["app"]),
-  fn("click", "Click one element: give element (index from observe), or description (found by vision on a screenshot), or x and y (window screenshot pixels).",
-    { app: APP, element: { type: "integer" }, description: { type: "string" }, x: { type: "number" }, y: { type: "number" } }, ["app"]),
+  fn("click", "Click one element: give element (index from observe), or description (found by vision on a screenshot), or x and y (window screenshot pixels). " +
+    "For a pop-up or menu button element, option is the title of the menu item to choose (one call opens the menu and picks it); clicking one without option answers its menu's items.",
+    { app: APP, element: { type: "integer" }, description: { type: "string" }, x: { type: "number" }, y: { type: "number" }, option: { type: "string" } }, ["app"]),
   fn("type_text", "Type text into the focused field of the app. A tab (\\t) in text presses Tab and a newline (\\n) presses Return.", { app: APP, text: { type: "string" } }, ["app", "text"]),
   fn("press_key", `Press one key or chord, e.g. Return, Escape, Tab, ${w.keys}.`, { app: APP, key: { type: "string" } }, ["app", "key"]),
   fn("scroll", "Scroll an element (index) in a direction by pages.",
@@ -126,7 +127,7 @@ export function toPlan(name, a = {}) {
     case "click": {
       const kinds = [Number.isInteger(a.element), str(a.description), num(a.x) && num(a.y)].filter(Boolean).length;
       if (kinds !== 1) return { error: "give exactly one of element, description, or x and y" };
-      if (Number.isInteger(a.element)) return { plan: { app, steps: [{ click: a.element }] } };
+      if (Number.isInteger(a.element)) return { plan: { app, steps: [{ click: a.element, ...(str(a.option) && { option: a.option }) }] } };
       if (str(a.description)) return { plan: { app, steps: [{ locate_click: a.description }] } };
       return { plan: { app, steps: [{ click: [a.x, a.y] }] } };
     }

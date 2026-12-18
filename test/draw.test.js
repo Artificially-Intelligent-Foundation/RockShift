@@ -23,13 +23,23 @@ test("penLines keeps valid polylines and refuses nothing to draw or too many poi
 test("a draw step hands window pixels to the executor's real-mouse drawing", async () => {
   const x = new FakeExecutor();
   const got = [];
-  x.drawFront = async (app, lines) => { got.push([app, lines]); return 3; };
+  let h = "before";
+  x.hash = async () => h;
+  x.drawFront = async (app, lines) => { got.push([app, lines]); h = "after"; return 3; };
   const steps = [];
   const res = await new Engine(x, null).plan({ app: "Notes", steps: [{ draw: LINES }] }, { onStep: (s) => steps.push(s) });
   assert.equal(res.ok, true);
   assert.deepEqual(got, [["Notes", LINES]]);
   assert.match(res.events[0].note, /^drew 3 segment\(s\) with the real mouse/);
   assert.deepEqual([steps[0].action, steps[0].point, steps[0].label], ["draw", [10, 10], "2 stroke(s)"]);
+});
+
+test("strokes that change nothing in the window fail the step: no drawing tool was active", async () => {
+  const x = new FakeExecutor(); // hash() answers the same value before and after
+  x.drawFront = async () => ({ segments: 4, where: "w" });
+  const res = await new Engine(x, null).plan({ app: "Notes", steps: [{ draw: LINES }] });
+  assert.equal(res.ok, false);
+  assert.match(res.failed.error, /posted 4 stroke segment\(s\).*nothing changed in Notes's window.*overflow pop-up/);
 });
 
 test("an executor without real-mouse drawing fails the step instead of tapping", async () => {
