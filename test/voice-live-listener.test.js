@@ -86,11 +86,30 @@ async function listening(runs = fakeRuns()) {
 test("start_task starts a run with the pointer context and tells the app before and after", async () => {
   const { runs, session, sent, call, opened } = await listening();
   assert.match(opened().system, /No task is running/);
-  assert.equal(opened().tools.map((t) => t.name).join(), "start_task,steer_task,stop_task");
+  assert.equal(opened().tools.map((t) => t.name).join(), "start_task,steer_task,stop_task,not_for_me");
   await call("start_task", { instruction: "open Calculator" });
   assert.deepEqual(runs.calls[0], ["start", "open Calculator", { app: "com.apple.Notes" }]);
   assert.deepEqual(sent, [{ type: "dispatch", action: "start", text: "open Calculator" }, { type: "started", run_id: "r1" }]);
   assert.deepEqual(session.responses[0], { id: "c0", name: "start_task", response: { result: "Started." } });
+});
+
+test("Chinese speech the model wrote in English is sent in the words the user said", async () => {
+  const { l, runs, call } = await listening();
+  l.message({ serverContent: { inputTranscription: { text: "打 开 计 算 器 ," } } });
+  l.message({ serverContent: { inputTranscription: { text: " 算 十 二 乘 八 。" } } });
+  await call("start_task", { instruction: "Open Calculator and compute 12 times 8" });
+  assert.equal(runs.calls[0][1], "打开计算器,算十二乘八。");
+  l.message({ serverContent: { inputTranscription: { text: "Make it bold" } } });
+  await call("steer_task", { text: "make it bold" });
+  assert.equal(runs.calls[1][2], "make it bold", "English speech keeps the model's wording");
+});
+
+test("not_for_me changes nothing and tells the app the words were left out", async () => {
+  const { runs, session, sent, call } = await listening();
+  await call("not_for_me", { reason: "talking to someone" });
+  assert.deepEqual(runs.calls, []);
+  assert.deepEqual(sent, [{ type: "ignored" }]);
+  assert.deepEqual(session.responses[0].response, { result: "Nothing done." });
 });
 
 test("steer_task steers the running task, stop_task stops it, and a steer after the end continues the thread", async () => {

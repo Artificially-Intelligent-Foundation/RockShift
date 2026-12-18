@@ -17,6 +17,8 @@ enum LiveAudio {
 enum LiveAudioEvent {
     /// A spoken turn ended (for display; the agent already has the audio).
     case heard(String)
+    /// The listener decided the last words were not meant for the agent.
+    case ignored(String)
     /// action: start, continue, steer or stop. Start and continue are followed by `started`.
     case dispatch(action: String, text: String?, runID: String?)
     case started(runID: String)
@@ -38,6 +40,8 @@ final class LiveAudioInput: StreamingRecognizer, @unchecked Sendable {
     private var pending = [Int16]()
     private var finished = false
     private var over = false
+    /// The last finished spoken turn, named when the listener leaves it out.
+    private var lastHeard = ""
 
     /// Callbacks arrive on a background queue. `pushToTalk`: everything said is meant for the agent.
     /// `context`: what was under the pointer, as for a typed task.
@@ -137,12 +141,14 @@ final class LiveAudioInput: StreamingRecognizer, @unchecked Sendable {
             let text = (m.text ?? "").trimmingCharacters(in: .whitespaces)
             if m.final == true {
                 onPartial("")
-                if !text.isEmpty { onEvent(.heard(text)) }
+                if !text.isEmpty { lastHeard = text; onEvent(.heard(text)) }
             } else {
                 onPartial(text)
             }
         case "dispatch":
             onEvent(.dispatch(action: m.action ?? "", text: m.text, runID: m.run_id))
+        case "ignored":
+            onEvent(.ignored(lastHeard))
         case "started":
             if let id = m.run_id { onEvent(.started(runID: id)) }
         case "error":

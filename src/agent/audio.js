@@ -8,13 +8,15 @@
 //   - else into the listener (listener.js), a Live session that starts, steers and stops runs of any planner.
 // Text frames back: {type:"ready"}, {type:"route", route:"brain"|"listener"}, {type:"transcript", text, final}
 // (Live's input transcription, for display only: nothing waits for it), {type:"dispatch", action:"start"|
-// "continue"|"steer"|"stop", text?, run_id?}, {type:"started", run_id}, {type:"error", error} and, after "Done",
+// "continue"|"steer"|"stop", text?, run_id?}, {type:"started", run_id}, {type:"ignored"} (the last words were not
+// for the agent), {type:"error", error} and, after "Done",
 // {type:"end"} before the socket closes. Browsers are refused (any Origin header), as on the HTTP routes.
 import { acceptWebSocket } from "../voice/ws.js";
 import { RealtimeBrain } from "./realtime.js";
 import { Listener } from "./listener.js";
+import { Gain } from "../voice/gain.js";
+import { tidy } from "../voice/live.js";
 
-const LOUD = 400; // RMS of PCM16 above which a chunk is speech (a quiet room is about 30 to 150)
 const ONSET_GAP_MS = 600; // quiet before a loud chunk that makes it the start of a new utterance
 const END_WAIT_MS = 2500; // after "Done": time for the last words' dispatch before the socket closes
 
@@ -38,9 +40,13 @@ export class AudioSession {
     this.brain = null;
     this.quietSince = 0; // when the last loud chunk was (0: none yet, so the first loud one is an onset)
     this.heard = "";
+    this.gain = new Gain(); // a quiet microphone is brought up to speech level (gain.js)
     this.listener = new Listener({
       runs, ptt, send: (v) => this.send(v), onLive: (v) => this.live(v), ...(open && { open }),
       onFail: (e) => this.fail(e),
+      // After "Done", the socket closes once the listener has acted on the last words (its tool call comes
+      // about 100 ms after their transcript).
+      onAnswer: () => { if (this.ending) this.finish(); },
     });
   }
 
@@ -69,10 +75,11 @@ export class AudioSession {
     if (v.type === "end") this.end();
   }
 
-  audio(pcm) {
-    if (this.ending || pcm.length < 2) return;
+  audio(raw) {
+    if (this.ending || raw.length < 2) return;
+    const pcm = this.gain.apply(raw);
     const now = Date.now();
-    if (rms(pcm) > LOUD) {
+    if (this.gain.loud) {
       if (!this.quietSince || now - this.quietSince > ONSET_GAP_MS) this.pick();
       this.quietSince = now;
       this.unsaid = true; // speech that no final transcript has closed yet
@@ -115,7 +122,7 @@ export class AudioSession {
     this.unsaid = false;
     this.send({ type: "transcript", text, final: true });
     if (this.route === "brain" && this.run) heardByRun(this.run, text);
-    if (this.ending) this.finish();
+    if (this.ending && this.route === "brain") this.finish();
   }
 
   // The take ended: Live closes the spoken turn now, and the socket closes once it is acted on.
@@ -150,11 +157,6 @@ export class AudioSession {
 export function heardByRun(run, text) {
   run.said?.push(text);
   run.thread?.push({ role: "user", content: text }, { kind: "voice", run: run.id });
-}
-
-// Live spaces Chinese out character by character ("打 开 备 忘 录 ,"): no space next to a Han character.
-export function tidy(text) {
-  return text.replace(/(?<=\p{Script=Han})\s+(?=[\p{Script=Han}\p{P}])|(?<=\p{P})\s+(?=\p{Script=Han})/gu, "").trim();
 }
 
 export function rms(pcm) {

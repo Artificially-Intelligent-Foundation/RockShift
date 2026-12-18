@@ -8,6 +8,8 @@ extension HUDModel {
         switch event {
         case .heard(let text):
             listeningLanguage = String(ui: "Heard: \(text)")
+        case .ignored(let text):
+            listeningLanguage = String(ui: "Not for me: \(text)")
         case .dispatch(let action, let text, _):
             let said = text ?? ""
             switch action {

@@ -104,6 +104,23 @@ test("while a realtime planner runs, speech goes into its own session and what i
   assert.equal(brain.onLive, null);
 });
 
+test("after Done the socket waits for the listener to act on the last words, not just for their transcript", async (t) => {
+  const runs = fakeRuns();
+  const { live, url } = await serve(runs, t);
+  const c = await client(url, t);
+  await until(() => c.got.some((v) => v.type === "ready"));
+  c.ws.sendBinary(loud());
+  c.ws.send("Done");
+  await until(() => live.ends === 1);
+  live.opts.onMessage({ serverContent: { inputTranscription: { text: "open Notes" }, turnComplete: true } });
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(c.closed(), false);
+  live.opts.onMessage({ toolCall: { functionCalls: [{ id: "c1", name: "start_task", args: { instruction: "open Notes" } }] } });
+  await until(() => c.closed());
+  assert.deepEqual(runs.calls, [["start", "open Notes"]]);
+  assert.deepEqual(c.got.filter((v) => v.type !== "transcript").map((v) => v.type), ["ready", "dispatch", "started", "end"]);
+});
+
 test("a take with no speech ends at once on Done, and browsers are refused", async (t) => {
   const { http, url } = await serve(fakeRuns(), t);
   const c = await client(url, t);

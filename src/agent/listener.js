@@ -8,7 +8,9 @@
 // gives up after three failures in a row.
 import { agentSettings } from "./settings.js";
 import { assertCanRun } from "./permgate.js";
-import { liveProvider, openLive, NO_LIVE_KEY } from "../voice/live.js";
+import { liveProvider, openLive, tidy, NO_LIVE_KEY } from "../voice/live.js";
+
+const HAN = /\p{Script=Han}/u;
 
 export const LISTENER_TOOLS = [
   { name: "start_task", description: "Give the computer agent a new task. A task in progress is stopped first.",
@@ -16,15 +18,18 @@ export const LISTENER_TOOLS = [
   { name: "steer_task", description: "Correct or add to the task in progress, or continue the task that just finished on the same thread.",
     parameters: { type: "object", properties: { text: { type: "string", description: "Only the new words, as an instruction in the user's language." } }, required: ["text"] } },
   { name: "stop_task", description: "Stop the task in progress.", parameters: { type: "object", properties: { reason: { type: "string" } } } },
+  { name: "not_for_me", description: "What was said is not a request to the computer (talk to people, thinking aloud, a question to oneself, filler). Changes nothing.",
+    parameters: { type: "object", properties: { reason: { type: "string" } } } },
 ];
 
-export const LISTENER_PROMPT = `You are the ears of OpenSkydive, an agent that operates this computer. You hear the user's microphone directly. You never talk: you call one of your tools, or you do nothing.
-- The user asks the computer to do something: start_task, with the request written as one clear instruction in the user's own language. Keep names, numbers and quoted text exactly as said.
+export const LISTENER_PROMPT = `You are the ears of OpenSkydive, an agent that operates this computer. You hear the user's microphone directly. You never talk: after each thing the user says, you call exactly one of your tools.
+- The user asks the computer to do something: start_task, with the request written as one clear instruction. Keep names, numbers and quoted text exactly as said.
+- Never translate: an instruction or correction said in Chinese is written in Chinese, one said in English in English.
 - While a task is running, a correction or an addition to it ("no, the red one", "and then save it") is steer_task with just the new words; a different request is start_task.
 - "Stop", "cancel", "never mind", "停", "停下", "算了", "别做了" while a task runs: stop_task.
 - Right after a task finished, a follow-up about it ("now the same for March", "undo that") is steer_task: it continues on the same thread.
-- Speech addressed to another person (a name, "honey", "老婆", a question to someone in the room or on a call), thinking aloud, filler words, background audio or media: call nothing and stay silent. A request only counts when it asks the computer to act ("open…", "write…", "click…", "帮我…", "打开…").
-- When in doubt, call nothing: a missed request is simply said again, while a wrong task acts on the user's computer.
+- Speech addressed to another person (a name, "honey", "老婆", a question to someone in the room or on a call), thinking aloud, filler words, background audio or media: not_for_me. A request only counts when it asks the computer to act ("open…", "write…", "click…", "帮我…", "打开…"). A question is not a task unless it asks the computer to look something up ("look up…", "帮我查…"): a question said to oneself or to someone else is not_for_me.
+- When in doubt, not_for_me: a missed request is simply said again, while a wrong task acts on the user's computer.
 Lines in [brackets] are the task state, not the user speaking; never answer them.`;
 
 const PTT_NOTE = "\nThe user is holding the talk key: what they say now is meant for the computer, so always call a tool.";
@@ -32,8 +37,9 @@ const MAX_PENDING = 16000 * 2 * 5; // 5 s of PCM16 while the session opens
 
 export class Listener {
   // send(v): a message to the app. onLive(v): every Live message (transcripts). open (tests): in place of openLive.
-  constructor({ runs, send = () => {}, onLive = () => {}, onFail = () => {}, ptt = false, context = null, open = openLive }) {
-    Object.assign(this, { runs, send, onLive, onFail, ptt, context, open });
+  // onAnswer(): a tool call was acted on (each spoken turn ends in exactly one).
+  constructor({ runs, send = () => {}, onLive = () => {}, onFail = () => {}, onAnswer = () => {}, ptt = false, context = null, open = openLive }) {
+    Object.assign(this, { runs, send, onLive, onFail, onAnswer, ptt, context, open });
     this.session = null;
     this.pending = [];
     this.pendingBytes = 0;
@@ -99,8 +105,9 @@ export class Listener {
 
   // Tool calls are dispatched first, so one that ends the take is in flight before its transcript is final.
   message(v) {
+    this.heard = (this.heard ?? "") + (v.serverContent?.inputTranscription?.text ?? "");
     const calls = v.toolCall?.functionCalls ?? [];
-    if (calls.length) this.inflight = this.answer(calls).catch(() => {});
+    if (calls.length) { this.said = tidy(this.heard); this.heard = ""; this.inflight = this.answer(calls).catch(() => {}); }
     this.onLive(v);
   }
 
@@ -108,6 +115,7 @@ export class Listener {
     const responses = [];
     for (const c of calls) responses.push({ id: c.id, name: c.name, response: { result: await this.dispatch(c.name, c.args ?? {}) } });
     this.session?.toolResponse(responses);
+    this.onAnswer();
   }
 
   // Runs one tool call against the run manager; returns what the model is told.
@@ -116,13 +124,19 @@ export class Listener {
     try {
       const a = runs.active;
       const running = a && !a.result;
+      if (name === "not_for_me") {
+        this.send({ type: "ignored" });
+        return "Nothing done.";
+      }
       if (name === "stop_task") {
         if (!running) return "No task is running.";
         this.send({ type: "dispatch", action: "stop", run_id: a.id });
         runs.stop(a.id);
         return "Stopped.";
       }
-      const text = String((name === "start_task" ? args.instruction : args.text) ?? "").trim();
+      let text = String((name === "start_task" ? args.instruction : args.text) ?? "").trim();
+      // Now and then the model writes Chinese speech in English (2 of 120 bench lines): the user's own words go instead.
+      if (this.said && HAN.test(this.said) && text && !HAN.test(text)) text = this.said;
       if (!text) return "error: no words to send";
       if (name === "steer_task" && running) {
         await assertCanRun(runs, a.provider);

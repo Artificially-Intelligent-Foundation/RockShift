@@ -70,3 +70,8 @@ export async function openLive({ provider, apiKey, system, tools = [], onMessage
     get closed() { return closed; },
   };
 }
+
+// Live spaces Chinese out character by character ("打 开 备 忘 录 ,"): no space next to a Han character.
+export function tidy(text) {
+  return text.replace(/(?<=\p{Script=Han})\s+(?=[\p{Script=Han}\p{P}])|(?<=\p{P})\s+(?=\p{Script=Han})/gu, "").trim();
+}
