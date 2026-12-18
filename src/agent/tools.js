@@ -12,7 +12,10 @@ import { PRODUCT_DOCS_HELP, PRODUCT_DOCS_PROPERTIES, wantsProductDocs } from "./
 export const SETTINGS_HELP = "Open OpenSkydive's own Settings window (models, voice, shortcuts, permissions) in front of the user. " +
   "Use it when the user asks for OpenSkydive's settings, or for settings without naming another app; System Settings is a different app.";
 
-const APP = { type: "string", description: "App bundle id (com.apple.calculator) or name (Calculator)" };
+// How an app is named on each system. A Mac bundle id on Windows sent a Live run after com.apple.calculator (#21).
+export const appParam = (os = platform.name) => ({ type: "string", description: os === "win32"
+  ? "App name as the Start menu shows it, in the system's language (计算器 or Calculator), its image name (mspaint.exe) or AppUserModelID"
+  : "App bundle id (com.apple.calculator) or name (Calculator)" });
 // press_key repeat: one call presses the key this many times, in order (step frames, pages, list rows).
 export const MAX_REPEAT = 100;
 const REPEAT = { type: "integer", description: `Press it this many times in a row (1-${MAX_REPEAT}, default 1)` };
@@ -29,7 +32,7 @@ const fn = (name, description, properties, required) =>
   ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
 
 /** The planner's tools for this system (os: "darwin" or "win32"). */
-export const agentTools = (os = platform.name, w = osWords(os)) => [
+export const agentTools = (os = platform.name, w = osWords(os), APP = appParam(os)) => [
   fn("observe", "Read the app's accessibility tree: numbered elements with their text and values. Set screenshot true to also see the window.",
     { app: APP, screenshot: { type: "boolean" } }, ["app"]),
   fn("click", "Click one element: give element (index from observe), or description (found by vision on a screenshot), or x and y (window screenshot pixels). " +
@@ -201,3 +204,10 @@ How to work:
 7. Before you say a task is done, observe each app you changed (screenshot true) and check that it shows every part of the request; an action that returned ok may still have missed. When the task is done, or cannot be done, answer in one or two short sentences with no tool call. Report values you read (for example a calculator result) exactly as the app shows them.
 8. If the user sends a new message while you work, it replaces or corrects the task: follow the newest message.`;
 export const SYSTEM_PROMPT = systemPromptFor();
+
+// Windows starts a background app on the first read after open_app (#21: "Calculator" on a Chinese system was
+// never found, yet open_app said ok and every later tool failed). The open_app answer when reading the app after a background open failed because it is not there, else null.
+export function notOpened(app, e) {
+  if (!/no running app or program named|started but showed no window/.test(e?.message ?? "")) return null;
+  return `error: ${app} did not open (${e.message}). Name the app as the Start menu shows it, in the system's language (计算器 for Calculator on a Chinese system), or by its image name.`;
+}

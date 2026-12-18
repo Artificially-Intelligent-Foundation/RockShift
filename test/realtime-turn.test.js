@@ -36,3 +36,12 @@ test("a session that stays silent after the nudge fails the turn", async () => {
   const b = live(() => {});
   await assert.rejects(turn(b), /rt: no answer for/);
 });
+
+test("without a global WebSocket (Node 20) the turn says Live needs Node 22", async () => {
+  const saved = globalThis.WebSocket;
+  globalThis.WebSocket = undefined;
+  try {
+    const b = new RealtimeBrain({ name: "rt", model: "m", video: false });
+    await assert.rejects(b.turn({ messages: [{ role: "user", content: "go" }], tools: [] }), /rt: live video needs Node 22 or later/);
+  } finally { globalThis.WebSocket = saved; }
+});

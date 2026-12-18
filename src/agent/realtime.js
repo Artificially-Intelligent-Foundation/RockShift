@@ -59,6 +59,8 @@ export class RealtimeBrain {
 
   async connect(messages, tools) {
     if (this.ws) return;
+    // Node gained a global WebSocket in 22; the apps bundle a newer Node, a CLI install may run 20.
+    if (typeof globalThis.WebSocket !== "function") throw new Error(`${this.name}: live video needs Node 22 or later (this is Node ${process.versions.node})`);
     const ws = new WebSocket(`${this.url}?key=${encodeURIComponent(this.apiKey ?? "")}`);
     await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = () => fail(new Error(`${this.name}: websocket failed`)); });
     const base = messages.find((m) => m.role === "system")?.content;
