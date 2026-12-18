@@ -109,7 +109,7 @@ D3. First run and recovery (P4, P5)
 
 | Shot | On screen | Voiceover |
 |---|---|---|
-| D3a | ⌃Space (Windows: Ctrl+Alt+Space; Ctrl+N starts a new task when the bar offers 「继续上一个任务」), type 「打开计算器，算 12 乘 34」, Enter. Windows v0.1.5 with Flare: Calculator shows 408 and the float 「已打开计算器并完成计算：12 × 34 = 408。」 in about 20 s | 「按 Control 加空格（Windows 是 Ctrl+Alt+空格），说一句或者打一句，回车。先拿计算器试一下。」 |
+| D3a | ⌃Space (Windows: Ctrl+Alt+Space; Ctrl+N starts a new task when the bar offers 「继续上一个任务」), type 「打开计算器，算 1024 乘 1024」, Enter. Start with Calculator closed: the run opens it. Windows v0.1.12 with live video on: Calculator opened by itself and showed 1,048,576 with the float 「1024 乘 1024 的结果是 1,048,576。」 about 11 s after Enter (founder 2026-12-18: the voiceover says 1024 × 1024, so the shot must too) | 「按 Control 加空格（Windows 是 Ctrl+Alt+空格），说一句或者打一句，回车。先拿计算器试试：打开计算器，算 1024 乘 1024。」 |
 | D3b | macOS menu bar: "Service running"; Windows tray menu 「服务：运行中（应用托管）」; Settings > 服务 | 「菜单栏或托盘里显示"服务运行中"就是正常的。」 |
 | D3c | Recovery card: model out of quota or wrong key → Settings > Model, switch provider, "Save and restart service" | 「模型没额度或者 key 填错导致用不了，不用重装，换一个模型、保存并重启服务就恢复了。」 |
 | D3d | D3a is shot with live video on (the capsule shows 流式). Before E: 设置 > 模型 > switch 「实时视频（Gemini Live）」 off, 「保存并重启服务」; the capsule returns to the hosted model. Reason (measured 2026-12-18, 4 Mac runs): with Gemini Live as planner the Notes pelican was unreliable (1 crude drawing, 1 empty note reported as done, 1 hang, 1 honest failure), while the hosted model draws it reliably | 「实时视频适合要边看边判断的任务；画画这种精细活，关掉它、用托管模型更稳。」 |
