@@ -7,6 +7,8 @@ public interface ICommandBarHost
 {
     bool IsVisible { get; }
     void Toggle();
+    /// <summary>A tray-icon click at <paramref name="anchor"/> (screen pixels): the bar flies out of the icon or back into it.</summary>
+    void ToggleFromIcon((int X, int Y)? anchor);
     void Show(bool takeFocus = true);
     void Hide();
     void StopRun();
@@ -18,6 +20,7 @@ internal sealed class NoOpCommandBarHost : ICommandBarHost
 {
     public bool IsVisible => false;
     public void Toggle() { }
+    public void ToggleFromIcon((int X, int Y)? anchor) { }
     public void Show(bool takeFocus = true) { }
     public void Hide() { }
     public void StopRun() { }

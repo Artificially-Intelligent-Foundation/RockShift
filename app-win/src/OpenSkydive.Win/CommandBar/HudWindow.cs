@@ -26,7 +26,7 @@ public sealed partial class HudWindow : IDisposable
     readonly HudView view;
     readonly Canvas scaleHost;
     readonly ScaleTransform scaleTransform = new();
-    readonly PanelFlight flight = new();
+    readonly PanelFlight flight;
     readonly HotkeyCenter hotkeys;
     readonly VoiceKeyMonitor voiceKey;
     readonly CursorCompanion companion;
@@ -62,11 +62,12 @@ public sealed partial class HudWindow : IDisposable
         view.ScaleRequested += StepScale;
         view.EscapeRequested += HandleEscape;
         view.InputPressed += () => { if (visible) TakeKeyboard(); };
-        view.RenderTransform = scaleTransform;
+        view.RenderTransform = new TransformGroup { Children = { flightScale, scaleTransform } };
         view.RenderTransformOrigin = new Windows.Foundation.Point(0, 0);
 
         scaleHost = new Canvas { Background = new SolidColorBrush(Colors.Transparent) };
         scaleHost.Children.Add(view);
+        flight = SetUpFlight();
         window.Content = scaleHost;
         scaleHost.LayoutUpdated += (_, _) => UpdateBackdropShapes();
 
@@ -113,13 +114,19 @@ public sealed partial class HudWindow : IDisposable
 
     public void Toggle() { if (visible) Hide(); else Show(takeKey: true); }
 
-    public void Show(bool takeKey = true)
+    public void Show(bool takeKey = true) => Show(takeKey, anchor: null);
+
+    /// <summary>Shows the bar; from a tray-icon <paramref name="anchor"/> (screen pixels) it flies out of the icon.</summary>
+    public void Show(bool takeKey, (int X, int Y)? anchor)
     {
+        if (flight.IsLanding) flight.Cancel();
         var fg = HudWin32.GetForegroundWindow();
         if (fg != 0 && fg != hwnd) previousForeground = fg;
 
         HudWin32.SetNoActivate(hwnd, !takeKey);
         PositionAndResize();
+        var (flightW, flightH) = TargetPixelSize();
+        flight.Prepare(anchor, flightW, flightH);
         if (takeKey)
         {
             window.Activate();
@@ -135,6 +142,7 @@ public sealed partial class HudWindow : IDisposable
         HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, 0, 0, 0, 0,
             HudWin32.SWP_NOMOVE | HudWin32.SWP_NOSIZE | HudWin32.SWP_NOACTIVATE | HudWin32.SWP_SHOWWINDOW);
         visible = true;
+        flight.Launch(placedX, placedY, flightW, flightH);
         runBadge.Sync();
         var cli = Environment.GetCommandLineArgs();
         if (cli.Any(a => a.Equals("--agent-menu-open", StringComparison.OrdinalIgnoreCase)))
@@ -149,7 +157,8 @@ public sealed partial class HudWindow : IDisposable
         if (!visible) return;
         visible = false;
         focusPending = false;
-        flight.Land(view, () =>
+        var (w, h) = TargetPixelSize();
+        flight.Land(placedX, placedY, w, h, () =>
         {
             HudWin32.ShowWindow(hwnd, HudWin32.SW_HIDE);
             RestorePreviousForeground();
@@ -245,7 +254,9 @@ public sealed partial class HudWindow : IDisposable
         var newX = placedX + (placedW - wPx) / 2;
         placedX = newX;
         placedW = wPx;
-        HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, placedX, placedY, wPx, hPx, HudWin32.SWP_NOACTIVATE);
+        // Mid-flight the flight owns the position; only the size follows the content.
+        HudWin32.SetWindowPos(hwnd, HudWin32.HWND_TOPMOST, placedX, placedY, wPx, hPx,
+            HudWin32.SWP_NOACTIVATE | (flight.IsFlying ? HudWin32.SWP_NOMOVE : 0));
         UpdateBackdropShapes();
     }
 

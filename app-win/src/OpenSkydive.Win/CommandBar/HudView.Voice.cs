@@ -15,6 +15,7 @@ namespace OpenSkydive.CommandBar;
 public sealed partial class HudView
 {
     VoiceMenuCard voiceMenuCard = null!;
+    readonly DropdownMorph voiceMorph;
     Button? voicePill;
     bool voiceMenuOpen;
     DateTime lastListAsk;
@@ -38,9 +39,7 @@ public sealed partial class HudView
         if (voiceMenuOpen == open) return;
         if (open) { LocalVoiceModels.Shared.Refresh(); MarsVoice.Refresh(); SetAgentMenuOpen(false); }
         voiceMenuOpen = open;
-        model.Menu("voice", open);
         Refresh();
-        onLayoutChanged();
     }
 
     void RefreshVoiceMenu()
@@ -51,10 +50,16 @@ public sealed partial class HudView
             lastListAsk = DateTime.UtcNow;
             LocalVoiceModels.Shared.Refresh();
         }
-        voiceMenuCard.Visibility = voiceMenuOpen ? Visibility.Visible : Visibility.Collapsed;
         if (voiceMenuOpen) voiceMenuCard.Update();
-        // The Agent card opens under the Agent capsule, which sits after the Voice capsule.
-        agentMenuCard.Margin = new Thickness((voicePill?.ActualWidth ?? 0) + 8, 0, 0, 0);
+        voiceMorph.SetOpen(voiceMenuOpen);
+        voiceMorph.Sync();
+    }
+
+    /// <summary>A card needs the panel's extra room from before it opens until it has melted back.</summary>
+    void Room(string menu, bool needed)
+    {
+        model.Menu(menu, needed);
+        onLayoutChanged();
     }
 
     Button MakeVoicePill()
@@ -69,7 +74,7 @@ public sealed partial class HudView
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(btn, text);
         btn.Click += (_, _) => SetVoiceMenuOpen(!voiceMenuOpen);
         HoverTip.Attach(btn, Loc.T("Bar_VoiceHelp"));
-        btn.SizeChanged += (_, _) => { if (agentMenuOpen) RefreshVoiceMenu(); };
+        btn.SizeChanged += (_, _) => agentMorph.Sync();
         voicePill = btn;
         return btn;
     }

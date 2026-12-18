@@ -57,8 +57,9 @@ public sealed partial class HudView
 
         statusIdleRow.Visibility = Visibility.Visible;
         RefreshIdleCapsules();
-        agentMenuCard.Visibility = agentMenuOpen ? Visibility.Visible : Visibility.Collapsed;
         if (agentMenuOpen) agentMenuCard.Update(model.Health?.Decider);
+        agentMorph.SetOpen(agentMenuOpen);
+        agentMorph.Sync();
         RefreshVoiceMenu();
         RefreshTasks();
     }
@@ -68,9 +69,7 @@ public sealed partial class HudView
         if (agentMenuOpen == open) return;
         if (open) SetVoiceMenuOpen(false);
         agentMenuOpen = open;
-        model.Menu("agent", open);
         Refresh();
-        onLayoutChanged();
     }
 
     void RefreshIdleCapsules()
@@ -89,6 +88,7 @@ public sealed partial class HudView
             agentBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
             agentBtn.Content = MakeAgentPill(m.AgentGlyph, Loc.Format("Bar_AgentPill", AgentTitle(m.AgentLabel)), agentMenuOpen);
             agentBtn.Click += (_, _) => SetAgentMenuOpen(!agentMenuOpen);
+            agentPill = agentBtn;
             second = agentBtn;
         }
         else

@@ -49,6 +49,8 @@ public sealed class TrayIcon : IDisposable
     public Func<bool>? HasWhatsNewProvider { get; set; }
     public Func<string>? UpdateTitleProvider { get; set; }
     public event Action? ToggleCommandBarRequested;
+    /// <summary>A left click on the icon, with the icon's centre in screen pixels: the command bar flies out of it.</summary>
+    public event Action<(int X, int Y)?>? IconClicked;
     public event Action? StopRunRequested;
     public event Action? RequirementsRequested;
     public event Action? WhatsNewRequested;
@@ -125,7 +127,7 @@ public sealed class TrayIcon : IDisposable
         {
             var evt = (uint)(lParam.ToInt64() & 0xFFFF);
             if (evt == WmLButtonUp)
-                ToggleCommandBarRequested?.Invoke();
+                IconClicked?.Invoke(TrayAnchor.Centre(_hwnd, 1));
             else if (evt == WmRButtonUp || evt == WmContextMenu)
                 ShowContextMenu();
             return 0;

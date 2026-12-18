@@ -96,7 +96,7 @@ after 20 s; refreshed once a second (`TaskList.swift:31-58`, `TaskBoard.swift:22
 | Trigger | Motion | Source |
 |---|---|---|
 | Hotkey, menu, link | appears and disappears at once, no animation | `PanelFlight.swift:1-5`, `HUDController.swift:149-169` |
-| Dock tile (Windows: the taskbar button) | the companion glyph (44 pt) flies out of the tile: 0.55 s, ease-out cubic on position, scale 0.11→1, morph from glyph to bar (`smoothstep` 0.35–0.85 for the bar, glyph fades over 0.2–0.6), opacity `min(1, 6t)`; closing reverses in 0.45 s ease-in quadratic, morph `1 − min(1, 1.6t)`, opacity `min(1, 7(1−t))`; reduced motion: 0.15 s fade | `PanelFlight.swift:17-113`, `:142-143` |
+| Dock tile (Windows: the tray icon; `Shell_NotifyIconGetRect`, else the clicking pointer) | the companion glyph (44 pt) flies out of the tile: 0.55 s, ease-out cubic on position, scale 0.11→1, morph from glyph to bar (`smoothstep` 0.35–0.85 for the bar, glyph fades over 0.2–0.6), opacity `min(1, 6t)`; closing reverses in 0.45 s ease-in quadratic, morph `1 − min(1, 1.6t)`, opacity `min(1, 7(1−t))`; reduced motion: 0.15 s fade | `PanelFlight.swift:17-113`, `:142-143` |
 
 ## 7. Cursor companion
 

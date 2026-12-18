@@ -42,6 +42,18 @@ static class HudGlass
         Register(host, radius);
     }
 
+    /// <summary>
+    /// Drops (or restores) a registered panel's own tint and rim while a <see cref="GlassBlob"/> draws it as part of
+    /// one merged shape; the blurred backdrop stays registered.
+    /// </summary>
+    public static void SetBare(Panel host, bool bare)
+    {
+        host.Background = bare ? new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)) : TintBrush();
+        var border = bare ? new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)) : RimBrush();
+        if (host is Grid grid) grid.BorderBrush = border;
+        else if (host is StackPanel stack) stack.BorderBrush = border;
+    }
+
     /// <summary>Tints and rims a disc (gear, close) and registers it.</summary>
     public static void Dress(Ellipse disc)
     {

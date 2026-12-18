@@ -102,6 +102,7 @@ public sealed class ShellApp : IDisposable
             UpdateTitleProvider = () => _updates.MenuTitle
         };
         _tray.ToggleCommandBarRequested += () => _dispatcher.TryEnqueue(() => CommandBar.Toggle());
+        _tray.IconClicked += anchor => _dispatcher.TryEnqueue(() => CommandBar.ToggleFromIcon(anchor));
         _tray.StopRunRequested += () => _dispatcher.TryEnqueue(() => CommandBar.StopRun());
         _tray.RequirementsRequested += () => _dispatcher.TryEnqueue(() => ShowOnboarding(page: OnboardingWindow.PageSetup));
         _tray.WhatsNewRequested += () => _dispatcher.TryEnqueue(ShowWhatsNew);

@@ -15,6 +15,7 @@ namespace OpenSkydive.CommandBar;
 public sealed partial class AgentMenuCard : Grid
 {
     readonly StackPanel rows;
+    internal FrameworkElement Rows => rows;
     readonly Action<Dictionary<string, object?>> onSelect;
     readonly Action onClose;
 

@@ -15,6 +15,7 @@ namespace OpenSkydive.CommandBar;
 public sealed partial class VoiceMenuCard : Grid
 {
     readonly StackPanel rows = new() { Spacing = 0 };
+    internal FrameworkElement Rows => rows;
     readonly Action onClose;
     readonly Action openVoiceSettings;
     readonly Action openAccountSettings;

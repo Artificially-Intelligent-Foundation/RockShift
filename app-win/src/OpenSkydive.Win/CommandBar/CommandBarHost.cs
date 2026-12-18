@@ -23,6 +23,7 @@ public sealed class CommandBarHost : ICommandBarHost, IDisposable
     public HudWindow Window => hud;
     public bool IsVisible => hud.IsVisible;
     public void Toggle() => hud.Toggle();
+    public void ToggleFromIcon((int X, int Y)? anchor) => hud.ToggleFromIcon(anchor);
     public void Show(bool takeFocus = true) => hud.Show(takeFocus);
     public void Hide() => hud.Hide();
     public void StopRun() => hud.Model.Stop();
