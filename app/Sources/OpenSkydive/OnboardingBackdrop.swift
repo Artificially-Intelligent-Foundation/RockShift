@@ -8,8 +8,8 @@ import SwiftUI
 struct OnboardingBackdrop: View {
     var page: Int
     /// Where the glow's centre sits on each page, in field units (the field is aspect wide, 1 high).
-    /// Page 2 keeps it under the demo, off the approvals and their buttons.
-    private static let centres: [Double] = [0.15, -0.7, 0.45]
+    /// The sign-in and approvals pages keep it under the left column, off the buttons on the right.
+    private static let centres: [Double] = [0.15, -0.7, -0.7, 0.3, 0.45]
     /// The glow fills the lower part of the window only, under the content rows.
     private static let glowHeight = 0.6
 
@@ -18,7 +18,7 @@ struct OnboardingBackdrop: View {
             ZStack(alignment: .bottom) {
                 Color(hex: 0x0b0b0d)
                 if let library = ASCIIGlow.library {
-                    ASCIIGlow(library: library, centreX: Self.centres[min(page, 2)])
+                    ASCIIGlow(library: library, centreX: Self.centres[min(max(0, page), Self.centres.count - 1)])
                         .frame(height: g.size.height * Self.glowHeight)
                 } else {
                     FallbackGlow()

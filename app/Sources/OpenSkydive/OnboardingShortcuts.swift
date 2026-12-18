@@ -1,6 +1,6 @@
-// Onboarding page 3: the keys that call OpenSkydive from any app, read from the user's settings, beside
+// Onboarding page 5: the keys that call OpenSkydive from any app, read from the user's settings, beside
 // a 12-second demo: the launcher opens the command bar, the voice key takes a spoken task, and the stop
-// keys halt a running one. Start using OpenSkydive ends onboarding.
+// keys halt a running one. Start using OpenSkydive ends onboarding; the advanced link connects an MCP agent.
 import SwiftUI
 
 enum ShortcutScene: Int, CaseIterable, Identifiable {
@@ -41,6 +41,7 @@ extension KeyCombo {
 struct ShortcutsPage: View {
     @ObservedObject var settings: AppSettings
     var finish: () -> Void
+    var connectAgent: () -> Void = {}
     @State private var start = Date()
 
     var body: some View {
@@ -65,6 +66,8 @@ struct ShortcutsPage: View {
                 }
                 Spacer(minLength: 20)
                 HStack {
+                    SecondaryLink(title: String(ui: "Advanced: Connect your own MCP agent (Claude Code, Codex, Antigravity) ›"),
+                                  fill: false, action: connectAgent).fixedSize()
                     Spacer()
                     OnbPrimaryButton(title: String(ui: "Start using OpenSkydive"), action: finish)
                 }

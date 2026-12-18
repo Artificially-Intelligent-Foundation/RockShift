@@ -55,8 +55,9 @@ struct WelcomePage: View {
                 }
                 Spacer(minLength: 20)
                 HStack {
+                    TrialPill(title: String(ui: "30-day free trial · 2,000 credits · Mars Voice & Mars-2.0 Flare"))
                     Spacer()
-                    OnbPrimaryButton(title: String(ui: "Next"), action: next)
+                    OnbPrimaryButton(title: String(ui: "Get started"), action: next)
                 }
             }
             .padding(.top, 60)

@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         hud = HUDController(settings: settings, supervisor: supervisor)
         hud.onOpenSettings = { [weak self] in self?.showSettings() }
-        hud.model.openPermissions = { [weak self] in self?.showOnboarding(page: 1) }
+        hud.model.openPermissions = { [weak self] in self?.showOnboarding(page: OnboardingView.Page.permissions) }
         // SIGTERM (kill, launchd, logout) goes through terminate so an owned service is stopped too.
         signal(SIGTERM, SIG_IGN)
         sigterm.setEventHandler { NSApp.terminate(nil) }
@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else if let surface = launchOption("--show") {
             show(surface: surface)
         } else if !settings.onboardingDone || !Permissions.requiredGranted {
-            showOnboarding(activate: false, page: settings.onboardingDone ? 1 : settings.onboardingPage)
+            showOnboarding(activate: false, page: settings.onboardingDone ? OnboardingView.Page.permissions : settings.onboardingPage)
         } else if WhatsNewFeed.hasUnseen {
             // Once per release, after onboarding: what changed since the last one this user saw.
             showWhatsNew(activate: false)
@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for url in urls where url.scheme == "openskydive" {
             switch url.host ?? url.path {
             case "settings": showSettings()
-            case "permissions": showOnboarding(page: 1)
+            case "permissions": showOnboarding(page: OnboardingView.Page.permissions)
             case "onboarding": showOnboarding()
             case "support": SupportWindow.shared.show()
             case "whats-new": showWhatsNew()
@@ -128,20 +128,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         writeWindowList(surface: surface)
     }
 
-    /// Opens onboarding on `page` (0 what it does, 1 permissions, 2 shortcuts); an open window keeps its page.
-    /// Finishing it opens the command bar, ready for the first task.
+    /// Opens onboarding on `page` (OnboardingView.Page: welcome, account, permissions, voice, shortcuts); an open
+    /// window keeps its page.
+    /// Finishing it opens the command bar, ready for the first task; the MCP-agent link finishes it and opens
+    /// Settings › Agents instead, and choosing a plan opens Settings › Account over it.
     func showOnboarding(activate: Bool = true, page: Int = 0) {
         if onboarding?.isVisible != true {
             let view = OnboardingView(startPage: page, onFinish: { [weak self] in
-                // A new user learns the current app here, so this release's What's New is not shown to them.
-                if self?.settings.onboardingDone == false { WhatsNewFeed.markSeen() }
-                self?.settings.onboardingDone = true
-                self?.settings.onboardingPage = 0
-                self?.onboarding?.close()
-                self?.onboarding?.contentView = nil
-                self?.onboarding = nil
-                self?.registerHotkeys()
+                self?.finishOnboarding()
                 self?.hud.show()
+            }, openSettings: { [weak self] pane in
+                if pane == .agents { self?.finishOnboarding() }
+                SettingsView.request(pane)
+                self?.showSettings()
             })
             if let w = onboarding {
                 w.contentView = NSHostingView(rootView: LocalizedRoot { view })
@@ -156,6 +155,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         present(onboarding!, activate: activate)
     }
 
+    private func finishOnboarding() {
+        // A new user learns the current app here, so this release's What's New is not shown to them.
+        if !settings.onboardingDone { WhatsNewFeed.markSeen() }
+        settings.onboardingDone = true
+        settings.onboardingPage = 0
+        onboarding?.close()
+        onboarding?.contentView = nil
+        onboarding = nil
+        registerHotkeys()
+    }
+
     /// The SwiftUI windows rebuild themselves (LocalizedRoot); AppKit titles and the main menu are set again here.
     private func languageChanged() {
         MainMenu.install(target: self)
@@ -167,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func showSettings(activate: Bool = true) {
         if settingsWindow == nil {
-            let view = SettingsView(supervisor: supervisor, onboarding: { [weak self] in self?.showOnboarding(page: 1) })
+            let view = SettingsView(supervisor: supervisor, onboarding: { [weak self] in self?.showOnboarding(page: OnboardingView.Page.permissions) })
             settingsWindow = makeWindow(title: String(ui: "OpenSkydive Settings"), view: view, size: NSSize(width: 640, height: 600))
         }
         present(settingsWindow!, activate: activate)
@@ -269,7 +279,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func toggleHUD() { hud.toggle() }
     @objc private func stopRun() { hud.model.stop() }
-    @objc func openOnboarding() { showOnboarding(page: 1) }
+    @objc func openOnboarding() { showOnboarding(page: OnboardingView.Page.permissions) }
     @objc func openSettings() { showSettings() }
     @objc func contactSupport() { SupportWindow.shared.show() }
     @objc func openWhatsNew() { showWhatsNew() }
