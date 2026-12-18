@@ -21,7 +21,7 @@ console.log(JSON.stringify({
   background: join(root, 'design/dmg/background.png'),
   'icon-size': DMG.iconSize,
   format: 'UDZO',
-  window: { size: { width: DMG.width, height: DMG.height } },
+  window: { position: DMG.position, size: { width: DMG.width, height: DMG.height } },
   contents: [
     { x: DMG.app.x, y: DMG.app.y, type: 'file', path: appPath },
     { x: DMG.applications.x, y: DMG.applications.y, type: 'link', path: '/Applications' },

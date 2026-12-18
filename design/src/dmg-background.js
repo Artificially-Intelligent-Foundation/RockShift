@@ -63,7 +63,7 @@ export function backgroundSvg() {
   ${pointer(a.mid[0] + 8, a.mid[1] + 30, 26)}
   <g font-family="-apple-system, 'SF Pro Text', 'PingFang SC', sans-serif" text-anchor="middle">
     <text x="${W / 2}" y="62" font-size="20" font-weight="600" fill="#1D1D1F">Drag OpenSkydive to Applications</text>
-    <text x="${W / 2}" y="90" font-size="14" fill="#6E6E73">把 OpenSkydive 拖到“应用程序”文件夹即可安装</text>
+    <text x="${W / 2}" y="90" font-size="14" fill="#6E6E73">把 OpenSkydive 拖到 Applications 文件夹即可安装</text>
     <text x="${W / 2}" y="${H - 24}" font-size="12" fill="#A1A1A6">openskydive.bot</text>
   </g>
 </svg>
