@@ -73,13 +73,13 @@ app-win the same words). Voiceover ids: 口播稿 ON1 to ON8.
 | Shot | On screen | Voiceover |
 |---|---|---|
 | ON1 | Page 1 「琐事交给它」 (Mac and Windows): 「说出或输入一项任务…」 → 「开始体验」 | 「第一次打开，会带你走五步引导，点"开始体验"。」 |
-| ON2 | Page 2 「登录即享免费体验」: 「新账号自动到账」 card (2,000 积分, 30 天) → 「登录并开始免费试用」. The default browser opens the connect page → 连接; the window shows 「已登录」, 「开箱即用托管模型（Mars-2.0 Flare）」 and 「内置 Mars Voice 云端语音」 | 「点"登录并开始免费试用"，在浏览器里确认一下。新账号送 2000 积分，30 天内能用，不用付款，也不用填任何 key。」 |
+| ON2 | Page 2 「登录即享免费体验」: 「新账号自动到账」 card (2,000 积分, 30 天) → 「登录并开始免费试用」. The default browser opens the connect page → 连接; the window shows 「已登录」, 「开箱即用托管模型（Mars-2.0 Flare）」 and 「内置 Mars Voice 云端语音」. While waiting, v0.1.13 reads 「在 marsdata.ai 确认授权后…」 (blur it, or shoot on the release with e65872b). macOS v0.1.13: 「打开 OpenSkydive」 on the connected page opens Settings over the onboarding (#24); close Settings, or cut it | 「点"登录并开始免费试用"，在浏览器里确认一下。新账号送 2000 积分，30 天内能用，不用付款，也不用填任何 key。」 |
 | ON3 | Page 2 after sign-in: 「托管模型与 Mars Voice 已就绪…」 → 「继续」 | 「回来就显示已登录，托管模型和 Mars 语音都准备好了，点继续。」 |
 | ON4 | Page 3 「给 OpenSkydive 搭把手」. macOS: three rows (屏幕录制, 辅助功能, 麦克风) each 「去授权」; if OpenSkydive is missing from the System Settings list drag the tile (「把这个图块拖进去。」) and switch it on; all rows 「已授权」. No stray 录屏 panel since v0.1.9 (#15). Windows: microphone and environment checks all 「就绪」 → 继续 | Mac 「第三步授权：屏幕录制、辅助功能、麦克风，点"去授权"；列表里没有 OpenSkydive，就把引导里的图块拖进去，再打开开关。」 Windows 「第三步检查麦克风和运行环境，Windows 不用额外授权，都显示就绪就继续。」 |
 | ON5 | Page 4 「用语音完成第一个任务」: click 「点击开始说话」, say 「打开计算器，算一下 128 乘以 36」; 「正在聆听…」 → it sends after a pause (12 s of silence stops the mic) → Calculator shows 4608 → 「第一个任务已完成！」. The VM has no microphone: use 「试跑」 next to the example (typed run) and say so in the caption | 「第四步，用语音完成第一个任务。点麦克风，照着左边的示范说一句，比如：打开计算器，算一下 128 乘以 36。说完停一下就会自动发送。」 |
 | ON6 | Same page: the 「试跑」 buttons and 「跳过示范」; on macOS 26 the first task may raise the system prompt to allow OpenSkydiveNative to bypass the window picker: click Allow | 「没有麦克风，点示范旁边的"试跑"，用文字也一样。」 Mac 「第一次干活时，系统可能会问是否允许它绕过窗口选择器，点允许。」 |
 | ON7 | Page 5 「随时随地唤起它」: command bar key, Left Control/Ctrl talk, stop key → 「开始使用 OpenSkydive」; below it 「高级：接入你自己的 MCP Agent（Claude Code、Codex、Antigravity）›」 | Mac/Windows key line as in 口播稿 ON7-M / ON7-W; then 「点"开始使用 OpenSkydive"。想接入自己的 Claude Code 或 Codex，下面有个高级入口。」 |
-| ON8 | Recovery: macOS `openskydive://permissions` reopens the permissions page; Windows tray 「运行环境…」, and the tray menu (设置…, 联系支持…, 检查更新…) | Mac 「以后权限出问题，在浏览器输入 openskydive://permissions 就能回到这一页。」 Windows 「托盘菜单里能打开设置、检查更新，也能直接联系我们。」 |
+| ON8 | Recovery: macOS `openskydive://permissions` reopens the permissions page; Windows tray 「运行环境…」 (reopens the page-3 checks), and the tray menu (打开命令栏, 停止, 运行环境…, 新功能, 设置…, 联系客服…, 检查更新…; v0.1.13 names qwen4 in the first line, #23) | Mac 「以后权限出问题，在浏览器输入 openskydive://permissions 就能回到这一页。」 Windows 「托盘菜单里能打开设置、检查更新，也能直接联系我们。」 |
 
 ### D. Voice model, vision model, first run (P5 to P8, P10) · about 70 s
 
