@@ -14,6 +14,7 @@ import { isSheetStep, sheetStep } from "./sheetwrite.js";
 import { isQuitStep, quitStep } from "./quit.js";
 import { isJianyingStep, jianyingStep } from "./jianying/step.js";
 import { elementTargets, modifiersOf, penLines } from "./stepargs.js";
+import { smoothLines } from "./smooth.js";
 
 export { penLines };
 
@@ -167,7 +168,7 @@ export class Engine {
       checkAbort(sig);
       if (!this.x.drawFront) throw new Error("drawing is not available in this OpenSkydive service; nothing was drawn");
       const before = await this.x.hash?.(app).catch(() => null);
-      const r = await this.x.drawFront(app, lines, sig);
+      const r = await this.x.drawFront(app, smoothLines(lines), sig); // round curves (smooth.js)
       const n = typeof r === "number" ? r : r.segments;
       // Strokes with no drawing tool active (the pen not chosen, or its button hidden) change nothing.
       if (before != null && n > 0 && (await this.x.hash(app).catch(() => null)) === before) throw new Error(DREW_NOTHING(app, n));
