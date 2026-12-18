@@ -512,7 +512,7 @@
   <data name="Onb_AccountNoPlanWarn" xml:space="preserve"><value>你的免費試用已結束且目前沒有有效方案。選擇方案後即可繼續使用託管模型與 Mars Voice。</value></data>
   <data name="Onb_AccountReadyNote" xml:space="preserve"><value>託管模型與 Mars Voice 已就緒，按「繼續」檢查麥克風與執行環境。</value></data>
   <data name="Onb_AccountWaitingTitle" xml:space="preserve"><value>請在瀏覽器中完成登入</value></data>
-  <data name="Onb_AccountWaitingBody" xml:space="preserve"><value>在 marsdata.ai 確認授權後，本視窗會自動更新並繼續。</value></data>
+  <data name="Onb_AccountWaitingBody" xml:space="preserve"><value>在瀏覽器裡確認授權後，本視窗會自動更新並繼續。</value></data>
   <data name="Onb_AccountSignedOutTitle" xml:space="preserve"><value>尚未登入</value></data>
   <data name="Onb_AccountSignedOutBody" xml:space="preserve"><value>新帳號贈送 2,000 點數，30 天內可用於託管模型。無需付款，登入即可開始。</value></data>
   <data name="Onb_SignInAction" xml:space="preserve"><value>登入並開始免費試用</value></data>

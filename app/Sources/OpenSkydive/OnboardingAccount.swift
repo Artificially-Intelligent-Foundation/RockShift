@@ -117,7 +117,7 @@ struct AccountPage: View {
                 }
             } else if model.waiting {
                 Text("Finish signing in in your browser").font(.system(size: 15, weight: .semibold))
-                Text("Approve the connection on marsdata.ai and this window will update automatically.")
+                Text("Approve the connection in your browser and this window will update automatically.")
                     .font(.system(size: 12)).foregroundStyle(Onb.secondary).fixedSize(horizontal: false, vertical: true)
                 ActionPill(title: String(ui: "Cancel"), accent: false) { model.waiting = false }
             } else {

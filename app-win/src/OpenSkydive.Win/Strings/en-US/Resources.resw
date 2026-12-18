@@ -512,7 +512,7 @@
   <data name="Onb_AccountNoPlanWarn" xml:space="preserve"><value>Your trial has ended and no paid plan is active. Choose a plan to use hosted models and Mars Voice.</value></data>
   <data name="Onb_AccountReadyNote" xml:space="preserve"><value>Hosted model and Mars Voice are ready. Click Continue to verify your microphone.</value></data>
   <data name="Onb_AccountWaitingTitle" xml:space="preserve"><value>Finish signing in in your browser</value></data>
-  <data name="Onb_AccountWaitingBody" xml:space="preserve"><value>Approve the connection on marsdata.ai and this window will update automatically.</value></data>
+  <data name="Onb_AccountWaitingBody" xml:space="preserve"><value>Approve the connection in your browser and this window will update automatically.</value></data>
   <data name="Onb_AccountSignedOutTitle" xml:space="preserve"><value>Not signed in yet</value></data>
   <data name="Onb_AccountSignedOutBody" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed: sign in and start.</value></data>
   <data name="Onb_SignInAction" xml:space="preserve"><value>Sign in and start free trial</value></data>

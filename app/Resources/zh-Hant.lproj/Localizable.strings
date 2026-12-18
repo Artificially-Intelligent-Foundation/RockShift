@@ -614,7 +614,7 @@
 "Your trial has ended and no paid plan is active. Choose a plan to use hosted models and Mars Voice." = "你的免費試用已結束且目前沒有有效方案。選擇方案後即可繼續使用託管模型與 Mars Voice。";
 "Hosted model and Mars Voice are ready. Click Continue to verify your microphone." = "託管模型與 Mars Voice 已就緒，按「繼續」檢查麥克風與執行環境。";
 "Finish signing in in your browser" = "請在瀏覽器中完成登入";
-"Approve the connection on marsdata.ai and this window will update automatically." = "在 marsdata.ai 確認授權後，本視窗會自動更新並繼續。";
+"Approve the connection in your browser and this window will update automatically." = "在瀏覽器裡確認授權後，本視窗會自動更新並繼續。";
 "Not signed in yet" = "尚未登入";
 "Skip for now (use your own model or MCP agent)" = "暫不登入（使用自有模型或連接 MCP 代理程式）";
 "Try your first voice task" = "用語音完成第一個任務";
