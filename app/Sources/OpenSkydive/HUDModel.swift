@@ -291,7 +291,7 @@ final class HUDModel: ObservableObject {
             if streaming, !transcript.isEmpty { transcript[transcript.count - 1] += delta } else { transcript.append(delta); streaming = true }
         case .final(let run, let ok, let text, let code):
             guard mine(run) else { return }
-            offersSignIn = code == "no_model"
+            offersSignIn = code == "no_model" || code == "no_plan" // both are fixed under Settings › Account
             finish(run, ok: ok, text: text)
         }
     }

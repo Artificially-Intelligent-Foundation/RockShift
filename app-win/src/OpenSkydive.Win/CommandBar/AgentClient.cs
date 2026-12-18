@@ -12,7 +12,7 @@ public abstract record AgentEvent(string? RunId)
     public sealed record Status(string? RunId, string State, string? Message) : AgentEvent(RunId);
     public sealed record Step(string? RunId, string? AgentId, string? Agent, string? App, string? Action, string? Label, ScreenPoint? Point) : AgentEvent(RunId);
     public sealed record Text(string? RunId, string Delta) : AgentEvent(RunId);
-    /// <summary><paramref name="Code"/>: "no_model" when signed out with no usable model (src/agent/delegate.js noAgent).</summary>
+    /// <summary><paramref name="Code"/>: "no_model" when signed out with no usable model, "no_plan" when signed in without a trial or plan (src/agent/delegate.js noAgent).</summary>
     public sealed record Final(string? RunId, bool Ok, string Result, string? Code = null) : AgentEvent(RunId);
 }
 
@@ -162,9 +162,14 @@ public sealed class AgentClient
                 "status" => new AgentEvent.Status(run, GetString(root, "state") ?? GetString(root, "status") ?? "", GetString(root, "message")),
                 "step" => DecodeStep(root, run),
                 "text" or "delta" => new AgentEvent.Text(run, GetString(root, "delta") ?? GetString(root, "text") ?? ""),
-                // code "no_model": signed out with no usable model (src/agent/delegate.js noAgent), shown in the UI language.
-                "final" or "done" or "answer" => new AgentEvent.Final(run, GetBool(root, "ok", true), GetString(root, "code") == "no_model"
-                    ? OpenSkydive.Win.Shell.Loc.T("Agent_NoModel") : GetString(root, "text") ?? GetString(root, "answer") ?? "", GetString(root, "code")),
+                // code "no_model": signed out with no usable model; "no_plan": signed in without a trial or plan
+                // (src/agent/delegate.js noAgent). Both are shown in the UI language.
+                "final" or "done" or "answer" => new AgentEvent.Final(run, GetBool(root, "ok", true), GetString(root, "code") switch
+                {
+                    "no_model" => OpenSkydive.Win.Shell.Loc.T("Agent_NoModel"),
+                    "no_plan" => OpenSkydive.Win.Shell.Loc.T("Agent_NoPlan"),
+                    _ => GetString(root, "text") ?? GetString(root, "answer") ?? "",
+                }, GetString(root, "code")),
                 _ => null,
             };
         }

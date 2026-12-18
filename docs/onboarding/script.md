@@ -98,8 +98,8 @@ D2. Vision model (P6, P8, P10)
 
 | Shot | On screen | Voiceover |
 |---|---|---|
-| D2a | Settings > 模型 > 「当前提供方」. A fresh install shows `local-qwen4` (`http://127.0.0.1:8130/v1`), a local model that a normal PC does not have: signed out with no provider, the first task fails (v0.1.5 shows an English "No agent is connected…" float, #10) | 「"模型"页决定它用哪个视觉模型看屏幕。刚装好默认是本地模型，普通电脑上没有，所以要先选下面一种。」 |
-| D2b | Option 1: sign in (Settings > 账号 > 登录, needs v0.1.6 on Windows, #9). The browser opens 「在 <电脑名> 上连接 OpenSkydive?」 → 连接 → 「OpenSkydive 已连接」 → 打开 OpenSkydive. A new account gets a 30-day free trial. Then the command bar 「智能体」 menu: 决策模式 「内置规划器」, 内置规划器模型 「Mars-2.0 Flare · 云端」 (Mars-1.8 Ember is the default; avoid Blaze until its HTTP 400 is fixed) | 「最省事：登录账号，新账号送 30 天试用；在指令栏的"智能体"里选内置规划器和 Mars-2.0 Flare，不用填任何 key。」 |
+| D2a | Settings > 模型 > 「当前提供方」. A fresh install shows `local-qwen4` (`http://127.0.0.1:8130/v1`), a local model that a normal PC does not have. Signed out with no provider, the first task ends with 「还没有可用的模型…」 (code `no_model`) | 「刚装好默认是本地模型，普通电脑上没有。最省事的办法是登录账号。」 |
+| D2b | Option 1, the default: sign in (Settings > 账号 > 登录). The browser opens 「在 <电脑名> 上连接 OpenSkydive?」 → 连接 → 「OpenSkydive 已连接」 → 打开 OpenSkydive. A new account gets a 30-day free trial, and the very next task runs on the hosted default Mars-1.8 Ember: no provider, key or Agent-menu pick (docs/account.md, "No model setup"). The command bar's agent capsule shows 「Mars-1.8 Ember」 with the cloud symbol. Picking 「Mars-2.0 Flare · 云端」 in the 「智能体」 menu is optional | 「最省事：登录账号，新账号送 30 天试用，登录完直接就能用托管模型，不用选模型、不用填任何 key。」 |
 | D2c | Option 2: 「添加提供方」 adds `provider-2`; fill 接口地址 (Base URL), 模型名称, 坐标约定, API key; 「保存并重启服务」. v0.1.5 has only 「API Key 环境变量」 (the name of an environment variable, not the key itself); v0.1.6 adds a field to paste the key (#11). Show this shot on the build that has the paste field | 「自己有 API 的话点"添加提供方"，填地址、模型名和 key，点保存并重启服务。模型必须能看图片，纯文本模型用不了。」 |
 | D2d | Option 3: a Gemini Live model as planner for live video | 「想让它边看边做，选 Gemini Live，它会实时看你的窗口画面。」 |
 | D2e | 模型 > 智能体 > 「模型速度」 (v0.1.5 shows the raw value `balanced`, #11) | 「嫌慢就把模型速度调快；一个任务只调用一次模型，不是每点一下都烧 token。」 |
@@ -134,5 +134,6 @@ D3. First run and recovery (P4, P5)
    and use a fresh browser profile. Restore everything afterwards.
 6. Windows privacy: close or end `WWAHost.exe` before a take (a Microsoft-account verify dialog with a personal e-mail
    pops over Paint), and blur the account name in Windows Settings shots.
-7. The planner: signed in, pick 「内置规划器」 and 「Mars-2.0 Flare」 in the command bar's 「智能体」 menu before D3 and E;
-   check that `/health` `decider.provider` reads `openskydive-cloud-flare`.
+7. The planner: signed in with no other step, `/health` `decider.provider` reads `openskydive-cloud` (Mars-1.8 Ember).
+   For the Flare takes, pick 「Mars-2.0 Flare」 in the command bar's 「智能体」 menu before D3 and E and check that it reads
+   `openskydive-cloud-flare`.

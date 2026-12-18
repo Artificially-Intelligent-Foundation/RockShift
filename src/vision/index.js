@@ -9,9 +9,17 @@ import {
 // after another. oMLX serializes parallel requests, so there "parallel" is the slowest.
 export const MULTI_MODES = ["batch", "parallel", "sequential"];
 
+// A network error: the model server is not there, not a wrong answer.
+const UNREACHABLE = /fetch failed|ECONNREFUSED|ENOTFOUND|ECONNRESET/;
+
 export class Vision {
-  constructor(providerCfg) {
+  // fallback (optional): () => a provider config to use when this one's server is unreachable, or
+  // null. The service passes the signed-in account's hosted model (http.js), so a computer with no
+  // local vision model still grounds clicks (docs/account.md, "No model setup").
+  constructor(providerCfg, { fallback = null } = {}) {
     this.provider = new Provider(providerCfg);
+    this.fallback = fallback;
+    this.spare = null; // {key, provider}: the fallback Provider, kept while its config is unchanged
     this.multi = providerCfg.multiTarget ?? "batch";
     if (!MULTI_MODES.includes(this.multi)) throw new Error(`multiTarget must be one of ${MULTI_MODES.join(", ")}`);
   }
@@ -24,10 +32,26 @@ export class Vision {
 
   // Centre of the described element in frame pixels, or point null. Streaming providers stop
   // as soon as a labelled coordinate pair is complete.
-  async locate(buf, description) {
+  // Run fn(provider) on the configured provider; when its server is unreachable and a fallback is
+  // offered, run it again on the fallback.
+  async via(fn) {
+    try { return await fn(this.provider); } catch (e) {
+      const cfg = UNREACHABLE.test(String(e?.message ?? e)) ? this.fallback?.() : null;
+      if (!cfg) throw e;
+      const key = `${cfg.baseUrl}|${cfg.model}|${cfg.apiKey ?? ""}`;
+      if (this.spare?.key !== key) this.spare = { key, provider: new Provider(cfg) };
+      return fn(this.spare.provider);
+    }
+  }
+
+  locate(buf, description) {
     const image = this.frame(buf);
-    const conv = this.provider.convention;
-    const r = await this.provider.ask(image, locatePrompt(description, conv, image.size), {
+    return this.via((p) => this.locateOn(p, image, description));
+  }
+
+  async locateOn(p, image, description) {
+    const conv = p.convention;
+    const r = await p.ask(image, locatePrompt(description, conv, image.size), {
       system: LOCATE_SYSTEM,
       done: (text) => parsePair(text, false) !== null,
     });
@@ -37,14 +61,18 @@ export class Vision {
 
   // Every target in one model call; generation stops once all pairs are in. Returns one result
   // per description, or null when the model did not return exactly one pair per target.
-  async locateBatch(buf, descriptions) {
+  locateBatch(buf, descriptions) {
     const image = this.frame(buf);
-    const conv = this.provider.convention;
+    return this.via((p) => this.locateBatchOn(p, image, descriptions));
+  }
+
+  async locateBatchOn(p, image, descriptions) {
+    const conv = p.convention;
     const n = descriptions.length;
-    const r = await this.provider.ask(image, locateManyPrompt(descriptions, conv, image.size), {
+    const r = await p.ask(image, locateManyPrompt(descriptions, conv, image.size), {
       system: LOCATE_SYSTEM,
       done: (text) => parsePairs(text).length >= n,
-      maxTokens: Math.max(this.provider.maxTokens, 24 * n + 32),
+      maxTokens: Math.max(p.maxTokens, 24 * n + 32),
     });
     const pairs = parsePairs(r.text);
     if (pairs.length < n) return null;
@@ -69,9 +97,9 @@ export class Vision {
 
   async check(buf, question) {
     const image = this.frame(buf);
-    const r = await this.provider.ask(image, `${question}\nAnswer only "yes" or "no".`, {
+    const r = await this.via((p) => p.ask(image, `${question}\nAnswer only "yes" or "no".`, {
       done: (text) => /\b(yes|no)\b|是|否/i.test(text),
-    });
+    }));
     return { yes: parseYes(r.text), raw: r.text, ms: r.ms };
   }
 }

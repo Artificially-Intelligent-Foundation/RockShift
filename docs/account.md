@@ -64,6 +64,31 @@ coordinates ([models.md](models.md)).
 
 A plan is `{id, name, usd, cny, period, credits, features: [text]}`.
 
+## No model setup
+
+Signing in is the whole model setup (founder 2026-12-18): from the first task after sign-in the command bar plans on
+the hosted default, `Mars-1.8 Ember` (`openskydive-cloud`), with no provider, API key or model pick first. What makes
+it so, in order:
+
+1. The server grants the free trial on the sign-in exchange (Free trial below), so the sign-in answer already carries
+   a `gateway`, and the service adds the hosted models as providers before the browser tab closes
+   (`src/account/index.js` `callback`, `applyProvider`). The service re-reads the account at every start.
+2. While signed in with a gateway and "Use the hosted model for the agent" on (`use_hosted`, on by default and reset
+   by signing out), the hosted default is the planner whatever the Model settings hold: a saved local pick
+   (`agent.provider`) does not override it, only a hosted model the user picked in the Agent menu does
+   (`hostedProvider`, `src/agent/runs.js` `plannerName`). In decider `auto` the task stays on this planner unless
+   an MCP agent is attached; a hosted planner is never probed as a missing local server (`src/agent/reach.js`).
+3. Clicks found by vision (`locate_click`, vision waits) use the configured vision model, by default a local
+   one that a fresh computer does not have. When its server does not answer, they run on the hosted default instead
+   (`src/vision/index.js` `fallback`, wired in `src/http.js`; only while the vision model is a local one, and only
+   while the hosted model serves the planner).
+4. Signed in without a running trial or plan (the trial ended, nothing bought), there is no hosted model: with no
+   other usable model a task ends with code `no_plan` ("Your account has no active plan…"), which both apps show in
+   their language with the "Open Settings > Account" button, never pointing to MCP agents (`src/agent/delegate.js`).
+
+Onboarding asks for no model on either platform. Signed out, the local and open-model path is unchanged: a task
+with no usable model ends with code `no_model`, telling the user to sign in or add a model.
+
 The website needs two more things from the server: `GET <base>/openskydive/checkout?plan=<id>&currency=usd|cny`, a page
 that signs the buyer in and redirects to Stripe Checkout (the pricing page links there), and CORS on
 `GET /api/openskydive/plans` for `https://openskydive.bot`.

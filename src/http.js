@@ -12,7 +12,7 @@ import { RunManager } from "./agent/runs.js";
 import { agentRoute } from "./agent/http.js";
 import { platform } from "./platform/index.js";
 import { mcpLine } from "./mcplog.js";
-import { modelStatus, noteClient } from "./status.js";
+import { modelStatus, noteClient, isLocal } from "./status.js";
 import { Account } from "./account/index.js";
 import { UsageLog } from "./telemetry/usage.js";
 import { deviceInfo } from "./telemetry/device.js";
@@ -51,6 +51,8 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   const rt = new Runtime(undefined, { desk: "front" }); // foreground requests hold the host-wide desk (desk.js)
   // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
   rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
+  // No local vision model (a fresh install): ground clicks on the account's hosted model instead.
+  if (rt.engine?.vision) rt.engine.vision.fallback = () => (isLocal(rt.cfg.provider) ? rt.account.hostedVision() : null);
   rt.cloud = new Cloud(rt.account, { logDir: rt.cfg.logDir, version: VERSION, doctor: () => doctorLines(rt.cfg.executor) });
   // Local run traces (docs/run-traces.md); runs is set below, before the first run.
   let runs = null;

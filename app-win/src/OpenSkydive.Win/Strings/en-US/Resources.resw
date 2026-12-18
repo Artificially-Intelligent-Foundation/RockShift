@@ -457,6 +457,7 @@
   <data name="Account_Sent" xml:space="preserve"><value>Sent. Quote ticket {0} when you contact support.</value></data>
   <data name="Account_NoAnswer" xml:space="preserve"><value>The service did not answer.</value></data>
   <data name="Agent_NoModel" xml:space="preserve"><value>No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model.</value></data>
+  <data name="Agent_NoPlan" xml:space="preserve"><value>Your account has no active plan, so the hosted model is off. Choose a plan under Settings › Account, or add a model under Settings › Model.</value></data>
   <data name="Model_ApiKey" xml:space="preserve"><value>API key</value></data>
   <data name="Model_ApiKeyPaste" xml:space="preserve"><value>Paste a key</value></data>
   <data name="Model_ApiKeySaved" xml:space="preserve"><value>Saved · paste to replace</value></data>

@@ -56,7 +56,7 @@ public sealed partial class HudModel
                 Notify();
                 break;
             case AgentEvent.Final fin when IsMine(fin.RunId):
-                OffersSignIn = fin.Code == "no_model";
+                OffersSignIn = fin.Code is "no_model" or "no_plan"; // both are fixed under Settings > Account
                 Finish(fin.RunId, fin.Ok, fin.Result);
                 break;
         }

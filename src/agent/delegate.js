@@ -68,6 +68,11 @@ export class DelegateRun {
       this.code = "no_model";
       return this.finish(false, "No model is set up yet. Sign in under Settings > Account to use the hosted model, or add a model under Settings > Model.", "error");
     }
+    // Signed in without a running trial or plan: the hosted model is not there to decide (docs/account.md).
+    if (this.rt.account.hostedGap?.() === "no_plan") {
+      this.code = "no_plan";
+      return this.finish(false, "Your account has no active plan, so the hosted model is off. Choose a plan under Settings > Account, or add a model under Settings > Model.", "error");
+    }
     this.code = "no_agent";
     return this.finish(false, "No agent is connected to the command bar. Connect one over MCP (for Claude Code: `openskydive claude`; other agents: docs/clients), or pick a planner model in the Agent menu.", "error");
   }

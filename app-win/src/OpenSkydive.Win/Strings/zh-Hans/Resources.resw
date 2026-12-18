@@ -457,6 +457,7 @@
   <data name="Account_Sent" xml:space="preserve"><value>已发送。联系客服时请提供工单号 {0}。</value></data>
   <data name="Account_NoAnswer" xml:space="preserve"><value>服务没有响应。</value></data>
   <data name="Agent_NoModel" xml:space="preserve"><value>还没有可用的模型。请在“设置 › 账户”中登录以使用免费的托管模型，或在“设置 › 模型”中添加模型。</value></data>
+  <data name="Agent_NoPlan" xml:space="preserve"><value>你的账户目前没有有效套餐，托管模型已停用。请在“设置 › 账户”中选择套餐，或在“设置 › 模型”中添加模型。</value></data>
   <data name="Model_ApiKey" xml:space="preserve"><value>API Key</value></data>
   <data name="Model_ApiKeyPaste" xml:space="preserve"><value>粘贴 Key</value></data>
   <data name="Model_ApiKeySaved" xml:space="preserve"><value>已保存 · 粘贴可替换</value></data>

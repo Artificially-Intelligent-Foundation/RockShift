@@ -54,6 +54,22 @@ export class Account {
     return names.includes(preferred) ? preferred : names.includes(CLOUD_PROVIDER) ? CLOUD_PROVIDER : null;
   }
 
+  // The hosted default model as a vision provider config, for grounding when the local vision model
+  // is not there (vision/index.js fallback); null signed out, without a plan, or with hosted off.
+  hostedVision() {
+    if (!this.hostedProvider()) return null;
+    return (this.cfg.providers ?? []).find((p) => p.name === CLOUD_PROVIDER) ?? null;
+  }
+
+  // Why no hosted model serves a signed-in account: "no_plan" (no trial or plan running), "off" (the user
+  // turned "Use the hosted model" off), or null (it does, or signed out).
+  hostedGap() {
+    const s = this.store.load();
+    if (!s.token) return null;
+    if (!s.account?.gateway?.base_url) return "no_plan";
+    return s.use_hosted === false ? "off" : null;
+  }
+
   setUseHosted(enabled) {
     this.store.update({ use_hosted: !!enabled });
     return this.status();

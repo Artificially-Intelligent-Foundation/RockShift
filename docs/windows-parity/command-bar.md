@@ -82,6 +82,7 @@ spacing 8 pt, row gap 8 pt, max width 560 pt, type 16 pt semibold, same dark gla
 | Split / join | split: spring 0.5 s, bounce 0.28; join: spring 0.32 s, bounce 0, delay 0.02 s; the output goes 0.3 s after the press, then the bar is idle (ease out 0.18 s); the cross scales 0.5→1 and fades in over `apart` 0.3…0.8, fades out in 0.12 s on press | `OutputCard.swift:26-28`, `:113-144` |
 | Expanded | header reads `Output`; transcript lines 12 pt regular, 4 pt apart, selectable, scroll to the newest; bottom inset 16 pt; max height 230 pt; open/close ease out 0.18 s, panel grows 300 pt downward | `OutputCard.swift:69-110`, `HUDController.swift:65` |
 | Transcript colour | measured **#E9E9E9** on #272727 | capture `bar-output` |
+| Service codes | a final event with `code` `no_model` (signed out, no usable model) or `no_plan` (signed in, no trial or plan) shows the app's own localized text, not the service's English (`Agent_NoModel`, `Agent_NoPlan`), with the "Open Settings > Account" button under it ([../account.md](../account.md) "No model setup") | `AgentClient.swift:119-127`, `HUDModel.swift:294` |
 
 ## 5. Task rows (other agents)
 

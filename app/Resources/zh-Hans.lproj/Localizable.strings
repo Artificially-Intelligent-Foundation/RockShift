@@ -568,3 +568,4 @@
 "Paste a key" = "粘贴 Key";
 "No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model." = "还没有可用的模型。请在“设置 › 账户”中登录以使用免费的托管模型，或在“设置 › 模型”中添加模型。";
 "Open Settings > Account" = "打开“设置 › 账户”";
+"Your account has no active plan, so the hosted model is off. Choose a plan under Settings › Account, or add a model under Settings › Model." = "你的账户目前没有有效套餐，托管模型已停用。请在“设置 › 账户”中选择套餐，或在“设置 › 模型”中添加模型。";
