@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadConfig, DEFAULT_PROVIDER } from "../src/config.js";
+import { loadConfig, DEFAULT_PROVIDER, resolveApiKey, storedKeyVar } from "../src/config.js";
 import { saveAgentSettings } from "../src/agent/settings.js";
 
 function tmpConfig(raw) {
@@ -68,4 +68,12 @@ test("saveAgentSettings handles BOM and does not overwrite corrupt config.json",
   const rtCorrupt = { cfg: { file: corruptFile, provider: DEFAULT_PROVIDER, providers: [DEFAULT_PROVIDER], agent: {} } };
   saveAgentSettings(rtCorrupt, { decider: "local" });
   assert.equal(readFileSync(corruptFile, "utf8"), "{ broken", "corrupt file is preserved untouched");
+});
+
+test("a key pasted in the app reaches the provider through its stored-key variable; apiKeyEnv still wins", () => {
+  assert.equal(storedKeyVar("deepseek-v4"), "OPENSKYDIVE_KEY_DEEPSEEK_V4");
+  const env = { OPENSKYDIVE_KEY_DEEPSEEK_V4: "pasted", MY_KEY: "from-env" };
+  assert.equal(resolveApiKey({ name: "deepseek-v4" }, env), "pasted");
+  assert.equal(resolveApiKey({ name: "deepseek-v4", apiKeyEnv: "MY_KEY" }, env), "from-env");
+  assert.equal(resolveApiKey({ name: "other" }, env), undefined);
 });
