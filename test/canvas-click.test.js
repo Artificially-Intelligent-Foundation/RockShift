@@ -39,16 +39,16 @@ test("a dead click on a canvas is clicked once more with the app in front, holdi
   const r = await canvasClick(x, "App", [100, 50], {}, sender(x.log), deps(x.log));
   assert.match(r, /^clicked; .*briefly in front/);
   // [100, 50] px of a 200x100 frame of a 100x50 pt window at (10, 20) -> (60, 45) on screen.
-  assert.deepEqual(x.log, ["hit 60,45", "hash", "click", "hash", "hash", "hash", "desk", "reset App", "front App 7", "front click 100,50", "end", "desk released"]);
+  assert.deepEqual(x.log, ["hash", "click", "hash", "hash", "hash", "hit 60,45", "desk", "reset App", "front App 7", "front click 100,50", "end", "desk released"]);
 });
 
 test("a click that changed the screen is never sent again", async () => {
   const x = fakeX({ hashes: ["h0", "h0", "h1"] });
   assert.equal(await canvasClick(x, "App", [100, 50], {}, sender(x.log), deps(x.log)), "ok");
-  assert.deepEqual(x.log, ["hit 60,45", "hash", "click", "hash", "hash"]);
+  assert.deepEqual(x.log, ["hash", "click", "hash", "hash"]);
 });
 
-test("a click on a control, text or web content is sent once, without reading hashes", async () => {
+test("an unchanged click on a control, text or web content is never sent again", async () => {
   for (const hit of [
     { roles: ["AXButton", "AXToolbar", "AXWindow", "AXApplication"], actions: ["AXPress"] },
     { roles: ["AXTextArea", "AXScrollArea", "AXWindow", "AXApplication"], actions: [] },
@@ -58,13 +58,14 @@ test("a click on a control, text or web content is sent once, without reading ha
   ]) {
     const x = fakeX();
     assert.equal(await canvasClick(x, "App", [100, 50], {}, sender(x.log), deps(x.log, hit)), "ok");
-    assert.deepEqual(x.log, ["hit 60,45", "click"], JSON.stringify(hit));
+    assert.deepEqual(x.log, ["hash", "click", "hash", "hash", "hash", "hit 60,45"], JSON.stringify(hit));
   }
 });
 
-test("index clicks, clicks with options and clicks without a measured window skip the check", async () => {
+test("clicks with options and clicks without a measured window skip the check", async () => {
   const cases = [
-    [17, {}, {}],
+    ["Name", {}, {}],
+    [17, { option: "2D Bar" }, {}],
     [[100, 50], { modifiers: ["cmd"] }, {}],
     [[100, 50], { count: 2 }, {}],
     [[100, 50], { holdMs: 300 }, {}],
@@ -80,7 +81,7 @@ test("index clicks, clicks with options and clicks without a measured window ski
 test("a background click that reported something else is passed on as is", async () => {
   const x = fakeX();
   assert.equal(await canvasClick(x, "App", [100, 50], {}, sender(x.log, "clicked; covered"), deps(x.log)), "clicked; covered");
-  assert.deepEqual(x.log, ["hit 60,45", "hash", "click"]);
+  assert.deepEqual(x.log, ["hash", "click"]);
 });
 
 test("a front click that cannot start is reported, the desk is released", async () => {
@@ -101,7 +102,7 @@ test("clickNote turns the helper's menu and chosen replies into results the plan
   const { clickNote } = await import("../src/executor/canvas-click.js");
   assert.equal(clickNote({}), "ok");
   assert.equal(clickNote({ covered: "a window covers it" }), "clicked; a window covers it");
-  assert.match(clickNote({ menu: ["2D Column", "2D Bar"] }), /^clicked; its menu was read and closed again, nothing chosen\. Items: "2D Column", "2D Bar"\. .*option/);
+  assert.match(clickNote({ menu: ["2D Column", "2D Bar"] }, 86), /^clicked; its menu was read and closed again\. Items: "2D Column", "2D Bar"\. Nothing was chosen yet: to choose one, click element 86 again with option/);
   assert.equal(clickNote({ chosen: "2D Bar" }), 'clicked; chose "2D Bar" from its menu');
 });
 
@@ -131,4 +132,16 @@ test("the planner's click passes option only with an element", async () => {
   assert.deepEqual(toPlan("click", { app: "A", element: 72, option: "2D Bar" }).plan.steps, [{ click: 72, option: "2D Bar" }]);
   assert.deepEqual(toPlan("click", { app: "A", element: 72 }).plan.steps, [{ click: 72 }]);
   assert.deepEqual(toPlan("click", { app: "A", x: 5, y: 6, option: "2D Bar" }).plan.steps, [{ click: [5, 6] }]);
+});
+
+test("an index click that changed nothing on a canvas object is clicked again at the element's centre, in front", async () => {
+  const x = fakeX();
+  x.elementCentre = async (app, i) => { x.log.push(`centre ${i}`); return { point: [60, 45] }; };
+  const r = await canvasClick(x, "App", 18, {}, sender(x.log), deps(x.log));
+  assert.match(r, /briefly in front/);
+  assert.deepEqual(x.log, ["hash", "click", "hash", "hash", "hash", "centre 18", "hit 60,45", "desk", "reset App", "front App 7", "front click 100,50", "end", "desk released"]);
+  const y = fakeX();
+  y.elementCentre = async () => ({ point: [500, 500] }); // outside the measured window
+  assert.equal(await canvasClick(y, "App", 18, {}, sender(y.log), deps(y.log)), "ok");
+  assert.ok(!y.log.some((l) => l.startsWith("front")));
 });

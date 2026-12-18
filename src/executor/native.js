@@ -172,7 +172,7 @@ export class NativeExecutor {
   async click(app, target, opts = {}) {
     const { button, count, holdMs, modifiers } = opts;
     if (await this.viaCdp("click", { app, target, button, count, modifiers })) return "ok";
-    const send = async () => { const r = await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...(opts.option != null && { option: opts.option }), ...this.measured(app, target) }); return clickNote(r); };
+    const send = async () => { const r = await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...(opts.option != null && { option: opts.option }), ...this.measured(app, target) }); return clickNote(r, target); };
     return this.canvasClick ? this.canvasClick(this, app, target, opts, send) : send();
   }
 

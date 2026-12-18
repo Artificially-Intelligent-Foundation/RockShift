@@ -4,9 +4,9 @@
 // element click exists either. Measured on a slide with a chart (2026-12-18): the background click
 // left the format sidebar on the slide; the same click with the app in front selected the chart,
 // and the selection stayed after the previous app came back.
-// So a plain [x, y] click whose point is on no control is sent in the background first; when the
-// window's pixels have not changed after a short wait, it is sent once more with the app briefly in
-// front (front-input.js FrontSession), holding the host-wide desk, and the previous front app and
+// So a plain click (at [x, y], or on an element index, aimed at its centre) goes to the app in the
+// background first; when the window's pixels have not changed after a short wait and the point is
+// on no control, it is sent once more with the app briefly in front (front-input.js FrontSession), holding the host-wide desk, and the previous front app and
 // the pointer come back. A click on a control, text or web content, or one that changed anything on
 // screen, is never sent twice.
 import { execFile } from "node:child_process";
@@ -65,9 +65,9 @@ async function takeDesk(dir = DESK_DIR) {
 // The helper's click reply as NativeExecutor.click's result: "ok", or "clicked; ..." with what it
 // saw: another app's window over the point (Windows), the items of the pop-up or menu button's
 // menu (read and closed, AXActions+Choose.swift), or the item an option chose.
-export function clickNote(r) {
+export function clickNote(r, target) {
   if (r?.covered) return `clicked; ${r.covered}`;
-  if (Array.isArray(r?.menu)) return `clicked; its menu was read and closed again, nothing chosen. Items: ${r.menu.map((t) => JSON.stringify(t)).join(", ")}. To choose one, click this element again with option set to the item's title`;
+  if (Array.isArray(r?.menu)) return `clicked; its menu was read and closed again. Items: ${r.menu.map((t) => JSON.stringify(t)).join(", ")}. Nothing was chosen yet: to choose one, click element ${target} again with option set to the item's title`;
   if (typeof r?.chosen === "string") return `clicked; chose ${JSON.stringify(r.chosen)} from its menu`;
   return "ok";
 }
@@ -78,12 +78,25 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 // x: the NativeExecutor (lastSize, windows, hash, reset); send(): the background click. deps
 // replace the hit test, the front session, the desk and the timing in tests. Resolves what
 // NativeExecutor.click returns: "ok", or a "clicked; ..." note when the app was briefly in front.
+// Where an unchanged click aimed: {pt} in screen points and {px} in frame pixels, or null. An
+// element index is aimed at its centre (a slide's chart can be listed in the tree as a layout
+// item whose AX press does nothing).
+async function aim(x, app, target, size, win) {
+  if (Array.isArray(target)) return { pt: toScreen(target, size, win), px: target };
+  const c = Number.isInteger(target) && x.elementCentre ? await x.elementCentre(app, target).catch(() => null) : null;
+  if (!c || !(win.width > 0 && win.height > 0)) return null;
+  const px = [(c.point[0] - win.x) * size.width / win.width, (c.point[1] - win.y) * size.height / win.height];
+  return px.every((v, i) => v >= 0 && v <= [size.width, size.height][i]) ? { pt: c.point, px } : null;
+}
+
+// x: the NativeExecutor (lastSize, windows, hash, reset, elementCentre); send(): the background
+// click. deps replace the hit test, the front session, the desk and the timing in tests. Resolves
+// what NativeExecutor.click returns: "ok", or a "clicked; ..." note when the app was briefly in front.
 export async function canvasClick(x, app, target, opts, send, deps = {}) {
   const d = { hit: hitAt, session: (a, o) => new FrontSession(a, o).start(), desk: takeDesk, polls: POLLS, gapMs: GAP_MS, ...deps };
   const size = x.lastSize(app);
   const win = x.windows.get(app);
-  const pt = Array.isArray(target) && PLAIN(opts) && size && win?.id ? toScreen(target, size, win) : null;
-  if (!pt || notCanvas(await d.hit(app, pt))) return send();
+  if (!PLAIN(opts) || !size || !win?.id || !(Array.isArray(target) || Number.isInteger(target))) return send();
   const before = await x.hash(app).catch(() => null);
   const r = await send();
   if (before === null || r !== "ok") return r;
@@ -91,13 +104,16 @@ export async function canvasClick(x, app, target, opts, send, deps = {}) {
     await sleep(d.gapMs);
     if ((await x.hash(app).catch(() => before)) !== before) return r;
   }
+  // Nothing changed: only a point on a canvas (no control, text or web content) is clicked again.
+  const at = await aim(x, app, target, size, win);
+  if (!at?.pt || notCanvas(await d.hit(app, at.pt))) return r;
   const release = await d.desk();
   try {
     await x.reset(app);
     const s = await d.session(app, { size, window: win });
-    try { await s.click(target); } finally { await s.end(); }
+    try { await s.click(at.px); } finally { await s.end(); }
   } catch (e) {
-    return `clicked; the background click changed nothing at that point, and clicking it again with ${app} in front failed: ${e.message}`;
+    return `clicked; the background click changed nothing there, and clicking it again with ${app} in front failed: ${e.message}`;
   } finally { release(); }
-  return `clicked; the background click changed nothing at that point (a canvas), so it was clicked once more with ${app} briefly in front; the previous front app and the pointer were restored`;
+  return `clicked; the background click changed nothing there (a canvas), so it was clicked once more with ${app} briefly in front; the previous front app and the pointer were restored`;
 }
