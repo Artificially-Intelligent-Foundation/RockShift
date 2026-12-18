@@ -14,6 +14,8 @@ enum TextInput {
         }
         guard !text.isEmpty else { return }
         AXHelpers.enableManualAccessibilityIfNeeded(pid: pid)
+        try refuseListFocus(pid: pid) // a list holds the focus: typing would only jump to an item (TextInput+List)
+        selectWholeName(pid: pid, text: text) // a whole file name typed over its selected stem (TextInput+List)
 
         let isElectron = AppResolver.isElectron(pid: pid)
         let editable = findEditableElement(pid: pid, isElectron: isElectron)
