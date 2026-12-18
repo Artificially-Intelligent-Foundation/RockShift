@@ -17,8 +17,10 @@ const APP = { type: "string", description: "App bundle id (com.apple.calculator)
 /** The system's words in the prompts and tool descriptions: macOS and cmd+ on the Mac, Windows and ctrl+ on Windows. */
 export function osWords(os = platform.name) {
   return os === "win32"
-    ? { os: "Windows", mod: "ctrl", keys: "ctrl+a, ctrl+c", close: "Use it instead of press_key ctrl+w or alt+f4.", browser: "Edge" }
-    : { os: "macOS", mod: "cmd", keys: "cmd+a, ctrl+c", close: "press_key cmd+w or cmd+q does not close a background app.", browser: "Safari" };
+    ? { os: "Windows", mod: "ctrl", keys: "ctrl+a, ctrl+c", close: "Use it instead of press_key ctrl+w or alt+f4.", browser: "Edge",
+      rename: "To rename an item in a list (a file in File Explorer), click it, press F2 to start editing, type the new name, then press Return; the extension stays, so type the new name without it." }
+    : { os: "macOS", mod: "cmd", keys: "cmd+a, ctrl+c", close: "press_key cmd+w or cmd+q does not close a background app.", browser: "Safari",
+      rename: "To rename an item in a list (a file in a Finder window), click its name, press Return to start editing, type the new name, then press Return; a file name is edited without its extension, which stays, so type the new name without the extension." };
 }
 const fn = (name, description, properties, required) =>
   ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
@@ -28,8 +30,9 @@ export const agentTools = (os = platform.name, w = osWords(os)) => [
   fn("observe", "Read the app's accessibility tree: numbered elements with their text and values. Set screenshot true to also see the window.",
     { app: APP, screenshot: { type: "boolean" } }, ["app"]),
   fn("click", "Click one element: give element (index from observe), or description (found by vision on a screenshot), or x and y (window screenshot pixels). " +
-    "For a pop-up or menu button element, option is the title of the menu item to choose (one call opens the menu and picks it); clicking one without option answers its menu's items.",
-    { app: APP, element: { type: "integer" }, description: { type: "string" }, x: { type: "number" }, y: { type: "number" }, option: { type: "string" } }, ["app"]),
+    "For a pop-up or menu button element, option is the title of the menu item to choose (one call opens the menu and picks it); clicking one without option answers its menu's items. " +
+    "double true double-clicks: it opens an item in a list (a file) or adds an item from a library (an action into a shortcut) where a single click only selects it.",
+    { app: APP, element: { type: "integer" }, description: { type: "string" }, x: { type: "number" }, y: { type: "number" }, option: { type: "string" }, double: { type: "boolean" } }, ["app"]),
   fn("type_text", "Type text into the focused field of the app. A tab (\\t) in text presses Tab and a newline (\\n) presses Return.", { app: APP, text: { type: "string" } }, ["app", "text"]),
   fn("press_key", `Press one key or chord, e.g. Return, Escape, Tab, ${w.keys}.`, { app: APP, key: { type: "string" } }, ["app", "key"]),
   fn("scroll", "Scroll an element (index) in a direction by pages.",
@@ -127,9 +130,10 @@ export function toPlan(name, a = {}) {
     case "click": {
       const kinds = [Number.isInteger(a.element), str(a.description), num(a.x) && num(a.y)].filter(Boolean).length;
       if (kinds !== 1) return { error: "give exactly one of element, description, or x and y" };
-      if (Number.isInteger(a.element)) return { plan: { app, steps: [{ click: a.element, ...(str(a.option) && { option: a.option }) }] } };
+      const twice = a.double === true ? { count: 2 } : {};
+      if (Number.isInteger(a.element)) return { plan: { app, steps: [{ click: a.element, ...twice, ...(str(a.option) && { option: a.option }) }] } };
       if (str(a.description)) return { plan: { app, steps: [{ locate_click: a.description }] } };
-      return { plan: { app, steps: [{ click: [a.x, a.y] }] } };
+      return { plan: { app, steps: [{ click: [a.x, a.y], ...twice }] } };
     }
     case "draw": {
       try { return { plan: { app, steps: [{ draw: penLines(a.lines) }], screenshot: true } }; } catch (e) { return { error: e.message }; }
@@ -176,6 +180,7 @@ How to work:
    When writing markup or code in a rich-text editor (a window with a Formatting toolbar), switch to plain text first (e.g. ${w.mod}+shift+t) so tags are saved literally; to open a local file in a browser, use its Open File command (${w.mod}+o) if typing a file:// URL does not load it.
 3. To click, use the element index exactly as observe printed it, after checking its label; use description only when the tree has no suitable element.
    Objects on a canvas (a chart, shape or picture on a slide or page) are often missing from the tree: select one by clicking it on the screenshot, and if the format sidebar does not change to that object's options, press Tab to step through the objects until it does. Toolbar and menu buttons that add or insert create a new object: to change an object that is already there, select it and use its own options, never insert another.
+   ${w.rename} Rename one item per turn and observe before the next: the list re-sorts and its element numbers change.
 4. Call every tool you already know you need in the same turn. Calls on one app run in order; calls on different apps run at the same time, each with its own cursor on screen, so several cursors can work at once.
 5. A tool result that starts with "ok" means the action happened exactly once, completely (every typed character and key was delivered). Never repeat it to make sure: repeating keys such as = or Return changes the result. Read the outcome from the "Changed on screen" lines and the app state in the last result of each turn; a result field showing a value is the answer, even when it shows no "=" sign. Use wait_for when something takes time.
 6. Text you write is not an action. Never say you did something unless a tool result shows it. When the user asks about OpenSkydive itself (features, virtual cursors, permissions, shortcuts, models, MCP or troubleshooting), call product_docs and answer accurately from the returned section without operating desktop apps.

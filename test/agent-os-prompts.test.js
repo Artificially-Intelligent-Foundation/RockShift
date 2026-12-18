@@ -16,12 +16,12 @@ test("macOS: the prompts and tool descriptions keep their exact text", () => {
   // since rule 2 enters a table in one type_text (tabs between values, Return after every row) and
   // rule 3 selects canvas objects instead of inserting new ones; the click tool takes option (a pop-up
   // or menu button's item).
-  assert.deepEqual(prompts("darwin").map(sha), ["215926f3aa9d8577", "6f9c1178eea62155", "c89ce906168f8ee2", "41362fe22ca37aac", "766b3621596605c0"]);
+  assert.deepEqual(prompts("darwin").map(sha), ["ca998ab29ff7aab6", "6f9c1178eea62155", "c89ce906168f8ee2", "41362fe22ca37aac", "766b3621596605c0"]);
   assert.match(systemPromptFor("darwin"), /^You operate macOS apps for the user/);
   assert.match(systemPromptFor("darwin"), /cmd\+a in a text field/);
   assert.match(systemPromptFor("darwin"), /whole table in one type_text: each row's values separated by a tab character \(\\t\), and a newline \(\\n\) after every row, the last row too/);
   assert.match(describe("darwin", "type_text"), /\(\\t\) in text presses Tab and a newline \(\\n\) presses Return/);
-  assert.equal(sha(JSON.stringify(agentTools("darwin"))), "cd34d09f981c3242", "every Mac tool description and schema");
+  assert.equal(sha(JSON.stringify(agentTools("darwin"))), "fc171374761a51ff", "every Mac tool description and schema");
 });
 
 test("Windows: the prompts name Windows and teach ctrl+, never macOS or cmd+", () => {
