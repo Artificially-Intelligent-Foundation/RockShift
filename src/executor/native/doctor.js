@@ -52,9 +52,12 @@ async function nativeLines(cfg, tag, os, deps) {
       out.push(`${tag}  ui automation: ${await probe(() => x.ax(os.probeApp, false))}`);
       out.push(`${tag}  window capture: ${await probe(() => x.hash(os.probeApp))}`);
     } else {
-      out.push(...screenLines(tag, await x.client.call("health", {}, { timeoutMs: 5000 }).catch(() => ({}))));
-      out.push(`${tag}  accessibility: ${await probe(() => x.ax(os.probeApp, false))}`);
-      out.push(`${tag}  screen recording: ${await probe(() => x.hash(os.probeApp))}`);
+      const h = await x.client.call("health", {}, { timeoutMs: 5000 }).catch(() => ({}));
+      out.push(...screenLines(tag, h));
+      // When health already reports false, skip the live Finder probe so background lifecycle
+      // checks never trigger a macOS Screen Recording TCC prompt during first-run onboarding.
+      out.push(`${tag}  accessibility: ${h.accessibility === false ? "NOT GRANTED (permission: accessibility)" : await probe(() => x.ax(os.probeApp, false))}`);
+      out.push(`${tag}  screen recording: ${h.screenRecording === false ? "NOT GRANTED (permission: screen-recording)" : await probe(() => x.hash(os.probeApp))}`);
     }
   } finally {
     await x.close();

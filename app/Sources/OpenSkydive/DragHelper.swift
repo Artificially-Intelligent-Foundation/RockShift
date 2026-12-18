@@ -47,9 +47,12 @@ final class DragHelper {
 
     /// Bounds (top-left origin) of the frontmost on-screen System Settings window.
     static func settingsWindowBounds() -> CGRect? {
+        let settingsPID = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.systempreferences").first?.processIdentifier
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         for w in list {
-            guard (w[kCGWindowOwnerName as String] as? String) == "System Settings",
+            let pidMatch = settingsPID != nil && (w[kCGWindowOwnerPID as String] as? pid_t) == settingsPID
+            let nameMatch = (w[kCGWindowOwnerName as String] as? String) == "System Settings"
+            guard pidMatch || nameMatch,
                   (w[kCGWindowLayer as String] as? Int) == 0,
                   let b = w[kCGWindowBounds as String] as? [String: CGFloat],
                   let width = b["Width"], width > 300 else { continue }

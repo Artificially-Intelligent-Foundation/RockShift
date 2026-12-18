@@ -80,6 +80,7 @@ final class Router {
             let text = try AXTree.dump(app: app, store: axStore)
             return ["text": text]
         case "frame":
+            guard CGPreflightScreenCaptureAccess() else { throw NativeError.permission("screen-recording") }
             let app = try await requireApp(req)
             let win = try requireWindow(app)
             if (req["stream"] as? Bool) == true { return try await StreamPull.pull(app: app, window: win, req: req) }
@@ -96,6 +97,7 @@ final class Router {
             if (req["ocr"] as? Bool) == true { out["text"] = try TextRecognizer.recognize(cap.image) }
             return out
         case "hash":
+            guard CGPreflightScreenCaptureAccess() else { throw NativeError.permission("screen-recording") }
             let app = try await requireApp(req)
             let win = try requireWindow(app)
             let h = try await FrameCapture.hash(pid: app.pid, window: win)
