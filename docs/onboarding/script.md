@@ -41,7 +41,7 @@ Out of scope for this video (product backlog, not onboarding): game control, Chr
 
 | Shot | On screen | Voiceover |
 |---|---|---|
-| A1 | Browser, type `openskydive.bot`, home page loads. The site opens in English even for a Chinese browser (#14): open the `EN` menu at the top right and pick 简体中文 | 「OpenSkydive 只有一个官网：openskydive.bot。右上角可以切换成中文。」 |
+| A1 | Browser, type `openskydive.bot`, home page loads. The site follows the browser language: a Chinese browser opens `/zh-CN/` (or `/zh-TW/`) by itself; the language menu at the top right switches by hand and is remembered. Record in a fresh browser profile (or clear localStorage `lang`) so the automatic switch shows | 「OpenSkydive 只有一个官网：openskydive.bot。页面会按你的浏览器语言自动显示中文，右上角也可以手动切换。」 |
 | A2 | The site puts the visitor's system first (Windows: 「下载 Windows 版」 is the dark button, with 「Windows 10 或 11 · 按用户安装，无需管理员权限」 under it); click it. Windows/Chrome: the file arrives with no browser warning (87.5 MB) | 「点下载，网站会自动给你对应系统的安装包：Mac 是 OpenSkydive.dmg，Windows 是 OpenSkydive-Setup.exe。」 |
 | A3 | Overlay card: macOS 14+, Apple silicon or Intel; Windows 10 19041+ / 11, installs per user without administrator rights; Linux planned | 「Mac 需要 macOS 14 以上；Windows 10、11 都行，不用管理员权限，不用换系统，原来的软件都不受影响。Linux 还在做。」 |
 | A4 | GitHub repo `Mars-CRM-Agent/OpenSkydive`, Releases page | 「源码在 GitHub 的 Mars-CRM-Agent/OpenSkydive，安装包也可以在 Releases 里下。」 |
