@@ -13,9 +13,9 @@ struct VoicePage: View {
 
     private var voiceKey: String { (VoiceKey(rawValue: settings.voiceKey) ?? .standard).symbol }
     private var prompts: [(String, String)] {
-        [(String(ui: "Open Calculator and compute 128 times 36"), String(ui: "Calculator · ~5 seconds")),
-         (String(ui: "Open Notes and type Hello OpenSkydive"), String(ui: "Notes · ~5 seconds")),
-         (String(ui: "Open System Settings and check the current system version"), String(ui: "System Settings · ~6 seconds"))]
+        [(String(ui: "Open Calculator and compute 128 times 36"), String(ui: "macOS Calculator")),
+         (String(ui: "Open Notes and type Hello OpenSkydive"), String(ui: "macOS Notes")),
+         (String(ui: "Open System Settings and check the current system version"), String(ui: "macOS System Settings"))]
     }
 
     var body: some View {

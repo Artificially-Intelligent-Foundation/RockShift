@@ -531,11 +531,11 @@
   <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>点下方麦克风按钮（或在任意界面按 {0}）说一句话，看 OpenSkydive 替你完成。</value></data>
   <data name="Onb_VoiceTryPrompts" xml:space="preserve"><value>推荐示范指令（开口说一句，或点右侧“试跑”）：</value></data>
   <data name="Onb_Prompt1" xml:space="preserve"><value>打开计算器，算一下 128 乘以 36</value></data>
-  <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows 计算器 · 约 5 秒</value></data>
+  <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows 计算器</value></data>
   <data name="Onb_Prompt2" xml:space="preserve"><value>打开记事本，写一句你好 OpenSkydive</value></data>
-  <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows 记事本 · 约 5 秒</value></data>
+  <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows 记事本</value></data>
   <data name="Onb_Prompt3" xml:space="preserve"><value>打开系统设置，查看当前系统版本</value></data>
-  <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows 设置 · 约 6 秒</value></data>
+  <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows 设置</value></data>
   <data name="Onb_VoiceBillingNote" xml:space="preserve"><value>Mars Voice 仅在收音时按秒计费（0.08 积分/秒）。说完会自动发送，12 秒无声也会自动停止，不会空跑。</value></data>
   <data name="Onb_VoiceStartBtn" xml:space="preserve"><value>点击开始说话</value></data>
   <data name="Onb_VoiceStopBtn" xml:space="preserve"><value>停止并发送</value></data>

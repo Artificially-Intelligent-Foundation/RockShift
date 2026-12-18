@@ -531,11 +531,11 @@
   <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>Click the mic button below — or press {0} anywhere — speak one sentence, and watch OpenSkydive do it.</value></data>
   <data name="Onb_VoiceTryPrompts" xml:space="preserve"><value>Guaranteed Windows examples — speak one or click Try:</value></data>
   <data name="Onb_Prompt1" xml:space="preserve"><value>Open Calculator and compute 128 times 36</value></data>
-  <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows Calculator · ~5 seconds</value></data>
+  <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows Calculator</value></data>
   <data name="Onb_Prompt2" xml:space="preserve"><value>Open Notepad and type Hello OpenSkydive</value></data>
-  <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows Notepad · ~5 seconds</value></data>
+  <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows Notepad</value></data>
   <data name="Onb_Prompt3" xml:space="preserve"><value>Open Settings and check the current system version</value></data>
-  <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows Settings · ~6 seconds</value></data>
+  <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows Settings</value></data>
   <data name="Onb_VoiceBillingNote" xml:space="preserve"><value>Mars Voice bills 0.08 credits/sec only while listening. Listening stops automatically when you finish or after 12 s of silence.</value></data>
   <data name="Onb_VoiceStartBtn" xml:space="preserve"><value>Click to speak</value></data>
   <data name="Onb_VoiceStopBtn" xml:space="preserve"><value>Stop &amp; send</value></data>
