@@ -16,6 +16,7 @@ import { isJianyingStep, jianyingStep } from "./jianying/step.js";
 import { elementTargets, modifiersOf, penLines } from "./stepargs.js";
 import { smoothLines } from "./smooth.js";
 import { canvasOf, fitLines } from "./canvas.js";
+import { pressKey } from "./keyrepeat.js";
 
 export { penLines };
 
@@ -143,7 +144,7 @@ export class Engine {
       return typeof r === "string" && r.startsWith("clicked; ") ? r : "clicked";
     }
     if ("type" in step) { await on("type", null, null, step.type); checkAbort(sig); return this.typeText(app, step.type, sig); }
-    if ("key" in step) { await on("key", null, null, step.key); checkAbort(sig); await this.x.key(app, step.key); return "pressed"; }
+    if ("key" in step) { await on("key", null, null, step.key); checkAbort(sig); return pressKey(this.x, app, step.key, step.repeat ?? 1, sig); }
     if ("scroll" in step) {
       const { direction, pages } = step.scroll;
       const target = await (hooks.target ?? elementTargets(this.x, app))(step.scroll.target);

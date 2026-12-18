@@ -23,8 +23,8 @@ const NEW_DOC = /新建|新的|\bnew\b(?:\s+[\w-]+){0,2}\s+(?:document|doc|sheet
 export const VIDEO_NOTE = `
 
 Finding a moment in a video: a turn takes seconds, so never play the video to look for the moment, and never toggle play/pause: the moment passes before you see it.
-- Keep it paused (pause it first if it plays). In the background, press_key Right steps one frame forward and Left one frame back; repeat steps several frames in one call (at 30 fps, 15 frames is half a second). The paused frame shows on observe's screenshot, with any timecode or frame number it has.
-- To find where something first appears, scan forward in jumps shorter than the moment may last: press_key Right with repeat 15, then observe with screenshot; put several such jump-and-observe pairs in one turn. When a screenshot shows the moment, step back with press_key Left (repeat, then single frames) and observe, until the frame before it no longer shows it.
+- Keep it paused (pause it first if it plays). In the background, press_key Right steps one frame forward and Left one frame back; repeat steps several frames in one call (at 30 fps, 30 frames is one second). The paused frame shows on observe's screenshot, with any timecode or frame number it has.
+- To find where something first appears, scan forward in jumps no longer than the moment may last: press_key Right with repeat 30 (one second; fewer only when the moment may be shorter), then observe with screenshot; put two or three such jump-and-observe pairs in each turn. When a screenshot shows the moment, step back with press_key Left (repeat, then single frames) and observe, until the frame before it no longer shows it.
 - End on the first frame that shows it, with the video paused.`;
 
 export const COPY_NOTE = `

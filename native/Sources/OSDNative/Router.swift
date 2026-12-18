@@ -13,8 +13,8 @@ final class Router {
     var clickedFrom: [pid_t: Set<CGWindowID>] = [:]
     /// Requests run concurrently (SocketServer): background key and text input share this gate, and
     /// briefly taking the front for an inactive Electron editor (ElectronFocus) holds it alone.
-    private let inputGate = InputGate()
-    private let gestures = GestureLocks()
+    let inputGate = InputGate()
+    let gestures = GestureLocks()
 
     func handle(_ req: [String: Any]) async -> [String: Any] {
         let id = req["id"]
@@ -200,21 +200,7 @@ final class Router {
             if let typed { return typed }
             return try inputGate.exclusive { try ElectronFocus.typeWithBriefFocus(app: app, text: text) }
         case "key":
-            let app = try await requireApp(req)
-            guard let key = req["key"] as? String else {
-                throw NativeError.invalidArgs("key requires key string")
-            }
-            let inactive = NSWorkspace.shared.frontmostApplication?.processIdentifier != app.pid
-            if inactive && (AppResolver.isElectron(pid: app.pid) || KeyInput.needsBriefFocusForMenuShortcut(pid: app.pid, spec: key)) {
-                return try inputGate.exclusive { try ElectronFocus.keyWithBriefFocus(app: app, spec: key) }
-            }
-            return try inputGate.shared { try gestures.with(app.pid) {
-                let prevFront = NSWorkspace.shared.frontmostApplication
-                let beforeSnap = windowSnapshot(pid: app.pid)
-                try KeyInput.press(pid: app.pid, spec: key)
-                let hasCmd = key.lowercased().contains("super+") || key.lowercased().contains("cmd+") || key.lowercased().contains("command+")
-                return handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: hasCmd ? 300 : 30, allowNewPanel: hasCmd)
-            } }
+            return try keyOp(app: try await requireApp(req), req: req)
         default:
             throw NativeError.invalidArgs("unknown op: \(op)")
         }

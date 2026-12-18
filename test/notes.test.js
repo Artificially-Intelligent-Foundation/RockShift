@@ -1,5 +1,5 @@
 // Task-class notes (src/agent/notes.js) and press_key repeat (tools.js): a note is added only when the
-// request's words fit its class, and a repeated key becomes that many key steps.
+// request's words fit its class, and a repeated key becomes one key step with its count.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { taskNotes, VIDEO_NOTE, COPY_NOTE, NEW_DOC_NOTE, AUTOMATION_NOTE } from "../src/agent/notes.js";
@@ -29,7 +29,7 @@ test("the copy note reads the open window instead of guessing a path, and checks
 
 test("the video note keeps the movie paused and steps frames instead of playing", () => {
   assert.match(VIDEO_NOTE, /never play the video to look for the moment/);
-  assert.match(VIDEO_NOTE, /press_key Right with repeat 15, then observe with screenshot/);
+  assert.match(VIDEO_NOTE, /press_key Right with repeat 30 \(one second; fewer only when the moment may be shorter\), then observe with screenshot/);
   assert.match(VIDEO_NOTE, /video paused/);
 });
 
@@ -47,9 +47,10 @@ test("an automation request gets the automation note; a keyboard shortcut does n
   assert.match(AUTOMATION_NOTE, /click the token, observe, then type_text/);
 });
 
-test("press_key repeat presses the key that many times, in one plan", () => {
+test("press_key repeat becomes one key step that carries the count", () => {
   assert.deepEqual(toPlan("press_key", { app: "Player", key: "Right" }).plan.steps, [{ key: "Right" }]);
-  assert.deepEqual(toPlan("press_key", { app: "Player", key: "Left", repeat: 3 }).plan.steps, [{ key: "Left" }, { key: "Left" }, { key: "Left" }]);
-  assert.equal(toPlan("press_key", { app: "Player", key: "Right", repeat: MAX_REPEAT }).plan.steps.length, MAX_REPEAT);
+  assert.deepEqual(toPlan("press_key", { app: "Player", key: "Right", repeat: 1 }).plan.steps, [{ key: "Right" }]);
+  assert.deepEqual(toPlan("press_key", { app: "Player", key: "Left", repeat: 3 }).plan.steps, [{ key: "Left", repeat: 3 }]);
+  assert.deepEqual(toPlan("press_key", { app: "Player", key: "Right", repeat: MAX_REPEAT }).plan.steps, [{ key: "Right", repeat: MAX_REPEAT }]);
   for (const repeat of [0, -1, 1.5, MAX_REPEAT + 1, "3"]) assert.match(toPlan("press_key", { app: "Player", key: "Right", repeat }).error, /repeat must be a whole number/);
 });

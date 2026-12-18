@@ -155,7 +155,7 @@ export function toPlan(name, a = {}) {
     case "press_key": {
       if (!str(a.key)) return { error: "key is required" };
       if (a.repeat != null && !(Number.isInteger(a.repeat) && a.repeat >= 1 && a.repeat <= MAX_REPEAT)) return { error: `repeat must be a whole number from 1 to ${MAX_REPEAT}` };
-      return { plan: { app, steps: Array.from({ length: a.repeat ?? 1 }, () => ({ key: a.key })) } };
+      return { plan: { app, steps: [a.repeat > 1 ? { key: a.key, repeat: a.repeat } : { key: a.key }] } };
     }
     case "scroll":
       if (!Number.isInteger(a.element) || !["up", "down", "left", "right"].includes(a.direction)) return { error: "element and direction are required" };
