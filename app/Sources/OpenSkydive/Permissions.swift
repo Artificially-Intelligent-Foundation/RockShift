@@ -49,16 +49,16 @@ enum Permission: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Asks macOS. Screen Recording and Accessibility also open their System Settings list, where
-    /// the drag helper docks so the app can be dropped in when macOS did not add it.
+    /// Opens the permission's System Settings list and docks the drag helper on it.
+    /// Avoids CGRequestScreenCaptureAccess / AXIsProcessTrustedWithOptions(prompt: true): those spawn
+    /// macOS alert panels behind System Settings that macOS never auto-dismisses after Quit & Reopen.
     @MainActor
     func request() {
         switch self {
         case .screen:
-            if !CGRequestScreenCaptureAccess() { openSettings(); DragHelper.shared.present(for: self) }
+            if !CGPreflightScreenCaptureAccess() { openSettings(); DragHelper.shared.present(for: self) }
         case .accessibility:
-            let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-            if !AXIsProcessTrustedWithOptions(opts) { openSettings(); DragHelper.shared.present(for: self) }
+            if !AXIsProcessTrusted() { openSettings(); DragHelper.shared.present(for: self) }
         case .microphone:
             switch AVCaptureDevice.authorizationStatus(for: .audio) {
             case .notDetermined: AVCaptureDevice.requestAccess(for: .audio) { _ in }
