@@ -38,7 +38,6 @@
   <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>Search</value></data>
   <data name="Pane_Account" xml:space="preserve"><value>Account</value></data>
   <data name="Pane_Account_Summary" xml:space="preserve"><value>Optional: hosted models, plans, sending logs to support and long-term memory across PCs.</value></data>
-  <data name="Account_OptionalNote" xml:space="preserve"><value>Signing in is optional. Every local feature works without an account.</value></data>
   <data name="Sidebar_Probing" xml:space="preserve"><value>Looking for the service…</value></data>
   <data name="Sidebar_Starting" xml:space="preserve"><value>Service starting…</value></data>
   <data name="Sidebar_Running" xml:space="preserve"><value>Service running</value></data>
@@ -416,4 +415,56 @@
   <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars Voice is unavailable right now</value></data>
   <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>Mars Voice could not be reached</value></data>
   <data name="Rt_MarsVoicecouldnothearthatTryagain" xml:space="preserve"><value>Mars Voice could not hear that. Try again</value></data>
+  <data name="Account_Intro" xml:space="preserve"><value>Sign in to use hosted models, send logs to support, and unlock skills and long-term memory that sync across your computers. Signing in is optional: everything else on this PC keeps working without it.</value></data>
+  <data name="Account_Waiting" xml:space="preserve"><value>Waiting for the browser…</value></data>
+  <data name="Account_SignInWebsite" xml:space="preserve"><value>Sign in with the website</value></data>
+  <data name="Account_SeePlans" xml:space="preserve"><value>See plans</value></data>
+  <data name="Account_TokenNote" xml:space="preserve"><value>Uses your MarsDataAI account. OpenSkydive keeps only a device token, which signing out revokes.</value></data>
+  <data name="Account_Section" xml:space="preserve"><value>Account</value></data>
+  <data name="Account_SignedInAs" xml:space="preserve"><value>Signed in as</value></data>
+  <data name="Account_Plan" xml:space="preserve"><value>Plan</value></data>
+  <data name="Account_PaymentWaiting" xml:space="preserve"><value>Waiting for your {0} payment. The plan switches on by itself once it is paid.</value></data>
+  <data name="Account_PaymentReceived" xml:space="preserve"><value>Payment received: {0} is active.</value></data>
+  <data name="Account_Usage" xml:space="preserve"><value>Usage this month</value></data>
+  <data name="Account_ChoosePlan" xml:space="preserve"><value>Choose a plan</value></data>
+  <data name="Account_ChangePlan" xml:space="preserve"><value>Change plan</value></data>
+  <data name="Account_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Account_SignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Account_UseHosted" xml:space="preserve"><value>Use the hosted model for the agent</value></data>
+  <data name="Account_UseHostedNote" xml:space="preserve"><value>On: tasks run on OpenSkydive's hosted model and count against your plan. Off: the planner set in Model is used.</value></data>
+  <data name="Account_Troubleshooting" xml:space="preserve"><value>Troubleshooting</value></data>
+  <data name="Account_UserId" xml:space="preserve"><value>User ID</value></data>
+  <data name="Account_Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Account_Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="Account_UsageLog" xml:space="preserve"><value>Share usage log</value></data>
+  <data name="Account_SendLogsEllipsis" xml:space="preserve"><value>Send logs to support…</value></data>
+  <data name="Account_SendLogs" xml:space="preserve"><value>Send logs to support</value></data>
+  <data name="Account_TroubleshootingNote" xml:space="preserve"><value>Give support your User ID to have a problem looked at. The usage log records which kind of action ran on which app and whether it worked; it never sends what you type or say, what is on screen, or any file.</value></data>
+  <data name="Account_PlanWord" xml:space="preserve"><value>plan</value></data>
+  <data name="Account_NoPlan" xml:space="preserve"><value>No plan</value></data>
+  <data name="Account_FreeTrial" xml:space="preserve"><value>Free trial</value></data>
+  <data name="Account_FreeTrialEnds" xml:space="preserve"><value>Free trial, ends {0}</value></data>
+  <data name="Account_Renews" xml:space="preserve"><value>{0}, renews {1}</value></data>
+  <data name="Account_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Account_PlansIntro" xml:space="preserve"><value>Monthly. Each plan unlocks the hosted model, log upload and long-term memory; higher plans include more usage.</value></data>
+  <data name="Account_PerMonth" xml:space="preserve"><value>/ month</value></data>
+  <data name="Account_CurrentPlan" xml:space="preserve"><value>Current plan</value></data>
+  <data name="Account_Buy" xml:space="preserve"><value>Buy</value></data>
+  <data name="Account_LogsIntro" xml:space="preserve"><value>These files go to OpenSkydive support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent.</value></data>
+  <data name="Account_LogsNote" xml:space="preserve"><value>What happened? (optional)</value></data>
+  <data name="Account_Send" xml:space="preserve"><value>Send</value></data>
+  <data name="Account_Sending" xml:space="preserve"><value>Sending…</value></data>
+  <data name="Account_Sent" xml:space="preserve"><value>Sent. Quote ticket {0} when you contact support.</value></data>
+  <data name="Account_NoAnswer" xml:space="preserve"><value>The service did not answer.</value></data>
+  <data name="Agent_NoModel" xml:space="preserve"><value>No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model.</value></data>
+  <data name="Model_ApiKey" xml:space="preserve"><value>API key</value></data>
+  <data name="Model_ApiKeyPaste" xml:space="preserve"><value>Paste a key</value></data>
+  <data name="Model_ApiKeySaved" xml:space="preserve"><value>Saved · paste to replace</value></data>
+  <data name="Model_ApiKeyNote" xml:space="preserve"><value>A pasted key is kept in Windows Credential Manager, never in the config file, and is not shown again. The environment variable is the alternative for keys you already keep in one. A new key applies after the service restarts.</value></data>
+  <data name="Model_KeySavedRestart" xml:space="preserve"><value>Saved. Click "Save and restart service" to use the new key.</value></data>
+  <data name="Model_KeySavedExternal" xml:space="preserve"><value>Saved. The service was not started by this app: restart it from this app to use the new key.</value></data>
+  <data name="Model_KeyRemoved" xml:space="preserve"><value>Key removed. Restart the service to stop using it.</value></data>
+  <data name="Model_SpeedFast" xml:space="preserve"><value>Fast</value></data>
+  <data name="Model_SpeedBalanced" xml:space="preserve"><value>Balanced</value></data>
+  <data name="Model_SpeedThorough" xml:space="preserve"><value>Thorough</value></data>
 </root>

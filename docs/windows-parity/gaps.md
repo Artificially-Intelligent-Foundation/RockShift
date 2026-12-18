@@ -25,6 +25,7 @@ macOS captures halved to the same logical size. Each gap names the spec section 
 | B6 | Pane name | "Permissions" | "Requirements" | hub §1 copy rule; content may differ on Windows, the name may not without the founder |
 | B7 | Rows missing | Model: "Active provider", "Stream responses", "Add provider" / "Remove"; General: "Mouse speed" with its note | absent | settings-panes.md §5.2, §5.5 |
 | B8 | Truncated label | "Keep the command bar open and focused while it controls apps" fits | cut to "…focused wh" | settings-panes.md §5.2 |
+| B9 | Account pane rows missing | Account (signed in): "Skills and memory" with links to the Skills and Memory panes | the Account pane (0.1.6) has sign-in, plan, hosted-model switch and troubleshooting; Windows has no Skills or Memory pane yet, so the section is left out | settings-panes.md |
 
 ## C. Onboarding (WIN·外壳)
 

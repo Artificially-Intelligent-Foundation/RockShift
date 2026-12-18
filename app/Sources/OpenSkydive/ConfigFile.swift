@@ -46,10 +46,12 @@ final class ConfigFile: ObservableObject {
     private var root: [String: Any] = [:]
     private var unreadable = false
 
-    let url: URL = {
+    let url: URL = ConfigFile.defaultURL
+
+    nonisolated static var defaultURL: URL {
         if let p = ProcessInfo.processInfo.environment["OPENSKYDIVE_CONFIG"] { return URL(fileURLWithPath: p) }
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/openskydive/config.json")
-    }()
+    }
 
     init() { load() }
 
@@ -126,6 +128,7 @@ final class ConfigFile: ObservableObject {
 
     func removeActive() {
         guard providers.count > 1 else { return }
+        ModelKeys.delete(active)
         providers.removeAll { $0.name == active }
         active = providers[0].name
     }
@@ -134,6 +137,7 @@ final class ConfigFile: ObservableObject {
         guard let i = activeIndex else { return }
         let old = providers[i].name
         providers[i].name = newName
+        ModelKeys.rename(from: old, to: newName)
         active = newName
         if agentProvider == old { agentProvider = newName }
     }

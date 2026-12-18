@@ -161,7 +161,9 @@ public sealed class AgentClient
                 "status" => new AgentEvent.Status(run, GetString(root, "state") ?? GetString(root, "status") ?? "", GetString(root, "message")),
                 "step" => DecodeStep(root, run),
                 "text" or "delta" => new AgentEvent.Text(run, GetString(root, "delta") ?? GetString(root, "text") ?? ""),
-                "final" or "done" or "answer" => new AgentEvent.Final(run, GetBool(root, "ok", true), GetString(root, "text") ?? GetString(root, "answer") ?? ""),
+                // code "no_model": signed out with no usable model (src/agent/delegate.js noAgent), shown in the UI language.
+                "final" or "done" or "answer" => new AgentEvent.Final(run, GetBool(root, "ok", true), GetString(root, "code") == "no_model"
+                    ? OpenSkydive.Win.Shell.Loc.T("Agent_NoModel") : GetString(root, "text") ?? GetString(root, "answer") ?? ""),
                 _ => null,
             };
         }

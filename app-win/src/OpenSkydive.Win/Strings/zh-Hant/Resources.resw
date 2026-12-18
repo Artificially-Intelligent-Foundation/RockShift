@@ -38,7 +38,6 @@
   <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>搜尋</value></data>
   <data name="Pane_Account" xml:space="preserve"><value>帳號</value></data>
   <data name="Pane_Account_Summary" xml:space="preserve"><value>選用：託管模型、方案、向支援傳送記錄以及跨裝置長期記憶。</value></data>
-  <data name="Account_OptionalNote" xml:space="preserve"><value>登入是選用的。不登入也能使用所有本機功能。</value></data>
   <data name="Sidebar_Probing" xml:space="preserve"><value>正在尋找服務…</value></data>
   <data name="Sidebar_Starting" xml:space="preserve"><value>服務正在啟動…</value></data>
   <data name="Sidebar_Running" xml:space="preserve"><value>服務執行中</value></data>
@@ -416,4 +415,56 @@
   <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars 語音暫時無法使用</value></data>
   <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>無法連線至 Mars 語音</value></data>
   <data name="Rt_MarsVoicecouldnothearthatTryagain" xml:space="preserve"><value>Mars 語音沒有聽清楚，請再說一次</value></data>
+  <data name="Account_Intro" xml:space="preserve"><value>登入後可使用託管模型、將日誌傳送給支援團隊，並解鎖跨裝置同步的技能和長期記憶。登入是選用的：不登入，這台電腦上的其他功能照常可用。</value></data>
+  <data name="Account_Waiting" xml:space="preserve"><value>正在等待瀏覽器⋯</value></data>
+  <data name="Account_SignInWebsite" xml:space="preserve"><value>前往官網登入</value></data>
+  <data name="Account_SeePlans" xml:space="preserve"><value>查看方案</value></data>
+  <data name="Account_TokenNote" xml:space="preserve"><value>使用你的 MarsDataAI 帳號。OpenSkydive 只保存一個裝置權杖，登出時會將其撤銷。</value></data>
+  <data name="Account_Section" xml:space="preserve"><value>帳號</value></data>
+  <data name="Account_SignedInAs" xml:space="preserve"><value>目前帳號</value></data>
+  <data name="Account_Plan" xml:space="preserve"><value>方案</value></data>
+  <data name="Account_PaymentWaiting" xml:space="preserve"><value>正在等待 {0} 付款，付款成功後方案會自動開通。</value></data>
+  <data name="Account_PaymentReceived" xml:space="preserve"><value>已收到付款：{0} 已開通。</value></data>
+  <data name="Account_Usage" xml:space="preserve"><value>本月用量</value></data>
+  <data name="Account_ChoosePlan" xml:space="preserve"><value>選擇方案</value></data>
+  <data name="Account_ChangePlan" xml:space="preserve"><value>變更方案</value></data>
+  <data name="Account_Refresh" xml:space="preserve"><value>重新整理</value></data>
+  <data name="Account_SignOut" xml:space="preserve"><value>登出</value></data>
+  <data name="Account_UseHosted" xml:space="preserve"><value>代理程式使用託管模型</value></data>
+  <data name="Account_UseHostedNote" xml:space="preserve"><value>開啟：任務在 OpenSkydive 託管模型上執行，計入方案用量。關閉：使用「模型」中設定的規劃模型。</value></data>
+  <data name="Account_Troubleshooting" xml:space="preserve"><value>疑難排解</value></data>
+  <data name="Account_UserId" xml:space="preserve"><value>使用者 ID</value></data>
+  <data name="Account_Copy" xml:space="preserve"><value>複製</value></data>
+  <data name="Account_Copied" xml:space="preserve"><value>已複製</value></data>
+  <data name="Account_UsageLog" xml:space="preserve"><value>分享使用記錄</value></data>
+  <data name="Account_SendLogsEllipsis" xml:space="preserve"><value>傳送記錄檔給客服⋯</value></data>
+  <data name="Account_SendLogs" xml:space="preserve"><value>傳送記錄檔給客服</value></data>
+  <data name="Account_TroubleshootingNote" xml:space="preserve"><value>把使用者 ID 提供給客服，即可排查問題。使用記錄只記下在哪個 App 上執行了哪類操作、是否成功；不會傳送你輸入或說的話、螢幕內容或任何檔案。</value></data>
+  <data name="Account_PlanWord" xml:space="preserve"><value>方案</value></data>
+  <data name="Account_NoPlan" xml:space="preserve"><value>未訂閱</value></data>
+  <data name="Account_FreeTrial" xml:space="preserve"><value>免費試用</value></data>
+  <data name="Account_FreeTrialEnds" xml:space="preserve"><value>免費試用，{0} 到期</value></data>
+  <data name="Account_Renews" xml:space="preserve"><value>{0}，{1} 續訂</value></data>
+  <data name="Account_Close" xml:space="preserve"><value>關閉</value></data>
+  <data name="Account_PlansIntro" xml:space="preserve"><value>按月訂閱。每個方案都包含託管模型、記錄檔上傳和長期記憶；方案越高，用量越多。</value></data>
+  <data name="Account_PerMonth" xml:space="preserve"><value>/ 月</value></data>
+  <data name="Account_CurrentPlan" xml:space="preserve"><value>目前方案</value></data>
+  <data name="Account_Buy" xml:space="preserve"><value>購買</value></data>
+  <data name="Account_LogsIntro" xml:space="preserve"><value>以下檔案會傳給 OpenSkydive 客服，用來排查問題。金鑰和權杖會先被移除；截圖和螢幕內容不會傳送。</value></data>
+  <data name="Account_LogsNote" xml:space="preserve"><value>發生了什麼事？（選填）</value></data>
+  <data name="Account_Send" xml:space="preserve"><value>傳送</value></data>
+  <data name="Account_Sending" xml:space="preserve"><value>正在傳送⋯</value></data>
+  <data name="Account_Sent" xml:space="preserve"><value>已傳送。聯絡客服時請提供工單編號 {0}。</value></data>
+  <data name="Account_NoAnswer" xml:space="preserve"><value>服務沒有回應。</value></data>
+  <data name="Agent_NoModel" xml:space="preserve"><value>還沒有可用的模型。請在「設定 › 帳號」中登入以使用免費的託管模型，或在「設定 › 模型」中新增模型。</value></data>
+  <data name="Model_ApiKey" xml:space="preserve"><value>API Key</value></data>
+  <data name="Model_ApiKeyPaste" xml:space="preserve"><value>貼上 Key</value></data>
+  <data name="Model_ApiKeySaved" xml:space="preserve"><value>已儲存 · 貼上可取代</value></data>
+  <data name="Model_ApiKeyNote" xml:space="preserve"><value>貼上的 Key 儲存在 Windows 認證管理員中，不寫入設定檔，也不會再次顯示。已經放在環境變數裡的 Key，可改填環境變數名稱。新 Key 在服務重新啟動後生效。</value></data>
+  <data name="Model_KeySavedRestart" xml:space="preserve"><value>已儲存。按「儲存並重新啟動服務」後新 Key 生效。</value></data>
+  <data name="Model_KeySavedExternal" xml:space="preserve"><value>已儲存。服務不是由本 App 啟動的：請改由本 App 啟動服務，新 Key 才會生效。</value></data>
+  <data name="Model_KeyRemoved" xml:space="preserve"><value>Key 已移除。重新啟動服務後不再使用。</value></data>
+  <data name="Model_SpeedFast" xml:space="preserve"><value>快速</value></data>
+  <data name="Model_SpeedBalanced" xml:space="preserve"><value>平衡</value></data>
+  <data name="Model_SpeedThorough" xml:space="preserve"><value>細緻</value></data>
 </root>

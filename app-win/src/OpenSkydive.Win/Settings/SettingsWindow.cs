@@ -300,28 +300,16 @@ public sealed class SettingsWindow : Window
 
         UIElement body = _selected switch
         {
-            SettingsPaneId.Account => BuildAccountPlaceholder(),
+            SettingsPaneId.Account => AccountPane.Build(),
             SettingsPaneId.General => GeneralPanes.BuildGeneral(_updates, _openSupport, _applyScale),
             SettingsPaneId.Shortcuts => GeneralPanes.BuildShortcuts(),
             SettingsPaneId.Voice => VoicePane.Build(this),
-            SettingsPaneId.Model => SystemPanes.BuildModel(_config, _supervisor),
+            SettingsPaneId.Model => ModelPane.Build(_config, _supervisor),
             SettingsPaneId.Agents => SystemPanes.BuildAgents(_supervisor),
             SettingsPaneId.Service => SystemPanes.BuildService(_supervisor),
             SettingsPaneId.Requirements => SystemPanes.BuildRequirements(_openOnboarding),
             _ => GeneralPanes.BuildGeneral(_updates, _openSupport, _applyScale)
         };
         _detailHost.Children.Add(body);
-    }
-
-    private UIElement BuildAccountPlaceholder()
-    {
-        var supportBtn = new Button { Content = Loc.T("Menu_ContactSupport") };
-        supportBtn.Click += (_, _) => _openSupport();
-        var root = new StackPanel { Spacing = 4 };
-        root.Children.Add(WindowChrome.MakeGroupedCard([
-            WindowChrome.MakeLabeledRow(Loc.T("General_HelpPrompt"), supportBtn)
-        ]));
-        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Account_OptionalNote")));
-        return root;
     }
 }

@@ -564,3 +564,6 @@
 "The agent is given the newest 40 notes. Delete a line and no Mac uses it again." = "智能体会拿到最新的 40 条记忆。删除一条后，任何 Mac 都不会再用到它。";
 "Something you asked for" = "你提出的要求";
 "A task the agent finished" = "智能体完成的任务";
+"Saved in the Keychain · paste to replace" = "已保存在钥匙串中 · 粘贴可替换";
+"Paste a key" = "粘贴 Key";
+"No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model." = "还没有可用的模型。请在“设置 › 账户”中登录以使用免费的托管模型，或在“设置 › 模型”中添加模型。";

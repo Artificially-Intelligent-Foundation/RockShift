@@ -26,3 +26,9 @@ scores each convention against `local-qwen4`. Measured: `local-qwen4` (`norm1000
 Mars-2.0 Flare and Mars-2.0 Blaze use `norm1000yx` (18/18 each; Flare `norm1000` 9/18, Blaze 18/18; 2026-12-17). The other
 entries are untested examples.
 
+API keys: a provider entry reads its key from `apiKey`, from the variable named by `apiKeyEnv`, from a key pasted in
+the app (Settings > Model > API key), or from the output of `apiKeyCommand`, in that order. A pasted key is kept in the
+Keychain on macOS and in Credential Manager on Windows, never in `config.json`; the app hands it to the service it
+starts in `OPENSKYDIVE_KEY_<NAME>` (the provider name in upper case, other characters as `_`), so it applies after
+the service restarts and does not reach a service started outside the app.
+

@@ -116,7 +116,11 @@ struct AgentClient {
         case "text", "delta":
             return .text(runID: run, delta: (o["delta"] ?? o["text"]) as? String ?? "")
         case "final", "done", "answer":
-            return .final(runID: run, ok: o["ok"] as? Bool ?? true, text: (o["text"] ?? o["answer"]) as? String ?? "")
+            // code "no_model": signed out with no usable model (src/agent/delegate.js noAgent), shown in the UI language.
+            let text = o["code"] as? String == "no_model"
+                ? String(ui: "No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model.")
+                : (o["text"] ?? o["answer"]) as? String ?? ""
+            return .final(runID: run, ok: o["ok"] as? Bool ?? true, text: text)
         default:
             return nil
         }

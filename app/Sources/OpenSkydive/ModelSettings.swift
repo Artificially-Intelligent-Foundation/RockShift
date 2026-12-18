@@ -6,6 +6,7 @@ struct ModelSettings: View {
     @ObservedObject var config: ConfigFile
     @ObservedObject var supervisor: ServiceSupervisor
     @State private var memoryNote = ""
+    @State private var pastedKey = ""
 
     var body: some View {
         SettingsPage(pane: .model) {
@@ -24,6 +25,7 @@ struct ModelSettings: View {
                         ForEach(ConfigFile.conventions, id: \.self) { Text($0).tag($0) }
                     }
                     Toggle("Stream responses", isOn: $config.providers[i].stream)
+                    ModelKeyField(provider: config.providers[i].name, pasted: $pastedKey)
                     TextField("API key environment variable", text: $config.providers[i].apiKeyEnv, prompt: Text("none (local)"))
                 }
                 HStack {
@@ -69,8 +71,9 @@ struct ModelSettings: View {
             }
             Section {
                 HStack {
-                    Button("Save") { config.save() }.keyboardShortcut("s")
+                    Button("Save") { storeKey(); config.save() }.keyboardShortcut("s")
                     Button("Save and restart service") {
+                        storeKey()
                         config.save()
                         supervisor.restartOwnedService()
                     }
@@ -84,6 +87,13 @@ struct ModelSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// A pasted key goes to the Keychain under the provider being edited; the field then clears.
+    private func storeKey() {
+        guard !pastedKey.isEmpty, let i = config.activeIndex else { return }
+        ModelKeys.save(pastedKey, for: config.providers[i].name)
+        pastedKey = ""
     }
 
     /// Asks the agent loop to forget, then removes its memory file if one exists.

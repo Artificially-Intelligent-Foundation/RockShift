@@ -564,3 +564,6 @@
 "The agent is given the newest 40 notes. Delete a line and no Mac uses it again." = "代理程式會拿到最新的 40 則記憶。刪除一則後，任何 Mac 都不會再用到它。";
 "Something you asked for" = "你提出的要求";
 "A task the agent finished" = "代理程式完成的任務";
+"Saved in the Keychain · paste to replace" = "已儲存在鑰匙圈中 · 貼上可取代";
+"Paste a key" = "貼上 Key";
+"No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model." = "還沒有可用的模型。請在「設定 › 帳號」中登入以使用免費的託管模型，或在「設定 › 模型」中新增模型。";

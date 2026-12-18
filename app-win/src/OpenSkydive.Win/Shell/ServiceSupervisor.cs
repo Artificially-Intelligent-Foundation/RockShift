@@ -154,6 +154,7 @@ public sealed class ServiceSupervisor : IDisposable
                 RedirectStandardError = true
             };
             psi.Environment["OPENSKYDIVE_PORT"] = Port.ToString();
+            ModelKeys.AddTo(psi.Environment); // keys pasted in Settings > Model (Credential Manager)
 
             var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
             var logPath = Path.Combine(AppPrefs.StateDir, "service-host.log");
