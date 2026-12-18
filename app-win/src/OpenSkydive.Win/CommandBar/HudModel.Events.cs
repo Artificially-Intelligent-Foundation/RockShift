@@ -56,6 +56,7 @@ public sealed partial class HudModel
                 Notify();
                 break;
             case AgentEvent.Final fin when IsMine(fin.RunId):
+                OffersSignIn = fin.Code == "no_model";
                 Finish(fin.RunId, fin.Ok, fin.Result);
                 break;
         }

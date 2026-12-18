@@ -11,7 +11,8 @@ enum AgentEvent {
     case status(runID: String?, state: String, message: String?)
     case step(runID: String?, agentID: String?, agent: String?, app: String?, action: String?, label: String?, point: CGPoint?)
     case text(runID: String?, delta: String)
-    case final(runID: String?, ok: Bool, text: String)
+    /// `code`: "no_model" when signed out with no usable model (src/agent/delegate.js noAgent).
+    case final(runID: String?, ok: Bool, text: String, code: String? = nil)
 }
 
 enum AgentStart { case started(String), unavailable(String) }
@@ -120,7 +121,7 @@ struct AgentClient {
             let text = o["code"] as? String == "no_model"
                 ? String(ui: "No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model.")
                 : (o["text"] ?? o["answer"]) as? String ?? ""
-            return .final(runID: run, ok: o["ok"] as? Bool ?? true, text: text)
+            return .final(runID: run, ok: o["ok"] as? Bool ?? true, text: text, code: o["code"] as? String)
         default:
             return nil
         }
@@ -141,7 +142,7 @@ struct AgentClient {
 extension AgentEvent {
     var runID: String? {
         switch self {
-        case .status(let r, _, _), .step(let r, _, _, _, _, _, _), .text(let r, _), .final(let r, _, _): return r
+        case .status(let r, _, _), .step(let r, _, _, _, _, _, _), .text(let r, _), .final(let r, _, _, _): return r
         }
     }
 }

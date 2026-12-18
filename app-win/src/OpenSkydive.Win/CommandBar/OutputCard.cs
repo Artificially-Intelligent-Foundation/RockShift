@@ -31,6 +31,7 @@ public sealed partial class OutputCard : Grid
     readonly ScrollViewer transcriptScroll;
     readonly StackPanel transcriptList;
     readonly Button closeDisc;
+    readonly Button signIn;
     readonly Action onToggleExpand;
     readonly Action onDismiss;
     readonly Action? onDragStarted;
@@ -38,7 +39,8 @@ public sealed partial class OutputCard : Grid
     Point? dragOrigin;
     bool dragged;
 
-    public OutputCard(Action onToggleExpand, Action onDismiss, Action? onDragStarted = null, Action? onRequestFocus = null)
+    public OutputCard(Action onToggleExpand, Action onDismiss, Action? onDragStarted = null, Action? onRequestFocus = null,
+        Action? onSignIn = null)
     {
         this.onToggleExpand = onToggleExpand;
         this.onDismiss = onDismiss;
@@ -103,8 +105,17 @@ public sealed partial class OutputCard : Grid
         };
         AutoHideScrollBar.Attach(transcriptScroll);
 
+        // Signed out with no model (code no_model): one press opens Settings > Account (issue #10), as on macOS.
+        signIn = SignInButton(onSignIn);
+        var headerLine = new Grid();
+        headerLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        headerLine.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        headerLine.Children.Add(headerBtn);
+        Grid.SetColumn(signIn, 1);
+        headerLine.Children.Add(signIn);
+
         var bodyStack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Stretch };
-        bodyStack.Children.Add(headerBtn);
+        bodyStack.Children.Add(headerLine);
         bodyStack.Children.Add(transcriptScroll);
 
         cardHost = new Grid
@@ -178,6 +189,7 @@ public sealed partial class OutputCard : Grid
         chevron.Visibility = model.Phase == HudPhase.Running ? Visibility.Visible : Visibility.Collapsed;
 
         closeDisc.Visibility = closable ? Visibility.Visible : Visibility.Collapsed;
+        signIn.Visibility = model.OffersSignIn && !open ? Visibility.Visible : Visibility.Collapsed;
         transcriptScroll.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         cardHost.MaxWidth = maxCardW;
         cardHost.Width = open ? maxCardW : double.NaN;
@@ -239,6 +251,31 @@ public sealed partial class OutputCard : Grid
         };
         canvas.Children.Add(check);
         return canvas;
+    }
+
+    static Button SignInButton(Action? onSignIn)
+    {
+        var b = ControlPalette.CreateBareButton();
+        b.VerticalAlignment = VerticalAlignment.Center;
+        b.Margin = new Thickness(0, 0, 12, 0);
+        b.Visibility = Visibility.Collapsed;
+        b.Content = new Border
+        {
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(12, 4, 12, 5),
+            Background = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255)),
+            Child = new TextBlock
+            {
+                Text = Loc.T("Bar_SignIn"),
+                FontFamily = new FontFamily("Segoe UI Variable Text"),
+                FontSize = 13,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Colors.White),
+            },
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Loc.T("Bar_SignInOpen"));
+        b.Click += (_, _) => onSignIn?.Invoke();
+        return b;
     }
 
     static FrameworkElement CreateCloseGlyph()

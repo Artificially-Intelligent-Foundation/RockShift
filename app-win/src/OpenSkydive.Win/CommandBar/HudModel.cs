@@ -28,6 +28,10 @@ public sealed partial class HudModel : IDisposable
     bool streaming;
 
     public HudPhase Phase { get; private set; } = HudPhase.Idle;
+    /// <summary>The run ended because nothing can decide (signed out, no model): the output card offers Sign in.</summary>
+    public bool OffersSignIn { get; private set; }
+    /// <summary>Opens Settings &gt; Account (HudWindow).</summary>
+    public Action? OpenAccount { get; set; }
     public bool IsListening { get; private set; }
     public string Text { get; set; } = "";
     public string Activity { get; private set; } = "";
@@ -127,6 +131,7 @@ public sealed partial class HudModel : IDisposable
     {
         if (Phase is HudPhase.Running or HudPhase.Idle) return;
         queued.Clear();
+        OffersSignIn = false;
         Phase = HudPhase.Idle;
         Activity = "";
         CloseMenus();
@@ -162,6 +167,7 @@ public sealed partial class HudModel : IDisposable
     {
         if (runId is not null) endedRuns.Add(runId);
         pendingSteers.Clear();
+        OffersSignIn = false;
         Phase = HudPhase.Running;
         runId = null;
         Activity = line;

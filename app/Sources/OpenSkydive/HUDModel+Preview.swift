@@ -38,7 +38,7 @@ extension HUDModel {
 }
 
 extension HUDModel {
-    /// The other bar states for scripted screenshots (`--show typing|steer|stopped|finished|output|thinking`).
+    /// The other bar states for scripted screenshots (`--show typing|steer|stopped|finished|output|thinking|nomodel`).
     func preview(_ state: String) {
         let task = String(ui: "Open Calculator and add 12 and 44")
         switch state {
@@ -62,6 +62,12 @@ extension HUDModel {
             // `--preview-result <text>`: a long or CJK result, to check that the closed card wraps inside its glass.
             activity = Self.launchValue("--preview-result") ?? String(ui: "12 + 44 = 56")
             outputOpen = state == "output"
+        case "nomodel":
+            // Signed out with no model (code no_model): the card offers Sign in.
+            let line = String(ui: "No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model.")
+            phase = .failed(line)
+            activity = line
+            offersSignIn = true
         default: break
         }
     }

@@ -55,7 +55,8 @@ internal sealed class OutputFloat : IDisposable
             },
             onDismiss: () => model.DismissOutput(),
             onDragStarted: BeginDrag,
-            onRequestFocus: TakeFocusForCopy);
+            onRequestFocus: TakeFocusForCopy,
+            onSignIn: () => model.OpenAccount?.Invoke());
         card.SizeChanged += (_, _) => { if (visible) ResizeForContent(); };
 
         contentHost = new Grid

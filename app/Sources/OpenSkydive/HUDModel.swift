@@ -12,6 +12,10 @@ final class HUDModel: ObservableObject {
     enum Mode: Equatable { case fresh, steer, continueLast }
 
     @Published var phase: Phase = .idle
+    /// The run ended because nothing can decide (signed out, no model): the output card offers Sign in.
+    @Published var offersSignIn = false
+    /// Opens Settings > Account (HUDController).
+    var openAccount: (() -> Void)?
     @Published var isListening = false
     @Published var text = ""
     @Published var levels: [CGFloat] = Array(repeating: 0.12, count: 5)
@@ -141,6 +145,7 @@ final class HUDModel: ObservableObject {
     func dismissOutput() {
         guard phase != .running && phase != .idle else { return }
         queued.removeAll()
+        offersSignIn = false
         phase = .idle
         activity = ""
         outputOpen = false
@@ -151,6 +156,7 @@ final class HUDModel: ObservableObject {
         // A run this one replaces (a new task while running) must not finish it with its late events.
         if let runID { ended.insert(runID) }
         pending.removeAll()
+        offersSignIn = false
         phase = .running
         runID = nil
         activity = line
@@ -283,8 +289,9 @@ final class HUDModel: ObservableObject {
             guard mine(run), phase == .running else { return }
             activity = String((activity + delta).suffix(120))
             if streaming, !transcript.isEmpty { transcript[transcript.count - 1] += delta } else { transcript.append(delta); streaming = true }
-        case .final(let run, let ok, let text):
+        case .final(let run, let ok, let text, let code):
             guard mine(run) else { return }
+            offersSignIn = code == "no_model"
             finish(run, ok: ok, text: text)
         }
     }

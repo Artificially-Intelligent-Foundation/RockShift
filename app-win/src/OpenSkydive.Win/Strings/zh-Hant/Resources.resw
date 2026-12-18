@@ -467,4 +467,6 @@
   <data name="Model_SpeedFast" xml:space="preserve"><value>快速</value></data>
   <data name="Model_SpeedBalanced" xml:space="preserve"><value>平衡</value></data>
   <data name="Model_SpeedThorough" xml:space="preserve"><value>細緻</value></data>
+  <data name="Bar_SignIn" xml:space="preserve"><value>登入</value></data>
+  <data name="Bar_SignInOpen" xml:space="preserve"><value>開啟「設定 › 帳號」</value></data>
 </root>

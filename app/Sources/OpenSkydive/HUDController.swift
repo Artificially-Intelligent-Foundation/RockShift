@@ -144,6 +144,7 @@ final class HUDController {
                 self.board.step(id: id, agent: agent, line: label)
             }
         }
+        model.openAccount = { [weak self] in SettingsView.request(.account); self?.onOpenSettings?() }
         model.onRunStarted = { [weak self] in self?.collapse() }
         model.onSteered = { [weak self] in self?.collapse() }
         model.onRunEnded = { [weak self] id in

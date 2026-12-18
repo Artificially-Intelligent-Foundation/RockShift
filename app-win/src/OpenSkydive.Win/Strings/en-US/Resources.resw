@@ -467,4 +467,6 @@
   <data name="Model_SpeedFast" xml:space="preserve"><value>Fast</value></data>
   <data name="Model_SpeedBalanced" xml:space="preserve"><value>Balanced</value></data>
   <data name="Model_SpeedThorough" xml:space="preserve"><value>Thorough</value></data>
+  <data name="Bar_SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Bar_SignInOpen" xml:space="preserve"><value>Open Settings &gt; Account</value></data>
 </root>

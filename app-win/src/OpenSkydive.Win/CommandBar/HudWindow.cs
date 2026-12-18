@@ -10,8 +10,8 @@ using WinRT.Interop;
 namespace OpenSkydive.CommandBar;
 
 /// <summary>
-/// Borderless, topmost, transparent command bar window: summoned by the Settings shortcut (Ctrl+Space, or
-/// Ctrl+Alt+Space where an input method owns it), stopped by Esc / the stop shortcut, voiced by Left Ctrl, scaled
+/// Borderless, topmost, transparent command bar window: summoned by the Settings shortcut (Ctrl+Alt+Space by
+/// default), stopped by Esc / the stop shortcut, voiced by Left Ctrl, scaled
 /// 70–160 %, and non-activating unless typing.
 /// </summary>
 public sealed class HudWindow : IDisposable
@@ -57,6 +57,7 @@ public sealed class HudWindow : IDisposable
         runBadge = new RunBadge(Model, () => Show(takeKey: true), () => visible, BarFramePx);
         outputFloat = new OutputFloat(Model, BarFramePx);
         view = new HudView(Model, board, onOpenSettings ?? (() => { }), ResizeForContent);
+        Model.OpenAccount = () => { VoiceMenuCard.RequestAccountPane(); onOpenSettings?.Invoke(); };
         view.DragStarted += BeginWindowDrag;
         view.ScaleRequested += StepScale;
         view.EscapeRequested += HandleEscape;
