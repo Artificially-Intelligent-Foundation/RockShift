@@ -10,7 +10,7 @@ struct SettingsSidebar: View {
     let query: String
 
     var body: some View {
-        List(selection: Binding(get: { selection }, set: { if let p = $0 { selection = p } })) {
+        List(selection: Binding(get: { selection }, set: { if let p = $0, !p.isAction { selection = p } })) {
             if query.isEmpty {
                 // Not a tagged row: a second selectable row for Service would highlight with it.
                 Section { Button { selection = .service } label: { appRow }.buttonStyle(.plain) }
@@ -18,7 +18,14 @@ struct SettingsSidebar: View {
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                 Section {
                     ForEach(group) { pane in
-                        row(pane).tag(pane)
+                        if pane.isAction {
+                            // Not a tagged row: Contact Support opens the support window at once, and the
+                            // selection stays on the page that was open.
+                            Button { SupportWindow.shared.show() } label: { row(pane).contentShape(Rectangle()) }
+                                .buttonStyle(.plain)
+                        } else {
+                            row(pane).tag(pane)
+                        }
                     }
                 }
             }

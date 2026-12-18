@@ -100,6 +100,13 @@ struct SettingsIcon: View {
             ctx.stroke(Path { $0.addLines([CGPoint(x: 0.38, y: 0.5), CGPoint(x: 0.47, y: 0.59), CGPoint(x: 0.63, y: 0.41)]) },
                        with: white, style: StrokeStyle(lineWidth: 0.07, lineCap: .round, lineJoin: .round))
             ctx.blendMode = .normal
+        case .support:
+            // A speech bubble with three dots: a chat with the team.
+            ctx.fill(Path { p in
+                p.addRoundedRect(in: CGRect(x: 0.19, y: 0.22, width: 0.62, height: 0.46), cornerSize: CGSize(width: 0.16, height: 0.16), style: .continuous)
+                p.move(to: CGPoint(x: 0.3, y: 0.62)); p.addLine(to: CGPoint(x: 0.26, y: 0.82)); p.addLine(to: CGPoint(x: 0.46, y: 0.66)); p.closeSubpath()
+            }, with: white)
+            for x in [0.36, 0.5, 0.64] { cut(circle(x, 0.45, 0.048)) }
         }
     }
 

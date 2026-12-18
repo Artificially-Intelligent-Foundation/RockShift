@@ -137,6 +137,21 @@ internal static class SettingsIcons
                 }
                 break;
 
+            case SettingsPaneId.Support:
+                // A speech bubble with three dots, as the macOS glyph.
+                using (var pb = new CanvasPathBuilder(res))
+                {
+                    pb.BeginFigure(0.3f, 0.62f);
+                    pb.AddLine(0.26f, 0.82f);
+                    pb.AddLine(0.46f, 0.66f);
+                    pb.EndFigure(CanvasFigureLoop.Closed);
+                    using var tail = CanvasGeometry.CreatePath(pb);
+                    ds.FillGeometry(tail, white);
+                }
+                ds.FillRoundedRectangle(0.19f, 0.22f, 0.62f, 0.46f, 0.16f, 0.16f, white);
+                foreach (var x in new[] { 0.36f, 0.5f, 0.64f }) CutCircle(x, 0.45f, 0.048f);
+                break;
+
             case SettingsPaneId.Requirements:
                 using (var pb = new CanvasPathBuilder(res))
                 {

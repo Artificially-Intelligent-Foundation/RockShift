@@ -9,7 +9,7 @@ struct SettingsView: View {
     /// One account status for every pane: the sidebar dims the account-only panes from it, and Account, Skills and
     /// Memory read and change the same model.
     @StateObject private var account: AccountModel
-    @State private var pane = SettingsView.shownPane ?? SettingsPane.initial
+    @State private var pane = SettingsView.shownPane ?? (SettingsPane.initial.isAction ? .general : SettingsPane.initial)
     /// The open pane, kept for the rebuild a language change makes (LocalizedRoot), so the window stays on it.
     private static var shownPane: SettingsPane?
     private static let paneRequested = Notification.Name("OpenSkydiveSettingsPaneRequested")
@@ -41,11 +41,11 @@ struct SettingsView: View {
         .searchable(text: $query, placement: .sidebar, prompt: "Search")
         .onChange(of: pane) { _, p in Self.shownPane = p }
         .onReceive(NotificationCenter.default.publisher(for: Self.paneRequested)) { n in
-            if let p = n.object as? SettingsPane { query = ""; pane = p }
+            if let p = n.object as? SettingsPane { query = ""; if p.isAction { SupportWindow.shared.show() } else { pane = p } }
         }
         .onChange(of: query, initial: true) {
             // The first match opens as you type, as in System Settings.
-            if let first = SettingsPane.allCases.first(where: { $0.matches(query) }), !pane.matches(query) { pane = first }
+            if let first = SettingsPane.allCases.first(where: { !$0.isAction && $0.matches(query) }), !pane.matches(query) { pane = first }
         }
         .task { await account.load() }
         .background(WindowGlass())
@@ -64,6 +64,7 @@ struct SettingsView: View {
         case .agents: AgentsSettings()
         case .service: ServiceSettings(supervisor: supervisor)
         case .permissions: PermissionsSettings(onboarding: onboarding)
+        case .support: GeneralSettings()
         }
     }
 }

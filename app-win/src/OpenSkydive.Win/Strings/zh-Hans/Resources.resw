@@ -57,6 +57,7 @@
   <data name="Pane_Service_Summary" xml:space="preserve"><value>本地执行服务的状态、接口地址、版本与日志。</value></data>
   <data name="Pane_Requirements" xml:space="preserve"><value>权限</value></data>
   <data name="Pane_Requirements_Summary" xml:space="preserve"><value>OpenSkydive 查看和操控应用所需的 Windows 运行检查。</value></data>
+  <data name="Pane_Support" xml:space="preserve"><value>联系客服</value></data>
   <data name="General_AppSection" xml:space="preserve"><value>应用</value></data>
   <data name="General_StartAtLogin" xml:space="preserve"><value>登录 Windows 时自动启动</value></data>
   <data name="General_StartAtLoginDetail" xml:space="preserve"><value>可选的用户启动项，启动后静默驻留系统托盘。</value></data>

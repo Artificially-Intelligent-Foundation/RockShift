@@ -91,7 +91,7 @@ public sealed class SettingsWindow : Window
         searchBox.TextChanged += (_, _) =>
         {
             _query = searchBox.Text;
-            var first = SettingsPanes.All.FirstOrDefault(p => p.Matches(_query));
+            var first = SettingsPanes.All.FirstOrDefault(p => !p.IsAction && p.Matches(_query));
             if (first != null && !SettingsPanes.Get(_selected).Matches(_query))
                 _selected = first.Id;
             RebuildNav();
@@ -184,6 +184,7 @@ public sealed class SettingsWindow : Window
 
     public void SelectPane(SettingsPaneId pane)
     {
+        if (SettingsPanes.Get(pane).IsAction) { _openSupport(); return; }
         _selected = pane;
         RebuildNav();
         RenderPane();
@@ -259,7 +260,9 @@ public sealed class SettingsWindow : Window
                         : Colors.Transparent)
                 };
                 var id = meta.Id;
-                btn.Click += (_, _) => SelectPane(id);
+                // Contact Support opens the support window; the selected page stays.
+                if (meta.IsAction) btn.Click += (_, _) => _openSupport();
+                else btn.Click += (_, _) => SelectPane(id);
                 _navStack.Children.Add(btn);
             }
         }

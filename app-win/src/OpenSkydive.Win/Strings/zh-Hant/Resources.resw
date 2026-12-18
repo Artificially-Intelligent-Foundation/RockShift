@@ -57,6 +57,7 @@
   <data name="Pane_Service_Summary" xml:space="preserve"><value>本機執行服務的狀態、端點、版本與記錄檔。</value></data>
   <data name="Pane_Requirements" xml:space="preserve"><value>權限</value></data>
   <data name="Pane_Requirements_Summary" xml:space="preserve"><value>OpenSkydive 查看和操控應用程式所需的 Windows 執行檢查。</value></data>
+  <data name="Pane_Support" xml:space="preserve"><value>聯絡客服</value></data>
   <data name="General_AppSection" xml:space="preserve"><value>應用程式</value></data>
   <data name="General_StartAtLogin" xml:space="preserve"><value>登入 Windows 時自動啟動</value></data>
   <data name="General_StartAtLoginDetail" xml:space="preserve"><value>選用的使用者啟動項目，啟動後靜默常駐系統匣。</value></data>

@@ -57,6 +57,7 @@
   <data name="Pane_Service_Summary" xml:space="preserve"><value>The local service that does the work: its status, endpoint, version and log.</value></data>
   <data name="Pane_Requirements" xml:space="preserve"><value>Permissions</value></data>
   <data name="Pane_Requirements_Summary" xml:space="preserve"><value>The Windows runtime checks OpenSkydive needs to see and control apps for you.</value></data>
+  <data name="Pane_Support" xml:space="preserve"><value>Contact Support</value></data>
   <data name="General_AppSection" xml:space="preserve"><value>App</value></data>
   <data name="General_StartAtLogin" xml:space="preserve"><value>Start OpenSkydive at sign-in</value></data>
   <data name="General_StartAtLoginDetail" xml:space="preserve"><value>Opt-in user startup entry; runs quietly in the system tray.</value></data>

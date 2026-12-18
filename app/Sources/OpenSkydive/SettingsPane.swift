@@ -2,15 +2,19 @@
 import SwiftUI
 
 enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
-    case account, general, shortcuts, voice, skills, memory, model, agents, service, permissions
+    case account, general, shortcuts, voice, skills, memory, model, agents, service, permissions, support
     var id: String { rawValue }
 
     /// Panes that open only to a signed-in account: signed out, the sidebar shows them dimmed with a lock and the
     /// page asks the user to sign in (LockedFeaturePage).
     var needsAccount: Bool { self == .skills || self == .memory }
 
+    /// A sidebar row that acts instead of opening a page: Contact Support opens the support window at once,
+    /// as Mars CRM's 联系我们 does, and the selected page stays.
+    var isAction: Bool { self == .support }
+
     /// Sidebar groups, separated by a gap as in System Settings.
-    static let groups: [[SettingsPane]] = [[.account], [.general, .shortcuts, .voice], [.skills, .memory], [.model, .agents, .service], [.permissions]]
+    static let groups: [[SettingsPane]] = [[.account], [.general, .shortcuts, .voice], [.skills, .memory], [.model, .agents, .service], [.permissions], [.support]]
 
     /// `--settings-tab <pane>` picks the first pane (for scripted screenshots); unknown names open General.
     static var initial: SettingsPane {
@@ -38,6 +42,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .agents: return String(ui: "Connected Agents")
         case .service: return String(ui: "Service")
         case .permissions: return String(ui: "Permissions")
+        case .support: return String(ui: "Contact Support")
         }
     }
 
@@ -54,6 +59,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .agents: return String(ui: "Agents that have called this Mac's OpenSkydive service over MCP, and how often.")
         case .service: return String(ui: "The local service that does the work: its status, endpoint, version and log.")
         case .permissions: return String(ui: "The macOS approvals OpenSkydive needs to see and control apps for you.")
+        case .support: return String(ui: "Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a guest.")
         }
     }
 
@@ -72,6 +78,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .agents: return ["mcp", "client", "calls", "reload", "connected"]
         case .service: return ["status", "endpoint", "port", "version", "log", "restart", "health"]
         case .permissions: return ["privacy", "screen recording", "accessibility", "microphone", "approval", "grant"]
+        case .support: return ["support", "help", "contact", "chat", "feedback", "客服", "帮助", "联系", "反馈"]
         }
     }
 
@@ -93,6 +100,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .agents: return (Self.hex(0x3DD9A6), Self.hex(0x0F9E7A))
         case .service: return (Self.hex(0x5AAEFF), Self.hex(0x1D6CE6))
         case .permissions: return (Self.hex(0xFFB547), Self.hex(0xF07316))
+        case .support: return (Self.hex(0x6EE08A), Self.hex(0x1FA34F))
         }
     }
 

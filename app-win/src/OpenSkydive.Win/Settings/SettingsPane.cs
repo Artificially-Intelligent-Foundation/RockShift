@@ -12,7 +12,9 @@ public enum SettingsPaneId
     Model,
     Agents,
     Service,
-    Requirements
+    Requirements,
+    /// <summary>An action row, not a page: it opens the support window at once (macOS SettingsPane.support).</summary>
+    Support
 }
 
 public sealed record SettingsPaneMeta(
@@ -25,6 +27,7 @@ public sealed record SettingsPaneMeta(
 {
     public string Title => Loc.T(TitleKey);
     public string Summary => Loc.T(SummaryKey);
+    public bool IsAction => Id == SettingsPaneId.Support;
 
     public bool Matches(string query)
     {
@@ -62,7 +65,10 @@ public static class SettingsPanes
             ["status", "endpoint", "port", "version", "log", "restart", "health", "服务"]),
         new(SettingsPaneId.Requirements, "Pane_Requirements", "Pane_Requirements_Summary",
             WindowChrome.Hex(0xFFB547), WindowChrome.Hex(0xF07316),
-            ["permissions", "requirements", "helper", "interactive", "integrity", "doctor", "权限", "环境"])
+            ["permissions", "requirements", "helper", "interactive", "integrity", "doctor", "权限", "环境"]),
+        new(SettingsPaneId.Support, "Pane_Support", "General_HelpDetail",
+            WindowChrome.Hex(0x6EE08A), WindowChrome.Hex(0x1FA34F),
+            ["support", "help", "contact", "chat", "feedback", "客服", "帮助", "联系", "反馈"])
     ];
 
     public static readonly SettingsPaneId[][] Groups =
@@ -70,7 +76,8 @@ public static class SettingsPanes
         [SettingsPaneId.Account],
         [SettingsPaneId.General, SettingsPaneId.Shortcuts, SettingsPaneId.Voice],
         [SettingsPaneId.Model, SettingsPaneId.Agents, SettingsPaneId.Service],
-        [SettingsPaneId.Requirements]
+        [SettingsPaneId.Requirements],
+        [SettingsPaneId.Support]
     ];
 
     public static SettingsPaneMeta Get(SettingsPaneId id) => All.First(p => p.Id == id);
