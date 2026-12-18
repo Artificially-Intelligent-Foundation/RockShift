@@ -170,7 +170,7 @@ internal sealed class OnboardingAccountPage : IDisposable
         RenderOnUi();
         try
         {
-            var url = await AccountClient.LoginUrl();
+            var url = await AccountClient.LoginUrl("onboarding");
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             for (var i = 0; i < 300 && _waitingBrowser && !_disposed; i++)
             {

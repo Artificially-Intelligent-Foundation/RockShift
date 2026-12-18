@@ -78,17 +78,20 @@ export class Account {
   }
 
   // Step 1-2 of the sign-in: a URL for the default browser.
-  login() {
+  login({ returnTo } = {}) {
     for (const [k, v] of this.pending) if (this.now() - v.at > STATE_TTL_MS) this.pending.delete(k);
     const state = b64url(randomBytes(24));
     const verifier = b64url(randomBytes(32));
     const challenge = b64url(createHash("sha256").update(verifier).digest());
-    this.pending.set(state, { verifier, redirect: this.redirectUri(), at: this.now() });
+    const target = returnTo === "onboarding" ? "onboarding" : "settings";
+    this.pending.set(state, { verifier, redirect: this.redirectUri(), at: this.now(), returnTo: target });
     const q = new URLSearchParams({
       state, code_challenge: challenge, code_challenge_method: "S256", redirect_uri: this.redirectUri(), device: hostname().slice(0, 60),
     });
     return { url: `${this.cfg.account.api}/openskydive/connect?${q}`, state };
   }
+
+  returnTarget(state) { return (state && this.pending.get(state)?.returnTo) || "settings"; }
 
   // Step 4: the browser came back with ?code&state (or ?error).
   async callback(params) {

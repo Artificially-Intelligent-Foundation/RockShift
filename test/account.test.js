@@ -216,3 +216,27 @@ test("account skills sync into playbooks/synced without overwriting local files,
   assert.equal(existsSync(join(playbooks, "local.md")), true);
   fake.close();
 });
+
+test("account callback links back to onboarding when sign-in started there, settings otherwise", async () => {
+  const { fake, account, cloud } = await setup();
+  const srv = createServer((req, res) => {
+    const url = new URL(req.url, "http://127.0.0.1");
+    if (url.pathname === "/account/callback") return accountCallback(req, res, url, account, cloud);
+    return accountRoute(req, res, url, { account, cloud });
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    for (const [body, expected] of [[{ return_to: "onboarding" }, "openskydive://onboarding"], [{}, "openskydive://settings"]]) {
+      const login = await fetch(`${base}/account/login`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      }).then((r) => r.json());
+      const back = new URL((await fetch(login.url, { redirect: "manual" })).headers.get("location"));
+      const html = await fetch(`${base}/account/callback${back.search}`).then((r) => r.text());
+      assert.match(html, new RegExp(`href="${expected}"`));
+    }
+  } finally {
+    srv.close();
+    fake.close();
+  }
+});

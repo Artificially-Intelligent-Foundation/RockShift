@@ -57,9 +57,10 @@ background:var(--orange);color:#fff;font-size:14px;font-weight:600;text-decorati
 @media(max-width:480px){main{padding:24px 16px}.card{box-sizing:border-box;width:100%;padding:40px 16px}h1{font-size:28px;line-height:32px}}`;
 
 /** The callback page: `ok` after a finished sign-in, with `email` when the account has one; else `message`. */
-export function callbackPage({ ok, email = "", message = "", acceptLanguage = "" }) {
+export function callbackPage({ ok, email = "", message = "", acceptLanguage = "", returnTo = "settings" }) {
   const lang = pageLanguage(acceptLanguage);
   const c = COPY[lang];
+  const href = returnTo === "onboarding" ? "openskydive://onboarding" : "openskydive://settings";
   const pill = ok
     ? `<span class="pill"><i></i>${email ? `${c.signedIn} ${escape(email)}` : c.signedIn}</span>`
     : message ? `<span class="pill fail"><i></i>${escape(message)}</span>` : "";
@@ -68,6 +69,6 @@ export function callbackPage({ ok, email = "", message = "", acceptLanguage = ""
 <link rel="icon" href="${ICON}"><style>${STYLE}</style></head><body><main>
 <section class="card"><img src="${ICON}" alt="OpenSkydive" width="84" height="84">
 <h1>${ok ? c.okTitle : c.failTitle}</h1><p>${ok ? c.okBody : c.failBody}</p>${pill}
-<a class="button" href="openskydive://settings">${c.button}</a></section>
+<a class="button" href="${href}">${c.button}</a></section>
 </main></body></html>`;
 }

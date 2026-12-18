@@ -6,6 +6,7 @@ import SwiftUI
 
 @MainActor
 final class OnboardingAccountModel: ObservableObject {
+    static let returnedNotification = Notification.Name("OpenSkydiveOnboardingAccountReturned")
     @Published var status = AccountStatus()
     @Published var loading = true
     @Published var waiting = false
@@ -29,7 +30,7 @@ final class OnboardingAccountModel: ObservableObject {
     func signIn() async {
         error = nil
         do {
-            NSWorkspace.shared.open(try await client.loginURL())
+            NSWorkspace.shared.open(try await client.loginURL(returnTo: "onboarding"))
         } catch {
             self.error = error.localizedDescription
             return
@@ -38,11 +39,18 @@ final class OnboardingAccountModel: ObservableObject {
         defer { waiting = false }
         for _ in 0..<300 where waiting {
             try? await Task.sleep(for: .seconds(2))
-            guard waiting, let s = try? await client.status(), s.signedIn else { continue }
-            status = (try? await client.refresh()) ?? s
-            MarsVoice.shared.update(status)
+            guard waiting, await checkSignedIn() else { continue }
             return
         }
+    }
+
+    @discardableResult
+    func checkSignedIn() async -> Bool {
+        guard let s = try? await client.status(), s.signedIn else { return false }
+        status = (try? await client.refresh()) ?? s
+        waiting = false
+        MarsVoice.shared.update(status)
+        return true
     }
 
     var planSummary: String {
@@ -80,6 +88,9 @@ struct AccountPage: View {
         .padding(.bottom, 28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task { await model.load() }
+        .onReceive(NotificationCenter.default.publisher(for: OnboardingAccountModel.returnedNotification)) { _ in
+            Task { await model.checkSignedIn() }
+        }
         .onDisappear { model.waiting = false }
     }
 

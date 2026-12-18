@@ -80,7 +80,8 @@ public static class AccountClient
     public static async Task<AccountStatus> UsageLog(bool on) => await StatusCall("POST", "account/usage-log", new JsonObject { ["enabled"] = on });
     public static async Task<AccountStatus> NoticeSeen(string id) => await StatusCall("POST", "account/notices/seen", new JsonObject { ["id"] = id });
 
-    public static async Task<string> LoginUrl() => await StrCall("url", "POST", "account/login", new JsonObject());
+    public static async Task<string> LoginUrl(string? returnTo = null) =>
+        await StrCall("url", "POST", "account/login", string.IsNullOrEmpty(returnTo) ? new JsonObject() : new JsonObject { ["return_to"] = returnTo });
 
     public static async Task<string> CheckoutUrl(string plan, string currency) =>
         await StrCall("url", "POST", "account/checkout", new JsonObject { ["plan"] = plan, ["currency"] = currency });

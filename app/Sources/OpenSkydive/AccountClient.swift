@@ -83,7 +83,10 @@ struct AccountClient {
     func usageLog(_ on: Bool) async throws -> AccountStatus { try await call("POST", "account/usage-log", ["enabled": on]) }
     func noticeSeen(_ id: String) async throws -> AccountStatus { try await call("POST", "account/notices/seen", ["id": id]) }
 
-    func loginURL() async throws -> URL { try url(await call("POST", "account/login", [:]) as Link) }
+    func loginURL(returnTo: String? = nil) async throws -> URL {
+        let body: [String: Any] = returnTo.map { ["return_to": $0] } ?? [:]
+        return try url(await call("POST", "account/login", body) as Link)
+    }
     func checkoutURL(plan: String, currency: String) async throws -> URL {
         try url(await call("POST", "account/checkout", ["plan": plan, "currency": currency]) as Link)
     }

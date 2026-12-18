@@ -15,6 +15,8 @@ test("callback page: icon, account pill, escaped error, link back to the app", (
   assert.match(ok, /<img src="data:image\/png;base64,[^"]+" alt="OpenSkydive" width="84" height="84">/);
   assert.match(ok, /class="pill"><i><\/i>Signed in as a@b\.example/);
   assert.match(ok, /href="openskydive:\/\/settings"/);
+  const onb = callbackPage({ ok: true, email: "a@b.example", returnTo: "onboarding" });
+  assert.match(onb, /href="openskydive:\/\/onboarding"/);
   const fail = callbackPage({ ok: false, message: "<script>x</script>", acceptLanguage: "zh-CN" });
   assert.match(fail, /登录未完成/);
   assert.doesNotMatch(fail, /<script>/);

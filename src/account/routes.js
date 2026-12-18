@@ -31,6 +31,7 @@ async function readJson(req) {
 
 // The browser's return, before the service token check: the state it carries is the credential.
 export async function accountCallback(req, res, url, account, cloud) {
+  const returnTo = account.returnTarget?.(url.searchParams.get("state")) ?? "settings";
   let ok = true;
   let email = "";
   let message = "";
@@ -40,7 +41,7 @@ export async function accountCallback(req, res, url, account, cloud) {
     email = s.email ?? "";
   } catch (e) { ok = false; message = e.message; }
   res.writeHead(ok ? 200 : 400, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-  res.end(callbackPage({ ok, email, message, acceptLanguage: req.headers["accept-language"] }));
+  res.end(callbackPage({ ok, email, message, acceptLanguage: req.headers["accept-language"], returnTo }));
 }
 
 export async function accountRoute(req, res, url, { account, cloud }) {
@@ -53,7 +54,7 @@ export async function accountRoute(req, res, url, { account, cloud }) {
     }
     const body = m === "POST" ? await readJson(req) : {};
     if (path === "/account" && m === "GET") return send(res, 200, account.status());
-    if (path === "/account/login" && m === "POST") return send(res, 200, { url: account.login().url });
+    if (path === "/account/login" && m === "POST") return send(res, 200, { url: account.login({ returnTo: body.return_to }).url });
     if (path === "/account/refresh" && m === "POST") {
       await account.refresh();
       if (account.token) await cloud.pullSkills().catch(() => {});

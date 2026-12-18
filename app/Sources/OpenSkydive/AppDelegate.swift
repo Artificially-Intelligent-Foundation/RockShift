@@ -83,7 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             switch url.host ?? url.path {
             case "settings": showSettings()
             case "permissions": showOnboarding(page: OnboardingView.Page.permissions)
-            case "onboarding": showOnboarding()
+            case "onboarding":
+                showOnboarding(page: settings.onboardingDone ? 0 : settings.onboardingPage)
+                NotificationCenter.default.post(name: OnboardingAccountModel.returnedNotification, object: nil)
             case "support": SupportWindow.shared.show()
             case "whats-new": showWhatsNew()
             case "bar", "hud": if !hud.isVisible { hud.show(takeKey: false) } // an open bar keeps its focus

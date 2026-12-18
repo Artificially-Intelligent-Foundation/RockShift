@@ -153,7 +153,8 @@ public sealed class ShellApp : IDisposable
                 ShowOnboarding(page: OnboardingWindow.PageSetup);
                 break;
             case "onboarding":
-                ShowOnboarding(page: OnboardingWindow.PageWelcome);
+                if (_onboarding != null) _onboarding.Activate();
+                else ShowOnboarding(page: OnboardingWindow.PageWelcome);
                 break;
             case "whats-new":
                 ShowWhatsNew();
