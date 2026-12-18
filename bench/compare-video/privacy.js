@@ -31,12 +31,15 @@ const LEFT = /Verify that it/i;
 // column under it to the bottom of the region.
 const SIDEBAR = /^[•·\-\s]*(Recents|Favourites|Favorites|Locations|Tags|Shared|Applications)$/i;
 const SIDEBAR_W = 180;
+// A browser new-tab page shows the user's shortcut tiles under its search box: the search box text blurs
+// the full width from there to the bottom of the region.
+const NEWTAB = /^\W*Ask Google$|Search Google or type a URL|Customi[sz]e Chrome|Add shortcut|开启 AI 模式/i;
 // File names the user owns (a search result, a recent document): a name with a file extension that is
 // not one of the scenarios' fixtures.
 const FILE = /[\w-]+\.(rs|js|ts|tsx|swift|py|go|md|json|ya?ml|sh|txt|rtf|docx?|xlsx?|pptx?|key|pages|numbers|pdf|png|jpe?g|heic|gif|mov|mp4|html?|zip|dmg)\b/gi;
 const FIXTURE = /^(fish|2048|sales|red-frame|chart|sales-chart|trip[ _-]*\d+|photo[ _-]*\d+|IMG_\d+|Untitled[\w -]*)\./i;
 const ownFile = (s) => [...s.matchAll(FILE)].some((m) => !FIXTURE.test(m[0]));
-const isPrivate = (re, s) => re.test(s) || SIDEBAR.test(s.trim()) || ownFile(s);
+const isPrivate = (re, s) => re.test(s) || SIDEBAR.test(s.trim()) || NEWTAB.test(s) || ownFile(s);
 
 const OCR = `ObjC.import('Foundation'); ObjC.import('Vision');
 function run(argv) {
@@ -78,6 +81,7 @@ export async function scanTake(file, re, every = 0.5) {
         if (ROW.test(l.s)) { box.x = 0; box.w = REGION_W; }
         if (LEFT.test(l.s)) { box.x -= 32; box.w += 32; }
         if (SIDEBAR.test(l.s.trim())) { box.x = Math.max(0, box.x - 12); box.w = SIDEBAR_W; box.hf = 1 - box.yf; }
+        if (NEWTAB.test(l.s)) { box.x = 0; box.w = REGION_W; box.hf = 1 - box.yf; }
         const key = { x: box.x, y: box.yf * 1340, w: box.w };
         const hit = open.find((o) => !seen.has(o) && near(o.key, key));
         if (hit) {
