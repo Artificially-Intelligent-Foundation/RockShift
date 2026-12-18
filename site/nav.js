@@ -64,8 +64,9 @@
   };
   document.querySelector('.foot-row')?.append(themeSwitch());
 
-  // Language: remember the choice and keep the in-page anchor. Only a first visit without a stored choice follows the
-  // browser language (the head script of the English pages), so each URL keeps one language for search engines.
+  // Language: remember the choice and keep the in-page anchor. The English pages' head script sends a visitor who
+  // never chose to the Chinese version their browser prefers, on every visit; a stored choice wins there, and the
+  // zh-CN/ and zh-TW/ URLs never redirect, so each URL keeps one language and search engines index all three.
   const lang = header.querySelector('.lang');
   const remember = (a) => a.addEventListener('click', () => {
     try { localStorage.setItem('lang', a.hreflang); } catch (e) {}
