@@ -116,7 +116,7 @@ D3. First run and recovery (P4, P5)
 |---|---|---|
 | E1 | macOS: Notes main window visible, pointer on the main display, command bar empty. Notes drawing needs iCloud notes: in a machine without an Apple ID 「添加速绘」 is disabled, Freeform has no pen and Preview's sketch snaps strokes to shapes, so the Mac E chapter is shot on an iCloud-signed Mac (decided 2026-12-18: the MBP, Notes privacy guard on) while A–D come from the clean VM. Windows: nothing open, Paint not running | 「最后来个经典测试。」 |
 | E2 | ⌃Space, say or type 「打开备忘录，画一个鹈鹕骑自行车」 (Windows: Ctrl+Alt+Space, Ctrl+N, 「打开画图，画一个鹈鹕骑自行车」); planner Mars-2.0 Flare | 「说：打开备忘录，画一个鹈鹕骑自行车。」（Windows：「打开画图，画一个鹈鹕骑自行车。」） |
-| E3 | Real-time footage of the pointer drawing; keep the timer visible. Windows v0.1.5 + Flare: Paint opens about 12 s after Enter, wheels, frame, then the pelican; done about 60 s after Enter with 「已在画图（Paint）中画好了鹈鹕骑自行车的简笔画。」 | 「它自己打开画图、拿起画笔开始画。」 |
+| E3 | Real-time footage of the pointer drawing; keep the timer visible. Since 0.1.14 (fefb106) drawing runs plan at reasoning high on Flare: on the ROG about 116 s from Enter to the final reply, of which about 70 s is planning and about 41 s drawing (64 strokes, double tyres, hubs, eye, feathers). Show the planning span as a jump cut with the caption 「思考约 70 秒（已跳过）」, never sped up; everything else at real speed. Windows: Paint opens by itself, then wheels, frame and the pelican; final float 「已在画图（Paint）中画好了鹈鹕骑自行车的简笔画。」 | 「它自己打开画图、拿起画笔开始画。」 |
 | E4 | Finished drawing, hold 2 s; end card: openskydive.bot, GitHub, feedback inside the app | 「画完了。下载地址 openskydive.bot，遇到问题在应用里直接反馈，我们会马上修。」 |
 
 ## 4. Checks before recording
