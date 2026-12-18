@@ -131,7 +131,7 @@ test("the planner's click passes option only with an element", async () => {
   const { toPlan } = await import("../src/agent/tools.js");
   assert.deepEqual(toPlan("click", { app: "A", element: 72, option: "2D Bar" }).plan.steps, [{ click: 72, option: "2D Bar" }]);
   assert.deepEqual(toPlan("click", { app: "A", element: 72 }).plan.steps, [{ click: 72 }]);
-  assert.deepEqual(toPlan("click", { app: "A", x: 5, y: 6, option: "2D Bar" }).plan.steps, [{ click: [5, 6] }]);
+  assert.match(toPlan("click", { app: "A", x: 5, y: 6, option: "2D Bar" }).error, /give its element index/);
 });
 
 test("an index click that changed nothing on a canvas object is clicked again at the element's centre, in front", async () => {

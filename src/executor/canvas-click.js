@@ -115,5 +115,5 @@ export async function canvasClick(x, app, target, opts, send, deps = {}) {
   } catch (e) {
     return `clicked; the background click changed nothing there, and clicking it again with ${app} in front failed: ${e.message}`;
   } finally { release(); }
-  return `clicked; the background click changed nothing there (a canvas), so it was clicked once more with ${app} briefly in front; the previous front app and the pointer were restored`;
+  return `clicked; the background click changed nothing there (a canvas), so it was clicked once more with ${app} briefly in front; the previous front app and the pointer were restored. What it selected changes the window's elements: observe again before clicking an element number from an earlier observe`;
 }

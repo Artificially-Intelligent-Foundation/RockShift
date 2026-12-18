@@ -131,6 +131,7 @@ export function toPlan(name, a = {}) {
     case "click": {
       const kinds = [Number.isInteger(a.element), str(a.description), num(a.x) && num(a.y)].filter(Boolean).length;
       if (kinds !== 1) return { error: "give exactly one of element, description, or x and y" };
+      if (str(a.option) && !Number.isInteger(a.element)) return { error: "option chooses from the menu of a pop-up or menu button: give its element index (from observe), not x and y or a description" };
       const twice = a.double === true ? { count: 2 } : {};
       if (Number.isInteger(a.element)) return { plan: { app, steps: [{ click: a.element, ...twice, ...(str(a.option) && { option: a.option }) }] } };
       if (str(a.description)) return { plan: { app, steps: [{ locate_click: a.description }] } };
