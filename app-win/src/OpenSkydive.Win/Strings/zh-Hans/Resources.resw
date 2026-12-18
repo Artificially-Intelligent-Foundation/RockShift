@@ -444,9 +444,8 @@
   <data name="Account_NoPlan" xml:space="preserve"><value>未订阅</value></data>
   <data name="Account_FreeTrial" xml:space="preserve"><value>免费试用</value></data>
   <data name="Account_FreeTrialEnds" xml:space="preserve"><value>免费试用，{0} 到期</value></data>
-  <data name="Account_Renews" xml:space="preserve"><value>{0}，{1} 续费</value></data>
   <data name="Account_Close" xml:space="preserve"><value>关闭</value></data>
-  <data name="Account_PlansIntro" xml:space="preserve"><value>按月订阅。每个套餐都包含托管模型、日志上传和长期记忆；套餐越高，用量越多。</value></data>
+  <data name="Account_PlansIntro" xml:space="preserve"><value>每个套餐都赠送托管模型积分，并包含日志上传和长期记忆；套餐越高，积分越多。套餐有效期 30 天，到期不自动续费。</value></data>
   <data name="Account_PerMonth" xml:space="preserve"><value>/ 月</value></data>
   <data name="Account_CurrentPlan" xml:space="preserve"><value>当前套餐</value></data>
   <data name="Account_Buy" xml:space="preserve"><value>购买</value></data>
@@ -476,4 +475,22 @@
   <data name="Model_LiveModel" xml:space="preserve"><value>实时模型</value></data>
   <data name="Model_LiveNeedsKey" xml:space="preserve"><value>请粘贴 Gemini API 密钥后再使用实时视频。</value></data>
   <data name="Model_LiveNote" xml:space="preserve"><value>内置智能体改用 Gemini Live 规划，并以视频方式看到它正在操作的窗口，每秒最多 1 帧。无论是否登录，Google 都按帧向你的密钥计费。点“保存并重启服务”后生效。</value></data>
+  <data name="Account_Ends" xml:space="preserve"><value>{0}，{1} 到期</value></data>
+  <data name="Account_TrialGift" xml:space="preserve"><value>新账号赠送 2,000 积分，30 天内可用于托管模型，无需付款。</value></data>
+  <data name="Account_SignInTrial" xml:space="preserve"><value>登录并开始免费试用</value></data>
+  <data name="Account_CreditsLeft" xml:space="preserve"><value>剩余积分</value></data>
+  <data name="Account_CreditsOf" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Account_TrialFirstTitle" xml:space="preserve"><value>先免费试用</value></data>
+  <data name="Account_TrialFirstDetail" xml:space="preserve"><value>新账号赠送 2,000 积分，30 天内可用于托管模型。无需付款，登录即可开始。</value></data>
+  <data name="Account_StartTrial" xml:space="preserve"><value>开始免费试用</value></data>
+  <data name="Account_TrialLeft" xml:space="preserve"><value>免费试用：剩余 {0} 积分</value></data>
+  <data name="Account_TrialLeftDetail" xml:space="preserve"><value>试用 {0} 到期。现在购买套餐，会把套餐积分加到剩余积分上，有效期从今天起算 30 天。</value></data>
+  <data name="Account_KeepTrial" xml:space="preserve"><value>继续免费试用</value></data>
+  <data name="Account_PlanCredits" xml:space="preserve"><value>{0} 积分</value></data>
+  <data name="Account_AddsOnly" xml:space="preserve"><value>只会在你现有的 {1} 积分上增加 {0} 积分。</value></data>
+  <data name="Account_Adds" xml:space="preserve"><value>在你现有的 {1} 积分上增加 {0} 积分。</value></data>
+  <data name="Notice_Title" xml:space="preserve"><value>来自 OpenSkydive 的消息</value></data>
+  <data name="Notice_Later" xml:space="preserve"><value>稍后</value></data>
+  <data name="Notice_Support" xml:space="preserve"><value>联系客服</value></data>
+  <data name="Notice_OK" xml:space="preserve"><value>好</value></data>
 </root>

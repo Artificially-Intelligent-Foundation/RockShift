@@ -444,9 +444,8 @@
   <data name="Account_NoPlan" xml:space="preserve"><value>未訂閱</value></data>
   <data name="Account_FreeTrial" xml:space="preserve"><value>免費試用</value></data>
   <data name="Account_FreeTrialEnds" xml:space="preserve"><value>免費試用，{0} 到期</value></data>
-  <data name="Account_Renews" xml:space="preserve"><value>{0}，{1} 續訂</value></data>
   <data name="Account_Close" xml:space="preserve"><value>關閉</value></data>
-  <data name="Account_PlansIntro" xml:space="preserve"><value>按月訂閱。每個方案都包含託管模型、記錄檔上傳和長期記憶；方案越高，用量越多。</value></data>
+  <data name="Account_PlansIntro" xml:space="preserve"><value>每個方案都贈送託管模型點數，並包含記錄檔上傳和長期記憶；方案越高，點數越多。方案效期 30 天，到期不自動續訂。</value></data>
   <data name="Account_PerMonth" xml:space="preserve"><value>/ 月</value></data>
   <data name="Account_CurrentPlan" xml:space="preserve"><value>目前方案</value></data>
   <data name="Account_Buy" xml:space="preserve"><value>購買</value></data>
@@ -476,4 +475,22 @@
   <data name="Model_LiveModel" xml:space="preserve"><value>即時模型</value></data>
   <data name="Model_LiveNeedsKey" xml:space="preserve"><value>請貼上 Gemini API 金鑰後再使用即時影像。</value></data>
   <data name="Model_LiveNote" xml:space="preserve"><value>內建代理程式改用 Gemini Live 規劃，並以影像方式看到它正在操作的視窗，每秒最多 1 格。無論是否登入，Google 都按格向你的金鑰計費。按「儲存並重新啟動服務」後生效。</value></data>
+  <data name="Account_Ends" xml:space="preserve"><value>{0}，{1} 到期</value></data>
+  <data name="Account_TrialGift" xml:space="preserve"><value>新帳號贈送 2,000 點數，30 天內可用於託管模型，無需付款。</value></data>
+  <data name="Account_SignInTrial" xml:space="preserve"><value>登入並開始免費試用</value></data>
+  <data name="Account_CreditsLeft" xml:space="preserve"><value>剩餘點數</value></data>
+  <data name="Account_CreditsOf" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Account_TrialFirstTitle" xml:space="preserve"><value>先免費試用</value></data>
+  <data name="Account_TrialFirstDetail" xml:space="preserve"><value>新帳號贈送 2,000 點數，30 天內可用於託管模型。無需付款，登入即可開始。</value></data>
+  <data name="Account_StartTrial" xml:space="preserve"><value>開始免費試用</value></data>
+  <data name="Account_TrialLeft" xml:space="preserve"><value>免費試用：剩餘 {0} 點數</value></data>
+  <data name="Account_TrialLeftDetail" xml:space="preserve"><value>試用 {0} 到期。現在購買方案，會把方案點數加到剩餘點數上，效期從今天起算 30 天。</value></data>
+  <data name="Account_KeepTrial" xml:space="preserve"><value>繼續免費試用</value></data>
+  <data name="Account_PlanCredits" xml:space="preserve"><value>{0} 點數</value></data>
+  <data name="Account_AddsOnly" xml:space="preserve"><value>只會在你現有的 {1} 點數上增加 {0} 點數。</value></data>
+  <data name="Account_Adds" xml:space="preserve"><value>在你現有的 {1} 點數上增加 {0} 點數。</value></data>
+  <data name="Notice_Title" xml:space="preserve"><value>來自 OpenSkydive 的訊息</value></data>
+  <data name="Notice_Later" xml:space="preserve"><value>稍後</value></data>
+  <data name="Notice_Support" xml:space="preserve"><value>聯絡客服</value></data>
+  <data name="Notice_OK" xml:space="preserve"><value>好</value></data>
 </root>

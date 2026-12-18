@@ -444,9 +444,8 @@
   <data name="Account_NoPlan" xml:space="preserve"><value>No plan</value></data>
   <data name="Account_FreeTrial" xml:space="preserve"><value>Free trial</value></data>
   <data name="Account_FreeTrialEnds" xml:space="preserve"><value>Free trial, ends {0}</value></data>
-  <data name="Account_Renews" xml:space="preserve"><value>{0}, renews {1}</value></data>
   <data name="Account_Close" xml:space="preserve"><value>Close</value></data>
-  <data name="Account_PlansIntro" xml:space="preserve"><value>Monthly. Each plan unlocks the hosted model, log upload and long-term memory; higher plans include more usage.</value></data>
+  <data name="Account_PlansIntro" xml:space="preserve"><value>Each plan adds credits for the hosted models, plus log upload and long-term memory; higher plans include more credits. A plan runs 30 days and does not renew.</value></data>
   <data name="Account_PerMonth" xml:space="preserve"><value>/ month</value></data>
   <data name="Account_CurrentPlan" xml:space="preserve"><value>Current plan</value></data>
   <data name="Account_Buy" xml:space="preserve"><value>Buy</value></data>
@@ -476,4 +475,22 @@
   <data name="Model_LiveModel" xml:space="preserve"><value>Live model</value></data>
   <data name="Model_LiveNeedsKey" xml:space="preserve"><value>Paste a Gemini API key to use live video.</value></data>
   <data name="Model_LiveNote" xml:space="preserve"><value>The built-in agent plans with Gemini Live and sees the window it works on as video, at most 1 frame per second. Google bills every frame to your key, signed in or not. Use Save and restart service to apply.</value></data>
+  <data name="Account_Ends" xml:space="preserve"><value>{0}, ends {1}</value></data>
+  <data name="Account_TrialGift" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed.</value></data>
+  <data name="Account_SignInTrial" xml:space="preserve"><value>Sign in and start free trial</value></data>
+  <data name="Account_CreditsLeft" xml:space="preserve"><value>Credits left</value></data>
+  <data name="Account_CreditsOf" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Account_TrialFirstTitle" xml:space="preserve"><value>Try it free first</value></data>
+  <data name="Account_TrialFirstDetail" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed: sign in and start.</value></data>
+  <data name="Account_StartTrial" xml:space="preserve"><value>Start free trial</value></data>
+  <data name="Account_TrialLeft" xml:space="preserve"><value>Free trial: {0} credits left</value></data>
+  <data name="Account_TrialLeftDetail" xml:space="preserve"><value>Your trial ends {0}. Buying a plan now adds its credits to what you have left; the plan then runs 30 days from today.</value></data>
+  <data name="Account_KeepTrial" xml:space="preserve"><value>Keep using the free trial</value></data>
+  <data name="Account_PlanCredits" xml:space="preserve"><value>{0} credits</value></data>
+  <data name="Account_AddsOnly" xml:space="preserve"><value>Adds only {0} credits to the {1} you have.</value></data>
+  <data name="Account_Adds" xml:space="preserve"><value>Adds {0} credits to the {1} you have.</value></data>
+  <data name="Notice_Title" xml:space="preserve"><value>Message from OpenSkydive</value></data>
+  <data name="Notice_Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Notice_Support" xml:space="preserve"><value>Chat with support</value></data>
+  <data name="Notice_OK" xml:space="preserve"><value>OK</value></data>
 </root>

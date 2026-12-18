@@ -73,6 +73,7 @@ public sealed class ShellApp : IDisposable
         Supervisor.StateChanged += () => _dispatcher.TryEnqueue(() => _tray?.UpdateTooltip(Supervisor.Summary));
         Supervisor.Start();
         MarsVoice.Start(_dispatcher);
+        if (!scripted) NoticeWindow.StartPolling(_dispatcher, ShowSupport);
         _updates.OnPrepareQuit = () =>
         {
             if (_commandBar is IDisposable disp) disp.Dispose();
@@ -192,6 +193,16 @@ public sealed class ShellApp : IDisposable
                 break;
             case "support":
                 ShowSupport();
+                break;
+            case "account":
+                ShowSettings(SettingsPanes.Parse("account"), "");
+                break;
+            case "plans":
+                OpenSkydive.Win.Settings.AccountPane.OpenPlansOnLoad = true;
+                ShowSettings(SettingsPanes.Parse("account"), "");
+                break;
+            case "notice":
+                _ = NoticeWindow.CheckOnce(ShowSupport);
                 break;
             case "update":
                 _updates.PreviewBanner();

@@ -30,6 +30,9 @@ internal sealed partial class AccountPane
         return pane.host;
     }
 
+    /// <summary>`--show plans` (scripted captures): the next Account pane opens the plans sheet once it has loaded.</summary>
+    internal static bool OpenPlansOnLoad;
+
     async Task Load()
     {
         try { status = await AccountClient.Status(); error = null; }
@@ -40,8 +43,16 @@ internal sealed partial class AccountPane
             try { status = await AccountClient.Refresh(); } catch { }
             Render();
         }
+        if (OpenPlansOnLoad)
+        {
+            OpenPlansOnLoad = false;
+            if (host.XamlRoot is { } root) _ = AccountDialogs.ShowPlans(this, root);
+            else host.Loaded += (_, _) => _ = AccountDialogs.ShowPlans(this, host.XamlRoot);
+        }
         if (status.PendingPlan is not null) await WatchPayment();
     }
+
+    internal Task KeepTrial() => status.UseHosted ? Task.CompletedTask : Run(() => AccountClient.UseHosted(true));
 
     async Task SignIn()
     {
@@ -120,7 +131,7 @@ internal sealed partial class AccountPane
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        left.Children.Add(WindowChrome.MakeMacButton(Loc.T(waiting ? "Account_Waiting" : "Account_SignInWebsite"), () => _ = SignIn(), !waiting));
+        left.Children.Add(WindowChrome.MakeMacButton(Loc.T(waiting ? "Account_Waiting" : "Account_SignInTrial"), () => _ = SignIn(), !waiting));
         if (waiting) left.Children.Add(WindowChrome.MakeMacButton(Loc.T("Voice_Cancel"), () => { waiting = false; Render(); }));
         buttons.Children.Add(left);
         var plans = WindowChrome.MakeMacButton(Loc.T("Account_SeePlans"), () => _ = AccountDialogs.ShowPlans(this, host.XamlRoot));
@@ -128,6 +139,7 @@ internal sealed partial class AccountPane
         buttons.Children.Add(plans);
         host.Children.Add(WindowChrome.MakeGroupedCard([
             new TextBlock { Text = Loc.T("Account_Intro"), FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) },
+            new TextBlock { Text = "🎁 " + Loc.T("Account_TrialGift"), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(WindowChrome.Hex(0x0A84FF)) },
             buttons
         ]));
         host.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Account_TokenNote")));
@@ -146,7 +158,10 @@ internal sealed partial class AccountPane
         else if (status.PaidPlan is not null)
             rows.Add(Note("✓ " + Loc.Format("Account_PaymentReceived", PlanName(status.PaidPlan)), WindowChrome.Hex(0x30D158)));
         if (status.CreditsUsed is { } used && status.CreditsLimit is { } limit && limit > 0)
+        {
             rows.Add(WindowChrome.MakeLabeledRow(Loc.T("Account_Usage"), UsageBar(Math.Min(used / limit, 1))));
+            rows.Add(WindowChrome.MakeLabeledRow(Loc.T("Account_CreditsLeft"), Value(Loc.Format("Account_CreditsOf", AccountDialogs.Credits(Math.Max(limit - used, 0)), AccountDialogs.Credits(limit)))));
+        }
         var actions = new Grid();
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -238,9 +253,9 @@ internal sealed partial class AccountPane
     {
         if (status.Plan is not { } p) return Loc.T("Account_NoPlan");
         var end = status.PlanEndsAt is { Length: >= 10 } e ? e[..10] : null;
-        // The free trial (docs/account.md) ends; it does not renew.
+        // The free trial and every plan (docs/account.md) end; a plan is a one-time 30-day purchase and never renews.
         if (p == "trial") return end is null ? Loc.T("Account_FreeTrial") : Loc.Format("Account_FreeTrialEnds", end);
-        return end is null ? PlanName(p) : Loc.Format("Account_Renews", PlanName(p), end);
+        return end is null ? PlanName(p) : Loc.Format("Account_Ends", PlanName(p), end);
     }
 
     internal AccountStatus Current => status;

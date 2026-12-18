@@ -10,6 +10,12 @@ public sealed record AccountStatus(
     bool SignedIn, string? UserId, string? Email, string? Plan, string? PlanEndsAt, double? CreditsUsed, double? CreditsLimit,
     string? HostedModel, bool Voice, bool UseHosted, bool UsageLog, string? PendingPlan, string? PaidPlan)
 {
+    /// <summary>One-time notices from OpenSkydive not shown yet (NoticeWindow.cs); empty from an older service.</summary>
+    public IReadOnlyList<AccountNotice> Notices { get; init; } = [];
+
+    /// <summary>The free trial runs and has credits left: buying now only adds a plan's credits to these.</summary>
+    public double? TrialCreditsLeft => Plan == "trial" && CreditsLimit is > 0 && CreditsLimit.Value - (CreditsUsed ?? 0) is > 0 and var left ? left : null;
+
     public static readonly AccountStatus SignedOut = new(false, null, null, null, null, null, null, null, false, true, false, null, null);
 
     public static AccountStatus Parse(JsonElement r)
@@ -23,11 +29,35 @@ public sealed record AccountStatus(
         return new(B("signed_in", false), S(r, "user_id"), S(r, "email"), S(r, "plan"), S(r, "plan_ends_at"),
             D(O("credits"), "used"), D(O("credits"), "limit"), S(r, "hosted_model"), B("voice", false), B("use_hosted", true),
             B("usage_log", false), pending.ValueKind == JsonValueKind.Object ? S(pending, "plan") ?? "" : null,
-            paid.ValueKind == JsonValueKind.Object ? S(paid, "plan") ?? "" : null);
+            paid.ValueKind == JsonValueKind.Object ? S(paid, "plan") ?? "" : null) { Notices = AccountNotice.ParseAll(O("notices")) };
     }
 }
 
-public sealed record AccountPlan(string Id, string Name, double Usd, double? Cny, string[] Features);
+public sealed record AccountPlan(string Id, string Name, double Usd, double? Cny, double? Credits, string[] Features);
+
+/// <summary>A one-time notice in the interface language: Traditional Chinese, Simplified Chinese or English, then any.</summary>
+public sealed record AccountNotice(string Id, string Title, string Body, string? Action)
+{
+    public static IReadOnlyList<AccountNotice> ParseAll(JsonElement list)
+    {
+        var lang = Loc.CurrentLanguage;
+        string[] wanted = lang.StartsWith("zh-Hant") ? ["zh-TW", "zh-CN", "en"] : lang.StartsWith("zh") ? ["zh-CN", "zh-TW", "en"] : ["en", "zh-CN"];
+        var outList = new List<AccountNotice>();
+        if (list.ValueKind != JsonValueKind.Array) return outList;
+        foreach (var n in list.EnumerateArray())
+        {
+            if (!n.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String || !n.TryGetProperty("texts", out var texts) || texts.ValueKind != JsonValueKind.Object) continue;
+            JsonElement? t = null;
+            foreach (var k in wanted) if (texts.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Object) { t = v; break; }
+            t ??= texts.EnumerateObject().Select(p => p.Value).FirstOrDefault(v => v.ValueKind == JsonValueKind.Object);
+            if (t is not { } text || !text.TryGetProperty("body", out var body) || body.ValueKind != JsonValueKind.String) continue;
+            var title = text.TryGetProperty("title", out var tt) && tt.ValueKind == JsonValueKind.String ? tt.GetString()! : "OpenSkydive";
+            var action = n.TryGetProperty("action", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
+            outList.Add(new(id.GetString()!, title, body.GetString()!, action));
+        }
+        return outList;
+    }
+}
 
 public sealed record AccountFile(string Name, long Bytes);
 
@@ -48,6 +78,7 @@ public static class AccountClient
     public static async Task<AccountStatus> Logout() => await StatusCall("POST", "account/logout", new JsonObject());
     public static async Task<AccountStatus> UseHosted(bool on) => await StatusCall("POST", "account/hosted", new JsonObject { ["enabled"] = on });
     public static async Task<AccountStatus> UsageLog(bool on) => await StatusCall("POST", "account/usage-log", new JsonObject { ["enabled"] = on });
+    public static async Task<AccountStatus> NoticeSeen(string id) => await StatusCall("POST", "account/notices/seen", new JsonObject { ["id"] = id });
 
     public static async Task<string> LoginUrl() => await StrCall("url", "POST", "account/login", new JsonObject());
 
@@ -65,7 +96,8 @@ public static class AccountClient
                 ? f.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToArray() : [];
             double? cny = p.TryGetProperty("cny", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetDouble() : null;
             var usd = p.TryGetProperty("usd", out var u) && u.ValueKind == JsonValueKind.Number ? u.GetDouble() : 0;
-            list.Add(new(Str(p, "id"), Str(p, "name"), usd, cny, features));
+            double? credits = p.TryGetProperty("credits", out var cr) && cr.ValueKind == JsonValueKind.Number ? cr.GetDouble() : null;
+            list.Add(new(Str(p, "id"), Str(p, "name"), usd, cny, credits, features));
         }
         return list;
     }
