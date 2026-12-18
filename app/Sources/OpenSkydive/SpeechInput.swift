@@ -8,7 +8,8 @@
 // does not end a sentence (no 。？！.?!) waits for a 2.2 s pause instead: a speaker thinking mid-instruction
 // is not cut off, and the service still joins a take that was (intent.js).
 // Otherwise a take ends after a 1.6 s pause. A silent take recycles after 45 s so neither recognizer
-// nor socket times out.
+// nor socket times out. Realtime audio (LiveAudio) sends the microphone to the agent itself: its stream stays
+// open through silence (the Live session keeps up), and it delivers no utterances.
 import AVFoundation
 import Speech
 
@@ -19,6 +20,8 @@ enum SpeechEngine {
     case local(model: String, port: Int)
     /// Mars Voice (MarsVoice): streamed to the service like a local model, which relays it to the account server.
     case mars(port: Int, locale: Locale)
+    /// Realtime audio (LiveAudio): raw audio to the executing agent; `onEvent` says what the service did with it.
+    case live(port: Int, pushToTalk: Bool, context: [String: Any]?, onEvent: (LiveAudioEvent) -> Void)
 }
 
 @MainActor
@@ -29,6 +32,8 @@ final class SpeechInput {
     private var latest = ""
     private var committed: [String] = []
     private var streamingUtterances = false
+    /// Realtime audio: no recycle of a silent take, and more time for the last words after finishNow.
+    private var keepsOpen = false
     /// AppleASR in continuous mode: segments are joined into utterances here, at pauses.
     private var joinsSegments = false
     /// The live text of the segment in progress (joinsSegments), empty once it is finalized.
@@ -52,6 +57,7 @@ final class SpeechInput {
         committed = []
         streamingUtterances = false
         joinsSegments = false
+        keepsOpen = false
         segment = ""
         cutSent = false
         lastChange = Date()
@@ -95,6 +101,11 @@ final class SpeechInput {
                                       query: ["locale": locale.identifier(.bcp47), "phrases": vocabulary.joined(separator: ",")],
                                       onPartial: partial, onUtterance: utterance, onFinished: finished, onError: failed)
                 streamingUtterances = continuous
+            case .live(let port, let pushToTalk, let context, let onEvent):
+                recognizer = LiveAudioInput(port: port, pushToTalk: pushToTalk, context: context, onPartial: partial,
+                                            onEvent: { e in onMain { _ in onEvent(e) }() }, onFinished: finished, onError: failed)
+                streamingUtterances = true
+                keepsOpen = true
             case .apple(let locale):
                 if #available(macOS 26, *), let dictation = await AppleASR.supportedLocale(for: locale) {
                     guard take == generation else { return }
@@ -218,7 +229,7 @@ final class SpeechInput {
             Task { @MainActor in
                 guard let self else { return }
                 let quiet = Date().timeIntervalSince(self.lastChange)
-                if self.latest.isEmpty && Date().timeIntervalSince(self.lastActivity) > 45 {
+                if self.latest.isEmpty && !self.keepsOpen && Date().timeIntervalSince(self.lastActivity) > 45 {
                     self.finishNow()
                 } else if self.joinsSegments {
                     guard !self.latest.isEmpty else { return }
@@ -237,23 +248,6 @@ final class SpeechInput {
         }
     }
 
-    /// Reads an audio file in real time (100 ms buffers), then 3 s of silence, into a recognizer sink.
-    nonisolated private static func feed(file url: URL, into sink: @escaping (AVAudioPCMBuffer) -> Void) {
-        Thread.detachNewThread {
-            guard let file = try? AVAudioFile(forReading: url) else { return }
-            let format = file.processingFormat, frames = AVAudioFrameCount(format.sampleRate / 10)
-            for _ in 0..<Int(file.length / Int64(frames)) + 30 {
-                guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return }
-                if (try? file.read(into: buffer, frameCount: frames)) == nil || buffer.frameLength == 0 {
-                    buffer.frameLength = frames // silence after the recording
-                    for c in 0..<Int(format.channelCount) { buffer.floatChannelData?[c].update(repeating: 0, count: Int(frames)) }
-                }
-                sink(buffer)
-                Thread.sleep(forTimeInterval: 0.1)
-            }
-        }
-    }
-
     /// Ends the take and delivers what was heard. The recognizer gets up to 2 s to send its final text.
     func finishNow() {
         guard let recognizer else { end(error: nil); return }
@@ -261,7 +255,7 @@ final class SpeechInput {
         silenceTimer?.invalidate()
         stopAudio()
         recognizer.finish()
-        finalTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+        finalTimer = Timer.scheduledTimer(withTimeInterval: keepsOpen ? 4 : 2, repeats: false) { [weak self] _ in
             Task { @MainActor in self?.end(error: nil) }
         }
     }
@@ -288,23 +282,5 @@ final class SpeechInput {
         let callback = onEnd
         onEnd = nil
         callback?(error == nil ? latest : nil, error)
-    }
-
-    private static func authorized(speech needsSpeech: Bool) async -> Bool {
-        if needsSpeech {
-            let speech = await withCheckedContinuation { c in
-                SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) }
-            }
-            guard speech else { return false }
-        }
-        return await AVCaptureDevice.requestAccess(for: .audio)
-    }
-
-    nonisolated private static func rms(_ buffer: AVAudioPCMBuffer) -> CGFloat {
-        guard let data = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return 0 }
-        var sum: Float = 0
-        for i in 0..<Int(buffer.frameLength) { sum += data[i] * data[i] }
-        let rms = sqrt(sum / Float(buffer.frameLength))
-        return CGFloat(min(1, rms * 12))
     }
 }

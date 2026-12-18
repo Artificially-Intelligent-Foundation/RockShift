@@ -24,6 +24,8 @@ final class VoiceSession {
     var delivery: Task<Void, Never>?
     /// The vocabulary of the take in progress, also given to the rewrite.
     var vocabulary: [String] = []
+    /// Realtime audio: the service sends what it hears to the agent, so takes are never delivered here.
+    var direct = false
 }
 
 extension HUDModel {
@@ -61,6 +63,7 @@ extension HUDModel {
     }
 
     private var languageLine: String {
+        if settings.speechEngine == LiveAudio.engine { return String(ui: "Listening · Realtime audio · Gemini Live") }
         if case .doubao = engine { return String(ui: "Listening · Doubao (Volcengine)") }
         if case .mars = engine { return String(ui: "Listening · Mars Voice · cloud") }
         if case .local(let id, _) = engine {
@@ -70,7 +73,13 @@ extension HUDModel {
         return locale.map { String(ui: "Listening in \(SpeechLanguage.displayName($0)) · on this Mac") } ?? ""
     }
 
-    private var engine: SpeechEngine { .preferred(settings) }
+    /// Realtime audio is the command bar's own (onboarding listens with SpeechEngine.preferred, which never picks it).
+    private var engine: SpeechEngine {
+        if settings.speechEngine == LiveAudio.engine {
+            return .live(port: settings.servicePort, pushToTalk: !voice.continuous, context: pointer?.json) { [weak self] in self?.liveEvent($0) }
+        }
+        return .preferred(settings)
+    }
 }
 
 extension SpeechEngine {
@@ -99,6 +108,7 @@ extension HUDModel {
         capturePointer()
         text = ""
         voice.takeStarted = Date()
+        voice.direct = settings.speechEngine == LiveAudio.engine
         voice.vocabulary = Vocabulary.collect(extra: settings.vocabulary)
         let fixes = settings.vocabulary
         voice.speech.start(
@@ -125,7 +135,7 @@ extension HUDModel {
         let heard = Vocabulary.correct(final ?? "", extra: settings.vocabulary).trimmingCharacters(in: .whitespacesAndNewlines)
         let age = Date().timeIntervalSince(voice.takeStarted)
         voice.quickEmptyTakes = heard.isEmpty && age < 1.5 ? voice.quickEmptyTakes + 1 : 0
-        if !heard.isEmpty { deliver(heard) }
+        if !heard.isEmpty, !voice.direct { deliver(heard) }
         // A dropped connection after a while is retried; one that fails at once ends voice mode.
         let recoverable = error == nil ? voice.quickEmptyTakes < 3 : age > 5
         if voice.continuous, recoverable {

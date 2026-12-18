@@ -17,6 +17,7 @@
 //                      a task from another app (tasks.js, docs/agent-task.md): 409 while any run is in progress
 //   GET  /agent/task?run_id=  -> {run_id, state, text, turns, pending: [approval], steps}
 //   POST /agent/task/approve {run_id, approval_id, allow, reason?} -> {run_id, approval_id, allow}
+//   WS   /agent/audio  raw microphone audio (PCM16, 16 kHz) straight to the executing agent: audio.js
 //   GET  /events       SSE; each `data:` line is one JSON event with `type` and `run_id`.
 //                      Replays kept events after Last-Event-ID (or ?after=); without one, replays the
 //                      events of ?run_id= or of the run in progress, so a HUD that subscribes just

@@ -765,3 +765,13 @@
 "Cloud" = "雲端";
 "Sign in with a plan that includes Mars-Live to use it." = "登入並擁有包含 Mars-Live 的方案後才能使用。";
 "The built-in agent plans with Mars-Live 1.0 and sees the window it works on as video, at most 1 frame per second. It uses your plan's credits; no API key is needed. Use Save and restart service to apply." = "內建代理程式改用 Mars-Live 1.0 規劃，並以影像方式看到它正在操作的視窗，每秒最多 1 格。使用方案點數，無需 API 金鑰。按「儲存並重新啟動服務」後生效。";
+
+/* Realtime audio: the microphone straight to the agent (LiveAudio.swift, HUDModel+LiveAudio.swift) */
+"Realtime audio · Gemini Live" = "即時原聲 · Gemini Live";
+"Direct" = "直連";
+"Realtime audio" = "即時原聲";
+"Listening · Realtime audio · Gemini Live" = "聆聽中 · 即時原聲 · Gemini Live";
+"Heard: %@" = "聽到：%@";
+"Realtime audio: %@" = "即時原聲：%@";
+"Send my voice straight to the agent (Gemini Live)" = "把我的聲音直接交給代理程式（Gemini Live）";
+"No speech recognizer and no intent check: Gemini Live hears you and starts, corrects or stops the task itself, about a second after you stop talking. A Live video planner hears you directly while it works. Uses the Gemini API key from Settings > Model > Live video; your audio goes to Google while voice input is on." = "不經過語音辨識，也不做意圖判斷：Gemini Live 直接聽你說話，在你說完約一秒後自行開始、修正或停止任務。規劃器為即時影像時，它在執行中直接聽你說。使用「設定 > 模型 > 即時影像」中的 Gemini API 金鑰；語音輸入開啟期間，你的音訊會傳送給 Google。";

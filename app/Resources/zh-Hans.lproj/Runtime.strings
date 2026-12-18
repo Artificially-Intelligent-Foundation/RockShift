@@ -58,3 +58,7 @@
 "Mars Voice is unavailable right now" = "Mars 语音暂时不可用";
 "Mars Voice could not be reached" = "无法连接 Mars 语音";
 "Mars Voice could not hear that. Try again" = "Mars 语音没有听清，请再说一次";
+
+/* Realtime audio (src/voice/live.js, src/agent/listener.js) */
+"Realtime audio needs a Gemini Live key: add it under Settings > Model > Live video." = "实时原声需要 Gemini Live 密钥：请在 设置 > 模型 > 实时视频 中添加。";
+"Gemini Live keeps closing the voice session" = "Gemini Live 反复关闭语音会话";

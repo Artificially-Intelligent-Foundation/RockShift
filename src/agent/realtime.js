@@ -23,6 +23,11 @@
 // account's hosted live session at baseUrl with the device token as a bearer header, never in the URL.
 // Its refusals are close codes 4000 + an HTTP status (4401 sign in again, 4402 no plan or credits used up)
 // with the message to show as the reason.
+// Voice (src/agent/audio.js): while a run works, the user's microphone can stream into the same session
+// (sendAudio). Live's own voice activity detection turns speech into a user turn, and its input transcription
+// is only shown. Speech while tool calls wait cancels them (toolCallCancellation, measured 2026-12-18): the
+// steps still running are aborted through onCancel, their responses are not sent, and the answer to the
+// speech, which may arrive while no turn waits, is kept (backlog) and read by the next turn.
 import { resolveApiKey } from "../config.js";
 
 const URL_BASE = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
@@ -41,6 +46,32 @@ export class RealtimeBrain {
     this.video = cfg.video === false ? null : { fps: cfg.video?.fps ?? 1, maxWidth: cfg.video?.maxWidth ?? 1024, ...(cfg.video?.minTiles != null && { minTiles: cfg.video.minTiles }) };
     this.usage = { prompt: 0, response: 0, image: 0, turns: 0 }; // summed over the run's generations
     this.idleMs = cfg.idleMs ?? 45000; // silence while waiting for an answer before a nudge (turn below)
+    this.backlog = []; // Live messages that arrived while no turn waited (an answer to speech)
+    this.cancelled = new Set(); // tool call ids Live cancelled: their responses are not sent
+    this.onLive = null; // every Live message, for the voice route (input transcription)
+    this.onCancel = null; // Live cancelled the calls whose steps are running (the user spoke)
+  }
+
+  // Microphone audio (base64 PCM16, 16 kHz mono) into the open session; false while there is none.
+  sendAudio(data) {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    this.ws.send(JSON.stringify({ realtimeInput: { audio: { data, mimeType: AUDIO_MIME } } }));
+    return true;
+  }
+
+  // A Live message: cancelled calls are noted, and one that no turn waits for is kept for the next turn. The
+  // backlog starts with something said or done: the bare turnComplete that follows a toolCall belongs to the
+  // turn that call ended, and would end the next turn empty.
+  receive(v) {
+    this.addUsage(v.usageMetadata);
+    this.onLive?.(v);
+    for (const id of v.toolCallCancellation?.ids ?? []) this.cancelled.add(id);
+    if (this.handlers) return this.handlers(v);
+    if (v.toolCallCancellation) this.onCancel?.();
+    const sc = v.serverContent;
+    const content = v.toolCall || v.toolCallCancellation || sc?.interrupted || sc?.modelTurn || sc?.outputTranscription || sc?.inputTranscription;
+    if (content || (this.backlog.length && sc)) this.backlog.push(v);
+    if (this.backlog.length > 200) this.backlog.shift();
   }
 
   // Live reports each generation's use in usageMetadata, next to its turnComplete (which comes after
@@ -76,6 +107,8 @@ export class RealtimeBrain {
       model: this.model,
       generationConfig: { responseModalities: [this.modality] },
       ...(this.modality === "AUDIO" && { outputAudioTranscription: {} }),
+      inputAudioTranscription: {}, // what the user says into the session, shown while they speak
+      realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: SILENCE_MS } },
       ...(this.video && { contextWindowCompression: { slidingWindow: {} } }),
       ...(system && { systemInstruction: { parts: [{ text: system }] } }),
       tools: [{ functionDeclarations: tools.map((t) => ({ name: t.function.name, description: t.function.description, parameters: t.function.parameters })) }],
@@ -85,11 +118,13 @@ export class RealtimeBrain {
       ws.onmessage = async (m) => { const v = JSON.parse(await text(m.data)); if (v.setupComplete) ok(); };
       ws.onclose = (e) => fail(closeError(this.name, e, "closed during setup"));
     });
-    ws.onmessage = async (m) => { const v = JSON.parse(await text(m.data)); this.addUsage(v.usageMetadata); this.handlers?.(v); };
+    ws.onmessage = async (m) => this.receive(JSON.parse(await text(m.data)));
     ws.onclose = (e) => { this.ws = null; this.handlers?.({ closed: { code: e.code, reason: e.reason } }); };
     if (this.closed) { ws.close(); throw new Error(`${this.name}: closed`); }
     this.ws = ws;
     this.frameAt = null; // frames of an earlier session are not in this one
+    this.backlog = [];
+    this.cancelled.clear();
     this.sent = messages.findIndex((m) => m.role !== "system");
   }
 
@@ -110,8 +145,9 @@ export class RealtimeBrain {
     this.sent = messages.length;
     // A new session (first turn, or after an interrupt closed the old one) has no pending tool
     // calls, so earlier tool results travel as user text instead of tool responses.
-    const responses = reconnect ? [] : fresh.filter((m) => m.role === "tool").map((m) => ({ id: m.tool_call_id, name: this.names?.[m.tool_call_id] ?? "tool", response: { result: m.content } }));
-    const parts = fresh.filter((m) => m.role === "user" || (reconnect && m.role === "tool"))
+    const responses = reconnect ? [] : fresh.filter((m) => m.role === "tool" && !this.cancelled.has(m.tool_call_id)).map((m) => ({ id: m.tool_call_id, name: this.names?.[m.tool_call_id] ?? "tool", response: { result: m.content } }));
+    // Words heard in this session (kind "voice") are already in it as audio.
+    const parts = fresh.filter((m) => (m.role === "user" && (reconnect || m.meta?.kind !== "voice")) || (reconnect && m.role === "tool"))
       .flatMap((m) => (m.role === "tool" ? [{ text: `Tool result: ${m.content}` }] : toParts(m.content)));
     if (this.video && this.frameAt && responses.length && !parts.length) parts.push({ text: VIDEO_TURN });
     // The newest frame rides in the user turn itself: realtimeInput is not ordered against client
@@ -124,6 +160,8 @@ export class RealtimeBrain {
     const calls = [];
     // Tool responses plus new user input in one turn yield two completions; the first is empty.
     let interrupted = responses.length > 0 && parts.length > 0;
+    // Nothing sent: the turn waits for the answer to speech, which comes soon or not at all.
+    const quiet = !responses.length && !parts.length;
     this.names ??= {};
     return new Promise((ok, fail) => {
       // Live sometimes goes silent while we wait (a run on Notes, 2026-12-18: an empty completion, then nothing
@@ -139,7 +177,7 @@ export class RealtimeBrain {
           interrupted = false;
           this.ws?.send(JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text: NUDGE }] }], turnComplete: true } }));
           arm();
-        }, this.idleMs);
+        }, quiet && !nudged ? Math.min(this.idleMs, 15000) : this.idleMs);
       };
       const end = (v, e) => { clearTimeout(idle); this.handlers = null; signal?.removeEventListener("abort", abort); e ? fail(e) : ok(v); };
       arm();
@@ -161,17 +199,22 @@ export class RealtimeBrain {
         // A generation cut short by our new input reports interrupted, and its turnComplete
         // carries nothing: the answer to the new input follows, so wait for that one.
         // Text it said before the cut belongs to the dropped generation, not to the answer.
-        if (sc?.interrupted) { interrupted = true; out = ""; return; }
+        if (sc?.interrupted || v.toolCallCancellation) { interrupted = true; out = ""; return; }
         if (sc?.turnComplete && !out && !calls.length && interrupted) { interrupted = false; return; }
         // Live waits for tool responses after a toolCall, so that ends this turn too.
         if (sc?.turnComplete || v.toolCall) end({ text: out.trim(), toolCalls: calls, finishReason: v.toolCall ? "tool_calls" : "stop", ms: Date.now() - t0, firstTokenMs });
       };
+      for (const v of this.backlog.splice(0)) this.handlers?.(v);
     });
   }
 
   // Ends the session; also one still being set up, which closes itself when setup completes.
-  close() { this.closed = true; this.ws?.close(); this.ws = null; }
+  close() { this.closed = true; this.onLive = this.onCancel = null; this.ws?.close(); this.ws = null; }
 }
+
+export const AUDIO_MIME = "audio/pcm;rate=16000";
+// The pause that ends a spoken turn (Live's default measured about 1.2 s on 2026-12-18).
+export const SILENCE_MS = 500;
 
 export const NUDGE = "(Continue with the task.)";
 

@@ -21,6 +21,7 @@ import { Cloud } from "./account/cloud.js";
 import { accountRoute, accountCallback } from "./account/routes.js";
 import { VoiceModels } from "./voice/models.js";
 import { voiceRoute, voiceUpgrade } from "./voice/routes.js";
+import { audioUpgrade } from "./agent/audio.js";
 import { doctorLines } from "./executor/native/doctor.js";
 
 const GENERIC_UA = /^(node|undici|curl|python|axios|got|fetch|mozilla)/i;
@@ -131,7 +132,8 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
     const url = new URL(req.url, `http://${req.headers.host}`);
     const auth = req.headers.authorization ?? (url.searchParams.get("token") ? `Bearer ${url.searchParams.get("token")}` : undefined);
     if (token && auth !== `Bearer ${token}`) { socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
-    if (!voiceUpgrade(req, socket, url, voice, (m) => rt.log(m), rt.account)) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
+    const log = (m) => rt.log(m);
+    if (!voiceUpgrade(req, socket, url, voice, log, rt.account) && !audioUpgrade(req, socket, url, runs, log)) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
   });
   http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
   const stop = async () => { clearInterval(skillsTimer); voice.stop(); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };

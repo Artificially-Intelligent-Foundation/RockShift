@@ -1,5 +1,5 @@
 // Settings > Voice: first the voice model cards (VoiceLocalSection: local, built-in and online, to
-// download, use, set up or delete), then listen on open, the vocabulary and the rewrite.
+// download, use, set up or delete), then realtime audio, listen on open, the vocabulary and the rewrite.
 import SwiftUI
 
 struct VoiceSettingsSection: View {
@@ -11,6 +11,13 @@ struct VoiceSettingsSection: View {
         // The models come first: picking one is what this page is for (the command bar's Voice capsule
         // picks among the same ones). Each card holds its own settings (Apple's language, Doubao's keys).
         VoiceLocalSection(settings: settings, local: local)
+        Section("Realtime audio") {
+            Toggle("Send my voice straight to the agent (Gemini Live)", isOn: Binding(
+                get: { settings.speechEngine == LiveAudio.engine },
+                set: { settings.speechEngine = $0 ? LiveAudio.engine : "apple" }))
+            Text("No speech recognizer and no intent check: Gemini Live hears you and starts, corrects or stops the task itself, about a second after you stop talking. A Live video planner hears you directly while it works. Uses the Gemini API key from Settings > Model > Live video; your audio goes to Google while voice input is on.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
         Section("Voice") {
             Toggle("Start listening when the command bar opens", isOn: $settings.listenOnOpen)
             VocabularyRow(settings: settings)

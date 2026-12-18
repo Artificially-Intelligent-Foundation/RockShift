@@ -156,7 +156,7 @@ final class HUDModel: ObservableObject {
         focusRequest += 1
     }
 
-    private func begin(_ line: String) {
+    func begin(_ line: String) {
         // A run this one replaces (a new task while running) must not finish it with its late events.
         if let runID { ended.insert(runID) }
         pending.removeAll()
@@ -198,7 +198,7 @@ final class HUDModel: ObservableObject {
     }
 
     /// The service answered with the run's id: corrections typed meanwhile go to it as steers.
-    private func started(_ id: String) {
+    func started(_ id: String) {
         guard phase == .running, runID == nil else {
             // The run already ended (its events beat the HTTP answer): it is the one to continue.
             if phase != .running { lastRunID = startFresh ? nil : id }
@@ -249,7 +249,7 @@ final class HUDModel: ObservableObject {
     func previewThread(lastRun: String?, transcript lines: [String]) { lastRunID = lastRun; transcript = lines }
 
     /// Adds a line to the transcript (skipping a repeat) and ends any streamed text line.
-    private func note(_ line: String) {
+    func note(_ line: String) {
         streaming = false
         guard transcript.last != line else { return }
         transcript.append(line)

@@ -1,6 +1,6 @@
 // The Voice capsule at the left of the command bar's status row: a GlassDropdown that picks, with
 // checkmarks, the voice input model (Apple on this Mac, Mars Voice in the account's cloud, Doubao streaming ASR
-// 2.0 on Volcengine, or a local model downloaded in Settings) and, for Apple, the recognition language. Picking Doubao without
+// 2.0 on Volcengine, realtime audio straight to the agent through Gemini Live, or a local model downloaded in Settings) and, for Apple, the recognition language. Picking Doubao without
 // an App ID and Access Token, or asking for more local models, opens Settings > Voice, where each model
 // is set up.
 import SwiftUI
@@ -54,6 +54,7 @@ struct VoiceMenu: View {
             settings.speechEngine = "doubao"
             if !doubaoReady { showVoiceSettings() }
         }
+        pick(Text("Realtime audio · Gemini Live"), LiveAudio.engine, dismiss, detail: Text("Direct"))
         ForEach(local.installed) { m in
             pick(Text(verbatim: m.displayName), LocalVoiceModels.prefix + m.id, dismiss, detail: Text("Local"))
         }
@@ -117,6 +118,7 @@ struct VoiceMenu: View {
         if settings.speechEngine == "doubao" {
             return doubaoReady ? String(ui: "Doubao 2.0") : String(ui: "Doubao · not set up")
         }
+        if settings.speechEngine == LiveAudio.engine { return String(ui: "Realtime audio") }
         if settings.speechEngine == MarsVoice.engine {
             return mars.available ? String(ui: "Mars Voice") : String(ui: "Mars Voice · sign in")
         }
