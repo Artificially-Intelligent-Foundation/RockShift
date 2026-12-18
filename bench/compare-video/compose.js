@@ -8,7 +8,8 @@
 // results.json (a tool with any row in <out> uses only <out>'s rows); --label <tool>=<text> puts a
 // pill with that text beside the tool's pane name and scoreboard column (repeatable); --height <px>
 // scales the clips down on VideoToolbox (scale_vt) after composing; --codec h264 encodes with
-// h264_videotoolbox instead of hevc_videotoolbox.
+// h264_videotoolbox instead of hevc_videotoolbox; --bitrate <rate> sets the video bitrate (default 10M at
+// 1080p, 24M above); --privacy <file> blurs the boxes privacy.js found; --dest <dir> writes the clips there.
 //
 // A scenario clip is 3840x2160: the instruction on top, then OpenSkydive | Skydive | Freefall,
 // each pane labelled with the tool and its model. The panes are synced at t0 (the moment each
@@ -17,7 +18,7 @@
 // badge with the pane outlined in the same colour. A pane whose tool ended early holds its last
 // frame. The reel joins the scenario clips (scenarios/index.js order, else --order, else results
 // order) and ends on a scoreboard card. Decoding, scaling and encoding run on VideoToolbox.
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ORDER, SET, TOOLS } from "./drivers/index.js";
@@ -35,8 +36,12 @@ const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const HEIGHT = Number(flag("--height") ?? 0);
 const H264 = flag("--codec") === "h264";
+// --privacy <file>: boxes privacy.js found, per take file, blurred only while they show.
+const PRIVACY = flag("--privacy") ? JSON.parse(readFileSync(flag("--privacy"), "utf8")) : {};
+// --dest <dir>: write the clips there instead of <out>/composed (a public cut beside the private one).
+const composedDir = (out) => flag("--dest") ?? join(out, "composed");
 const encFor = (h264) => [...(h264 ? ["-c:v", "h264_videotoolbox"] : ["-c:v", "hevc_videotoolbox", "-tag:v", "hvc1"]),
-  "-b:v", HEIGHT && HEIGHT <= 1080 ? "10M" : "24M", "-pix_fmt", "nv12", "-r", String(FPS)];
+  "-b:v", flag("--bitrate") ?? (HEIGHT && HEIGHT <= 1080 ? "10M" : "24M"), "-pix_fmt", "nv12", "-r", String(FPS)];
 const ENC = encFor(H264);
 // --label osd=第二轮 (repeatable): {tool: text}.
 const LABELS = Object.fromEntries(args.flatMap((a, i) => (a === "--label" && args[i + 1]?.includes("=") ? [args[i + 1].split(/=(.*)/s).slice(0, 2)] : [])));
@@ -57,7 +62,7 @@ async function finish(src, dst, enc = ENC) {
 // own shortcut names in the library grid and the folder list; game-2048: Chrome's bookmarks bar
 // (lead, 2026-12-17). Anything another
 // window shows over these areas is blurred as well.
-const BLUR = {
+export const BLUR = {
   "shortcuts-build": [{ x: 262, y: 255, w: 520, h: 1070 }, { x: 25, y: 470, w: 215, h: 170 }],
   // Chrome's bookmarks bar (a bookmark title of the user's), measured at y 132-173 in the takes.
   "game-2048": [{ x: 0, y: 128, w: 800, h: 50 }],
@@ -152,6 +157,12 @@ export async function composeScenario(out, id, rows) {
     const blurs = (BLUR[id] ?? []).map((r, j) => {
       const [x, y, w, h] = [r.x, r.y, r.w, r.h].map((v) => Math.round(v * k / 2) * 2);
       return `split[bk${i}${j}][bs${i}${j}];[bs${i}${j}]crop=${w}:${h}:${x}:${y},boxblur=12:2[bb${i}${j}];[bk${i}${j}][bb${i}${j}]overlay=${x}:${y}:format=yuv420,`;
+    }).join("") + (PRIVACY[t.row.file] ?? []).map((r, j) => {
+      const [x, y] = [r.x, r.y].map((v) => Math.round(v * k / 2) * 2);
+      const w = Math.max(8, Math.min(Math.round(r.w * k / 2) * 2, PANE_W - x)), h = Math.max(8, Math.min(Math.round(r.h * k / 2) * 2, PANE_H - y));
+      const lr = Math.max(1, Math.min(12, Math.floor(Math.min(w, h) / 2) - 1)), cr = Math.max(1, Math.floor(Math.min(w, h) / 4) - 1);
+      const on = `enable='between(t,${(r.from_s - start).toFixed(2)},${(r.to_s - start).toFixed(2)})'`;
+      return `split[pk${i}${j}][ps${i}${j}];[ps${i}${j}]crop=${w}:${h}:${x}:${y},boxblur=${lr}:2:${cr}:2[pb${i}${j}];[pk${i}${j}][pb${i}${j}]overlay=${x}:${y}:format=yuv420:${on},`;
     }).join("");
     // blur_ranges (set by hand in results.json, recording seconds): the whole pane is blurred then,
     // e.g. a tool opened a file browser with personal file names.
@@ -164,7 +175,7 @@ export async function composeScenario(out, id, rows) {
     idx++;
   });
   chains.push(`${last}[1:v]overlay=0:${BAND_Y}:eof_action=repeat,format=nv12[out]`);
-  const dir = join(out, "composed");
+  const dir = composedDir(out);
   mkdirSync(dir, { recursive: true });
   const file = join(dir, `${id}.mp4`);
   const big = join(tmp, "full.mp4");
@@ -206,9 +217,9 @@ async function scoreboard(out, ids, rows, enc = ENC) {
     const med = v.length ? (v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) : undefined;
     items.push(text(`${s.pass}/${ids.length}${med !== undefined ? ` · median ${med.toFixed(1)} s` : ""}`, colX(i), ty + 10, 44, "#ffffff", "mono", "center"));
   });
-  const png = join(out, "composed", "scoreboard.png");
+  const png = join(composedDir(out), "scoreboard.png");
   await drawCards([{ file: png, w: W, h: H, bg: BG, items }]);
-  const clip = join(out, "composed", "scoreboard.mp4");
+  const clip = join(composedDir(out), "scoreboard.mp4");
   const big = join(tmpdir(), `osd-scoreboard-${process.pid}.mp4`);
   await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-loop", "1", "-framerate", String(FPS), "-t", "8", "-i", png, ...enc, "-y", big]);
   await finish(big, clip, enc);
@@ -221,7 +232,7 @@ async function reel(out, rows) {
   const ids = (order.length ? order : have).filter((id) => have.includes(id));
   const clips = [];
   for (const id of ids) {
-    const f = join(out, "composed", `${id}.mp4`);
+    const f = join(composedDir(out), `${id}.mp4`);
     if (!existsSync(f)) await composeScenario(out, id, rows);
     clips.push(f);
   }
@@ -229,7 +240,7 @@ async function reel(out, rows) {
   clips.push(await scoreboard(out, ids, rows, first ? encFor(first === "h264") : ENC));
   const list = join(tmpdir(), `osd-reel-${process.pid}.txt`);
   writeFileSync(list, clips.map((c) => `file '${c.replace(/'/g, "'\\''")}'`).join("\n") + "\n");
-  const file = join(out, "composed", "reel.mp4");
+  const file = join(composedDir(out), "reel.mp4");
   await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-hwaccel", "videotoolbox", "-f", "concat", "-safe", "0", "-i", list,
     ...ENC, "-movflags", "+faststart", "-y", file], { timeout: 3600000 });
   rmSync(list, { force: true });
@@ -242,11 +253,11 @@ async function main() {
   const own = readRows(out), base = flag("--base") ? readRows(flag("--base")) : [];
   const mine = new Set(own.map((r) => r.tool));
   const rows = [...base.filter((r) => !mine.has(r.tool)), ...own];
-  const id = args.find((a, i) => !a.startsWith("--") && !["--out", "--order", "--base", "--label", "--height", "--codec"].includes(args[i - 1]));
+  const id = args.find((a, i) => !a.startsWith("--") && !["--out", "--order", "--base", "--label", "--height", "--codec", "--privacy", "--dest", "--bitrate"].includes(args[i - 1]));
   const res = args.includes("--reel") ? await reel(out, rows) : id ? await composeScenario(out, id, rows) : null;
   if (!res) { console.error("usage: compose.js <scenario> | --reel [--order a,b,c] [--out <dir>]"); return 2; }
   console.log(JSON.stringify(res, null, 1));
   return 0;
 }
 
-main().then((c) => process.exit(c), (e) => { console.error(e.stack || e.message); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) main().then((c) => process.exit(c), (e) => { console.error(e.stack || e.message); process.exit(1); });

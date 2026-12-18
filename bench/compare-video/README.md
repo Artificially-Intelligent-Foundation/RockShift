@@ -99,3 +99,34 @@ point the takes at it with `OPENSKYDIVE_URL=http://127.0.0.1:18795`, and start t
 port with `OPENSKYDIVE_PORT=18795 openskydive claude`. A take the harness broke (recorder or fixture error)
 is kept in the rows as `harness_error` and left out of every statistic. `node bench/site-live.js
 <dir>/brains-summary.json` writes the site pages and `site/benchmarks/live-video.json`.
+
+## Public cut (openskydive.bot)
+
+The site page `benchmarks-everyday.html` shows the current round with every kept take on video. The private
+side-by-side clips can show what the recording masks missed (a home path in a browser address bar, a
+bookmarks bar, an account chip), so the public videos are cut again with a privacy pass:
+
+```sh
+# 1. find personal text in every kept take (Vision OCR at full size, every 0.5 s) -> boxes and times
+node bench/compare-video/privacy.js <first round dir> <current round dir> --out <dir>/public-blur.json
+# 2. side-by-side clips and the reel, blurred where those boxes show, H.264 for every browser
+node bench/compare-video/compose.js --reel --out <current round dir> --base <first round dir> \
+  --privacy <dir>/public-blur.json --dest <public dir> --height 1080 --codec h264 --bitrate 4M
+# 3. raw takes: each kept take whole, blurred the same way
+node bench/compare-video/export-raw.js --out <current round dir> --base <first round dir> \
+  --privacy <dir>/public-blur.json --dest <public dir>/raw
+# 4. summary and pages (all three languages, bench/results/everyday.json, site/benchmarks/everyday.json)
+node bench/compare-video/summary.js --base <first round dir> --round 1=<dir> --round 2=<dir> ... --out <dir>/summary.json
+node bench/site-everyday.js <dir>/summary.json --media <URL of the public dir>
+```
+
+`privacy.js`'s pattern (`PRIVATE`) covers home paths, the account name, e-mail addresses, the browser's account
+chip and bookmarks bar (blurred across the whole bar) and iCloud document lists. Every public video is still looked
+at frame by frame (contact sheet) before it is uploaded: OCR can miss a frame. The videos are not in this
+repository; they are uploaded beside the site, and the page links them. The summary lists discarded takes by
+reason category only, never their free-text note, which can name what was on screen.
+
+Retakes follow one rule: a fair failure is never retried; a take is discarded and recorded again only when the
+harness broke it (another window or dialog in the region, a locked screen, an instruction that never reached the
+tool, a usage pause, our setup error, or a voice command that replaced the run), and the discarded row stays in
+`results.json` with its reason. A take that showed personal data is discarded and never published.
