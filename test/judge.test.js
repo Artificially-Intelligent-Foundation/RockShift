@@ -95,3 +95,9 @@ test("a judge error or a reply without a verdict lets the answer stand, and is t
   assert.equal(await seen().review(tools, { brain: new ScriptBrain([{ text: "Looks fine." }]), said: ["x"], emit: (e) => events.push(e) }, "done"), null);
   assert.deepEqual(events.map((e) => e.error ?? e.done), ["HTTP 500", null]);
 });
+
+test("the judge does not count an option offered (a menu item, a dialog still open) as applied", () => {
+  const sys = judgeMessages(["Make it a bar chart."], [])[0].content;
+  assert.match(sys, /An option offered is not an option applied/);
+  assert.match(sys, /dialog still on screen means that step has not happened/);
+});

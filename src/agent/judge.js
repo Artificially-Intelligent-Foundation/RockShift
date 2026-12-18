@@ -25,6 +25,9 @@ export const JUDGE_SYSTEM = [
   "4. A part the screen cannot show at all (a file saved to disk, keys pressed some number of times, something sent) counts",
   "   as shown when a visible sign confirms it (a window title naming the file, a changed counter or score), or when nothing",
   "   on screen contradicts it. Never call such a part missing only because it leaves no trace.",
+  "6. An option offered is not an option applied. A menu item, list entry, thumbnail or button named after a value (a type,",
+  "   style or setting) shows only that it can be chosen: the object itself must show the value, or the control must be",
+  "   selected or checked. An Open, Save or other dialog still on screen means that step has not happened yet.",
   "End with one last line, exactly: DONE if every part is shown, or NOT DONE: <the part that is missing or wrong, and what",
   "the state shows instead>.",
 ].join("\n");
