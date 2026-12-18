@@ -27,7 +27,7 @@ struct SkillsSettings: View {
                     } header: {
                         Text(source.title)
                     } footer: {
-                        Text(source.footer).font(.caption).foregroundStyle(.secondary)
+                        Text(source.footer).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
@@ -67,7 +67,8 @@ struct SkillsSettings: View {
             }
         } footer: {
             Text("A skill comes into a task only when your words contain one of its triggers, so the agent reads just the guides that task needs. Your own playbooks win over account skills of the same name, and both win over the built-in ones.")
-                .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
