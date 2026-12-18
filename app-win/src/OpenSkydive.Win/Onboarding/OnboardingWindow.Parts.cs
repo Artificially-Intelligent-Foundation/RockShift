@@ -9,13 +9,9 @@ using Windows.UI;
 
 namespace OpenSkydive.Win.Onboarding;
 
-/// <summary>Drawn parts of the onboarding pages: feature glyphs, key chips, headers and buttons.</summary>
+/// <summary>Drawn parts of the onboarding pages: feature glyphs, key chips, headers, rows and buttons.</summary>
 public sealed partial class OnboardingWindow
 {
-    /// <summary>
-    /// The pages are laid out at a fixed 1000x688 DIP; a work area smaller than that (a 1080p display at 150 %)
-    /// shrinks the whole page to fit instead of cropping its right column and demos.
-    /// </summary>
     private static Grid FitToWindow(Grid page)
     {
         var box = new Viewbox { Stretch = Stretch.None, Child = page };
@@ -52,12 +48,11 @@ public sealed partial class OnboardingWindow
         return host;
     }
 
-    private static FrameworkElement MakeKeyChip(string combo)
+    internal static FrameworkElement MakeKeyChip(string combo)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, MinWidth = 104, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
         foreach (var raw in combo.Split('+', StringSplitOptions.RemoveEmptyEntries))
         {
-            var label = raw;
             sp.Children.Add(new Border
             {
                 Height = 22,
@@ -68,7 +63,7 @@ public sealed partial class OnboardingWindow
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock
                 {
-                    Text = label,
+                    Text = raw,
                     FontSize = 12,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                     Foreground = new SolidColorBrush(Colors.White),
@@ -80,7 +75,7 @@ public sealed partial class OnboardingWindow
         return sp;
     }
 
-    private static LinearGradientBrush MakeHeadlineBrush()
+    internal static LinearGradientBrush MakeHeadlineBrush()
     {
         var b = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0.5), EndPoint = new Windows.Foundation.Point(1, 0.5) };
         b.GradientStops.Add(new GradientStop { Color = Colors.White, Offset = 0 });
@@ -89,7 +84,7 @@ public sealed partial class OnboardingWindow
         return b;
     }
 
-    private static StackPanel MakeHeader(string title, string subtitle)
+    internal static StackPanel MakeHeader(string title, string subtitle)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20 };
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OpenSkydive.png");
@@ -97,29 +92,46 @@ public sealed partial class OnboardingWindow
             row.Children.Add(new Image { Source = new BitmapImage(new Uri(iconPath)), Width = 64, Height = 64 });
 
         var text = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = title, FontSize = 44, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = MakeHeadlineBrush() });
-        text.Children.Add(new TextBlock { Text = subtitle, FontSize = 15, Foreground = new SolidColorBrush(Secondary), TextWrapping = TextWrapping.Wrap });
+        text.Children.Add(new TextBlock { Text = title, FontSize = 42, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = MakeHeadlineBrush() });
+        text.Children.Add(new TextBlock { Text = subtitle, FontSize = 15, Foreground = new SolidColorBrush(Secondary), TextWrapping = TextWrapping.Wrap, MaxWidth = 800 });
         row.Children.Add(text);
         return row;
     }
 
-    private static Button MakePrimaryButton(string text, bool wide, Action onClick)
+    internal static Border MakeTrialPill(string text) => new()
+    {
+        CornerRadius = new CornerRadius(14),
+        Padding = new Thickness(12, 6, 12, 6),
+        Background = new SolidColorBrush(Color.FromArgb(36, Ember.R, Ember.G, Ember.B)),
+        BorderBrush = new SolidColorBrush(Color.FromArgb(72, Peach.R, Peach.G, Peach.B)),
+        BorderThickness = new Thickness(1),
+        HorizontalAlignment = HorizontalAlignment.Left,
+        Child = new TextBlock
+        {
+            Text = text,
+            FontSize = 13,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Peach)
+        }
+    };
+
+    internal static Button MakePrimaryButton(string text, bool wide, Action onClick)
     {
         var grad = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0.5), EndPoint = new Windows.Foundation.Point(1, 0.5) };
         grad.GradientStops.Add(new GradientStop { Color = Flame, Offset = 0 });
         grad.GradientStops.Add(new GradientStop { Color = Ember, Offset = 1 });
 
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        content.Children.Add(new TextBlock { Text = text, FontSize = 19, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        content.Children.Add(new FontIcon { Glyph = "\uE72A", FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(new TextBlock { Text = text, FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        content.Children.Add(new FontIcon { Glyph = "\uE72A", FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
 
         var btn = new Button
         {
             Content = content,
-            Height = 54,
+            Height = 52,
             HorizontalAlignment = wide ? HorizontalAlignment.Stretch : HorizontalAlignment.Right,
-            Padding = new Thickness(32, 0, 32, 0),
-            CornerRadius = new CornerRadius(27),
+            Padding = new Thickness(28, 0, 28, 0),
+            CornerRadius = new CornerRadius(26),
             Background = grad,
             Foreground = new SolidColorBrush(Colors.White),
             BorderBrush = new SolidColorBrush(Color.FromArgb(72, 255, 255, 255)),
@@ -132,11 +144,42 @@ public sealed partial class OnboardingWindow
         return btn;
     }
 
-    /// <summary>
-    /// Wraps a drawn control in a bare Button so UI Automation and the keyboard can find and press it by name
-    /// (a Border or TextBlock with a pointer handler is invisible to both).
-    /// </summary>
-    private static Button MakeAccessibleButton(FrameworkElement face, string name, Action onClick)
+    internal static Button MakeActionPill(string text, Action onClick, bool accent = true)
+    {
+        var face = new Border
+        {
+            Height = 30,
+            CornerRadius = new CornerRadius(15),
+            Padding = new Thickness(12, 0, 12, 0),
+            Background = new SolidColorBrush(accent ? Color.FromArgb(56, Ember.R, Ember.G, Ember.B) : Color.FromArgb(26, 255, 255, 255)),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = text,
+                FontSize = 12,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(accent ? Peach : Colors.White),
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+        return MakeAccessibleButton(face, text, onClick);
+    }
+
+    internal static Button MakeSecondaryLink(string text, Action onClick)
+    {
+        var label = new TextBlock
+        {
+            Text = text,
+            FontSize = 14,
+            FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+            Foreground = new SolidColorBrush(Secondary),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 8, 0, 4)
+        };
+        return MakeAccessibleButton(label, text, onClick);
+    }
+
+    internal static Button MakeAccessibleButton(FrameworkElement face, string name, Action onClick)
     {
         var btn = OpenSkydive.Design.Controls.ControlPalette.CreateBareButton();
         btn.Content = face;
@@ -147,5 +190,78 @@ public sealed partial class OnboardingWindow
         AutomationProperties.SetName(btn, name);
         btn.Click += (_, _) => onClick();
         return btn;
+    }
+
+    internal static void AddApprovalRow(
+        StackPanel host, string glyph, string title, bool ok, string detail,
+        string actionLabel, Action action, bool divider, string? okLabel = null)
+    {
+        if (divider) host.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(20, 255, 255, 255)) });
+        var grid = new Grid { ColumnSpacing = 12, Padding = new Thickness(16, 11, 16, 11) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var tile = new Border
+        {
+            Width = 36,
+            Height = 36,
+            CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
+            Child = new FontIcon { Glyph = glyph, FontSize = 16, Foreground = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+        };
+        grid.Children.Add(tile);
+
+        var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) });
+        text.Children.Add(new TextBlock { Text = detail, FontSize = 11, Foreground = new SolidColorBrush(Secondary), TextWrapping = TextWrapping.Wrap });
+        Grid.SetColumn(text, 1);
+        grid.Children.Add(text);
+
+        FrameworkElement statusEl;
+        if (ok)
+        {
+            var granted = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+            granted.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.StatusGreen) });
+            granted.Children.Add(new TextBlock { Text = okLabel ?? Loc.T("Status_Ready"), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(WindowChrome.StatusGreen) });
+            statusEl = granted;
+        }
+        else
+        {
+            statusEl = MakeActionPill(actionLabel, action);
+        }
+        Grid.SetColumn(statusEl, 2);
+        grid.Children.Add(statusEl);
+        host.Children.Add(grid);
+    }
+
+    internal static Border CreateSceneRow(
+        List<(Border Row, Border Bar, FrameworkElement Icon, TextBlock Title)> list,
+        FrameworkElement lead, string title, int sceneIndex, double textMaxWidth, Action<int> onPick)
+    {
+        var titleBlock = new TextBlock
+        {
+            Text = title, FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+            Foreground = new SolidColorBrush(Secondary), TextWrapping = TextWrapping.Wrap,
+            MaxWidth = textMaxWidth, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center
+        };
+        var row = new Grid { ColumnSpacing = 14 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        lead.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(lead, 0); row.Children.Add(lead);
+        Grid.SetColumn(titleBlock, 1); row.Children.Add(titleBlock);
+        var bar = new Border
+        {
+            Height = 2, Width = 0, CornerRadius = new CornerRadius(1),
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 8, 0, 0), Background = new SolidColorBrush(Ember)
+        };
+        var content = new StackPanel();
+        content.Children.Add(row); content.Children.Add(bar);
+        var wrap = new Border { CornerRadius = new CornerRadius(18), Padding = new Thickness(20, 16, 20, 12), Child = content };
+        wrap.PointerPressed += (_, _) => onPick(sceneIndex);
+        list.Add((wrap, bar, lead, titleBlock));
+        return wrap;
     }
 }

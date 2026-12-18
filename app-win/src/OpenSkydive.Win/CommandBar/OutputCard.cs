@@ -32,6 +32,10 @@ public sealed partial class OutputCard : Grid
     readonly StackPanel transcriptList;
     readonly Button closeDisc;
     readonly Button signIn;
+    readonly TextBlock signInText;
+    readonly Action? onSignIn;
+    readonly Action? onSetup;
+    bool offeringSetup;
     readonly Action onToggleExpand;
     readonly Action onDismiss;
     readonly Action? onDragStarted;
@@ -40,12 +44,14 @@ public sealed partial class OutputCard : Grid
     bool dragged;
 
     public OutputCard(Action onToggleExpand, Action onDismiss, Action? onDragStarted = null, Action? onRequestFocus = null,
-        Action? onSignIn = null)
+        Action? onSignIn = null, Action? onSetup = null)
     {
         this.onToggleExpand = onToggleExpand;
         this.onDismiss = onDismiss;
         this.onDragStarted = onDragStarted;
         this.onRequestFocus = onRequestFocus;
+        this.onSignIn = onSignIn;
+        this.onSetup = onSetup;
 
         MaxWidth = MaxTotalWidth;
         HorizontalAlignment = HorizontalAlignment.Left;
@@ -105,8 +111,8 @@ public sealed partial class OutputCard : Grid
         };
         AutoHideScrollBar.Attach(transcriptScroll);
 
-        // Signed out with no model (code no_model): one press opens Settings > Account (issue #10), as on macOS.
-        signIn = SignInButton(onSignIn);
+        // Signed out with no model (no_model/no_plan) or unready helper (not_ready/permission): one press opens the fix.
+        (signIn, signInText) = SignInButton(() => { if (offeringSetup) this.onSetup?.Invoke(); else this.onSignIn?.Invoke(); });
         var headerLine = new Grid();
         headerLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerLine.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -189,7 +195,9 @@ public sealed partial class OutputCard : Grid
         chevron.Visibility = model.Phase == HudPhase.Running ? Visibility.Visible : Visibility.Collapsed;
 
         closeDisc.Visibility = closable ? Visibility.Visible : Visibility.Collapsed;
-        signIn.Visibility = model.OffersSignIn && !open ? Visibility.Visible : Visibility.Collapsed;
+        offeringSetup = model.OffersSetup && !model.OffersSignIn;
+        signInText.Text = Loc.T(offeringSetup ? "Bar_CheckSetup" : "Bar_SignIn");
+        signIn.Visibility = (model.OffersSignIn || model.OffersSetup) && !open ? Visibility.Visible : Visibility.Collapsed;
         transcriptScroll.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         cardHost.MaxWidth = maxCardW;
         cardHost.Width = open ? maxCardW : double.NaN;
@@ -253,29 +261,15 @@ public sealed partial class OutputCard : Grid
         return canvas;
     }
 
-    static Button SignInButton(Action? onSignIn)
+    static (Button, TextBlock) SignInButton(Action? onAction)
     {
+        var label = new TextBlock { Text = Loc.T("Bar_SignIn"), FontFamily = new FontFamily("Segoe UI Variable Text"), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) };
         var b = ControlPalette.CreateBareButton();
-        b.VerticalAlignment = VerticalAlignment.Center;
-        b.Margin = new Thickness(0, 0, 12, 0);
-        b.Visibility = Visibility.Collapsed;
-        b.Content = new Border
-        {
-            CornerRadius = new CornerRadius(14),
-            Padding = new Thickness(12, 4, 12, 5),
-            Background = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255)),
-            Child = new TextBlock
-            {
-                Text = Loc.T("Bar_SignIn"),
-                FontFamily = new FontFamily("Segoe UI Variable Text"),
-                FontSize = 13,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Colors.White),
-            },
-        };
+        b.VerticalAlignment = VerticalAlignment.Center; b.Margin = new Thickness(0, 0, 12, 0); b.Visibility = Visibility.Collapsed;
+        b.Content = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 4, 12, 5), Background = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255)), Child = label };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Loc.T("Bar_SignInOpen"));
-        b.Click += (_, _) => onSignIn?.Invoke();
-        return b;
+        b.Click += (_, _) => onAction?.Invoke();
+        return (b, label);
     }
 
     static FrameworkElement CreateCloseGlyph()

@@ -494,4 +494,73 @@
   <data name="Notice_Later" xml:space="preserve"><value>Later</value></data>
   <data name="Notice_Support" xml:space="preserve"><value>Chat with support</value></data>
   <data name="Notice_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Onb_GetStarted" xml:space="preserve"><value>Get started</value></data>
+  <data name="Onb_FreeTrialBadge" xml:space="preserve"><value>30-day free trial · 2,000 credits · Mars Voice &amp; Mars-2.0 Flare</value></data>
+  <data name="Onb_AccountTitle" xml:space="preserve"><value>Sign in to start free</value></data>
+  <data name="Onb_AccountSubtitle" xml:space="preserve"><value>Sign in with MarsDataAI to unlock hosted models and voice control right away — no API key or external agent needed.</value></data>
+  <data name="Onb_TrialPillTitle" xml:space="preserve"><value>Free for new accounts</value></data>
+  <data name="Onb_BenefitTrialTitle" xml:space="preserve"><value>30-day free trial · 2,000 credits</value></data>
+  <data name="Onb_BenefitTrialBody" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed.</value></data>
+  <data name="Onb_BenefitModelTitle" xml:space="preserve"><value>Hosted model ready (Mars-2.0 Flare)</value></data>
+  <data name="Onb_BenefitModelBody" xml:space="preserve"><value>Works out of the box across Windows apps without setting up Claude Code, Codex or API keys.</value></data>
+  <data name="Onb_BenefitVoiceTitle" xml:space="preserve"><value>Mars Voice included</value></data>
+  <data name="Onb_BenefitVoiceBody" xml:space="preserve"><value>Real-time Chinese &amp; English speech recognition (0.08 credits/sec only while listening).</value></data>
+  <data name="Onb_AccountChecking" xml:space="preserve"><value>Checking account status…</value></data>
+  <data name="Onb_AccountSignedIn" xml:space="preserve"><value>Signed in</value></data>
+  <data name="Onb_AccountTrialCredits" xml:space="preserve"><value>Free trial: {0} of {1} credits left</value></data>
+  <data name="Onb_AccountPlanCredits" xml:space="preserve"><value>{0} plan: {1} of {2} credits left</value></data>
+  <data name="Onb_AccountNoPlanWarn" xml:space="preserve"><value>Your trial has ended and no paid plan is active. Choose a plan to use hosted models and Mars Voice.</value></data>
+  <data name="Onb_AccountReadyNote" xml:space="preserve"><value>Hosted model and Mars Voice are ready. Click Continue to verify your microphone.</value></data>
+  <data name="Onb_AccountWaitingTitle" xml:space="preserve"><value>Finish signing in in your browser</value></data>
+  <data name="Onb_AccountWaitingBody" xml:space="preserve"><value>Approve the connection on marsdata.ai and this window will update automatically.</value></data>
+  <data name="Onb_AccountSignedOutTitle" xml:space="preserve"><value>Not signed in yet</value></data>
+  <data name="Onb_AccountSignedOutBody" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed: sign in and start.</value></data>
+  <data name="Onb_SignInAction" xml:space="preserve"><value>Sign in and start free trial</value></data>
+  <data name="Onb_SkipSignIn" xml:space="preserve"><value>Skip for now (use your own model or MCP agent)</value></data>
+  <data name="Onb_SetupLeftNote" xml:space="preserve"><value>Checking your microphone and Windows desktop environment so voice control works reliably.</value></data>
+  <data name="Onb_SetupAllReadyNote" xml:space="preserve"><value>Microphone and Windows helper are ready. You can try your first voice command next.</value></data>
+  <data name="Onb_SetupMicNeededTitle" xml:space="preserve"><value>Microphone needs attention</value></data>
+  <data name="Onb_SetupFixNeededTitle" xml:space="preserve"><value>Setup check needed</value></data>
+  <data name="Onb_SetupFixNeededNote" xml:space="preserve"><value>Fix the highlighted item so OpenSkydive can control Windows apps without wasting credits.</value></data>
+  <data name="Req_Microphone" xml:space="preserve"><value>Microphone access</value></data>
+  <data name="Req_MicReady" xml:space="preserve"><value>Microphone detected and allowed</value></data>
+  <data name="Req_MicPrivacyOff" xml:space="preserve"><value>Blocked in Windows Privacy settings. Enable microphone access for desktop apps.</value></data>
+  <data name="Req_MicNoDevice" xml:space="preserve"><value>No microphone detected. Connect one for voice, or continue to type tasks.</value></data>
+  <data name="Req_OpenMicSettings" xml:space="preserve"><value>Open Mic Settings</value></data>
+  <data name="Onb_VoiceTitle" xml:space="preserve"><value>Try your first voice task</value></data>
+  <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>Click the mic button below — or press {0} anywhere — speak one sentence, and watch OpenSkydive do it.</value></data>
+  <data name="Onb_VoiceTryPrompts" xml:space="preserve"><value>Guaranteed Windows examples — speak one or click Try:</value></data>
+  <data name="Onb_Prompt1" xml:space="preserve"><value>Open Calculator and compute 128 times 36</value></data>
+  <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows Calculator · ~5 seconds</value></data>
+  <data name="Onb_Prompt2" xml:space="preserve"><value>Open Notepad and type Hello OpenSkydive</value></data>
+  <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows Notepad · ~5 seconds</value></data>
+  <data name="Onb_Prompt3" xml:space="preserve"><value>Open Settings and check the current system version</value></data>
+  <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows Settings · ~6 seconds</value></data>
+  <data name="Onb_VoiceBillingNote" xml:space="preserve"><value>Mars Voice bills 0.08 credits/sec only while listening. Listening stops automatically when you finish or after 12 s of silence.</value></data>
+  <data name="Onb_VoiceStartBtn" xml:space="preserve"><value>Click to speak</value></data>
+  <data name="Onb_VoiceStopBtn" xml:space="preserve"><value>Stop &amp; send</value></data>
+  <data name="Onb_VoiceTryAnotherBtn" xml:space="preserve"><value>Try another voice task</value></data>
+  <data name="Onb_VoiceReadyTitle" xml:space="preserve"><value>Ready when you are</value></data>
+  <data name="Onb_VoiceReadyDetail" xml:space="preserve"><value>Click the button above and speak one of the examples on the left. Nothing runs until you start.</value></data>
+  <data name="Onb_VoiceSpeakNow" xml:space="preserve"><value>Speak clearly, then pause or click Stop &amp; send…</value></data>
+  <data name="Onb_VoiceReleaseToSend" xml:space="preserve"><value>Pause or click Stop &amp; send to run this task…</value></data>
+  <data name="Onb_VoiceIdleStopped" xml:space="preserve"><value>Stopped listening to save credits</value></data>
+  <data name="Onb_VoiceIdleStoppedHint" xml:space="preserve"><value>No speech was detected for 12 seconds. Click the mic button when you are ready to speak.</value></data>
+  <data name="Onb_VoiceMicFailed" xml:space="preserve"><value>Microphone unavailable</value></data>
+  <data name="Onb_VoiceNothingHeard" xml:space="preserve"><value>Didn't catch that</value></data>
+  <data name="Onb_VoiceTryAgainHint" xml:space="preserve"><value>Click the mic button to try again, or click Try next to any example.</value></data>
+  <data name="Onb_VoiceRunning" xml:space="preserve"><value>Running “{0}”</value></data>
+  <data name="Onb_VoiceExecuting" xml:space="preserve"><value>Working in Windows…</value></data>
+  <data name="Onb_VoiceSuccessTitle" xml:space="preserve"><value>First task completed!</value></data>
+  <data name="Onb_VoiceRunFailed" xml:space="preserve"><value>Task could not run</value></data>
+  <data name="Onb_VoiceServiceError" xml:space="preserve"><value>Could not reach local service</value></data>
+  <data name="Onb_VoiceTryText" xml:space="preserve"><value>Try</value></data>
+  <data name="Onb_VoiceTryTextFallback" xml:space="preserve"><value>Run example by text</value></data>
+  <data name="Onb_GoSignIn" xml:space="preserve"><value>Go to Sign in</value></data>
+  <data name="Onb_VoiceSkip" xml:space="preserve"><value>Skip demo</value></data>
+  <data name="Onb_AdvancedMcpLink" xml:space="preserve"><value>Advanced: Connect your own MCP agent (Claude Code, Codex, Antigravity) ›</value></data>
+  <data name="Bar_CheckSetup" xml:space="preserve"><value>Check setup</value></data>
+  <data name="Agent_NotReady" xml:space="preserve"><value>OpenSkydive's Windows helper is not ready. Open Setup to fix it before running tasks.</value></data>
+  <data name="Onb_VoiceNoMicDetail" xml:space="preserve"><value>Type a task above, or click Try next to any example. Nothing runs until you start.</value></data>
+  <data name="Onb_VoiceTypePlaceholder" xml:space="preserve"><value>Type a task, e.g. Open Calculator…</value></data>
 </root>

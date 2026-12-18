@@ -23,6 +23,7 @@ import { reasoningLevels, reasoningLevel, CLAUDE_MODELS, CLAUDE_EFFORTS, DEFAULT
 import { switchRun } from "./switch.js";
 import { Tasks } from "./tasks.js";
 import { Reach } from "./reach.js";
+import { preflightFor } from "./preflight.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -135,6 +136,7 @@ export class RunManager {
     const run = new AgentRun({
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name), screen: this.rt.screen ?? null, judge: !!this.rt.judge,
+      preflight: preflightFor(this.rt, !!this.brains.planner),
       maxTurns: maxTurns ?? settings.maxTurns,
       system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction) + (this.rt.cloud?.memoryBlock() ?? "") + (drawing ? drawNote(canDraw) : "") + taskNotes(said, { mod: osWords().mod }),
     });

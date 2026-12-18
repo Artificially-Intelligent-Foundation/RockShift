@@ -119,15 +119,21 @@ internal static class SystemPanes
             btnRow.Children.Add(recheckBtn);
             btnRow.Children.Add(onbBtn);
 
+            var micDetail = r.MicScripted
+                ? Loc.T("Req_MicReady")
+                : !r.MicPrivacyAllowed
+                    ? Loc.T("Req_MicPrivacyOff")
+                    : !r.MicDeviceFound
+                        ? Loc.T("Req_MicNoDevice")
+                        : Loc.T("Req_MicReady");
             host.Children.Add(WindowChrome.MakeGroupedCard([
+                MakeCheckRow(Loc.T("Req_Microphone"), r.MicReady, micDetail),
                 MakeCheckRow(Loc.T("Req_Helper"), r.HelperFound,
                     r.HelperFound ? (r.HelperAnswers ? $"{Loc.T("Req_HelperAnswering")} ({r.HelperVersion})" : r.HelperPath) : Loc.T("Req_HelperMissing")),
                 MakeCheckRow(Loc.T("Req_Session"), r.InteractiveSession,
                     r.InteractiveSession ? Loc.Format("Req_SessionOk", r.SessionId) : Loc.T("Req_SessionFail")),
                 MakeCheckRow(Loc.T("Req_Integrity"), r.NormalIntegrity,
-                    r.NormalIntegrity ? Loc.T("Req_IntegrityOk") : Loc.Format("Req_IntegrityWarn", r.IntegrityLevel)),
-                MakeCheckRow(Loc.T("Req_Antigravity"), r.AntigravityFound,
-                    r.AntigravityFound ? r.AntigravityPath : Loc.T("Req_AntigravityMissing"))
+                    r.NormalIntegrity ? Loc.T("Req_IntegrityOk") : Loc.Format("Req_IntegrityWarn", r.IntegrityLevel))
             ]));
             host.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Requirements_NoTccNote")));
             host.Children.Add(WindowChrome.MakeGroupedCard([btnRow]));

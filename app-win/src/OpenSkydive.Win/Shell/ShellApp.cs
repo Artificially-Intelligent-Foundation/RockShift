@@ -34,7 +34,8 @@ public sealed class ShellApp : IDisposable
             {
                 _commandBar = new OpenSkydive.CommandBar.CommandBarHost(
                     Supervisor.BaseUri.ToString().TrimEnd('/'),
-                    onOpenSettings: () => _dispatcher.TryEnqueue(() => ShowSettings(SettingsPanes.TakeRequest() ?? SettingsPaneId.General)));
+                    onOpenSettings: () => _dispatcher.TryEnqueue(() => ShowSettings(SettingsPanes.TakeRequest() ?? SettingsPaneId.General)),
+                    onOpenSetup: () => _dispatcher.TryEnqueue(() => ShowOnboarding(page: OnboardingWindow.PageSetup)));
                 _commandBar.ApplyScale(AppPrefs.Shared.HudScale);
             }
             return _commandBar;
@@ -102,7 +103,7 @@ public sealed class ShellApp : IDisposable
         };
         _tray.ToggleCommandBarRequested += () => _dispatcher.TryEnqueue(() => CommandBar.Toggle());
         _tray.StopRunRequested += () => _dispatcher.TryEnqueue(() => CommandBar.StopRun());
-        _tray.RequirementsRequested += () => _dispatcher.TryEnqueue(() => ShowOnboarding(page: 1));
+        _tray.RequirementsRequested += () => _dispatcher.TryEnqueue(() => ShowOnboarding(page: OnboardingWindow.PageSetup));
         _tray.WhatsNewRequested += () => _dispatcher.TryEnqueue(ShowWhatsNew);
         _tray.SettingsRequested += () => _dispatcher.TryEnqueue(() => ShowSettings());
         _tray.SupportRequested += () => _dispatcher.TryEnqueue(ShowSupport);
@@ -148,10 +149,10 @@ public sealed class ShellApp : IDisposable
                 break;
             case "permissions":
             case "requirements":
-                ShowOnboarding(page: 1);
+                ShowOnboarding(page: OnboardingWindow.PageSetup);
                 break;
             case "onboarding":
-                ShowOnboarding(page: 0);
+                ShowOnboarding(page: OnboardingWindow.PageWelcome);
                 break;
             case "whats-new":
                 ShowWhatsNew();
@@ -224,14 +225,18 @@ public sealed class ShellApp : IDisposable
             _onboarding.Activate();
             return;
         }
-        _onboarding = new OnboardingWindow(page, () =>
-        {
-            if (!AppPrefs.Shared.OnboardingDone) _whatsNew?.MarkSeen();
-            AppPrefs.Shared.OnboardingDone = true;
-            AppPrefs.Shared.Save();
-            _onboarding?.Close();
-            CommandBar.Show(takeFocus: true);
-        });
+        _onboarding = new OnboardingWindow(
+            page,
+            onFinish: () =>
+            {
+                if (!AppPrefs.Shared.OnboardingDone) _whatsNew?.MarkSeen();
+                AppPrefs.Shared.OnboardingDone = true;
+                AppPrefs.Shared.Save();
+                _onboarding?.Close();
+                CommandBar.Show(takeFocus: true);
+            },
+            onOpenAgents: () => ShowSettings(SettingsPaneId.Agents),
+            onOpenAccount: () => ShowSettings(SettingsPaneId.Account));
         _onboarding.Closed += (_, _) => _onboarding = null;
         _onboarding.Activate();
     }
@@ -247,7 +252,7 @@ public sealed class ShellApp : IDisposable
         _settings = new SettingsWindow(
             Supervisor,
             _updates,
-            openOnboarding: () => ShowOnboarding(page: 1),
+            openOnboarding: () => ShowOnboarding(page: OnboardingWindow.PageSetup),
             openSupport: ShowSupport,
             applyScale: scale => CommandBar.ApplyScale(scale),
             initialPane: pane,

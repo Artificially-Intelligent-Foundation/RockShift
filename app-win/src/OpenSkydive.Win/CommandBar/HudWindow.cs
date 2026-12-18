@@ -45,7 +45,7 @@ public sealed partial class HudWindow : IDisposable
     public HudModel Model { get; }
     public bool IsVisible => visible;
 
-    public HudWindow(string serviceUrl = "http://127.0.0.1:18790", Action? onOpenSettings = null)
+    public HudWindow(string serviceUrl = "http://127.0.0.1:18790", Action? onOpenSettings = null, Action? onOpenSetup = null)
     {
         window = new Window { Title = "OpenSkydive Command Bar", SystemBackdrop = backdrop };
         hwnd = WindowNative.GetWindowHandle(window);
@@ -57,6 +57,7 @@ public sealed partial class HudWindow : IDisposable
         outputFloat = new OutputFloat(Model, BarFramePx);
         view = new HudView(Model, board, onOpenSettings ?? (() => { }), ResizeForContent);
         Model.OpenAccount = () => { VoiceMenuCard.RequestAccountPane(); onOpenSettings?.Invoke(); };
+        Model.OpenSetup = onOpenSetup;
         view.DragStarted += BeginWindowDrag;
         view.ScaleRequested += StepScale;
         view.EscapeRequested += HandleEscape;
