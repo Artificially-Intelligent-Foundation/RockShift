@@ -175,6 +175,35 @@
   <data name="Common_Reload" xml:space="preserve"><value>Reload</value></data>
   <data name="Menu_CheckForUpdates" xml:space="preserve"><value>Check for Updates…</value></data>
   <data name="Menu_UpdateAvailable" xml:space="preserve"><value>Update Available (v{0})…</value></data>
+  <data name="Menu_UpdateAndRestart" xml:space="preserve"><value>Update &amp; Restart (v{0})</value></data>
+  <data name="Menu_UpdateDownloading" xml:space="preserve"><value>Downloading v{0} ({1}%)…</value></data>
+  <data name="Menu_UpdateVerifying" xml:space="preserve"><value>Verifying v{0}…</value></data>
+  <data name="Menu_UpdateInstalling" xml:space="preserve"><value>Installing v{0}…</value></data>
+  <data name="Updates_Section" xml:space="preserve"><value>Updates</value></data>
+  <data name="Updates_AutoDownload" xml:space="preserve"><value>Automatically download updates</value></data>
+  <data name="Updates_AutoDownloadNote" xml:space="preserve"><value>Downloads verified updates in the background and installs them when you restart or quit.</value></data>
+  <data name="Update_CurrentVersion" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Update_ReadyTitle" xml:space="preserve"><value>Update Ready</value></data>
+  <data name="Update_AvailableTitle" xml:space="preserve"><value>Update Available</value></data>
+  <data name="Update_DownloadingTitle" xml:space="preserve"><value>Downloading Update…</value></data>
+  <data name="Update_VerifyingTitle" xml:space="preserve"><value>Verifying Update…</value></data>
+  <data name="Update_InstallingTitle" xml:space="preserve"><value>Installing Update…</value></data>
+  <data name="Update_FailedTitle" xml:space="preserve"><value>Update Failed</value></data>
+  <data name="Update_ReadyDetail" xml:space="preserve"><value>OpenSkydive v{0} is ready to install.</value></data>
+  <data name="Update_AvailableDetail" xml:space="preserve"><value>OpenSkydive v{0} is available.</value></data>
+  <data name="Update_DownloadingDetail" xml:space="preserve"><value>Downloading v{0} ({1}%)…</value></data>
+  <data name="Update_VerifyingDetail" xml:space="preserve"><value>Verifying OpenSkydive v{0}…</value></data>
+  <data name="Update_RestartingDetail" xml:space="preserve"><value>Restarting into v{0}…</value></data>
+  <data name="Update_Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Update_InstallAndRestart" xml:space="preserve"><value>Update &amp; Restart</value></data>
+  <data name="Update_Download" xml:space="preserve"><value>Download Update</value></data>
+  <data name="Update_InstallingShort" xml:space="preserve"><value>Installing…</value></data>
+  <data name="Update_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="Update_DownloadFailed" xml:space="preserve"><value>Could not download the update.</value></data>
+  <data name="Update_ChecksumFailed" xml:space="preserve"><value>The downloaded installer failed checksum verification.</value></data>
+  <data name="Update_Blocked" xml:space="preserve"><value>Windows blocked the installer. Download it from the release page instead.</value></data>
+  <data name="Update_InstallFailed" xml:space="preserve"><value>Could not install the update.</value></data>
   <data name="Update_UpToDate" xml:space="preserve"><value>OpenSkydive is up to date</value></data>
   <data name="Update_UpToDateDetail" xml:space="preserve"><value>Version {0} is the newest release.</value></data>
   <data name="Update_Failed" xml:space="preserve"><value>Could not check for updates</value></data>

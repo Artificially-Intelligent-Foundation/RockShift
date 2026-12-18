@@ -29,7 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // A scripted launch (a screenshot or check, maybe of a copy outside /Applications) leaves the login item alone.
         if !scripted { LoginItem.apply() }
         registerHotkeys()
+        UpdateCheck.shared.onPrepareQuit = { [weak self] in self?.supervisor.stopOwnedService() }
         UpdateCheck.shared.start(resultPath: launchOption("--update-result"))
+        NotificationCenter.default.addObserver(forName: UpdateCheck.stateChanged, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { MainMenu.refreshUpdateItem() }
+        }
         NotificationCenter.default.addObserver(forName: AppSettings.hotkeysChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.registerHotkeys() }
         }
@@ -93,6 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ note: Notification) {
         supervisor.stopOwnedService()
+        UpdateCheck.shared.applyOnQuit()
     }
 
     // MARK: Surfaces
@@ -104,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "whatsnew", "whats-new": showWhatsNew(activate: false)
         case "hud": hud.show(takeKey: false)
         case "support": SupportWindow.shared.show(activate: false)
+        case "update": UpdateCheck.shared.previewBanner()
         case "listening": hud.show(takeKey: false); hud.model.previewListening()
         case "running": hud.show(takeKey: false); hud.model.previewRunning()
         case "failed": hud.show(takeKey: false); hud.model.previewFailed()

@@ -11,7 +11,7 @@ namespace OpenSkydive.Win.Settings;
 /// </summary>
 internal static class GeneralPanes
 {
-    public static UIElement BuildGeneral(Action openSupport, Action<double> applyScale)
+    public static UIElement BuildGeneral(UpdateCheck updates, Action openSupport, Action<double> applyScale)
     {
         var prefs = AppPrefs.Shared;
         var root = new StackPanel { Spacing = 4 };
@@ -39,6 +39,19 @@ internal static class GeneralPanes
             WindowChrome.MakeLabeledRow(Loc.T("General_Language"), langPopup)
         ]));
         root.Children.Add(relaunchNote);
+
+        root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Updates_Section")));
+        var autoSwitch = WindowChrome.MakeMacSwitch(prefs.AutoDownloadUpdates, on =>
+        {
+            prefs.AutoDownloadUpdates = on;
+            prefs.Save();
+            updates.OnAutoDownloadToggled(on);
+        });
+        root.Children.Add(WindowChrome.MakeGroupedCard([
+            WindowChrome.MakeLabeledRow(Loc.T("Updates_AutoDownload"), autoSwitch),
+            BuildUpdateStatusRow(updates)
+        ]));
+        root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Updates_AutoDownloadNote")));
 
         root.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("General_BehaviorSection")));
 
@@ -78,6 +91,42 @@ internal static class GeneralPanes
         ]));
         root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("General_HelpDetail")));
         return root;
+    }
+
+    private static UIElement BuildUpdateStatusRow(UpdateCheck updates)
+    {
+        var rel = updates.Release;
+        switch (updates.Stage)
+        {
+            case UpdateStage.Ready when rel != null:
+                var restartBtn = WindowChrome.MakeMacButton(Loc.T("Update_InstallAndRestart"), updates.InstallAndRestart);
+                restartBtn.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 10, 132, 255));
+                restartBtn.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
+                return WindowChrome.MakeLabeledRow(Loc.Format("Update_ReadyDetail", rel.Version), restartBtn);
+            case UpdateStage.Available when rel != null:
+                var dlBtn = WindowChrome.MakeMacButton(Loc.T("Update_Download"), () => _ = updates.DownloadAsync(rel));
+                return WindowChrome.MakeLabeledRow(Loc.Format("Update_AvailableDetail", rel.Version), dlBtn);
+            case UpdateStage.Downloading when rel != null:
+                var pct = (int)Math.Round(updates.Progress * 100);
+                var track = new Border { Width = 120, Height = 6, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(40, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Center };
+                track.Child = new Border { Width = Math.Max(4, 120.0 * pct / 100.0), Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 10, 132, 255)) };
+                return WindowChrome.MakeLabeledRow(Loc.Format("Update_DownloadingDetail", rel.Version, pct), track);
+            case UpdateStage.Verifying when rel != null:
+                return WindowChrome.MakeLabeledRow(Loc.Format("Update_VerifyingDetail", rel.Version), WindowChrome.MakeCaption("…", 13));
+            case UpdateStage.Installing when rel != null:
+                return WindowChrome.MakeLabeledRow(Loc.Format("Update_RestartingDetail", rel.Version), WindowChrome.MakeCaption("…", 13));
+            case UpdateStage.Failed:
+                var retryBtn = WindowChrome.MakeMacButton(
+                    rel != null ? Loc.T("Update_Retry") : Loc.T("Menu_CheckForUpdates"),
+                    () => { if (rel != null) _ = updates.DownloadAsync(rel); else _ = updates.CheckAsync(); });
+                return WindowChrome.MakeLabeledRow(updates.ErrorMessage ?? Loc.T("Update_InstallFailed"), retryBtn);
+            default:
+                var checkBtn = WindowChrome.MakeMacButton(
+                    updates.IsChecking ? Loc.T("Update_Checking") : Loc.T("Menu_CheckForUpdates"),
+                    () => _ = updates.CheckAsync());
+                checkBtn.IsEnabled = !updates.IsChecking;
+                return WindowChrome.MakeLabeledRow(Loc.Format("Update_CurrentVersion", UpdateCheck.Current), checkBtn);
+        }
     }
 
     public static UIElement BuildShortcuts()

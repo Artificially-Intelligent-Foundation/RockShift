@@ -15,6 +15,7 @@ namespace OpenSkydive.Win.Settings;
 public sealed class SettingsWindow : Window
 {
     private readonly ServiceSupervisor _supervisor;
+    private readonly UpdateCheck _updates;
     private readonly ConfigStore _config = new();
     private readonly Action _openOnboarding;
     private readonly Action _openSupport;
@@ -26,9 +27,11 @@ public sealed class SettingsWindow : Window
     private readonly TextBlock _sidebarStatus;
     private SettingsPaneId _selected;
     private string _query;
+    private (UpdateStage Stage, bool Checking, int Pct) _lastUpdateUi;
 
     public SettingsWindow(
         ServiceSupervisor supervisor,
+        UpdateCheck updates,
         Action openOnboarding,
         Action openSupport,
         Action<double> applyScale,
@@ -36,6 +39,7 @@ public sealed class SettingsWindow : Window
         string initialQuery = "")
     {
         _supervisor = supervisor;
+        _updates = updates;
         _openOnboarding = openOnboarding;
         _openSupport = openSupport;
         _applyScale = applyScale;
@@ -167,7 +171,12 @@ public sealed class SettingsWindow : Window
         Content = root;
 
         _supervisor.StateChanged += OnServiceStateChanged;
-        Closed += (_, _) => _supervisor.StateChanged -= OnServiceStateChanged;
+        _updates.StateChanged += OnUpdateStateChanged;
+        Closed += (_, _) =>
+        {
+            _supervisor.StateChanged -= OnServiceStateChanged;
+            _updates.StateChanged -= OnUpdateStateChanged;
+        };
 
         RebuildNav();
         RenderPane();
@@ -199,6 +208,17 @@ public sealed class SettingsWindow : Window
         {
             _sidebarStatus.Text = FormatSidebarServiceLine();
             if (_selected == SettingsPaneId.Service) RenderPane();
+        });
+    }
+
+    private void OnUpdateStateChanged()
+    {
+        var next = (_updates.Stage, _updates.IsChecking, (int)Math.Round(_updates.Progress * 20));
+        if (next == _lastUpdateUi) return;
+        _lastUpdateUi = next;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_selected == SettingsPaneId.General) RenderPane();
         });
     }
 
@@ -281,14 +301,14 @@ public sealed class SettingsWindow : Window
         UIElement body = _selected switch
         {
             SettingsPaneId.Account => BuildAccountPlaceholder(),
-            SettingsPaneId.General => GeneralPanes.BuildGeneral(_openSupport, _applyScale),
+            SettingsPaneId.General => GeneralPanes.BuildGeneral(_updates, _openSupport, _applyScale),
             SettingsPaneId.Shortcuts => GeneralPanes.BuildShortcuts(),
             SettingsPaneId.Voice => VoicePane.Build(this),
             SettingsPaneId.Model => SystemPanes.BuildModel(_config, _supervisor),
             SettingsPaneId.Agents => SystemPanes.BuildAgents(_supervisor),
             SettingsPaneId.Service => SystemPanes.BuildService(_supervisor),
             SettingsPaneId.Requirements => SystemPanes.BuildRequirements(_openOnboarding),
-            _ => GeneralPanes.BuildGeneral(_openSupport, _applyScale)
+            _ => GeneralPanes.BuildGeneral(_updates, _openSupport, _applyScale)
         };
         _detailHost.Children.Add(body);
     }
