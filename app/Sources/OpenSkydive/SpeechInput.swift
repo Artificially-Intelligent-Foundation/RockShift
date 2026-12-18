@@ -24,6 +24,7 @@ enum SpeechEngine {
 @MainActor
 final class SpeechInput {
     private let engine = AVAudioEngine()
+    private var tapInstalled = false
     private var recognizer: StreamingRecognizer?
     private var latest = ""
     private var committed: [String] = []
@@ -123,12 +124,25 @@ final class SpeechInput {
                 if take <= scripted.count { Self.feed(file: URL(fileURLWithPath: scripted[take - 1]), into: metered) }
                 return
             }
+            guard AVCaptureDevice.default(for: .audio) != nil else {
+                end(error: String(ui: "No microphone is available on this Mac"))
+                return
+            }
             let input = engine.inputNode
-            input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
+            let hwFormat = input.inputFormat(forBus: 0)
+            let format = input.outputFormat(forBus: 0)
+            guard hwFormat.sampleRate > 0, hwFormat.channelCount > 0,
+                  format.sampleRate > 0, format.channelCount > 0 else {
+                end(error: String(ui: "No microphone is available on this Mac"))
+                return
+            }
+            if tapInstalled { input.removeTap(onBus: 0); tapInstalled = false }
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
                 sink(buffer)
                 let level = Self.rms(buffer)
                 DispatchQueue.main.async { onLevel(level) }
             }
+            tapInstalled = true
             do {
                 engine.prepare()
                 try engine.start()
@@ -197,6 +211,7 @@ final class SpeechInput {
 
     private static let scripted = ProcessInfo.processInfo.environment["OPENSKYDIVE_VOICE_FILE"]?
         .split(separator: ":").map(String.init)
+    static var hasAudioInput: Bool { scripted != nil || AVCaptureDevice.default(for: .audio) != nil }
 
     private func startSilenceTimer() {
         silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
@@ -256,7 +271,10 @@ final class SpeechInput {
 
     private func stopAudio() {
         if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        if tapInstalled {
+            engine.inputNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
     }
 
     private func end(error: String?) {

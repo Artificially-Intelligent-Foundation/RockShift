@@ -184,7 +184,7 @@ final class HUDController {
         DockTile.show(open: true)
         badge.sync()
         // Listening also opens during a run, so the user can steer it by voice; scripted opens never listen.
-        if takeKey, settings.listenOnOpen, !model.isListening { model.toggleListening() }
+        if takeKey, settings.listenOnOpen, !model.isListening, SpeechInput.hasAudioInput { model.toggleListening() }
     }
 
     /// Closes the bar; one opened from the Dock flies back into the Dock tile.
