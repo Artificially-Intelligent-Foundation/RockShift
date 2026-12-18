@@ -164,7 +164,14 @@ final class HUDController {
         badge.sync(running: true)
     }
 
-    func toggle() { isVisible ? hide() : show() }
+    func toggle() { isVisible ? close() : show() }
+
+    /// The user closes the bar (hotkey, Dock): voice mode that its open started ends too, or RunBadge's
+    /// "Listening" capsule would stay up. During a run voice mode stays, to steer it.
+    private func close() {
+        if model.isListening, model.phase != .running { model.endVoice(send: false) }
+        hide()
+    }
 
     /// `takeKey` is true when the user summoned the bar: it then receives typing while another app
     /// stays frontmost. Scripted opens pass false so they never capture the user's keystrokes.
@@ -200,7 +207,7 @@ final class HUDController {
     /// (it takes the keyboard away), so a click just after a close is not read as a request to reopen.
     func dockClicked(at point: NSPoint) {
         if isVisible {
-            if !flight.isLanding { hide() }
+            if !flight.isLanding { close() }
         } else if Date().timeIntervalSince(flight.landedAt) > 0.3 {
             show(from: point)
         }

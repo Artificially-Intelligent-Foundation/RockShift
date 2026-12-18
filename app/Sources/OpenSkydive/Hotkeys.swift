@@ -10,6 +10,9 @@ final class HotkeyCenter {
     private var actions: [UInt32: () -> Void] = [:]
     private var nextID: UInt32 = 1
     private var handler: EventHandlerRef?
+    /// Runs before a hotkey's action. macOS keeps a hotkey's key-down from event taps, so the voice key
+    /// would see ⌃Space as ⌃ pressed alone; VoiceKeyMonitor drops that press here.
+    static var willFire: (() -> Void)?
 
     init() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -20,7 +23,10 @@ final class HotkeyCenter {
                               nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
             let center = Unmanaged<HotkeyCenter>.fromOpaque(ctx!).takeUnretainedValue()
             let keyID = id.id
-            Task { @MainActor in center.actions[keyID]?() }
+            Task { @MainActor in
+                HotkeyCenter.willFire?()
+                center.actions[keyID]?()
+            }
             return noErr
         }, 1, &spec, me, &handler)
     }

@@ -86,6 +86,10 @@ final class VoiceKeyMonitor {
     func watch(_ key: VoiceKey) {
         stop()
         self.key = key
+        HotkeyCenter.willFire = { [weak self] in
+            guard let self, self.down else { return }
+            self.interrupt("hotkey")
+        }
         guard key != .off else { return }
         if !installTap() { installMonitors() }
     }
