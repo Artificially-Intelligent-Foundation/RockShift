@@ -110,7 +110,7 @@ final class ServiceSupervisor: ObservableObject {
         p.standardOutput = log
         p.standardError = log
         p.terminationHandler = { [weak self] proc in
-            Task { @MainActor in self?.childExited(status: proc.terminationStatus) }
+            Task { @MainActor in self?.childExited(proc) }
         }
         do {
             try p.run()
@@ -128,7 +128,12 @@ final class ServiceSupervisor: ObservableObject {
         }
     }
 
-    private func childExited(status: Int32) {
+    /// A process stopped by restartOwnedService reports its exit after the new child started: only the
+    /// current child's exit counts, or the app would forget the service it just started (Save and restart
+    /// service greyed out after one restart).
+    private func childExited(_ proc: Process) {
+        guard proc === child else { return }
+        let status = proc.terminationStatus
         child = nil
         guard !stopping else { return }
         mode = .down(String(ui: "exited with status \(String(status))"))

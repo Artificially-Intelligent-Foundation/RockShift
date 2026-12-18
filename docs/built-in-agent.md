@@ -83,7 +83,14 @@ the built-in planner's provider. The run's `final` text says what changed, in th
   for example a Keychain lookup).
 - **Realtime brain (optional, off by default).** A provider with `"realtime": "gemini-live"` runs the
   same loop over a Gemini Live session (`src/agent/realtime.js`). It is enabled only with
-  `agent.realtime: true`.
+  `agent.realtime: true`. In the apps (macOS and Windows), Settings > Model > Live video does it: the switch
+  "Live video (Gemini Live)" writes `agent.realtime`, adds a `gemini-live` provider with the picked "Live model"
+  and makes it `agent.provider`; the "Gemini API key" is kept in the Keychain or Credential Manager and reaches
+  the service as `OPENSKYDIVE_KEY_GEMINI_LIVE` after "Save and restart service". Live video turned on this way
+  wins over a signed-in account's hosted model (`livePlanner`, `src/agent/settings.js`): it runs on the user's
+  own key. While Live is silent for 45 s during a turn the brain sends one nudge user turn, and a second
+  silence fails the turn instead of waiting for the server to close the session; text said before an
+  `interrupted` is dropped from the answer.
 - **Live video (realtime brain only, on by default).** Once a run has read or acted on an app, the
   window of the newest such app streams into the Live session as video frames (`realtimeInput`, at most
   1 fps, the Live API's own limit; JPEG at most 1024 px wide; `src/agent/video.js`). The macOS helper holds a

@@ -72,8 +72,8 @@ caption, while your real pointer stays where it is.
 
 ### Live video (Gemini Live)
 
-With a Gemini Live model as the built-in agent's planner (`agent.realtime`, see
-[docs/built-in-agent.md](docs/built-in-agent.md)), OpenSkydive streams the app window the agent works on
+With a Gemini Live model as the built-in agent's planner (Settings > Model > Live video, with your own Gemini
+API key; see [docs/built-in-agent.md](docs/built-in-agent.md)), OpenSkydive streams the app window the agent works on
 into the model session for the whole run. The macOS helper holds one ScreenCaptureKit stream of that window
 and sends a frame whenever the picture changed, at most one a second (the Live API's limit), so the model
 sees what happens between and during its actions without asking for screenshots. A frame costs about 25 ms

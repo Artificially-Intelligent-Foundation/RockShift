@@ -85,6 +85,11 @@ public sealed class ConfigStore
     public string AntigravityEffort { get; set; } = "low";
     public string Speed { get; set; } = "balanced";
     public string Instructions { get; set; } = "";
+    /// <summary>Settings &gt; Model &gt; Live video (<see cref="LiveVideo"/>).</summary>
+    public bool LiveOn { get; set; }
+    public string LiveModel { get; set; } = LiveVideo.DefaultModel;
+    /// <summary>Live video was on when the file was read: turning it off then clears agent.realtime (a hand-set one stays).</summary>
+    public bool LiveWasOn { get; set; }
     public string? Error { get; private set; }
     public DateTimeOffset? SavedAt { get; private set; }
 
@@ -135,6 +140,7 @@ public sealed class ConfigStore
         AntigravityEffort = agent["antigravityEffort"]?.GetValue<string>() ?? "low";
         Speed = agent["speed"]?.GetValue<string>() ?? "balanced";
         Instructions = agent["instructions"]?.GetValue<string>() ?? "";
+        LiveVideo.Load(this, agent);
     }
 
     public bool Save()
@@ -160,6 +166,8 @@ public sealed class ConfigStore
                 if (AgentProvider == old) AgentProvider = trimmed;
             }
         }
+        var liveWasOn = LiveWasOn;
+        LiveVideo.Apply(this);
         if (!Providers.Any(p => p.Name == ActiveProvider)) ActiveProvider = Providers[0].Name;
         if (!string.IsNullOrEmpty(AgentProvider) && !Providers.Any(p => p.Name == AgentProvider)) AgentProvider = "";
         var arr = new JsonArray();
@@ -174,6 +182,8 @@ public sealed class ConfigStore
         SetOrRemove(agent, "antigravityEffort", AntigravityEffort);
         agent["speed"] = Speed;
         agent["instructions"] = Instructions;
+        if (LiveOn) agent["realtime"] = true;
+        else if (liveWasOn) agent.Remove("realtime");
         _root["agent"] = agent;
 
         try

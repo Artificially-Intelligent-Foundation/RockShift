@@ -41,6 +41,11 @@ final class ConfigFile: ObservableObject {
     @Published var claudeModel = ""
     @Published var speed = "balanced"
     @Published var instructions = ""
+    /// Settings > Model > Live video: agent.realtime with a Gemini Live provider as agent.provider (LiveVideo.swift).
+    @Published var liveOn = false
+    @Published var liveModel = LiveVideo.defaultModel
+    /// Live video was on when the file was read: turning it off then clears agent.realtime (a hand-set one stays).
+    var liveWasOn = false
     @Published private(set) var savedAt: Date?
     @Published private(set) var error: String?
     private var root: [String: Any] = [:]
@@ -76,6 +81,7 @@ final class ConfigFile: ObservableObject {
         claudeModel = agent["claudeModel"] as? String ?? ""
         speed = agent["speed"] as? String ?? "balanced"
         instructions = agent["instructions"] as? String ?? ""
+        LiveVideo.load(into: self, agent: agent)
     }
 
     func save() {
@@ -96,6 +102,7 @@ final class ConfigFile: ObservableObject {
                 if agentProvider == old { agentProvider = trimmed }
             }
         }
+        LiveVideo.apply(to: self)
         if !providers.contains(where: { $0.name == active }) { active = providers[0].name }
         if !agentProvider.isEmpty && !providers.contains(where: { $0.name == agentProvider }) { agentProvider = "" }
         root["providers"] = providers.map(\.raw)
@@ -106,6 +113,7 @@ final class ConfigFile: ObservableObject {
         if claudeModel.isEmpty { agent.removeValue(forKey: "claudeModel") } else { agent["claudeModel"] = claudeModel }
         agent["speed"] = speed
         agent["instructions"] = instructions
+        if liveOn { agent["realtime"] = true } else if liveWasOn { agent.removeValue(forKey: "realtime") }
         root["agent"] = agent
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -570,3 +570,11 @@
 "No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model." = "还没有可用的模型。请在“设置 › 账户”中登录以使用免费的托管模型，或在“设置 › 模型”中添加模型。";
 "Open Settings > Account" = "打开“设置 › 账户”";
 "Your account has no active plan, so the hosted model is off. Choose a plan under Settings › Account, or add a model under Settings › Model." = "你的账户目前没有有效套餐，托管模型已停用。请在“设置 › 账户”中选择套餐，或在“设置 › 模型”中添加模型。";
+
+/* Settings > Model > Live video (LiveVideo.swift) */
+"Live video" = "实时视频";
+"Live video (Gemini Live)" = "实时视频（Gemini Live）";
+"Gemini API key" = "Gemini API 密钥";
+"Live model" = "实时模型";
+"Paste a Gemini API key to use live video." = "请粘贴 Gemini API 密钥后再使用实时视频。";
+"The built-in agent plans with Gemini Live and sees the window it works on as video, at most 1 frame per second. Google bills every frame to your key, signed in or not. Use Save and restart service to apply." = "内置智能体改用 Gemini Live 规划，并以视频方式看到它正在操作的窗口，每秒最多 1 帧。无论是否登录，Google 都按帧向你的密钥计费。点“保存并重启服务”后生效。";

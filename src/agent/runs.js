@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { AgentRun } from "./loop.js";
 import { ChatBrain } from "./chat.js";
 import { RealtimeBrain } from "./realtime.js";
-import { agentSettings, saveAgentSettings, plannerConfig, systemPrompt, AgentMemory } from "./settings.js";
+import { agentSettings, livePlanner, saveAgentSettings, plannerConfig, systemPrompt, AgentMemory } from "./settings.js";
 import { Threads } from "./thread.js";
 import { limitsFor } from "./projection.js";
 import { scheduleObservation } from "./observer.js";
@@ -73,12 +73,14 @@ export class RunManager {
     return p;
   }
 
-  // The planner provider when the run names none: a hosted model while a plan is active, else the
-  // saved pick. A saved pick that is gone (a hosted model after sign-out) falls back to the default.
+  // The planner provider when the run names none: live video (agent.realtime on and agent.provider a
+  // realtime provider, Settings > Model > Live video) wins, signed in or not, since it runs on the user's
+  // own key; then a hosted model while a plan is active, else the saved pick. A saved pick that is gone
+  // (a hosted model after sign-out) falls back to the default.
   plannerName(settings = {}) {
     const cfg = this.rt.cfg;
     const known = (n) => n && cfg.providers.some((x) => x.name === n) ? n : undefined;
-    return this.rt.account?.hostedProvider(settings.provider) ?? known(settings.provider) ?? known(cfg.agent?.provider) ?? cfg.provider.name;
+    return livePlanner(settings, cfg.providers) ?? this.rt.account?.hostedProvider(settings.provider) ?? known(settings.provider) ?? known(cfg.agent?.provider) ?? cfg.provider.name;
   }
 
   // false when the planner is a local model whose server does not answer (none installed): "auto"
@@ -91,7 +93,7 @@ export class RunManager {
   brain(p, settings = {}) {
     if (this.brains.planner) return this.brains.planner(p);
     if (p.realtime) {
-      if (!this.rt.cfg.agent?.realtime) throw new Error(`provider "${p.name}" is a realtime brain; enable agent.realtime in the config first`);
+      if (!(settings.realtime ?? this.rt.cfg.agent?.realtime)) throw new Error(`provider "${p.name}" is a realtime brain; enable agent.realtime in the config first`);
       return new RealtimeBrain(p);
     }
     return new ChatBrain(plannerConfig(p, settings));

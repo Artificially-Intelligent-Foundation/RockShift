@@ -21,6 +21,11 @@ export const SPEEDS = {
 };
 const MEMORY_RUNS = 8;
 
+// Live video (Settings > Model > Live video): agent.realtime on and agent.provider a realtime provider. It runs on
+// the user's own key, so it wins over a hosted model, signed in or not; the provider's name, else undefined.
+export const livePlanner = (settings, providers = []) =>
+  settings?.realtime === true && providers.some((x) => x.name === settings.provider && x.realtime) ? settings.provider : undefined;
+
 export function agentSettings(rt) {
   let agent = rt.cfg.agent ?? {};
   if (rt.cfg.file) {

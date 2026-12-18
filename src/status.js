@@ -3,7 +3,7 @@
 //          and its token quota and use (vision/meter.js).
 //   agent  who decides the command bar's tasks: the attached MCP agent (kind "mcp", agent/channel.js)
 //          or the built-in planner on a local model, a hosted chat model, or a streaming (realtime) model.
-import { agentSettings } from "./agent/settings.js";
+import { agentSettings, livePlanner } from "./agent/settings.js";
 
 const LOOPBACK = /^https?:\/\/(127\.\d+\.\d+\.\d+|localhost|\[::1\])(:\d+)?(\/|$)/i;
 
@@ -25,7 +25,7 @@ export function modelStatus(rt, state = {}, channel = null) {
   let settings = rt.cfg.agent ?? {};
   try { settings = agentSettings(rt); wanted = settings.provider ?? wanted; } catch { /* keep the startup config */ }
   // A hosted model of an active plan wins over the saved pick, as it does for the run (runs.js plannerName).
-  wanted = rt.account?.hostedProvider?.(settings.provider) ?? wanted;
+  wanted = livePlanner(settings, rt.cfg.providers) ?? rt.account?.hostedProvider?.(settings.provider) ?? wanted;
   if (channel?.delegates(settings)) return { mcp, agent: { provider: "mcp", model: channel.label(), kind: "mcp" } };
   const a = rt.cfg.providers?.find((x) => x.name === wanted) ?? p;
   const kind = a.realtime ? "streaming" : isLocal(a) ? "local" : "hosted";

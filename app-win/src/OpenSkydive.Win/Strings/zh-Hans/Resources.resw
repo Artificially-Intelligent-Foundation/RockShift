@@ -470,4 +470,10 @@
   <data name="Model_SpeedThorough" xml:space="preserve"><value>细致</value></data>
   <data name="Bar_SignIn" xml:space="preserve"><value>登录</value></data>
   <data name="Bar_SignInOpen" xml:space="preserve"><value>打开“设置 › 账户”</value></data>
+  <data name="Model_LiveSection" xml:space="preserve"><value>实时视频</value></data>
+  <data name="Model_LiveSwitch" xml:space="preserve"><value>实时视频（Gemini Live）</value></data>
+  <data name="Model_LiveKey" xml:space="preserve"><value>Gemini API 密钥</value></data>
+  <data name="Model_LiveModel" xml:space="preserve"><value>实时模型</value></data>
+  <data name="Model_LiveNeedsKey" xml:space="preserve"><value>请粘贴 Gemini API 密钥后再使用实时视频。</value></data>
+  <data name="Model_LiveNote" xml:space="preserve"><value>内置智能体改用 Gemini Live 规划，并以视频方式看到它正在操作的窗口，每秒最多 1 帧。无论是否登录，Google 都按帧向你的密钥计费。点“保存并重启服务”后生效。</value></data>
 </root>

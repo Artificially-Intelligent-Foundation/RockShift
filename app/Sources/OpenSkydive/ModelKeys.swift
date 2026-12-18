@@ -65,11 +65,12 @@ enum ModelKeys {
 struct ModelKeyField: View {
     let provider: String
     @Binding var pasted: String
+    var label: LocalizedStringKey = "API key"
     @State private var saved = false
 
     var body: some View {
         HStack {
-            SecureField("API key", text: $pasted, prompt: saved ? Text("Saved in the Keychain · paste to replace") : Text("Paste a key"))
+            SecureField(label, text: $pasted, prompt: saved ? Text("Saved in the Keychain · paste to replace") : Text("Paste a key"))
             if saved {
                 Button("Remove") { ModelKeys.delete(provider); saved = false }
             }

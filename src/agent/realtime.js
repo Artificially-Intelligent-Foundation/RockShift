@@ -29,12 +29,13 @@ export class RealtimeBrain {
     this.model = cfg.model.startsWith("models/") ? cfg.model : `models/${cfg.model}`;
     this.apiKey = resolveApiKey(cfg);
     this.modality = cfg.responseModality ?? "AUDIO";
-    this.url = cfg.baseUrl ?? URL_BASE;
+    this.url = cfg.baseUrl || URL_BASE; // the app may store an empty baseUrl
     this.ws = null;
     this.sent = 0; // messages already in the session
     this.handlers = null;
     this.video = cfg.video === false ? null : { fps: cfg.video?.fps ?? 1, maxWidth: cfg.video?.maxWidth ?? 1024, ...(cfg.video?.minTiles != null && { minTiles: cfg.video.minTiles }) };
     this.usage = { prompt: 0, response: 0, image: 0, turns: 0 }; // summed over the run's generations
+    this.idleMs = cfg.idleMs ?? 45000; // silence while waiting for an answer before a nudge (turn below)
   }
 
   // Live reports each generation's use in usageMetadata, next to its turnComplete (which comes after
@@ -116,11 +117,28 @@ export class RealtimeBrain {
     let interrupted = responses.length > 0 && parts.length > 0;
     this.names ??= {};
     return new Promise((ok, fail) => {
-      const end = (v, e) => { this.handlers = null; signal?.removeEventListener("abort", abort); e ? fail(e) : ok(v); };
+      // Live sometimes goes silent while we wait (a run on Notes, 2026-12-18: an empty completion, then nothing
+      // until the server closed the session for "client inactivity" 130 s later). After idleMs without a message
+      // we nudge once with a user turn; a second silence ends the turn with an error instead of a hung run.
+      let nudged = false;
+      let idle = null;
+      const arm = () => {
+        clearTimeout(idle);
+        idle = setTimeout(() => {
+          if (nudged) return end(null, new Error(`${this.name}: no answer for ${Math.round(this.idleMs / 1000)} s`));
+          nudged = true;
+          interrupted = false;
+          this.ws?.send(JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text: NUDGE }] }], turnComplete: true } }));
+          arm();
+        }, this.idleMs);
+      };
+      const end = (v, e) => { clearTimeout(idle); this.handlers = null; signal?.removeEventListener("abort", abort); e ? fail(e) : ok(v); };
+      arm();
       const abort = () => { this.ws?.close(); this.ws = null; end(null, signal.reason); };
       signal?.addEventListener("abort", abort, { once: true });
       this.handlers = (v) => {
         if (v.closed) return end(null, new Error(`${this.name}: session closed (${v.closed})`));
+        arm();
         const sc = v.serverContent;
         const delta = (sc?.modelTurn?.parts ?? []).map((p) => p.text ?? "").join("") + (sc?.outputTranscription?.text ?? "");
         if (delta) { firstTokenMs ??= Date.now() - t0; out += delta; onText?.(delta); }
@@ -133,7 +151,8 @@ export class RealtimeBrain {
         }
         // A generation cut short by our new input reports interrupted, and its turnComplete
         // carries nothing: the answer to the new input follows, so wait for that one.
-        if (sc?.interrupted) { interrupted = true; return; }
+        // Text it said before the cut belongs to the dropped generation, not to the answer.
+        if (sc?.interrupted) { interrupted = true; out = ""; return; }
         if (sc?.turnComplete && !out && !calls.length && interrupted) { interrupted = false; return; }
         // Live waits for tool responses after a toolCall, so that ends this turn too.
         if (sc?.turnComplete || v.toolCall) end({ text: out.trim(), toolCalls: calls, finishReason: v.toolCall ? "tool_calls" : "stop", ms: Date.now() - t0, firstTokenMs });
@@ -144,6 +163,8 @@ export class RealtimeBrain {
   // Ends the session; also one still being set up, which closes itself when setup completes.
   close() { this.closed = true; this.ws?.close(); this.ws = null; }
 }
+
+export const NUDGE = "(Continue with the task.)";
 
 export const VIDEO_TURN = "(Tool results are in; the live video shows the app as it is now. Continue.)";
 

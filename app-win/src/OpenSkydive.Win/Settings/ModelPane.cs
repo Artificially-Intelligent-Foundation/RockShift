@@ -81,6 +81,7 @@ internal static class ModelPane
             providerBtns
         ]));
         root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Model_ApiKeyNote")));
+        var commitLive = LiveVideoPane.Add(root, config);
 
         var agentHeader = WindowChrome.MakeSectionLabel(Loc.T("Model_AgentSection"));
         agentHeader.Margin = new Thickness(14, 19, 0, 4);
@@ -107,6 +108,7 @@ internal static class ModelPane
             config.AntigravityModel = agyModelBox.Text.Trim();
             config.Speed = ConfigStore.Speeds[Math.Max(0, speedIdx)];
             config.Instructions = instrBox.Text;
+            commitLive();
         }
         var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         btnRow.Children.Add(WindowChrome.MakeMacButton(Loc.T("Common_Save"), () =>
@@ -136,7 +138,7 @@ internal static class ModelPane
     }
 
     /// <summary>A password box for a new key; with one saved it says so (the key is never shown) and offers Remove.</summary>
-    static FrameworkElement KeyRow(string provider, out PasswordBox box, Action removed)
+    internal static FrameworkElement KeyRow(string provider, out PasswordBox box, Action removed)
     {
         var saved = ModelKeys.Has(provider);
         box = OpenSkydive.Design.Controls.MacField.Apply(new PasswordBox
