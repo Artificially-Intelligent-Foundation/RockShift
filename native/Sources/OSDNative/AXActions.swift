@@ -39,10 +39,11 @@ enum AXActions {
         }
         // A text field (or a button inside one) also takes the keyboard focus (AXActions+Field).
         let field = focusField(el)
-        // A field that is also a control (a time chip that opens a popover) still gets its press.
+        // A control with a field role is pressed, or gets a pointer click when it has no action (FieldRole).
         if field == .selfField {
-            if available.contains("AXPress"), AXUIElementPerformAction(el, "AXPress" as CFString) == .success { MenuGuard.opened(el, pid: pid) }
-            return true
+            let next = FieldRole.afterFocus(takesText: takesText(el), pressable: available.contains("AXPress"))
+            if next == .press, AXUIElementPerformAction(el, "AXPress" as CFString) == .success { MenuGuard.opened(el, pid: pid) }
+            return next != .pointer
         }
 
         if isRowOrSelectableCell(el) { return trySelectRow(el, available: available) }

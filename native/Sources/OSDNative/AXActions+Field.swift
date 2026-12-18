@@ -25,6 +25,15 @@ extension AXActions {
         return .none
     }
 
+    /// Whether typed text can land in `el`: its value or its selected text is settable.
+    static func takesText(_ el: AXUIElement) -> Bool {
+        for attr in [kAXValueAttribute, kAXSelectedTextAttribute] {
+            var settable = DarwinBoolean(false)
+            if AXUIElementIsAttributeSettable(el, attr as CFString, &settable) == .success, settable.boolValue { return true }
+        }
+        return false
+    }
+
     /// Sets AXFocused and reads it back. Finder's file name fields answer success to the write and
     /// stay unfocused (they edit only after Return); such a click must select the item instead.
     private static func takeFocus(_ el: AXUIElement) -> Bool {
