@@ -22,19 +22,37 @@ internal static class LiveVideoPane
             Foreground = new SolidColorBrush(Microsoft.UI.Colors.Red)
         };
         var keyRow = ModelPane.KeyRow(LiveVideo.Name(config), out var keyBox, () => { });
-        void ShowNeed() => needsKey.Visibility = on && keyBox.Password.Length == 0 && !LiveVideo.HasKey(config) ? Visibility.Visible : Visibility.Collapsed;
+        // The hint is a row of the card: hidden, its row and the divider above it go too, so the card ends at
+        // "Live model" as on macOS (an empty 31 DIP row was left there before).
+        var hidden = new List<UIElement>();
+        void ShowNeed()
+        {
+            var v = on && keyBox.Password.Length == 0 && !LiveVideo.HasKey(config) ? Visibility.Visible : Visibility.Collapsed;
+            needsKey.Visibility = v;
+            foreach (var e in hidden) e.Visibility = v;
+        }
         keyBox.PasswordChanged += (_, _) => ShowNeed();
         var liveSwitch = WindowChrome.MakeMacSwitch(on, v => { on = v; ShowNeed(); });
         var modelIdx = Math.Max(0, Array.IndexOf(LiveVideo.Models, config.LiveModel));
         var modelPopup = WindowChrome.MakeMacPopup(LiveVideo.Models, modelIdx, i => modelIdx = i);
-        ShowNeed();
 
-        root.Children.Add(WindowChrome.MakeGroupedCard([
+        var card = WindowChrome.MakeGroupedCard([
             WindowChrome.MakeLabeledRow(Loc.T("Model_LiveSwitch"), liveSwitch),
             WindowChrome.MakeLabeledRow(Loc.T("Model_LiveKey"), keyRow),
             WindowChrome.MakeLabeledRow(Loc.T("Model_LiveModel"), modelPopup),
             needsKey
-        ]));
+        ]);
+        root.Children.Add(card);
+        // MakeGroupedCard wraps each row in a Border after a divider: hide both with the hint. Found through the
+        // card's children: needsKey.Parent is not set until the pane is in the visual tree.
+        if (card.Child is StackPanel rows)
+            for (var i = 0; i < rows.Children.Count; i++)
+                if (rows.Children[i] is Border { Child: var c } row && ReferenceEquals(c, needsKey))
+                {
+                    hidden.Add(row);
+                    if (i > 0) hidden.Add(rows.Children[i - 1]);
+                }
+        ShowNeed();
         root.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Model_LiveNote")));
 
         return () =>
