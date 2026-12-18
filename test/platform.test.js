@@ -163,8 +163,9 @@ test("macOS: open_app tries an unknown bundle id once more by its last part as t
 test("open_app with file hands the expanded local path to the app in the background", async () => {
   const ran = [];
   const run = (cmd, args, _o, cb) => { ran.push([cmd, ...args]); cb(null); };
-  await darwin.openApp("Safari", { file: "~/Desktop/demo/page.html" }, run);
-  await darwin.openApp("com.apple.Safari", { file: "file:///tmp/my%20page.html" }, run);
+  const yes = () => true;
+  await darwin.openApp("Safari", { file: "~/Desktop/demo/page.html", exists: yes }, run);
+  await darwin.openApp("com.apple.Safari", { file: "file:///tmp/my%20page.html", exists: yes }, run);
   assert.equal(ran[0][0], "open");
   assert.deepEqual(ran[0].slice(1, 4), ["-g", "-a", "Safari"]);
   assert.match(ran[0][4], /\/Desktop\/demo\/page\.html$/);
@@ -172,6 +173,21 @@ test("open_app with file hands the expanded local path to the app in the backgro
 
   const winRan = [];
   const w = win({ home: "C:\\Users\\alex", run: (cmd, args, _o, cb) => { winRan.push([cmd, ...args]); cb(null); } });
-  await w.openApp("msedge.exe", { file: "~/Desktop/page.html" });
+  await w.openApp("msedge.exe", { file: "~/Desktop/page.html", exists: yes });
   assert.equal(winRan[0].at(-1), "Start-Process -FilePath 'msedge.exe' -ArgumentList 'C:\\Users\\alex\\Desktop\\page.html'");
+});
+
+test("open_app with a file not there yet waits for it, then says to observe the saving app", async () => {
+  const ran = [];
+  const run = (cmd, args, _o, cb) => { ran.push(args.at(-1)); cb(null); };
+  let n = 0;
+  await darwin.openApp("Safari", { file: "/tmp/late.html", exists: () => ++n > 2 }, run);
+  assert.deepEqual(ran, ["/tmp/late.html"]);
+  await assert.rejects(darwin.openApp("Safari", { file: "/tmp/never.html", exists: () => false }, run),
+    /^Error: open Safari: \/tmp\/never\.html does not exist yet\. If an app was just saving it, observe that app/);
+  assert.equal(ran.length, 1);
+  await darwin.openApp("Safari", { file: "https://example.com/", exists: () => false }, run);
+  assert.equal(ran.at(-1), "https://example.com/");
+  const w = win32Platform({ home: "C:\\Users\\alex", run: (_c, _a, _o, cb) => cb(null) });
+  await assert.rejects(w.openApp("notepad.exe", { file: "~/x.txt", exists: () => false }), /does not exist yet/);
 });

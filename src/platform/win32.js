@@ -5,6 +5,7 @@
 import { execFile, execFileSync, spawn as nodeSpawn } from "node:child_process";
 import { homedir, userInfo } from "node:os";
 import { win32 as path } from "node:path";
+import { awaitFile } from "./awaitfile.js";
 import { findStartApp } from "./win32-apps.js";
 
 export const HELPER = "openskydive-native.exe";
@@ -67,11 +68,12 @@ export function win32Platform({ env = process.env, home = homedir(), user = safe
     // front: shell activation, which brings the app forward. Background: the helper launches the
     // app without activating it on the first observe or act that names it. With `file`, hands the
     // local path to the app via Start-Process -ArgumentList (~ expands to the user's home folder).
-    openApp(app, { front = false, file = null } = {}) {
-      if (!front && !file) return Promise.resolve();
+    async openApp(app, { front = false, file = null, exists } = {}) {
+      if (!front && !file) return;
       const a = String(app);
       const q = (s) => `'${String(s).replaceAll("'", "''")}'`;
       const resolved = file ? expandWinPath(file, home) : null;
+      if (resolved) await awaitFile(resolved, exists && { exists }).catch((e) => { throw new Error(`open ${app}: ${e.message}`); });
       const [cmd, args] = a.includes("!") && !resolved ? ["explorer.exe", [`shell:AppsFolder\\${a}`]]
         : ["powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
           `Start-Process -FilePath ${q(a)}${resolved ? ` -ArgumentList ${q(resolved)}` : ""}`]];
