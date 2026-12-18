@@ -146,7 +146,7 @@ internal sealed partial class AccountPane
         else if (status.PaidPlan is not null)
             rows.Add(Note("✓ " + Loc.Format("Account_PaymentReceived", PlanName(status.PaidPlan)), WindowChrome.Hex(0x30D158)));
         if (status.CreditsUsed is { } used && status.CreditsLimit is { } limit && limit > 0)
-            rows.Add(WindowChrome.MakeLabeledRow(Loc.T("Account_Usage"), new ProgressBar { Width = 160, Maximum = 1, Value = Math.Min(used / limit, 1) }));
+            rows.Add(WindowChrome.MakeLabeledRow(Loc.T("Account_Usage"), UsageBar(Math.Min(used / limit, 1))));
         var actions = new Grid();
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -210,6 +210,20 @@ internal sealed partial class AccountPane
         await Task.Delay(2000);
         copied = false;
         Render();
+    }
+
+    /// <summary>A drawn bar: a WinUI ProgressBar made in code inside a settings card crashes the app (stowed
+    /// exception in Microsoft.UI.Xaml.dll), as the voice model cards found.</summary>
+    static FrameworkElement UsageBar(double fraction)
+    {
+        var track = new Grid { Width = 160, Height = 6 };
+        track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(40, 255, 255, 255)) });
+        track.Children.Add(new Border
+        {
+            Width = Math.Max(6, 160 * fraction), HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(3),
+            Background = new SolidColorBrush(WindowChrome.Hex(0x0A84FF))
+        });
+        return track;
     }
 
     static TextBlock Value(string text) => new() { Text = text, FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.TextSecondary) };

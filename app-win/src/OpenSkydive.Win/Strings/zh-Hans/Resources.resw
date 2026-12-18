@@ -36,7 +36,7 @@
   <data name="Service_ExternalNote" xml:space="preserve"><value>该服务由外部进程运行；修改配置后请在对应位置重启。</value></data>
   <data name="Settings_Title" xml:space="preserve"><value>OpenSkydive 设置</value></data>
   <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>搜索</value></data>
-  <data name="Pane_Account" xml:space="preserve"><value>账号</value></data>
+  <data name="Pane_Account" xml:space="preserve"><value>账户</value></data>
   <data name="Pane_Account_Summary" xml:space="preserve"><value>可选：托管模型、套餐、向支持发送日志以及跨设备长期记忆。</value></data>
   <data name="Sidebar_Probing" xml:space="preserve"><value>正在查找服务…</value></data>
   <data name="Sidebar_Starting" xml:space="preserve"><value>服务正在启动…</value></data>
