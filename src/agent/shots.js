@@ -68,6 +68,9 @@ export class Shots {
     return out;
   }
 
+  // Full frame pixels per pixel of the last screenshot of app the model saw (1 when not scaled).
+  scaleOf(app) { return this.scales.get(key(app)) ?? 1; }
+
   // Tool arguments with screenshot pixels mapped to full-frame pixels.
   toFrame(name, args) {
     const full = this.sizes.get(key(args?.app));

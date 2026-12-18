@@ -10,7 +10,7 @@
 import { resizeBar, wantsResize } from "./bar.js";
 import { changeSettings, wantsAppSettings } from "./appsettings.js";
 import { lookupProductDocs } from "./product-docs.js";
-import { SYSTEM_PROMPT, laneApp, toPlan, openApp, openSettings, toolsFor, wantsFront, wantsQuit, wantsSettings } from "./tools.js";
+import { SYSTEM_PROMPT, laneApp, toPlan, openApp, openSettings, toolsFor, wantsDraw, wantsFront, wantsQuit, wantsSettings } from "./tools.js";
 import { resolveStep } from "../step.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
 import { RealtimeBrain } from "./realtime.js";
@@ -23,6 +23,7 @@ import { record } from "./record.js";
 import { Budget, wrapUp } from "./budget.js";
 import { observeApp } from "../screentext.js";
 import { laneOf } from "../tools.js";
+import { canvasNote } from "../canvas.js";
 
 const KEEP = { reset: false };
 // The built-in agent is one owner of the element indices it reads (tools.js Runtime.run).
@@ -276,8 +277,11 @@ export class AgentRun {
   }
 
   async observe({ app, screenshot }) {
-    const { text: state, png } = await observeApp(this.rt.engine.x, { app, screenshot });
-    return { app, text: `ok: state of ${app} follows`, state, image: await this.shots.fit(app, png, { keepSize: quotesPixels(state) }) };
+    const { text, png } = await observeApp(this.rt.engine.x, { app, screenshot });
+    const image = await this.shots.fit(app, png, { keepSize: quotesPixels(text) });
+    // A picture to draw: where the canvas is, in the pixels of the screenshot the planner sees (canvas.js).
+    const canvas = png && this.canDraw && (this.drawing || wantsDraw(this.saidMessages())) ? canvasNote(png, this.shots.scaleOf(app)) : "";
+    return { app, text: `ok: state of ${app} follows`, state: canvas ? `${text}\n\n${canvas}` : text, image };
   }
 
   async plan(plan, signal, slot = 0) {

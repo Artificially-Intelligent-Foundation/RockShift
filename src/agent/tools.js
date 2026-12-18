@@ -80,10 +80,15 @@ export function toolsFor(messages, { canDraw = false, drawing = false, canQuit =
   return AGENT_TOOLS.filter((t) => !hide.has(t.function.name));
 }
 
-// Added to the system prompt when the user asks for a picture.
-export function drawNote(canDraw) {
+// Added to the system prompt when the user asks for a picture. The canvas words follow the system
+// (Paint on Windows, Notes on a Mac); the composition rules are the same everywhere.
+const CANVAS = {
+  darwin: "Open a canvas first (in Notes: a new note, then the drawing or Markup button, then the pen; a button missing from a narrow window's toolbar is in its last pop-up button: click that to list the hidden items, then click it again with option set to the item)",
+  win32: "Open a canvas first (Paint: open_app mspaint, 画图 on a Chinese system; Paint starts with the brush selected and its toolbar takes no background clicks, so do not click tools: draw on the white canvas)",
+};
+export function drawNote(canDraw, os = platform.name) {
   return canDraw
-    ? `\n\nThe user asked for a picture. Open a canvas first (in Notes: a new note, then the drawing or Markup button, then the pen; a button missing from a narrow window's toolbar is in its last pop-up button: click that to list the hidden items, then click it again with option set to the item), observe with screenshot to see the empty canvas, then design the whole figure as polylines in that screenshot's pixels, inside the canvas, and draw it with one draw call. Curves need many points (one every 5-15 px, at least 32 on a circle); bends under 50° are drawn as smooth curves, sharper turns as corners. Check the result on the screenshot the draw call returns.`
+    ? `\n\nThe user asked for a picture. ${CANVAS[os] ?? CANVAS.darwin}, observe with screenshot to see the empty canvas (the observe result names the canvas rectangle in that screenshot's pixels), then design the whole figure as polylines in that screenshot's pixels and draw it with one draw call. Compose before you write points: pick the figure's box first, centred in the canvas and about two thirds of its size, with a margin on every side; a ground line under wheels or feet anchors it. Parts that touch share their points (a rider on the seat, a frame meeting each wheel's hub, the neck meeting the body). Curves need many points (one every 5-15 px, at least 32 on a circle); bends under 50° are drawn as smooth curves, sharper turns as corners. 20-80 strokes make a clear line drawing. A figure that goes past the canvas edge is scaled and centred to fit. Check the result on the screenshot the draw call returns.`
     : `\n\nThe user asked for a picture, but this planner runs on a small local model that cannot design one. Do not try to draw with clicks or drags. Answer in one sentence, in the user's language, that drawing needs a stronger model deciding the command bar: run \`openskydive claude\` (Claude Code), or choose a hosted model in Settings.`;
 }
 

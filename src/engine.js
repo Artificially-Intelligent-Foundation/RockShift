@@ -15,6 +15,7 @@ import { isQuitStep, quitStep } from "./quit.js";
 import { isJianyingStep, jianyingStep } from "./jianying/step.js";
 import { elementTargets, modifiersOf, penLines } from "./stepargs.js";
 import { smoothLines } from "./smooth.js";
+import { canvasOf, fitLines } from "./canvas.js";
 
 export { penLines };
 
@@ -168,12 +169,13 @@ export class Engine {
       await on("draw", lines[0][0], this.x.lastSize?.(app), `${lines.length} stroke(s)`);
       checkAbort(sig);
       if (!this.x.drawFront) throw new Error("drawing is not available in this OpenSkydive service; nothing was drawn");
+      const fit = fitLines(lines, await canvasOf(this.x, app)); // a figure past the canvas edge moves inside (canvas.js)
       const before = await this.x.hash?.(app).catch(() => null);
-      const r = await this.x.drawFront(app, smoothLines(lines), sig); // round curves (smooth.js)
+      const r = await this.x.drawFront(app, smoothLines(fit.lines), sig); // round curves (smooth.js)
       const n = typeof r === "number" ? r : r.segments;
       // Strokes with no drawing tool active (the pen not chosen, or its button hidden) change nothing.
       if (before != null && n > 0 && (await this.x.hash(app).catch(() => null)) === before) throw new Error(DREW_NOTHING(app, n));
-      return `drew ${n} segment(s) with the real mouse${r.where ? ` (${r.where})` : ""}; ${app} was in front while drawing`;
+      return `drew ${n} segment(s) with the real mouse${r.where ? ` (${r.where})` : ""}; ${app} was in front while drawing${fit.note ? `; ${fit.note}` : ""}`;
     }
     if ("shift" in step) { checkAbort(sig); return shiftStep(this.x, app, { ...step.shift, ...(step.modifiers && { modifiers: modifiersOf(step) }) }, { signal: sig, onStep: hooks.onStep, maxWidth: hooks.maxWidth }); }
     if ("locate_click" in step) {
