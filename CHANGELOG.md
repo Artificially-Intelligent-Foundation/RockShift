@@ -1,0 +1,185 @@
+# Changelog
+
+What's new in each OpenSkydive release, newest first. Downloads and checksums are on
+[GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
+
+## [v0.1.15](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.15) - 2026-12-18
+
+### Fixes
+
+- **Onboarding sign-in returns to onboarding (#24):** Clicking **Open OpenSkydive** after signing in from onboarding page 2 now brings the onboarding window forward and updates its status immediately instead of opening Settings on top of it. Sign-ins started from Settings still return to Settings.
+- **Active model in tray and menu bar (#23):** The Windows tray status line and macOS menu bar status line now show the model the command bar actually runs (such as hosted `Mars-2.0 Flare`, a live video model, or an MCP agent) rather than the default local vision model.
+
+### Improvements
+
+- **Windows command bar motion:** Command bar cards now grow out of their capsule and the bar flies out of the tray icon.
+- **Typing trailing keys:** `type_text` now presses Tab or Return when a value ends with an escaped tab or newline.
+
+## [v0.1.14](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.14) - 2026-12-18
+
+### Changes
+
+- **Higher-quality drawing on hosted models:** Drawing tasks now plan at high reasoning on hosted models (such as Flare), producing noticeably cleaner and more accurate drawings.
+- **Cleaner onboarding sign-in:** Onboarding page 2 on macOS and Windows no longer references `marsdata.ai` in the sign-in copy.
+
+## [v0.1.13](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.13) - 2026-12-18
+
+### Changes
+
+- **Out-of-the-box 5-page onboarding (macOS & Windows):** Unified 5-page first-run onboarding on both platforms with preflight readiness checks, live voice tryout, automatic text fallback when no microphone is available, and clean demo subtitles.
+- **Settings Connect & Model cards:** Connect cards include a setup prompt for each agent, model cards include local setup, and Contact Support opens the support chat directly (with "OpenSkydive 客服" header on Windows).
+- **macOS controls & reliability:** Tapping the voice key during a run stops the task and voice mode, ⌃Space closes the command bar cleanly without reopening it in listening mode, repeated `press_key` sends all repeats in one helper op, and the native helper skips reading movie/sound window contents.
+- **Windows UI parity:** Aligned Agent capsule layout, name tags, shortcuts demo, and support labels with macOS.
+
+## [v0.1.12](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.12) - 2026-12-18
+
+### Changes
+
+- **Localized Windows app launch (#21):** Windows can now open apps requested by English name on localized systems (e.g. Calculator on Chinese Windows), and `open_app` no longer reports success when nothing opened. Also removed macOS `com.apple.*` examples from Windows tool descriptions and added a clear Node 22 requirement message for Live mode on Node 20.
+- **Windows Live video settings layout (#22):** Removed the extra empty row under "Live model" in Settings › Model › Live video when the API key hint is hidden.
+- **Account & plans improvements:** Free trial is shown before purchase options in the plans dialog, remaining credits and plan end dates ("ends" rather than "renews") are shown clearly, one-time notices are not repeated, and hosted runs require app approvals before running.
+
+## [v0.1.11](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.11) - 2026-12-18
+
+### Changes
+
+- **Localized macOS drawing & foreground actions (#19):** Resolved macOS app names to bundle identifiers before foreground checks, window lookups, canvas clicks, and AX element lookups, fixing drawing failures on Chinese and other non-English macOS installations (such as Apple Notes reporting `备忘录`).
+- **Canvas detection and drawing fit:** Automatically locates the drawing canvas, reports its bounds to the planner, and fits figures that extend outside the canvas for higher-quality drawings on Windows and macOS.
+
+## [v0.1.10](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.10) - 2026-12-18
+
+### Changes
+
+- **Live video settings (#18):** Added Settings › Model › Live video (Gemini Live switch, Gemini API key, Live model) on macOS and Windows, with an enabled Live planner taking priority over the hosted model.
+- **Realtime session hardening:** Added a 45 s silence nudge and dropped interrupted partial text in `realtime.js`.
+- **macOS service restart:** Fixed "Save and restart service" turning grey after one restart in `ServiceSupervisor`.
+
+## [v0.1.9](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.9) - 2026-12-18
+
+### Fixed
+
+- **macOS first-run onboarding TCC prompt (#15):** Prevented the background lifecycle doctor check and native helper `frame`/`hash` ops from probing Finder windows before Screen Recording is granted, eliminating the stray macOS Screen Recording ("录屏") prompt that appeared while granting Accessibility on onboarding page 2.
+- **Localized DragHelper docking:** Matched System Settings by bundle identifier (`com.apple.systempreferences`) so the drag-to-grant helper docks properly on non-English macOS locales as well.
+
+## [v0.1.8](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.8) - 2026-12-18
+
+### Fixed
+
+- **macOS Screen Recording after Quit & Reopen (#16, #17):** Stopped and refreshed the bundled `OpenSkydiveNative.app` helper on app quit/relaunch, when Screen Recording flips to granted, and once automatically on a stale `permission: screen-recording` error so fresh installs never get stuck on a pre-grant helper process.
+- **macOS permissions flow (#15):** Opening Screen Recording or Accessibility permissions from onboarding or Settings now goes directly to the matching System Settings pane with the drag helper, without spawning redundant macOS system alert panels behind System Settings that remained visible after Quit & Reopen.
+
+## [v0.1.7](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.7) - 2026-12-18
+
+### Fixed
+
+- **macOS crash on Macs without a microphone (#12):** Prevented `AVAudioNode.installTap` from throwing an uncaught Objective-C exception inside a Swift Concurrency task when no audio input device (or a 0-channel input format) is present, which corrupted main-thread actor isolation tracking and caused subsequent crashes in SwiftUI and callbacks. Opening the command bar on a Mac without a microphone now stays ready for typing instead of auto-starting voice input.
+
+## [v0.1.6](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.6) - 2026-12-18
+
+### Fixed
+
+- **macOS stability & permissions (#12):** Fixed SIGSEGV crashes on macOS 26.6.2 under `MainActor.assumeIsolated` across timers, notifications, hotkeys, and event callbacks; eliminated unwanted macOS Input Monitoring / Accessibility prompts on launch; stopped requiring Microphone before exiting onboarding; and persisted the current onboarding page across Quit & Reopen after granting permissions.
+- **Windows sign-in & first-run (#9, #10, #11, #13):** Added Settings › Account sign-in with hosted Mars models and Mars Voice as defaults, localized signed-out replies with a Sign in button, added direct API key paste fields on both Windows and macOS (stored in Credential Manager / Keychain), and switched the Windows command bar default shortcut to `Ctrl+Alt+Space` (avoiding Microsoft Pinyin's `Ctrl+Space`).
+
+### Changes
+
+- Designed macOS DMG install window with a drag-to-Applications arrow.
+- Windows Left Ctrl tap during a run stops the run and reopens the command bar listening (matching macOS).
+- Added Skills and Memory settings panes (unlocked on sign-in).
+- Improved background list-item selection, double-click, and canvas click accuracy in the native macOS executor.
+- Fixed Windows Agent menu first-click selection, Plans dialog sizing, and Settings field focus styling.
+
+## [v0.1.5](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.5) - 2026-12-18
+
+### Changes
+
+- agent: the verdict does not count an option offered as applied
+- draw: round gentle bends with a Catmull-Rom spline before the pen draws
+- native: a click on a list item's name selects its row; focus must take; a focused control is pressed
+- app: add macOS and Windows automatic update download and restart
+- agent, docs: a draw opens a toolbar button hidden in a narrow window's overflow pop-up
+- agent: blind part-by-part verdict; a repeated claim never overrules NOT DONE
+- executor: select canvas objects and pick pop-up menu items in background apps
+
+## [v0.1.4](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.4) - 2026-12-18
+
+### Fixes
+
+- Windows: the text fields in Settings → Model can be edited again (#7). The window still opens without grabbing focus.
+- Voice: Doubao 2.0 speech recognition accepts an API Key from the new Volcengine console, as well as the legacy App ID and Access Token (#8).
+
+## [v0.1.3](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.3) - 2026-12-17
+
+### Changes
+
+- windows: a take that falls back to Windows speech says which engine was not ready
+- windows: a blank window frame is marked, and observe tells the model so
+- voice: model downloads fall back to npmmirror and fail clearly when a source is too slow
+- native: restore window-targeted NSEvent clicks so occluded SwiftUI/AppKit windows receive coordinate clicks
+- windows: the command bar no longer waits forever after a model change
+- agent: replay finished runs on /events, send Last-Event-ID, emit thinking status
+- native,agent: fix background SwiftUI/remote-view clicks, disabled menu shortcuts, modal-sheet typing and AX truncation
+- config: keep active provider synced on rename and recover on startup
+- agent: a typed table always ends with Return, so its last cell is committed
+- agent: escaped table separators become real ones; canvas objects are selected, not re-inserted; no "blocked" answer without a look
+- agent: open_app finds an app by name when its bundle id is unknown; past blockers are looked at again
+- agent: a table goes into a spreadsheet in one type_text, every row ended by Return
+- executor, agent: follow a window a click opened, focus a clicked text field, no stale "done" from memory
+- telemetry: screen-locked and not-found executor answers get their codes; server queries for traces
+- executor: a bundle id shared by several app copies goes to the copy LaunchServices opens
+- act: click an element by its ID or name; Windows clicks wait for our own card
+- agent: a verdict before "done", 0-1000 clicks for norm1000yx planners, the screen named at start
+- telemetry: trajectory entries without a turn number are dropped, not sent as turn 0
+- telemetry: local run traces, run trajectories and install-path events
+- app-win: the output card wraps a long result like the Mac, and its window grows to fit
+- app: the output card's panel follows the text's laid-out height, so long results stay inside the glass
+- app: the command bar draws at the scale its panel was sized for; dropdown cards match their capsule
+
+## [v0.1.2](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.2) - 2026-12-17
+
+### Highlights
+
+- **Several cursors at once on Windows.** Agents now drive different Windows apps at the same time, each with its own named cursor, as on the Mac. Five cursors working in five windows finish in about the time of the slowest one instead of one after another.
+- **Voice input models.** Pick a voice model right from the command bar or in Settings > Voice: Whisper, SenseVoice and Parakeet run locally (download them in Settings), and Mars Voice, your account's cloud model, is used once you sign in. All of this works on Windows too, including PCs without Online speech recognition and Chinese-language PCs.
+- **The command bar works without a local model.** With no local model installed, your words go to your connected agent.
+- **The planner checks its own work** before it reports done, sends smaller screenshots, and retries when the connection to its model drops.
+
+### Fixed
+
+- A clear message when a planner model name is empty or its server cannot be reached, naming the provider, the URL and the cause (#5, #6).
+- macOS: background scrolling, picking a window that sits off screen, screen capture errors and key routing.
+
+### Other changes
+
+- WeChat: a plan can name the chat window it sends to, and WeChat input runs in the foreground (WeChat comes forward, then your previous app, pointer and clipboard return).
+- Settings > Voice shows voice models as cards with filters and settings inside each card.
+- The voice vocabulary is an editable Replace / With table.
+- Agent cursors sway, glow in their colour and fade in and out.
+- Windows: the command bar has no white box in light mode, onboarding fits high-DPI displays, and planning prompts use Windows key names (ctrl+).
+- New product documentation and a Wiki on the website in English, Simplified and Traditional Chinese.
+
+## [v0.1.1](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.1) - 2026-12-17
+
+### What's New
+
+#### Command Bar & Voice
+- **Compact run indicator and output bubble:** While a task runs, the command bar collapses into the OpenSkydive mark and a small status capsule. Replies appear in a thought bubble with streaming wrapped text in both text and voice modes.
+- **Quick interrupt with voice key:** Pressing the voice shortcut during a run stops the current task and reopens the command bar ready for either voice or typing.
+- **UI polish and fixes:** Refined the companion mark appearance in dark mode and fixed an issue where a stray close on a hidden command bar prevented it from closing properly afterward.
+
+#### Live Video
+- Streams live video of the target application window into Gemini Live sessions while a task is working on an app.
+
+#### Windows
+- **Per-user Windows installer & auto-update checks:** Introduces `OpenSkydive-Setup-0.1.1.exe`, which installs without administrator rights, stops running components cleanly before upgrading or uninstalling, and checks for new releases automatically.
+- **macOS-matched command bar:** Adds the translucent glass command bar with voice glow, compact run indicator, and output bubble on Windows.
+- **Chinese IME & reliability fixes:** Improves command bar shortcut handling for Chinese Windows users, hardens the Windows service and native helper, and restricts local account token files to the current Windows user.
+
+#### Account & Reliability
+- **Automatic plan activation:** Watches completed checkouts and enables your plan automatically once payment succeeds.
+- **Run history:** Signed-in devices record basic run activity (task, target app, and outcome).
+- **Screen-lock detection (macOS):** The native helper now reports when the Mac is locked or switched out instead of stalling.
+
+## [v0.1.0](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.0) - 2026-12-16
+
+First release of the macOS app: a Dock and menu bar app that hosts the OpenSkydive service, owns its permissions and gives you a command bar for the built-in agent.

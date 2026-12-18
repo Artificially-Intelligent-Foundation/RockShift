@@ -46,6 +46,8 @@ Thanks for helping. Outside contributions are welcome: bug reports, benchmark re
 
 - Write the commit body with four short sections: `Changes:`, `Validation:`, `Impact:` and `Traceability:` (the issue
   number).
+- A change users will notice gets one `What's new:` line per feature in the body, a sentence written for users
+  (`What's new: Hold Fn to talk to the command bar.`). The release notes open with these lines under "What's New".
 - Sign off every commit (`git commit -s`). The sign-off states that you wrote the change or otherwise have the right to
   submit it under the project's license, as described by the
   [Developer Certificate of Origin](https://developercertificate.org/).

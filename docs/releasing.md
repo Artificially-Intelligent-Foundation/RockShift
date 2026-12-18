@@ -18,8 +18,14 @@ node bin/release.js discard           # drop a ready candidate
 - Only commits that touch `app/`, `app-win/`, `src/`, `bin/`, `native/`, `native-win/`, `skills/` or the package files count as shipped;
   documentation and site changes alone never make a release due.
 - The next version bumps the patch of the last tag (the first release uses the version in `package.json`).
-- `prepare` writes draft notes (`notes.md` next to the zip): issue-linked fixes (`Fixes #n` in a commit) first,
-  then the other changes, and the install lines. Rewrite them for users before publishing.
+- `prepare` writes draft notes (`notes.md` next to the zip): "What's New" from the commits' `What's new:` lines
+  (CONTRIBUTING.md), then issue-linked fixes (`Fixes #n` in a commit), then the other changes, and the install lines.
+  Rewrite them for users before publishing, keeping this order: `## What's New` (new features, each a bold name and
+  one sentence on what users can now do), `## Fixed`, `## Improvements`, `## Install`.
+- After the GitHub release, `publish` adds the published notes, without the title and install lines, to the top of
+  `CHANGELOG.md` (Keep a Changelog layout, newest first) in a commit `docs: changelog for vX.Y.Z` on main. Documentation
+  alone never makes a release due, so that commit starts none. A failed changelog step is reported in the result
+  (`changelog: failed: …`), not thrown: the release is already out.
 - `prepare` needs notarization credentials: `NOTARY_PROFILE` (a `notarytool` keychain profile), or
   `NOTARY_KEY_PATH`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID` (an App Store Connect API key).
 - After the zip, `prepare` runs `app/dmg.sh --out <dir>/OpenSkydive-X.Y.Z.dmg`: the app beside an Applications link in a

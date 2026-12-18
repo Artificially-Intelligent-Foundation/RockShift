@@ -16,17 +16,27 @@ export function nextVersion(lastTag, packageVersion) {
 }
 
 const FIX = /\b(fix|fixes|fixed|closes|resolves)\s+#(\d+)/gi;
+// A user-facing sentence for the "What's New" section, one per line in the commit body (CONTRIBUTING.md).
+const NEW = /^what'?s new:\s*(.+)$/gim;
 
-/** Draft notes from the shipped commits: issue-linked fixes first, then the other changes, newest first. */
+/**
+ * Draft notes from the shipped commits, newest first: "What's New" from the commits' `What's new:` lines, then
+ * issue-linked fixes, then the other changes.
+ */
 export function draftNotes(version, commits, repoUrl, { windows = false } = {}) {
+  const news = [];
   const fixes = [];
   const changes = [];
   for (const c of commits) {
-    const issues = [...`${c.subject}\n${c.body ?? ""}`.matchAll(FIX)].map((m) => `#${m[2]}`);
-    const line = `- ${c.subject}${issues.length ? ` (${[...new Set(issues)].join(", ")})` : ""}`;
-    (issues.length ? fixes : changes).push(line);
+    const text = `${c.subject}\n${c.body ?? ""}`;
+    const issues = [...new Set([...text.matchAll(FIX)].map((m) => `#${m[2]}`))];
+    const refs = issues.length ? ` (${issues.join(", ")})` : "";
+    const lines = [...(c.body ?? "").matchAll(NEW)].map((m) => m[1].trim()).filter(Boolean);
+    if (lines.length) news.push(...lines.map((l) => `- ${l}${refs}`));
+    else (issues.length ? fixes : changes).push(`- ${c.subject}${refs}`);
   }
   const parts = [`# OpenSkydive v${version}`, ""];
+  if (news.length) parts.push("## What's New", "", ...news, "");
   if (fixes.length) parts.push("## Fixed", "", ...fixes, "");
   if (changes.length) parts.push("## Changes", "", ...changes, "");
   parts.push("## Install", "",

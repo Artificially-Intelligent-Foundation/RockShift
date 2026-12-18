@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { addEntry } from "./changelog.js";
 import { loadOssConfig, uploadReleaseToOss } from "./oss.js";
 import { bumpVersion, draftNotes, nextVersion, shipped } from "./plan.js";
 import { buildWindows } from "./windows.js";
@@ -119,6 +120,7 @@ export async function publish(repo, version, { unsignedWindows = false, skipOss 
   const url = sh("gh", ["release", "create", `v${version}`, c.dmg, stable, c.zip, ...winAssets, "--repo", REPO, "--title", `OpenSkydive v${version}`,
     "--notes-file", c.notes, "--verify-tag"]);
   const publishedAt = new Date().toISOString();
+  const changelog = recordChangelog(src, version, publishedAt.slice(0, 10), c.notes);
   let oss = null;
   if (!skipOss) {
     const ossCfg = loadOssConfig();
@@ -133,9 +135,32 @@ export async function publish(repo, version, { unsignedWindows = false, skipOss 
       });
     }
   }
-  const done = { ...c, state: "published", url, published_at: publishedAt, ...(oss ? { oss: oss.uploaded } : {}) };
+  const done = { ...c, state: "published", url, published_at: publishedAt, changelog, ...(oss ? { oss: oss.uploaded } : {}) };
   writeFileSync(CANDIDATE, `${JSON.stringify(done, null, 2)}\n`);
   return done;
+}
+
+/**
+ * Adds the published notes to CHANGELOG.md in a docs-only commit on main (no new release is due for it). The
+ * release is already out, so a failure is reported, not thrown: rerun by hand with the notes file.
+ */
+export function recordChangelog(src, version, date, notesPath) {
+  try {
+    const path = join(src, "CHANGELOG.md");
+    const before = existsSync(path) ? readFileSync(path, "utf8") : "";
+    const after = addEntry(before, version, date, readFileSync(notesPath, "utf8"), URL);
+    if (after === before) return "unchanged";
+    writeFileSync(path, after);
+    git(src, "add", "--", "CHANGELOG.md");
+    git(src, "commit", "-q", "-m", `docs: changelog for v${version}`, "-m",
+      `Changes:\n- CHANGELOG.md: the v${version} release notes.\n\nValidation:\n- The notes published with the GitHub release v${version}.\n\nImpact:\n- Documentation only; no release is due for it.\n\nTraceability:\n- node bin/release.js publish (docs/releasing.md).`,
+      "--", "CHANGELOG.md");
+    git(src, "push", "-q", "origin", "HEAD:refs/heads/main");
+    return git(src, "rev-parse", "HEAD");
+  } catch (e) {
+    log(`CHANGELOG.md not updated: ${e.message.split("\n")[0]}`);
+    return `failed: ${e.message.split("\n")[0]}`;
+  }
 }
 
 /** Downloads a published GitHub release's assets into a temp directory, verifies digests, and uploads them to OSS. */

@@ -182,7 +182,8 @@ OpenSkydive 不借用其他产品的运行时，macOS 内核在本仓库中自�
 
 在 Mac 上（macOS 14 或更高版本），[下载 OpenSkydive.dmg](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg)（最新发布版本，已签名并通过公证；
 openskydive.bot 会给 Mac 访客直接提供下载），把 OpenSkydive 拖进“应用程序”后打开：应用会在
-`http://127.0.0.1:18790/mcp` 启动服务，并请求辅助功能和屏幕录制权限。从源码运行：
+`http://127.0.0.1:18790/mcp` 启动服务，并请求辅助功能和屏幕录制权限。每个版本的新功能见
+[CHANGELOG.md](CHANGELOG.md)。从源码运行：
 
 ```sh
 git clone <本仓库> && cd OpenSkydive && npm install

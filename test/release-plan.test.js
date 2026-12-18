@@ -35,3 +35,21 @@ test("the version bump keeps the files' formatting", () => {
   assert.equal(out.lock.match(/"version": "0\.1\.1"/g).length, 2);
   assert.match(out.lock, /"node_modules\/x": \{\n {6}"version": "0\.1\.0"/);
 });
+
+test("What's new lines in a commit body lead the notes, with their issue links", () => {
+  const notes = draftNotes("0.1.2", [
+    { subject: "app: tidy settings", body: "Changes:\n- x" },
+    { subject: "src: voice key", body: "What's new: Hold Fn to talk to the command bar.\nWhats new: Voice works offline.\nCloses #7" },
+    { subject: "src: bar opens", body: "Fixes #12" },
+  ], "https://github.com/x/y");
+  assert.ok(notes.indexOf("## What's New") < notes.indexOf("## Fixed"));
+  assert.ok(notes.indexOf("## Fixed") < notes.indexOf("## Changes"));
+  assert.match(notes, /^- Hold Fn to talk to the command bar\. \(#7\)$/m);
+  assert.match(notes, /^- Voice works offline\. \(#7\)$/m);
+  assert.doesNotMatch(notes, /src: voice key/);
+  assert.match(notes, /^- src: bar opens \(#12\)$/m);
+});
+
+test("draft notes without What's new lines have no What's New section", () => {
+  assert.doesNotMatch(draftNotes("0.1.3", [{ subject: "a", body: "" }], "u"), /What's New/);
+});
