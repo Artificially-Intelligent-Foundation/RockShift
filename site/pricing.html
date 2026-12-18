@@ -17,6 +17,20 @@
   <link rel="icon" type="image/png" href="assets/favicon-64.png">
   <script>
     try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    // First visit from a browser set to Chinese: the same page in its language (issue #14). Only when no language
+    // was ever picked (the language menu stores it), never for crawlers or links within the site, so each URL still
+    // keeps one language for search engines.
+    try {
+      if (!localStorage.getItem('lang') && !/bot|crawl|spider|slurp/i.test(navigator.userAgent) && !document.referrer.startsWith(location.origin)) {
+        const pick = (navigator.languages || [navigator.language]).find((l) => /^(zh|en)\b/i.test(l)) || '';
+        const to = /^zh/i.test(pick) ? (/^zh-(tw|hk|mo)\b|hant/i.test(pick) ? 'zh-TW' : 'zh-CN') : '';
+        if (to) {
+          localStorage.setItem('lang', to);
+          const page = location.pathname.replace(/^\/(index\.html)?$/, '/');
+          location.replace('/' + to + page + location.search + location.hash);
+        }
+      }
+    } catch (e) {}
   </script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="nav.css">

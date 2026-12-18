@@ -37,7 +37,9 @@ Taiwan wording), as separate static HTML so crawlers and AI search read each lan
   The theme switch (Auto, Dark, Light) sits in the footer and in that menu: Auto follows `prefers-color-scheme`, Dark
   and Light pin `<html data-theme>` and `localStorage` (`theme`); `nav.js` sends a `themechange` event that
   `support.js` passes to Intercom. Language links store the choice in `localStorage` (`lang`) and keep the `#anchor`.
-  The site never redirects by browser language.
+  On a first visit to an English page with no stored choice, a browser whose preferred language is Chinese is sent
+  to the same page in `zh-CN/` (or `zh-TW/` for zh-TW, zh-HK, zh-MO and Hant) and the choice is stored; crawlers,
+  links within the site and every later visit stay on the URL asked for, so each URL keeps one language.
 - Pages in `zh-CN/` and `zh-TW/` reference shared files from the root (`/style.css`, `/nav.css`, `/nav.js`, `/assets/…`, `/theme.js`);
   English pages keep relative paths.
 - `pricing.js` defaults to yuan on the Simplified Chinese page (and for a zh-CN browser on the English page), US
