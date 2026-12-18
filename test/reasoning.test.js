@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { agentSettings, saveAgentSettings, plannerConfig } from "../src/agent/settings.js";
-import { reasoningLevels } from "../src/agent/reasoning.js";
+import { reasoningLevels, drawSettings } from "../src/agent/reasoning.js";
 import { parseSwitch } from "../src/agent/switch.js";
 import { RunManager } from "../src/agent/runs.js";
 
@@ -94,4 +94,16 @@ test("a key removed from the file is not written back from memory", () => {
   writeFileSync(r.cfg.file, JSON.stringify(root));
   saveAgentSettings(r, { decider: "auto" });
   assert.equal(JSON.parse(readFileSync(r.cfg.file, "utf8")).agent.reasoning, undefined);
+});
+
+test("a drawing run thinks at high on a hosted model unless the user picked a level for it", () => {
+  const flare = { name: "openskydive-cloud", baseUrl: "https://g/v1", model: "Mars-2.0 Flare", reasoningStyle: "openai", reasoningDefault: "low" };
+  const body = (settings) => plannerConfig(flare, settings).agentExtraBody?.reasoning_effort;
+  assert.equal(body({}), "low");
+  assert.equal(body(drawSettings(flare, {})), "high");
+  const picked = { reasoningBy: { "openskydive-cloud": "medium" } };
+  assert.equal(drawSettings(flare, picked), picked);
+  assert.equal(body(drawSettings(flare, picked)), "medium");
+  const none = {};
+  assert.equal(drawSettings(plain, none), none); // no known way to send a level: nothing changes
 });

@@ -19,7 +19,7 @@ import { isCloud } from "../account/index.js";
 import { agentName } from "../step.js";
 import { HeldTake, classifyIntent } from "./intent.js";
 import { Resident } from "./resident.js";
-import { reasoningLevels, reasoningLevel, CLAUDE_MODELS, CLAUDE_EFFORTS, DEFAULT_CLAUDE_EFFORT } from "./reasoning.js";
+import { reasoningLevels, reasoningLevel, drawSettings, CLAUDE_MODELS, CLAUDE_EFFORTS, DEFAULT_CLAUDE_EFFORT } from "./reasoning.js";
 import { switchRun } from "./switch.js";
 import { Tasks } from "./tasks.js";
 import { Reach } from "./reach.js";
@@ -122,7 +122,7 @@ export class RunManager {
     const settings = agentSettings(this.rt);
     if (this.channel.delegates(settings, provider)) return this.delegate(instruction, { context, thread, settings });
     const p = this.provider(provider, settings);
-    const brain = this.brain(p, settings);
+    let brain = this.brain(p, settings); // before the run in progress stops: a bad provider throws here
     const prev = this.active;
     if (prev && !prev.result) prev.stop();
     const t = this.threads.pick(thread);
@@ -133,6 +133,8 @@ export class RunManager {
     // The user's words of this run: the instruction and the thread's last few requests ("continue" keeps the task's class).
     const said = [instruction, ...t.log.filter((m) => m.role === "user").slice(-4).map((m) => m.content)];
     const drawing = wantsDraw(said.map((content) => ({ role: "user", content })));
+    // A picture is designed in one turn: the planner thinks harder for it (reasoning.js drawSettings).
+    if (drawing && canDraw && drawSettings(p, settings) !== settings) brain = this.brain(p, drawSettings(p, settings));
     const run = new AgentRun({
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name), screen: this.rt.screen ?? null, judge: !!this.rt.judge,

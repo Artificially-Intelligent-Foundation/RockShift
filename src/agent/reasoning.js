@@ -66,3 +66,14 @@ export function checkLevel(p, level) {
   if (!levels.includes(level)) throw new Error(`thinking level for "${p.name}" must be one of ${levels.join(", ")}`);
   return level;
 }
+
+// A drawing run thinks at DRAW_LEVEL on a provider the user has not picked a level for: on one blank
+// Paint frame (2026-12-18, 3 runs each) the hosted Mars-2.0 Flare at its default low drew 32-49
+// strokes with single-line tyres and no hubs, at high 62-74 with double tyres, hubs, an eye and
+// feathers, as good as Mars-2.0 Blaze at high. A level the user picked for the provider stays.
+export const DRAW_LEVEL = "high";
+
+export function drawSettings(p, settings = {}) {
+  if (settings.reasoningBy?.[p.name] !== undefined || !reasoningLevels(p).includes(DRAW_LEVEL)) return settings;
+  return { ...settings, reasoningBy: { ...settings.reasoningBy, [p.name]: DRAW_LEVEL } };
+}
