@@ -10,6 +10,8 @@
 
 <p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="在命令栏输入“打开备忘录，画一只骑自行车的鹈鹕”，OpenSkydive 新建一条备忘录并一笔一笔画出图案"><br><sub>在命令栏输入 “Open Notes and draw a pelican riding a bicycle”（打开备忘录，画一只骑自行车的鹈鹕）。真实录屏，已加速。</sub></p>
 
+<p align="center"><b>复现这些演示：</b><a href="docs/reproduce-demos.md">分步指南</a>（安装、原样指令、五鼠标 Excel 脚本，英文）</p>
+
 # OpenSkydive
 
 **平台：** macOS（已发布）和 Windows 11（预览版）；Linux 在计划中。详见[支持的平台](#支持的平台)。

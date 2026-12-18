@@ -24,6 +24,8 @@ export function modelStatus(rt, state = {}, channel = null) {
   let wanted = rt.cfg.agent?.provider ?? p.name;
   let settings = rt.cfg.agent ?? {};
   try { settings = agentSettings(rt); wanted = settings.provider ?? wanted; } catch { /* keep the startup config */ }
+  // A hosted model of an active plan wins over the saved pick, as it does for the run (runs.js plannerName).
+  wanted = rt.account?.hostedProvider?.(settings.provider) ?? wanted;
   if (channel?.delegates(settings)) return { mcp, agent: { provider: "mcp", model: channel.label(), kind: "mcp" } };
   const a = rt.cfg.providers?.find((x) => x.name === wanted) ?? p;
   const kind = a.realtime ? "streaming" : isLocal(a) ? "local" : "hosted";

@@ -10,6 +10,8 @@
 
 <p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="The command bar takes &quot;Open Notes and draw a pelican riding a bicycle&quot;; OpenSkydive opens a note and draws the picture stroke by stroke"><br><sub>Typed into the command bar: “Open Notes and draw a pelican riding a bicycle”. A real recording, sped up.</sub></p>
 
+<p align="center"><b>Reproduce these demos:</b> <a href="docs/reproduce-demos.md">step-by-step guide</a> (install, the exact prompts, a five-cursor Excel script)</p>
+
 # OpenSkydive
 
 **Platforms:** macOS (available) and Windows 11 (preview); Linux is planned. Details in

@@ -85,3 +85,10 @@ COMPARE_SET=brains node bench/compare-video/compose.js calculator --out <dir>
 
 The provider names come from `COMPARE_LIVE_PROVIDER` (default `gemini-live`, which needs
 `agent.realtime: true`) and `COMPARE_CHAT_PROVIDER` (default `deepseek-aisa`).
+
+Repeated takes and their summary (the published live-video benchmark):
+
+```sh
+node bench/compare-video/brains-bench.js --reps 5 --out <dir>          # 5 rounds x 2 scenarios x 3 brains
+node bench/compare-video/brains-bench.js --summary --since <ISO> --out <dir>   # -> <dir>/brains-summary.json
+```

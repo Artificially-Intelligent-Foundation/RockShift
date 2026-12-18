@@ -1,17 +1,24 @@
 import ApplicationServices
 import Foundation
+import OSDNativeSupport
 
 final class AXStore {
     private let lock = NSLock()
     private var byPID: [pid_t: [Int: AXUIElement]] = [:]
+    private var labelsByPID: [pid_t: [Int: String]] = [:] // the value a text element showed when dumped
 
-    func set(pid: pid_t, elements: [Int: AXUIElement]) { lock.withLock { byPID[pid] = elements } }
+    func set(pid: pid_t, elements: [Int: AXUIElement], labels: [Int: String] = [:]) {
+        lock.withLock { byPID[pid] = elements; labelsByPID[pid] = labels }
+    }
+    func label(pid: pid_t, index: Int) -> String? { lock.withLock { labelsByPID[pid]?[index] } }
     func element(pid: pid_t, index: Int) -> AXUIElement? { lock.withLock { byPID[pid]?[index] } }
     func allElements(pid: pid_t) -> [Int: AXUIElement] { lock.withLock { byPID[pid] ?? [:] } }
     func pids() -> [pid_t] { lock.withLock { Array(byPID.keys) } }
-    func prune(keep: (pid_t) -> Bool) { lock.withLock { byPID = byPID.filter { keep($0.key) } } }
+    func prune(keep: (pid_t) -> Bool) { lock.withLock { byPID = byPID.filter { keep($0.key) }; labelsByPID = labelsByPID.filter { keep($0.key) } } }
     func clear(pid: pid_t? = nil) {
-        lock.withLock { if let pid { byPID.removeValue(forKey: pid) } else { byPID.removeAll() } }
+        lock.withLock {
+            if let pid { byPID.removeValue(forKey: pid); labelsByPID.removeValue(forKey: pid) } else { byPID.removeAll(); labelsByPID.removeAll() }
+        }
     }
 }
 
@@ -58,9 +65,10 @@ enum AXTree {
         let winTitle = clean(AXHelpers.str(winEl, kAXTitleAttribute))
         var lines: [String] = ["Window: \"\(winTitle)\", App: \(app.name)."]
         var map: [Int: AXUIElement] = [:]
+        var labels: [Int: String] = [:]
         var nextIndex = 0
 
-        walk(winEl, depth: 0, lines: &lines, map: &map, nextIndex: &nextIndex)
+        walk(winEl, depth: 0, lines: &lines, map: &map, labels: &labels, nextIndex: &nextIndex)
 
         if let menuBar = AXHelpers.attr(appEl, kAXMenuBarAttribute) {
             let mb = menuBar as! AXUIElement
@@ -76,7 +84,7 @@ enum AXTree {
             }
         }
 
-        store.set(pid: app.pid, elements: map)
+        store.set(pid: app.pid, elements: map, labels: labels)
         return lines.joined(separator: "\n")
     }
 
@@ -115,7 +123,7 @@ enum AXTree {
 
     private static func walk(
         _ el: AXUIElement, depth: Int,
-        lines: inout [String], map: inout [Int: AXUIElement], nextIndex: inout Int
+        lines: inout [String], map: inout [Int: AXUIElement], labels: inout [Int: String], nextIndex: inout Int
     ) {
         if nextIndex >= maxNodes || depth > maxDepth { return }
         let p = fetchProps(el)
@@ -126,20 +134,21 @@ enum AXTree {
             && clean(p.help).isEmpty && formatValue(p.value, role: p.role).isEmpty && sec.isEmpty {
             for child in p.children {
                 if nextIndex >= maxNodes { break }
-                walk(child, depth: depth, lines: &lines, map: &map, nextIndex: &nextIndex)
+                walk(child, depth: depth, lines: &lines, map: &map, labels: &labels, nextIndex: &nextIndex)
             }
             return
         }
 
         let idx = nextIndex; nextIndex += 1
         map[idx] = el
+        if StaleItem.tracksValue(role: p.role) { labels[idx] = formatValue(p.value, role: p.role) }
         lines.append("\(String(repeating: "\t", count: depth))\(idx) \(formatElement(p, sec: sec))")
 
         let isList = p.role == "AXOutline" || p.role == "AXTable" || p.role == "AXList"
         let limit = isList ? min(p.children.count, maxListChildren) : p.children.count
         for i in 0..<limit {
             if nextIndex >= maxNodes { break }
-            walk(p.children[i], depth: depth + 1, lines: &lines, map: &map, nextIndex: &nextIndex)
+            walk(p.children[i], depth: depth + 1, lines: &lines, map: &map, labels: &labels, nextIndex: &nextIndex)
         }
     }
 
@@ -186,6 +195,11 @@ enum AXTree {
             head += " " + attrs.joined(separator: ", ")
         }
         return head
+    }
+
+    /// The value `el` shows, formatted as the dump prints it (StaleItem compares the two).
+    static func shownValue(_ el: AXUIElement) -> String {
+        formatValue(AXHelpers.attr(el, kAXValueAttribute), role: AXHelpers.str(el, kAXRoleAttribute))
     }
 
     private static func formatValue(_ raw: AnyObject?, role: String) -> String {

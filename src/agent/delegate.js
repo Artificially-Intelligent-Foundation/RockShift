@@ -50,15 +50,26 @@ export class DelegateRun {
       if (after) await after.catch(() => {});
       if (this.result) return;
       const fresh = this.joinThread();
-      if (!this.hub.attached()) await this.hub.waitAttach();
+      // Wait for a bridge only when one dropped lately (a restart); with none, say so at once.
+      if (!this.hub.attached() && this.hub.lastDetach) await this.hub.waitAttach();
       if (this.result) return;
       this.status("planning", this.hub.label());
-      if (!this.hub.sendTask(this, fresh)) {
-        return this.finish(false, "No agent is connected to the command bar. Connect one over MCP (for Claude Code: `openskydive claude`; other agents: docs/clients), or pick a planner model in the Agent menu.", "error");
-      }
+      if (!this.hub.sendTask(this, fresh)) return this.noAgent();
       this.arm();
     };
     return go().then(() => this.settled, (e) => this.finish(false, `Error: ${e.message}`, "error"));
+  }
+
+  // Nothing can decide the task: no MCP agent and no usable planner model. Signed out, the user is told
+  // to sign in (the hosted model needs nothing installed) or add a model; the final event carries
+  // code "no_model" so the apps show it in their own language (issue #10).
+  noAgent() {
+    if (!this.rt.account?.token) {
+      this.code = "no_model";
+      return this.finish(false, "No model is set up yet. Sign in under Settings > Account to use the hosted model, or add a model under Settings > Model.", "error");
+    }
+    this.code = "no_agent";
+    return this.finish(false, "No agent is connected to the command bar. Connect one over MCP (for Claude Code: `openskydive claude`; other agents: docs/clients), or pick a planner model in the Agent menu.", "error");
   }
 
   // Take the thread (the previous run on it has settled) and log the instruction. Returns whether
@@ -127,8 +138,8 @@ export class DelegateRun {
       t.busy = false;
       t.lastActive = Date.now();
     }
-    this.result = { ok, text: answer, state, ...this.stats, ms };
-    this.emit({ type: "final", ok, text: answer, turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t?.id ?? null });
+    this.result = { ok, text: answer, state, ...(this.code && { code: this.code }), ...this.stats, ms };
+    this.emit({ type: "final", ok, text: answer, ...(this.code && { code: this.code }), turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t?.id ?? null });
     this.status(state, message);
     this.settle(this.result);
     return this.result;

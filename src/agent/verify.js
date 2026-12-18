@@ -7,18 +7,18 @@
 // observe and wait_for on an app count as looking at it; the gate asks at most MAX_ASKS times a run.
 // Looking is not enough with a model that expects success: after the look, Mars-1.8 Ember still
 // wrote "I have written the email" over an empty inbox. So once every changed app has been seen,
-// an answer gets a verdict (judge): one more request, without tools, that compares the request
-// with the newest app states and screenshots and replies DONE or NOT DONE: <what is missing>.
-// NOT DONE sends the run back to work (at most MAX_VERDICTS times); still NOT DONE, the run ends
-// as not done with that reason instead of the model's claim.
+// an answer gets a verdict (judge.js): one more request, without tools and blind to the run, that
+// compares the request part by part with each changed app's first and newest state and replies
+// DONE or NOT DONE: <what is missing>. NOT DONE sends the run back to work (at most MAX_VERDICTS
+// times); still NOT DONE, the run ends as not done with that reason instead of the model's claim.
+// An answer after NOT DONE that changed nothing is judged again (or ends the run as not done): the
+// planner repeating its claim never overrules a verdict.
+import { judgeMessages, parseVerdict } from "./judge.js";
 
 const CHANGES = new Set(["click", "type_text", "press_key", "scroll", "draw"]);
 const CHECKS = new Set(["observe", "wait_for"]);
 export const MAX_ASKS = 2;
 export const MAX_VERDICTS = 2;
-export const JUDGE = "Review the result as a strict checker. Compare the user's request with the newest app states and screenshots above, " +
-  "not with what the assistant said or meant to do. Reply with one line only: DONE if they show every part of the request, " +
-  "or NOT DONE: <the part that is missing or wrong>.";
 
 // An answer that says the task is blocked. A planner reads the recent tasks in its prompt and
 // repeated one's "The Mac's screen is locked" without a single look, long after the unlock.
@@ -29,6 +29,9 @@ export const LOOK_FIRST = "You have not looked at any app in this run, so you ca
 const ok = (text) => !/^(error|failed|cancelled)/.test(text ?? "");
 const appOf = (call) => { try { return JSON.parse(call.function.arguments || "{}").app ?? null; } catch { return null; } };
 
+// The judge of an AgentRun (loop.js), or null when it has none: a realtime brain keeps one session per run.
+export const judgeOf = (run, signal) => (run.judge && !run.stateful ? { brain: run.brain, said: run.said, signal, emit: run.emit } : null);
+
 export class Verifier {
   constructor({ enabled = true } = {}) {
     this.enabled = enabled;
@@ -36,12 +39,14 @@ export class Verifier {
     this.asks = 0;
     this.changed = false; // anything changed since the last verdict
     this.verdicts = 0;
+    this.rejected = null; // the reason of the last NOT DONE, until a DONE
     this.looked = false; // an app was observed in this run
     this.blockAsked = false;
+    this.states = new Map(); // lowercased app -> {app, before, now, changed}; sides are {state, image}
   }
 
   // After an answer: {push: message} to send the run back, {end: text} to end it as not done, or
-  // null to let the answer stand. judge: {brain, view(), signal} for a verdict, or null.
+  // null to let the answer stand. judge: judgeOf(run), or null.
   async review(tools, judge, answer = "") {
     if (this.enabled && !this.looked && !this.blockAsked && BLOCKED.test(answer) && tools.some((t) => t.function?.name === "observe")) {
       this.blockAsked = true;
@@ -49,27 +54,50 @@ export class Verifier {
     }
     const ask = this.ask(tools);
     if (ask) return { push: ask };
-    if (!this.enabled || !judge?.brain || !this.changed || this.verdicts >= MAX_VERDICTS) return null;
+    if (!this.enabled || !judge?.brain || (!this.changed && !this.rejected)) return null;
+    if (this.verdicts >= MAX_VERDICTS) return this.rejected ? { end: `Not done: ${this.rejected}` } : null;
     this.verdicts++;
     this.changed = false;
-    const r = await judge.brain.turn({ messages: [...judge.view(), { role: "user", content: JUDGE }], tools, toolChoice: "none", signal: judge.signal, onToolCall() {} })
-      .catch((e) => { if (judge.signal?.aborted) throw e; return null; });
-    const verdict = (r?.text ?? "").trim();
-    if (!r || !/^NOT DONE\b/i.test(verdict)) return null; // DONE, or no verdict to be had: the answer stands
-    const why = verdict.replace(/^NOT DONE\s*:?\s*/i, "").split("\n")[0].trim() || "the screen does not show the result";
-    if (this.verdicts >= MAX_VERDICTS) return { end: `Not done: ${why}` };
-    return { push: `A check of the screen says the task is not done: ${why}. Continue until the apps show every part of the request, then observe them again before you answer.` };
+    // Every app the run read, the changed ones first: an unchanged one may be the source the request names.
+    const apps = [...this.states.values()].filter((s) => s.now).sort((a, b) => b.changed - a.changed);
+    const r = await judge.brain.turn({ messages: judgeMessages(judge.said ?? [], apps), tools, toolChoice: "none", signal: judge.signal, onToolCall() {} })
+      .catch((e) => { if (judge.signal?.aborted) throw e; judge.emit?.({ type: "verdict", error: e.message }); return null; });
+    const v = r ? parseVerdict(r.text) : null;
+    if (r) judge.emit?.({ type: "verdict", n: this.verdicts, apps: apps.map((s) => s.app), done: v?.done ?? null, text: (r.text ?? "").slice(0, 2000) });
+    if (!v || v.done) { this.rejected = null; return null; } // DONE, or no verdict to be had: the answer stands
+    this.rejected = v.why;
+    if (this.verdicts >= MAX_VERDICTS) return { end: `Not done: ${v.why}` };
+    return { push: `A check of the screen says the task is not done: ${v.why}. Fix that part in the app itself, ` +
+      "then observe the app again before you answer. Do not answer again until the app shows it." };
   }
 
-  // One turn's results ({call, text}), in the order they ran.
+  // One turn's results ({call, text, app?, state?, image?}), in the order they ran.
   note(results) {
     for (const r of results) {
       const name = r.call.function.name;
-      const app = appOf(r.call);
+      const app = r.app ?? appOf(r.call);
       if (!app) continue;
-      if (CHANGES.has(name)) { this.unchecked.set(app.toLowerCase(), app); this.changed = true; }
-      else if (CHECKS.has(name) && ok(r.text)) { this.unchecked.delete(app.toLowerCase()); this.looked = true; }
+      const key = app.toLowerCase();
+      // An action's result is the state after it, so the app counts as changed before that state is kept.
+      if (CHANGES.has(name)) { this.unchecked.set(key, app); this.changed = true; this.mark(key, app); }
+      if (r.state || r.image) this.see(key, app, { state: r.state, image: r.image });
+      if (CHANGES.has(name)) continue;
+      if (CHECKS.has(name) && ok(r.text)) { this.unchecked.delete(key); this.looked = true; }
     }
+  }
+
+  see(key, app, side) {
+    const s = this.states.get(key) ?? { app, before: null, now: null, changed: false };
+    // The first state read before any change is "before".
+    if (!s.before && !s.changed) s.before = side;
+    s.now = side;
+    this.states.set(key, s);
+  }
+
+  mark(key, app) {
+    const s = this.states.get(key) ?? { app, before: null, now: null, changed: false };
+    s.changed = true;
+    this.states.set(key, s);
   }
 
   // The message that sends the model back to check, or null when its answer may stand.

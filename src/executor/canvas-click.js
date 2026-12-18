@@ -1,0 +1,119 @@
+// A coordinate click on a canvas that ignores background clicks (macOS). Some document canvases
+// (slides, pages) select an object only on a click in the key window: a click posted to the app in
+// the background reaches it and changes nothing, and the object is not in the AX tree, so no
+// element click exists either. Measured on a slide with a chart (2026-12-18): the background click
+// left the format sidebar on the slide; the same click with the app in front selected the chart,
+// and the selection stayed after the previous app came back.
+// So a plain click (at [x, y], or on an element index, aimed at its centre) goes to the app in the
+// background first; when the window's pixels have not changed after a short wait and the point is
+// on no control, it is sent once more with the app briefly in front (front-input.js FrontSession), holding the host-wide desk, and the previous front app and
+// the pointer come back. A click on a control, text or web content, or one that changed anything on
+// screen, is never sent twice.
+import { execFile } from "node:child_process";
+import { holdDesk, DESK_DIR } from "../desk.js";
+import { holderOf } from "../live-queue.js";
+import { FrontSession } from "./front-input.js";
+import { toScreen } from "./window.js";
+
+const POLLS = 4; // hash reads after the background click
+const GAP_MS = 175;
+
+// Roles a second click must never reach: a control acts twice, text moves its caret or selection,
+// and web content runs its own handlers.
+export const NOT_CANVAS = /^AX(Button|MenuButton|PopUpButton|CheckBox|RadioButton|DisclosureTriangle|Incrementor|Slider|ScrollBar|Splitter|ColorWell|ComboBox|TextField|SearchField|TextArea|StaticText|Link|WebArea|Row|Cell|Outline|Table|List|Menu|MenuBar|MenuItem|MenuBarItem|Toolbar|TabGroup|Tab|SheetWindow|Sheet)$/;
+
+// argv: app (bundle id or name), JSON [x, y] in global screen points. The element of that app at
+// the point (the app's own hit test, so another app's window over it does not answer), its
+// ancestors' roles and its own actions; null when the app is not running or has nothing there.
+const JXA = `ObjC.import('AppKit'); ObjC.import('ApplicationServices');
+function run(argv) {
+  const want = argv[0].toLowerCase(); const p = JSON.parse(argv[1]);
+  const all = $.NSWorkspace.sharedWorkspace.runningApplications; let pid = 0;
+  for (let i = 0; i < all.count; i++) { const a = all.objectAtIndex(i); if ((ObjC.unwrap(a.bundleIdentifier) || '').toLowerCase() === want || (ObjC.unwrap(a.localizedName) || '').toLowerCase() === want) { pid = a.processIdentifier; break; } }
+  if (!pid) return 'null';
+  const attr = (el, n) => { const r = Ref(); return $.AXUIElementCopyAttributeValue(el, $(n), r) === 0 ? r[0] : null; };
+  const role = (el) => { const v = attr(el, 'AXRole'); const u = v ? ObjC.unwrap(ObjC.castRefToObject(v)) : ''; return typeof u === 'string' ? u : ''; };
+  const r = Ref();
+  if ($.AXUIElementCopyElementAtPosition($.AXUIElementCreateApplication(pid), p[0], p[1], r) !== 0) return 'null';
+  const a = Ref(); const actions = $.AXUIElementCopyActionNames(r[0], a) === 0 ? (ObjC.deepUnwrap(ObjC.castRefToObject(a[0])) || []) : [];
+  const roles = []; let el = r[0];
+  for (let d = 0; el && d < 12; d++) { roles.push(role(el)); const up = attr(el, 'AXParent'); el = up ? ObjC.castRefToObject(up) : null; }
+  return JSON.stringify({ roles, actions });
+}`;
+
+export function hitAt(app, point) {
+  return new Promise((ok) => execFile("osascript", ["-l", "JavaScript", "-e", JXA, String(app), JSON.stringify(point)], { timeout: 5000 },
+    (e, out) => { try { ok(e ? null : JSON.parse(out.trim())); } catch { ok(null); } }));
+}
+
+// Why the element at a point is not a canvas, or null when it is one.
+export function notCanvas(hit) {
+  if (!hit?.roles?.length) return "nothing of the app's at that point";
+  const bad = hit.roles.find((r) => NOT_CANVAS.test(r));
+  if (bad) return `on ${bad}`;
+  if ((hit.actions ?? []).includes("AXPress")) return "on a pressable element";
+  if (hit.roles.at(-1) !== "AXApplication" || !hit.roles.includes("AXWindow")) return "not inside one of the app's windows";
+  return null;
+}
+
+// The desk, unless this process holds it already (a stand-alone Runtime holds it for every request).
+async function takeDesk(dir = DESK_DIR) {
+  if (holderOf(dir)?.pid === process.pid) return () => {};
+  return (await holdDesk("canvas click with the app in front", { dir })).release;
+}
+
+// The helper's click reply as NativeExecutor.click's result: "ok", or "clicked; ..." with what it
+// saw: another app's window over the point (Windows), the items of the pop-up or menu button's
+// menu (read and closed, AXActions+Choose.swift), or the item an option chose.
+export function clickNote(r, target) {
+  if (r?.covered) return `clicked; ${r.covered}`;
+  if (Array.isArray(r?.menu)) return `clicked; its menu was read and closed again. Items: ${r.menu.map((t) => JSON.stringify(t)).join(", ")}. Nothing was chosen yet: to choose one, click element ${target} again with option set to the item's title`;
+  if (typeof r?.chosen === "string") return `clicked; chose ${JSON.stringify(r.chosen)} from its menu`;
+  return "ok";
+}
+
+const PLAIN = (o = {}) => !o.button && !o.count && o.holdMs == null && !o.modifiers && o.option == null;
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// x: the NativeExecutor (lastSize, windows, hash, reset); send(): the background click. deps
+// replace the hit test, the front session, the desk and the timing in tests. Resolves what
+// NativeExecutor.click returns: "ok", or a "clicked; ..." note when the app was briefly in front.
+// Where an unchanged click aimed: {pt} in screen points and {px} in frame pixels, or null. An
+// element index is aimed at its centre (a slide's chart can be listed in the tree as a layout
+// item whose AX press does nothing).
+async function aim(x, app, target, size, win) {
+  if (Array.isArray(target)) return { pt: toScreen(target, size, win), px: target };
+  const c = Number.isInteger(target) && x.elementCentre ? await x.elementCentre(app, target).catch(() => null) : null;
+  if (!c || !(win.width > 0 && win.height > 0)) return null;
+  const px = [(c.point[0] - win.x) * size.width / win.width, (c.point[1] - win.y) * size.height / win.height];
+  return px.every((v, i) => v >= 0 && v <= [size.width, size.height][i]) ? { pt: c.point, px } : null;
+}
+
+// x: the NativeExecutor (lastSize, windows, hash, reset, elementCentre); send(): the background
+// click. deps replace the hit test, the front session, the desk and the timing in tests. Resolves
+// what NativeExecutor.click returns: "ok", or a "clicked; ..." note when the app was briefly in front.
+export async function canvasClick(x, app, target, opts, send, deps = {}) {
+  const d = { hit: hitAt, session: (a, o) => new FrontSession(a, o).start(), desk: takeDesk, polls: POLLS, gapMs: GAP_MS, ...deps };
+  const size = x.lastSize(app);
+  const win = x.windows.get(app);
+  if (!PLAIN(opts) || !size || !win?.id || !(Array.isArray(target) || Number.isInteger(target))) return send();
+  const before = await x.hash(app).catch(() => null);
+  const r = await send();
+  if (before === null || r !== "ok") return r;
+  for (let i = 0; i < d.polls; i++) {
+    await sleep(d.gapMs);
+    if ((await x.hash(app).catch(() => before)) !== before) return r;
+  }
+  // Nothing changed: only a point on a canvas (no control, text or web content) is clicked again.
+  const at = await aim(x, app, target, size, win);
+  if (!at?.pt || notCanvas(await d.hit(app, at.pt))) return r;
+  const release = await d.desk();
+  try {
+    await x.reset(app);
+    const s = await d.session(app, { size, window: win });
+    try { await s.click(at.px); } finally { await s.end(); }
+  } catch (e) {
+    return `clicked; the background click changed nothing there, and clicking it again with ${app} in front failed: ${e.message}`;
+  } finally { release(); }
+  return `clicked; the background click changed nothing there (a canvas), so it was clicked once more with ${app} briefly in front; the previous front app and the pointer were restored`;
+}

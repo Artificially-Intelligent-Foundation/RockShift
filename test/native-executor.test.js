@@ -169,7 +169,7 @@ test("coordinate input names the window and size of the last frame; element indi
   const path = socketPath();
   const note = { x: 587, y: 424, width: 1268, height: 693, id: 93761 };
   const h = await fakeHelper(path, { frame: () => ({ png: PNG.toString("base64"), width: 2536, height: 1386, scale: 2, window: note }) });
-  const x = make(path);
+  const x = make(path, {}, { canvasClick: null }); // canvas-click.test.js covers the escalation
   try {
     await x.click("Notes", [2211, 52]); // before any frame: the helper picks the window itself
     await x.frame("Notes");

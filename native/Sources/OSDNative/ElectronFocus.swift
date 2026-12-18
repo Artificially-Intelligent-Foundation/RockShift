@@ -53,7 +53,9 @@ enum ElectronFocus {
 
     static func keyWithBriefFocus(app: ResolvedApp, spec: String) throws -> [String: Any] {
         let ms = try withBriefFocus(app: app) {
-            try KeyInput.press(pid: app.pid, spec: spec)
+            if AppResolver.isElectron(pid: app.pid) || !KeyInput.pressMenuShortcut(pid: app.pid, spec: spec) {
+                try KeyInput.press(pid: app.pid, spec: spec)
+            }
             usleep(120_000)
         }
         return ["focusTaken": true, "focusMs": ms]

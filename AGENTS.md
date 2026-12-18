@@ -26,6 +26,10 @@ reports whether the app is usable. Keep this true: do not make the executor depe
 
 ## Rules
 
+- An agent setting up OpenSkydive for a user, or asked to show or reproduce the README demos (the pelican in
+  Notes, five cursors in Excel or 剪映), follows `docs/reproduce-demos.md` step by step; keep it true when a
+  demo's steps, prompts or measurements change.
+
 - The project is public-facing open source. Docs, code comments and commit messages are English.
 - The app UI ships in English, Simplified Chinese and Traditional Chinese (founder 2026-12-16). Write UI text in
   English in the Swift source: SwiftUI literals are looked up by themselves; a string built in code or handed to

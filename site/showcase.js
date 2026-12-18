@@ -1,57 +1,39 @@
-// Hero showcase: plays each demo once, then moves on to the next, in a loop.
-// Tabs pick a demo by hand; playback pauses while the showcase is off screen.
-// With reduced motion nothing autoplays: the poster shows and the video gets controls.
+// Home page scenes: each demo video plays (looped) only while it is on screen and pauses off screen, so only
+// the visible scene loads and decodes. With reduced motion nothing autoplays: the poster shows with controls.
+// Also wires the copy buttons of the install command boxes.
 (() => {
-  const root = document.querySelector('.showcase');
-  if (!root) return;
-  const tabs = [...root.querySelectorAll('[role="tab"]')];
-  const slides = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
-  const videos = slides.map((s) => s.querySelector('video'));
+  const videos = [...document.querySelectorAll('video.scene-video')];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let current = 0;
-  let visible = true;
-
-  function show(i, play) {
-    current = i;
-    tabs.forEach((t, k) => {
-      const on = k === i;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      slides[k].hidden = !on;
-      t.style.setProperty('--p', '0');
-      if (!on) videos[k].pause();
-    });
-    const v = videos[i];
-    if (v.preload === 'none') v.preload = 'auto';
-    v.currentTime = 0;
-    if (play && !still && visible) v.play().catch(() => {});
+  if (still || !('IntersectionObserver' in window)) {
+    videos.forEach((v) => { v.controls = true; });
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      for (const { target: v, isIntersecting } of entries) {
+        if (isIntersecting) {
+          if (v.preload === 'none') v.preload = 'auto';
+          v.play().catch(() => {});
+        } else {
+          v.pause();
+        }
+      }
+    }, { threshold: 0.35 });
+    videos.forEach((v) => io.observe(v));
   }
 
-  videos.forEach((v, k) => {
-    if (still) v.controls = true;
-    v.addEventListener('timeupdate', () => {
-      if (v.duration) tabs[k].style.setProperty('--p', String(v.currentTime / v.duration));
+  for (const btn of document.querySelectorAll('.cmd-copy')) {
+    const label = btn.textContent;
+    const done = btn.closest('.cmd')?.dataset.copied || label;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy);
+        btn.textContent = done;
+        btn.classList.add('is-done');
+        setTimeout(() => { btn.textContent = label; btn.classList.remove('is-done'); }, 1600);
+      } catch (e) {
+        // Clipboard refused (insecure context or permission): select the command so the visitor can copy it.
+        const code = btn.parentElement.querySelector('code');
+        getSelection().selectAllChildren(code);
+      }
     });
-    v.addEventListener('ended', () => { if (!still) show((k + 1) % videos.length, true); });
-  });
-
-  tabs.forEach((t, k) => {
-    t.addEventListener('click', () => show(k, true));
-    t.addEventListener('keydown', (e) => {
-      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!step) return;
-      const n = (k + step + tabs.length) % tabs.length;
-      show(n, true);
-      tabs[n].focus();
-    });
-  });
-
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    const v = videos[current];
-    if (!visible) v.pause();
-    else if (!still && v.paused && !v.ended) v.play().catch(() => {});
-  }, { threshold: 0.25 }).observe(root);
-
-  show(0, true);
+  }
 })();

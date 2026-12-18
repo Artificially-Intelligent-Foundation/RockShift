@@ -104,12 +104,16 @@ export function executorConfig(env, fromFile = {}) {
   return cfg;
 }
 
-// API key of a provider: apiKey, the variable named by apiKeyEnv, or the output of apiKeyCommand
-// (an argv array, e.g. a Keychain lookup), read once and kept in memory only.
+// API key of a provider: apiKey, the variable named by apiKeyEnv, a key pasted in the app's Model
+// settings, or the output of apiKeyCommand (an argv array, e.g. a Keychain lookup), read once and kept
+// in memory only. A pasted key lives in the Keychain (macOS) or Credential Manager (Windows); the app
+// hands it to the service it starts in the variable storedKeyVar(name), never through the config file.
+export const storedKeyVar = (name) => `OPENSKYDIVE_KEY_${String(name).toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
 const keyCache = new Map();
-export function resolveApiKey(p) {
+export function resolveApiKey(p, env = process.env) {
   if (p.apiKey) return p.apiKey;
-  if (p.apiKeyEnv && process.env[p.apiKeyEnv]) return process.env[p.apiKeyEnv];
+  if (p.apiKeyEnv && env[p.apiKeyEnv]) return env[p.apiKeyEnv];
+  if (p.name && env[storedKeyVar(p.name)]) return env[storedKeyVar(p.name)];
   if (Array.isArray(p.apiKeyCommand)) {
     const k = p.apiKeyCommand.join("\0");
     if (!keyCache.has(k)) keyCache.set(k, execFileSync(p.apiKeyCommand[0], p.apiKeyCommand.slice(1), { timeout: 10000 }).toString().trim());

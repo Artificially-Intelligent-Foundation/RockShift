@@ -57,11 +57,14 @@
 
   <main id="top">
     <section class="hero wrap">
-      <p class="eyebrow">Open source · MIT · macOS · Windows</p>
-      <h1>Born from computer use.<br><span class="accent">Built for every agent.</span></h1>
-      <p class="subtitle">Agent infra</p>
-      <p class="lede">OpenSkydive gives your agent one call per intent. It runs the whole plan on your Mac,
-        checks each step locally and answers once. Your pointer and your front app never move.</p>
+      <p class="eyebrow">Agent infra · Open source · MIT</p>
+      <h1>Your agent works the apps.<br><span class="accent">Your pointer stays yours.</span></h1>
+      <p class="lede">OpenSkydive lets any MCP agent click, type, drag and draw in the apps on your computer, behind your windows. One call per intent, every step checked on your machine, and your front app never moves.</p>
+      <div class="cmd" data-copied="Copied">
+        <span class="cmd-label">Connect Claude Code, or any MCP client</span>
+        <div class="cmd-row"><code><span class="cmd-dollar">$</span> claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code><button type="button" class="cmd-copy" data-copy="claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp">Copy</button></div>
+      </div>
+      <ul class="platforms"><li>macOS · available</li><li>Windows 11 · preview</li></ul>
       <div class="cta">
         <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg" data-mac-download hidden>Download for Mac</a>
         <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe" data-win-download hidden>Download for Windows</a>
@@ -70,32 +73,18 @@
       </div>
       <p class="cta-note" data-mac-download hidden>macOS 14 or later · signed and notarized by Apple</p>
       <p class="cta-note" data-win-download hidden>Windows 10 or 11 · installs for your user, no administrator needed</p>
-      <figure class="demo demo-hero showcase">
-        <div class="show-tabs" role="tablist" aria-label="Demos">
-          <button type="button" role="tab" id="show-tab-jianying" aria-controls="show-jianying" aria-selected="true">CapCut · five cursors</button>
-          <button type="button" role="tab" id="show-tab-excel" aria-controls="show-excel" aria-selected="false" tabindex="-1">Excel · five cursors</button>
-          <button type="button" role="tab" id="show-tab-notes" aria-controls="show-notes" aria-selected="false" tabindex="-1">Notes · drawing</button>
-        </div>
-        <div class="show-slide" id="show-jianying" role="tabpanel" aria-labelledby="show-tab-jianying">
-          <video src="assets/demo/demo-jianying-five-cursors-en.mp4" poster="assets/demo/demo-jianying-five-cursors-en.jpg"
-            autoplay muted playsinline preload="auto" width="1600" height="900"
-            aria-label="Five named cursors place clips on the CapCut timeline; the view pushes in on all five dragging clips at once, then pulls back"></video>
-          <p class="show-cap">Said to the command bar: “Use five mouse cursors to edit yesterday’s video in CapCut”. Five cursors (Voice, Music, SFX, Transitions, Accents) put the clips on the timeline; the close-up shows all five dragging at once, at real speed. A real Retina 2× recording; the first part is sped up.</p>
-        </div>
-        <div class="show-slide" id="show-excel" role="tabpanel" aria-labelledby="show-tab-excel" hidden>
-          <video src="assets/demo/demo-excel-five-cursors-en.mp4" poster="assets/demo/demo-excel-five-cursors-en.jpg"
-            muted playsinline preload="none" width="1600" height="852"
-            aria-label="Five cursors fill one Excel sheet at once with products, figures, highlights and icons, then a chart appears"></video>
-          <p class="show-cap">Five cursors fill one Excel sheet at the same time: Products, Figures, Highlights, Icons and Totals, then a chart. Five MCP clients, one cursor each. A real Retina 2× recording, sped up.</p>
-        </div>
-        <div class="show-slide" id="show-notes" role="tabpanel" aria-labelledby="show-tab-notes" hidden>
-          <video src="assets/demo/demo-notes-pelican.mp4" poster="assets/demo/demo-notes-pelican.jpg"
-            muted playsinline preload="none" width="720" height="582"
-            aria-label="The command bar takes a typed request, then OpenSkydive opens a note and draws a pelican riding a bicycle stroke by stroke"></video>
-          <p class="show-cap">Typed into the command bar: “Open Notes and draw a pelican riding a bicycle”. A real recording, sped up.</p>
-        </div>
-      </figure>
     </section>
+    <div class="wrap-wide hero-stage">
+      <figure class="stage">
+        <div class="stage-frame">
+          <div class="stage-bar"><i></i><i></i><i></i><span>Background mode · Calculator behind TextEdit</span></div>
+          <video class="scene-video" src="assets/demo/demo-background-calculator.mp4" poster="assets/demo/demo-background-calculator.jpg"
+            muted loop playsinline preload="auto" width="880" height="524"
+            aria-label="Calculator works through both sums and ends at 8,760 while text keeps appearing in the TextEdit window in front"></video>
+        </div>
+        <figcaption>Said to the command bar: “Use Calculator to work out 12 × 34 + 5, then 365 × 24”. Calculator works through both sums behind the TextEdit window, and the typing in TextEdit never stops. A real recording; the part before the run is sped up.</figcaption>
+      </figure>
+    </div>
 
     <section class="clients" aria-labelledby="clients-title">
       <div class="wrap">
@@ -109,24 +98,94 @@
       </div>
     </section>
 
-    <section id="demo" class="wrap split">
-      <div class="split-text">
-        <p class="eyebrow">Background mode</p>
-        <h2>It works behind your windows. You keep typing.</h2>
-        <p>The command bar gets “Use Calculator to work out 12 × 34 + 5, then 365 × 24”. Calculator
-          works through both sums behind the TextEdit window, and the typing in TextEdit never stops.</p>
-        <ul class="ticks">
-          <li>Captures one app window, not your whole screen.</li>
-          <li>Clicks and types through accessibility, straight to that app.</li>
-          <li>Brings an app to the front only when you ask for it.</li>
-        </ul>
+    <section id="scenes" class="wrap scenes-intro">
+      <p class="eyebrow">Scenes</p>
+      <h2>Real apps, real recordings.</h2>
+      <p class="lede">Every scene below is a screen recording of OpenSkydive driving a desktop app that has no API for it: a video editor, a spreadsheet, a drawing canvas.</p>
+    </section>
+
+    <section class="scene" id="scene-video" aria-labelledby="scene-video-title">
+      <div class="wrap scene-head">
+        <div>
+          <p class="eyebrow">01 · Video editing · CapCut</p>
+          <h2 id="scene-video-title">Five cursors on one timeline.</h2>
+        </div>
+        <div>
+          <p>Say “Use five mouse cursors to edit yesterday’s video in CapCut” to the command bar. Voice, Music, SFX, Transitions and Accents each get a named cursor and put their clips on the timeline at the same time.</p>
+          <ul class="chips"><li>Spoken to the command bar</li><li>5 named cursors</li><li>Retina 2× recording</li></ul>
+        </div>
       </div>
-      <figure class="demo">
-        <video src="assets/demo/demo-background-calculator.mp4" poster="assets/demo/demo-background-calculator.jpg"
-          autoplay muted loop playsinline preload="metadata" width="880" height="524"
-          aria-label="Calculator works through both sums and ends at 8,760 while text keeps appearing in the TextEdit window in front"></video>
-        <figcaption>A real recording; the part before the run is sped up.</figcaption>
+      <div class="wrap-wide">
+        <figure class="stage">
+        <div class="stage-frame">
+          <div class="stage-bar"><i></i><i></i><i></i><span>CapCut · five named cursors</span></div>
+          <video class="scene-video" src="assets/demo/demo-jianying-five-cursors-en.mp4" poster="assets/demo/demo-jianying-five-cursors-en.jpg"
+            muted loop playsinline preload="none" width="1600" height="900"
+            aria-label="Five named cursors place clips on the CapCut timeline; the view pushes in on all five dragging clips at once, then pulls back"></video>
+        </div>
+        <figcaption>The close-up shows all five cursors dragging at once, at real speed. A real Retina 2× recording; the first part is sped up.</figcaption>
       </figure>
+      </div>
+    </section>
+
+    <section class="scene" id="scene-sheet" aria-labelledby="scene-sheet-title">
+      <div class="wrap scene-head">
+        <div>
+          <p class="eyebrow">02 · Spreadsheets · Excel</p>
+          <h2 id="scene-sheet-title">Five agents, one spreadsheet.</h2>
+        </div>
+        <div>
+          <p>Five MCP clients, one cursor each: Products, Figures, Highlights, Icons and Totals fill one Excel sheet at the same time, then a chart appears. One queue orders every request, with a lane per app, so the agents never type over each other.</p>
+          <ul class="chips"><li>5 MCP clients</li><li>One queue, a lane per app</li><li>A named cursor per agent</li></ul>
+        </div>
+      </div>
+      <div class="wrap-wide">
+        <figure class="stage">
+        <div class="stage-frame">
+          <div class="stage-bar"><i></i><i></i><i></i><span>Excel · five MCP clients</span></div>
+          <video class="scene-video" src="assets/demo/demo-excel-five-cursors-en.mp4" poster="assets/demo/demo-excel-five-cursors-en.jpg"
+            muted loop playsinline preload="none" width="1600" height="852"
+            aria-label="Five cursors fill one Excel sheet at once with products, figures, highlights and icons, then a chart appears"></video>
+        </div>
+        <figcaption>Five MCP clients, one cursor each. A real Retina 2× recording, sped up.</figcaption>
+      </figure>
+      </div>
+    </section>
+
+    <section class="scene" id="scene-draw" aria-labelledby="scene-draw-title">
+      <div class="wrap scene-head">
+        <div>
+          <p class="eyebrow">03 · Drawing · Notes</p>
+          <h2 id="scene-draw-title">It draws, stroke by stroke.</h2>
+        </div>
+        <div>
+          <p>Type “Open Notes and draw a pelican riding a bicycle” into the command bar. OpenSkydive opens a note and draws the picture with the pointer, one stroke at a time: clicks, keys, drags and drawing all travel in one act call.</p>
+          <ul class="chips"><li>Typed into the command bar</li><li>English or Chinese</li><li>One call per intent</li></ul>
+        </div>
+      </div>
+      <div class="wrap-wide">
+        <figure class="stage">
+        <div class="stage-frame">
+          <div class="stage-bar"><i></i><i></i><i></i><span>Notes · one act call</span></div>
+          <video class="scene-video" src="assets/demo/demo-notes-pelican.mp4" poster="assets/demo/demo-notes-pelican.jpg"
+            muted loop playsinline preload="none" width="720" height="582"
+            aria-label="The command bar takes a typed request, then OpenSkydive opens a note and draws a pelican riding a bicycle stroke by stroke"></video>
+        </div>
+        <figcaption>A real recording, sped up.</figcaption>
+      </figure>
+      </div>
+    </section>
+
+    <section id="platforms" class="wrap">
+      <div class="scene-head">
+        <h2>macOS today, Windows in preview.</h2>
+        <p>The same two MCP tools, observe and act, behind the same executor interface on every system.</p>
+      </div>
+      <div class="plat">
+        <article><div class="plat-top"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><h3>macOS</h3><span class="plat-status">Available</span></div><p>Service, MCP endpoint and its own native executor. Menu bar app and command bar in preview.</p></article>
+        <article><div class="plat-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7-1v7H4zM13 4l7-1v8h-7zM4 13h7v7l-7-1zM13 13h7v8l-7-1z"/></svg><h3>Windows 11</h3><span class="plat-status">Preview</span></div><p>Classic Win32, Explorer and XAML apps in the background. Chromium and Electron apps answer needs-focus.</p></article>
+        <article><div class="plat-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M7 10l3 2-3 2M12 15h5"/></svg><h3>Linux</h3><span class="plat-status">Planned</span></div><p>Behind the same executor interface, so agents keep the same calls.</p></article>
+      </div>
     </section>
 
     <section id="how" class="wrap">
@@ -260,9 +319,31 @@ claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code></p
       <p class="muted">Codex CLI, Grok CLI, Antigravity and any other MCP client connect over HTTP or stdio.
         <a href="https://github.com/Mars-CRM-Agent/OpenSkydive#connect-an-agent">Configuration for each client</a>.</p>
     </section>
+    <section class="band wrap">
+      <div class="band-inner">
+        <img src="assets/openskydive-512.png" alt="" width="64" height="64">
+        <h2>Open source. MIT licensed.</h2>
+        <p class="muted">Run it from the app or from source, then point any MCP agent at it.</p>
+        <div class="cmd" data-copied="Copied">
+        <span class="cmd-label">Connect Claude Code, or any MCP client</span>
+        <div class="cmd-row"><code><span class="cmd-dollar">$</span> claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code><button type="button" class="cmd-copy" data-copy="claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp">Copy</button></div>
+      </div>
+        <div class="cta">
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg" data-mac-download hidden>Download for Mac</a>
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe" data-win-download hidden>Download for Windows</a>
+        <a class="btn" data-download-secondary href="https://github.com/Mars-CRM-Agent/OpenSkydive">View on GitHub</a>
+      </div>
+      </div>
+    </section>
   </main>
 
   <footer class="wrap">
+    <div class="foot-cols">
+      <div class="foot-brand"><img src="assets/openskydive-512.png" alt="" width="32" height="32"><span>OpenSkydive</span></div>
+      <nav><h4>Product</h4><a href="#how">How it works</a><a href="#start">Get started</a><a href="benchmarks.html">Benchmarks</a><a href="pricing.html">Pricing</a></nav>
+      <nav><h4>Docs</h4><a href="wiki.html">Wiki</a><a href="context-hub.html">Context hub</a><a href="https://github.com/Mars-CRM-Agent/OpenSkydive#connect-an-agent">Connect an agent</a></nav>
+      <nav><h4>Project</h4><a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases">Releases</a><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/issues">Issues</a></nav>
+    </div>
     <div class="foot-row">
       <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>
       <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>

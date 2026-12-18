@@ -17,15 +17,23 @@ extension AXActions {
     enum FieldFocus { case selfField, parentField, none }
 
     static func focusField(_ el: AXUIElement) -> FieldFocus {
-        if isField(el) {
-            return AXUIElementSetAttributeValue(el, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success ? .selfField : .none
-        }
+        if isField(el) { return takeFocus(el) ? .selfField : .none }
         if let p = AXHelpers.attr(el, kAXParentAttribute), CFGetTypeID(p) == AXUIElementGetTypeID() {
             let parent = p as! AXUIElement
-            if isField(parent), AXUIElementSetAttributeValue(parent, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success {
-                return .parentField
-            }
+            if isField(parent), takeFocus(parent) { return .parentField }
         }
         return .none
+    }
+
+    /// Sets AXFocused and reads it back. Finder's file name fields answer success to the write and
+    /// stay unfocused (they edit only after Return); such a click must select the item instead.
+    private static func takeFocus(_ el: AXUIElement) -> Bool {
+        guard AXUIElementSetAttributeValue(el, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success else { return false }
+        // Some apps move the focus a moment after the write: allow about 100 ms.
+        for _ in 0..<5 {
+            if AXHelpers.bool(el, kAXFocusedAttribute) != false { return true }
+            usleep(20_000)
+        }
+        return false
     }
 }

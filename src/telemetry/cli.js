@@ -50,6 +50,7 @@ function describe(e) {
     case "turn": return `${t} turn ${e.n}  ${e.ms ?? "?"} ms, first token ${e.first_token_ms ?? "?"} ms, calls ${(e.tool_calls ?? []).join(", ") || "none"}`;
     case "tool": return e.state === "started" ? `${t} tool    ${e.name} ${JSON.stringify(e.args ?? {})}` : `${t} tool    ${e.name} ${e.state} ${e.ms ?? "?"} ms: ${e.note ?? ""}`;
     case "final": return `${t} final   ok=${e.ok} ${e.turns} turns, ${e.tool_calls} calls, ${e.ms} ms: ${e.text ?? ""}`;
+    case "verdict": return `${t} verdict ${e.error ? `error: ${e.error}` : `${e.done === true ? "DONE" : e.done === false ? "NOT DONE" : "none"} [${(e.apps ?? []).join(", ")}] ${String(e.text ?? "").split("\n").at(-1)}`}`;
     case "status": return `${t} status  ${e.state}${e.message ? ` (${e.message})` : ""}`;
     default: return `${t} ${e.type}  ${JSON.stringify(e)}`;
   }

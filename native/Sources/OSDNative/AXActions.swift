@@ -20,6 +20,7 @@ enum AXActions {
             throw NativeError.notFound("element index \(index) not in last ax snapshot")
         }
         try MenuGuard.refuseMenuTitle(el)
+        try refuseStale(el, index: index, pid: pid, store: store) // a re-sorted list item (AXActions+Stale)
         let available = Set(AXHelpers.actions(el))
         if button == "right" {
             if available.contains("AXShowMenu") {
@@ -29,15 +30,23 @@ enum AXActions {
             }
             return false
         }
-        guard count == 1 else { return false }
+        // A double click opens an item that offers AXOpen (a file in a list); others get pointer input.
+        guard count == 1 else {
+            return ItemClick.actions(count: count).contains { available.contains($0) && AXUIElementPerformAction(el, $0 as CFString) == .success }
+        }
         // A text field (or a button inside one) also takes the keyboard focus (AXActions+Field).
         let field = focusField(el)
-        if field == .selfField { return true }
+        // A field that is also a control (a time chip that opens a popover) still gets its press.
+        if field == .selfField {
+            if available.contains("AXPress"), AXUIElementPerformAction(el, "AXPress" as CFString) == .success { MenuGuard.opened(el, pid: pid) }
+            return true
+        }
 
         if isRowOrSelectableCell(el) { return trySelectRow(el, available: available) }
-        if let row = enclosingRow(of: el), trySelectRow(row, available: Set(AXHelpers.actions(row))) { return true }
+        // A label, icon or unfocusable name field in a row selects the row (ItemClick), never opens it.
+        if let row = enclosingRow(of: el, focusable: field != .none), trySelectRow(row, available: Set(AXHelpers.actions(row))) { return true }
 
-        for action in ["AXPress", "AXConfirm", "AXPick", "AXOpen"] where available.contains(action) {
+        for action in ItemClick.actions(count: 1) where available.contains(action) {
             if AXUIElementPerformAction(el, action as CFString) == .success {
                 MenuGuard.opened(el, pid: pid)
                 return true
@@ -46,9 +55,8 @@ enum AXActions {
         return field == .parentField
     }
 
-    private static func enclosingRow(of el: AXUIElement) -> AXUIElement? {
-        let role = AXHelpers.str(el, kAXRoleAttribute)
-        guard role == "AXStaticText" || role == "AXImage" else { return nil }
+    private static func enclosingRow(of el: AXUIElement, focusable: Bool) -> AXUIElement? {
+        guard ItemClick.selectsRow(role: AXHelpers.str(el, kAXRoleAttribute), focusable: focusable) else { return nil }
         var cur: AXUIElement? = el
         for _ in 0..<3 {
             guard let p = cur.flatMap({ AXHelpers.attr($0, kAXParentAttribute) }) else { return nil }

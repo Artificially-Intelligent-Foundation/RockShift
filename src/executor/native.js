@@ -9,6 +9,7 @@
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
+import { canvasClick, clickNote } from "./canvas-click.js";
 import { drawFrontWin, raiseWin } from "./pen-win.js";
 import { CdpBridge } from "./cdp.js";
 import { AppNames } from "./native/apps.js";
@@ -28,6 +29,7 @@ export class NativeExecutor {
     this.timeoutMs = timeoutMs;
     this.canDraw = deps.draw ?? platform.draw;
     this.pen = deps.pen ?? (platform.name === "win32" ? drawFrontWin : drawFront);
+    this.canvasClick = deps.canvasClick !== undefined ? deps.canvasClick : (platform.name === "darwin" ? canvasClick : null); // canvas-click.js
     // Windows: open_app front: true raises the running app's window (macOS activates the app itself).
     if (platform.name === "win32" || deps.raiseWin) this.raise = async (app) => (deps.raiseWin ?? raiseWin)((await this.op("window", { app }, 15000)).windowId);
     this.sizes = new Map(); this.blanks = new Map(); // app -> size of the last frame; whether it was blank
@@ -167,10 +169,11 @@ export class NativeExecutor {
 
   async viaCdp(op, args) { return this.cdp ? this.cdp.tryOp(op, args, { scale: this.scales.get(args.app) }) : null; }
 
-  async click(app, target, { button, count, holdMs, modifiers } = {}) {
+  async click(app, target, opts = {}) {
+    const { button, count, holdMs, modifiers } = opts;
     if (await this.viaCdp("click", { app, target, button, count, modifiers })) return "ok";
-    const r = await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...this.measured(app, target) });
-    return r?.covered ? `clicked; ${r.covered}` : "ok"; // Windows: another app's window lay over the point
+    const send = async () => { const r = await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...(opts.option != null && { option: opts.option }), ...this.measured(app, target) }); return clickNote(r, target); };
+    return this.canvasClick ? this.canvasClick(this, app, target, opts, send) : send();
   }
 
   async type(app, text) { if (await this.viaCdp("type", { app, text })) return "ok"; await this.op("type", { app, text }, Math.max(this.timeoutMs, 50 * text.length)); return "ok"; }
@@ -227,21 +230,18 @@ export class NativeExecutor {
     try { return (await this.op("element", { app, index }, 3000)).label ?? null; } catch { return null; }
   }
 
-  // Click the centre of the element whose id or text contains `text` (no tree dump needed).
+  // Click the centre of the element whose id or text contains `text` (no tree dump).
   async clickText(app, text) {
     const c = await this.elementCentre(app, { text });
     if (!c) throw new Error(`no element "${text}" in ${app}`);
     return this.clickPoint(app, c.point);
   }
-
-  // Click a global screen point: the window's own point size is the coordinate space.
+  // clickPoint / dragPoints: global screen points; the window's own point size is the coordinate space.
   async clickPoint(app, point) {
     const w = await this.op("window", { app }, 5000);
     await this.op("click", { app, target: [point[0] - w.x, point[1] - w.y], window: w.windowId, size: { width: w.width, height: w.height } });
     return "ok";
   }
-
-  // Drag between two global screen points: the window's own point size is the coordinate space.
   async dragPoints(app, from, to, { modifiers } = {}) {
     const w = await this.op("window", { app }, 5000);
     const rel = (p) => [p[0] - w.x, p[1] - w.y];

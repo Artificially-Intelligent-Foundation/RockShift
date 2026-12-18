@@ -14,6 +14,8 @@ enum TextInput {
         }
         guard !text.isEmpty else { return }
         AXHelpers.enableManualAccessibilityIfNeeded(pid: pid)
+        try refuseListFocus(pid: pid) // a list holds the focus: typing would only jump to an item (TextInput+List)
+        selectWholeName(pid: pid, text: text) // a whole file name typed over its selected stem (TextInput+List)
 
         let isElectron = AppResolver.isElectron(pid: pid)
         let editable = findEditableElement(pid: pid, isElectron: isElectron)
@@ -23,6 +25,7 @@ enum TextInput {
 
         // Multi-line AXTextArea accepts full Unicode + newlines + tabs atomically via AXSelectedText
         // even when the app is in the background (where CGEvent Return/Tab may be ignored).
+        var axInsertRejected = false
         if let el = editable, isMultiLineEditor(el) {
             if isElectron {
                 let before = AXHelpers.str(el, kAXValueAttribute)
@@ -35,24 +38,28 @@ enum TextInput {
                 }
             } else if insertLanded(el, text: text) {
                 return
+            } else {
+                axInsertRejected = true
             }
         }
 
         let beforeVal = editable.map { AXHelpers.str($0, kAXValueAttribute) }
-        var run = ""
-        for ch in text {
-            if ch == "\n" || ch == "\r" {
-                if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron); run = "" }
-                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), chars: "\r", charsIgnoring: "\r")
-            } else if ch == "\t" {
-                if !run.isEmpty { try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron); run = "" }
-                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab), chars: "\t", charsIgnoring: "\t")
-            } else {
-                run.append(ch)
+        try KeyInput.withTargetWindow(pid: pid) { winID in
+            var run = ""
+            for ch in text {
+                if ch == "\n" || ch == "\r" {
+                    if !run.isEmpty { try sendRun(pid: pid, text: run, editable: axInsertRejected ? nil : editable, isElectron: isElectron, skipAX: axInsertRejected, windowID: winID); run = "" }
+                    try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), chars: "\r", charsIgnoring: "\r", windowID: winID)
+                } else if ch == "\t" {
+                    if !run.isEmpty { try sendRun(pid: pid, text: run, editable: axInsertRejected ? nil : editable, isElectron: isElectron, skipAX: axInsertRejected, windowID: winID); run = "" }
+                    try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab), chars: "\t", charsIgnoring: "\t", windowID: winID)
+                } else {
+                    run.append(ch)
+                }
             }
-        }
-        if !run.isEmpty {
-            try sendRun(pid: pid, text: run, editable: editable, isElectron: isElectron)
+            if !run.isEmpty {
+                try sendRun(pid: pid, text: run, editable: axInsertRejected ? nil : editable, isElectron: isElectron, skipAX: axInsertRejected, windowID: winID)
+            }
         }
 
         // Verify strict readback on Electron apps so we never report ok when text did not land.
@@ -107,8 +114,8 @@ enum TextInput {
         return false
     }
 
-    private static func sendRun(pid: pid_t, text: String, editable: AXUIElement?, isElectron: Bool) throws {
-        if let el = editable ?? findEditableElement(pid: pid, isElectron: isElectron) {
+    private static func sendRun(pid: pid_t, text: String, editable: AXUIElement?, isElectron: Bool, skipAX: Bool = false, windowID: CGWindowID) throws {
+        if !skipAX, let el = editable ?? findEditableElement(pid: pid, isElectron: isElectron) {
             if isElectron {
                 let before = AXHelpers.str(el, kAXValueAttribute)
                 if insertAndVerify(el, text: text, before: before) { return }
@@ -116,7 +123,7 @@ enum TextInput {
                 return
             }
         }
-        try postUnicodeEvents(pid: pid, text: text)
+        try postUnicodeEvents(pid: pid, text: text, windowID: windowID)
     }
 
     private static func isMultiLineEditor(_ el: AXUIElement) -> Bool {
@@ -218,18 +225,20 @@ enum TextInput {
 
     /// Send text via window-tagged KeyInput events (`\n` -> Return, `\t` -> Tab, Unicode intact).
     static func sendWindowTaggedText(pid: pid_t, text: String, paceUs: useconds_t = 4_000) throws {
-        for ch in text {
-            if ch == "\n" || ch == "\r" {
-                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), paceUs: paceUs)
-            } else if ch == "\t" {
-                try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab), paceUs: paceUs)
-            } else {
-                let utf16 = Array(String(ch).utf16)
-                if ch.isASCII, let (code, shift) = KeyInput.keyCode(for: String(ch)) {
-                    let flags: CGEventFlags = shift ? .maskShift : []
-                    try KeyInput.postKey(pid: pid, keyCode: code, flags: flags, unicode: utf16, paceUs: paceUs)
+        try KeyInput.withTargetWindow(pid: pid) { winID in
+            for ch in text {
+                if ch == "\n" || ch == "\r" {
+                    try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), paceUs: paceUs, windowID: winID)
+                } else if ch == "\t" {
+                    try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab), paceUs: paceUs, windowID: winID)
                 } else {
-                    try KeyInput.postKey(pid: pid, keyCode: 0, flags: [], unicode: utf16, paceUs: paceUs)
+                    let utf16 = Array(String(ch).utf16)
+                    if ch.isASCII, let (code, shift) = KeyInput.keyCode(for: String(ch)) {
+                        let flags: CGEventFlags = shift ? .maskShift : []
+                        try KeyInput.postKey(pid: pid, keyCode: code, flags: flags, unicode: utf16, paceUs: paceUs, windowID: winID)
+                    } else {
+                        try KeyInput.postKey(pid: pid, keyCode: 0, flags: [], unicode: utf16, paceUs: paceUs, windowID: winID)
+                    }
                 }
             }
         }
@@ -237,14 +246,14 @@ enum TextInput {
 
     /// Post CGEvent keyboard events directly to `pid` carrying UTF-16 payloads.
     /// Single ASCII characters also carry their virtual keycode so keycode-sensitive apps (e.g. Calculator) accept them.
-    private static func postUnicodeEvents(pid: pid_t, text: String) throws {
+    private static func postUnicodeEvents(pid: pid_t, text: String, windowID: CGWindowID) throws {
         for ch in text {
             let utf16 = Array(String(ch).utf16)
             if ch.isASCII, let (code, shift) = KeyInput.keyCode(for: String(ch)) {
                 let flags: CGEventFlags = shift ? .maskShift : []
-                try KeyInput.postKey(pid: pid, keyCode: code, flags: flags, unicode: utf16)
+                try KeyInput.postKey(pid: pid, keyCode: code, flags: flags, unicode: utf16, windowID: windowID)
             } else {
-                try KeyInput.postKey(pid: pid, keyCode: 0, flags: [], unicode: utf16)
+                try KeyInput.postKey(pid: pid, keyCode: 0, flags: [], unicode: utf16, windowID: windowID)
             }
         }
     }

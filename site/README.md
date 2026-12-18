@@ -2,14 +2,14 @@
 
 Live at <https://openskydive.bot>. A static page with no build step and no external fonts or libraries:
 `index.html`, `style.css`, `assets/` and `CNAME`, in three languages (see Languages). Its own scripts are
-`nav.js` and `nav.css`, the top navigation (below), `theme.js`, the scroll reveal of stats and chart rows, and `showcase.js`, the hero showcase (home pages only).
+`nav.js` and `nav.css`, the top navigation (below), `theme.js`, the scroll reveal of stats and chart rows, and `showcase.js`, the scene videos and copy buttons (home pages only).
 The one outside script is the Intercom support launcher (`support.js` on the home and pricing pages; workspace `ehh8276t`, loaded after `load`): it boots
 as a visitor only, takes `--orange` as its colour and follows the theme switch; the shared workspace brand in its header is swapped for “OpenSkydive Support”
 (exact text match only; “OpenSkydive 客服” on the Chinese pages, whose messenger follows `<html lang>`). Signed-in support is in the app.
-It has five parts: the introduction with the showcase (three demos behind tabs, 剪映 five cursors, Excel five cursors and the Notes drawing; each plays once and hands over to the next, the active tab's underline fills as it plays, playback pauses off screen, and reduced motion shows posters with controls instead), a scrolling wall of the clients checked end to end
-(each client's icon and name, the list twice in one CSS-animated track; hover pauses it, reduced motion shows one still list), the background-mode demo, how it works (with the
-measured numbers and two comparison charts in HTML bars that take their colours from the theme variables), and
-getting started.
+The home page follows a scene-first layout (2026-12-18): the introduction (the outcome headline, a one-line `claude mcp add` command box with a copy button, platform chips, the downloads, and a wide stage playing the background-mode Calculator take), a scrolling wall of the clients checked end to end
+(each client's icon and name, the list twice in one CSS-animated track; hover pauses it, reduced motion shows one still list), three numbered scenes (剪映 / CapCut five cursors, Excel five cursors, the Notes drawing), each a two-column head (headline left; story and fact chips right) over a full-width stage, the platform cards (macOS, Windows 11, Linux), how it works (with the
+measured numbers and two comparison charts in HTML bars that take their colours from the theme variables),
+getting started, an open-source band that repeats the command box and downloads, and a footer with link columns. `showcase.js` plays each stage video (looped) only while it is on screen, pauses it off screen, gives it controls instead under reduced motion, and wires the copy buttons.
 
 ## Languages
 
@@ -64,7 +64,8 @@ Every claim on the page comes from the repository `README.md`. When one of these
 
 | Page section | Source |
 |---|---|
-| Introduction, background mode | `README.md` "Features", "Background mode", "Product interface" |
+| Introduction, background-mode stage, scenes | `README.md` "Features", "Background mode", "Multi-agent access", "Product interface" and the demo captions at its top |
+| Platform cards | `README.md` "Supported platforms" (operating system table) |
 | How it works cards | `README.md` "Features", "Our own kernel" |
 | Numbers | `README.md` "Speed against traditional computer use" and its tool comparison table |
 | Chart "One call per intent vs a model turn per click" | `README.md` "Measured" table, headless Claude row (medians of 4 runs, 2026-12-15); same numbers as `docs/charts/build.js` `LOOP`. Bar length is each value over the step-by-step value |
@@ -92,7 +93,7 @@ in both themes.
 | `assets/openskydive-512.png`, `assets/favicon-64.png` | `design/icon/AppIcon.appiconset/` (`icon_256x256@2x`, `icon_32x32@2x`) |
 | `assets/demo/demo-notes-pelican.mp4` | the original English Notes take (Mars_studio `projects/202612-openskydive-talk/material/screen/en-r1-pelican.mov`, 4096x2304, 120 fps, not in this repository) from 0.8 s, with the speed-ups of `docs/images/demo-notes-pelican.gif` (0-11.3 s at 3x, 11.3-59.7 at 16x, 59.7-93.7 at 4x, 93.7-103.6 at 2x, 2 s hold). Framed 16:9 so it fills the showcase: crop 2987:1680:245:10 centred on the Notes window (x 723-2753, top 49), 2048x1152; the window stays sharp through a rounded-rect alpha mask, and the real wallpaper around it is blurred (scaled to 256x144, `gblur` sigma 5, scaled back, brightness -0.05, saturation 0.85), which also hides the desktop widget, menu bar and icons. 30 fps, `h264_videotoolbox -q:v 62`, faststart |
 | `assets/demo/demo-background-calculator.mp4` | the original English background take (5120x2880, not in this repository): crop 2470:1470:820:100 as the GIF, 1760x1048, 30 fps, same encoder settings |
-| `assets/demo/demo-jianying-five-cursors.mp4`, `-en.mp4`, `-zh-tw.mp4` | Simplified Chinese (2026-12-17 multi-cursor talk takes) plus English (spoken command-bar prompt with a live voice waveform) and Traditional Chinese (typed prompt) Retina 2× (5120×2880) retakes, five localized cursors, and a 2× push-in on the native 5K five-cursor drag; 2048×1152, 30 fps, `h264_videotoolbox -q:v 65`, faststart |
+| `assets/demo/demo-jianying-five-cursors.mp4`, `-en.mp4`, `-zh-tw.mp4` | Simplified Chinese (2026-12-17 multi-cursor talk takes) plus English (spoken command-bar prompt with a live voice waveform) and Traditional Chinese (typed prompt) Retina 2× (5120×2880) retakes, five localized cursors, and a 2× push-in on the native 5K five-cursor drag; 2048×1152, 30 fps, `h264_videotoolbox -q:v 65`, faststart. In the `-en` and `-zh-tw` clips the command-bar opening (before the cut to CapCut) had grey vertical bands on the bar's pills, a screen-capture glitch and not an app effect; they were painted out with the pill background and only those seconds re-encoded (the rest is stream-copied), and the matching README GIFs were regenerated |
 | `assets/demo/demo-excel-five-cursors.mp4`, `-en.mp4`, `-zh-tw.mp4` | Simplified Chinese, English (ARR in $B), and Traditional Chinese (Taiwan wording) Retina 2× (3840×2160) takes with five localized cursors; 2048×1090, 30 fps, `h264_videotoolbox -q:v 70`, faststart |
 | `assets/demo/demo-jianying-five-cursors*.jpg`, `demo-excel-five-cursors*.jpg` | frame at 18 s (pushed in on the five cursors) and the last frame of their MP4s |
 | `assets/demo/demo-notes-pelican.jpg` | frame at 20.5 s of its MP4 (drawing finished) |
