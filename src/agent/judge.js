@@ -6,6 +6,7 @@
 // one changed. It lists each part of the request, says where the newest state shows it, and ends
 // with one line: DONE or NOT DONE: <part>.
 import { imageSize } from "../vision/grounding.js";
+import { fieldHints } from "./judge-hints.js";
 
 const STATE_CHARS = 12000; // per state; a long document tree is cut, its head is what the window shows
 
@@ -46,7 +47,9 @@ export function judgeMessages(said, apps) {
       if (side.image) parts.push(imagePart(side.image), { type: "text", text: `Screenshot of ${app}, ${label}.` });
     }
   }
-  parts.push({ type: "text", text: "List each part of the request with where the NOW state shows it, then the last line: DONE or NOT DONE: <what>." });
+  const hints = fieldHints(said, apps);
+  if (hints.length) parts.push({ type: "text", text: `Checked by code:\n${hints.join("\n")}` });
+  parts.push({ type: "text", text: "List each part of the request on its own line (each name, each date, each time, each value), with where the NOW state shows it, then the last line: DONE or NOT DONE: <what>." });
   return [{ role: "system", content: JUDGE_SYSTEM }, { role: "user", content: parts }];
 }
 
