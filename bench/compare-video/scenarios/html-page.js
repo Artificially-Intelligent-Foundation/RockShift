@@ -2,7 +2,7 @@
 // Readback: the file exists, holds a real heading element (h1-h3) whose text is "Fish facts" and
 // at least three <li> items (escaped "&lt;h1&gt;" text from a rich-text save does not count), and a
 // Safari tab shows file:///.../osd-compare/fish.html.
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT, applescript, asq, clearState, ensureRoot, fail, isRunning, loadState, pass, quitIfNew, saveState, sh } from "./lib.js";
 
@@ -22,6 +22,9 @@ const safariUrls = () => applescript(`tell application id ${asq(SAFARI)}
   return out as text
 end tell`).then((s) => s.split("\n").filter(Boolean)).catch(() => []);
 const teDocs = () => applescript(`tell application id ${asq(TE)} to get name of every document`).then((s) => (s ? s.split(", ") : [])).catch(() => []);
+// fish.html and what a failed take saves next to it when the editor appends its own extension
+// (fish.html.rtf, fish.html.txt, fish.html.rtfd): a leftover would greet the next take in the Save panel.
+const removeFish = () => { for (const n of readdirSync(ROOT)) if (/^fish\.html(\.\w+)?$/i.test(n)) rmSync(join(ROOT, n), { recursive: true, force: true }); };
 const isFish = (u) => /^file:\/\/.*\/osd-compare\/fish\.html$/i.test(decodeURI(u));
 
 async function closeFishTabs() {
@@ -67,7 +70,7 @@ export default {
   instruction: "In TextEdit, write a small HTML page with a heading 'Fish facts' and three bullet points, save it as fish.html in the osd-compare folder on the Desktop, then open it in Safari.",
   async setup() {
     ensureRoot();
-    rmSync(FILE, { force: true });
+    removeFish();
     await closeFishTabs();
     const safari = await isRunning(SAFARI);
     const startPages = safari ? await blankSafari() : 0;
@@ -93,7 +96,7 @@ export default {
       if (st.docs.includes(name) && name !== "fish.html") continue;
       await applescript(`tell application id ${asq(TE)} to close (every document whose name is ${asq(name)}) saving no`).catch(() => {});
     }
-    rmSync(FILE, { force: true });
+    removeFish();
     if (st.blank) await unblankSafari(st.startPages ?? 0);
     await quitIfNew(TE, st.te);
     await quitIfNew(SAFARI, st.safari);
