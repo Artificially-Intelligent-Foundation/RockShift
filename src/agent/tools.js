@@ -117,10 +117,16 @@ export function tableText(text) {
   return tableShape(t, "\t", "\n") && !t.endsWith("\n") ? `${t}\n` : t;
 }
 // Escaped \n in single-line submits ("https://...\\n") or multi-line blocks ("<a>\\n<b>\\n</a>")
-// becomes real newlines so TextInput presses Return instead of typing literal "\n". Paths like
-// "C:\\temp\\new" and ragged "\\t" strings are untouched.
+// becomes real newlines so TextInput presses Return instead of typing literal "\n". An escaped
+// tab or newline run at the end of a value ("Call the dentist\\t", "Ann\\t\\n") is a key press
+// that moves on or submits, so it becomes real Tab and Return keys, as does any escaped \n before
+// it. Paths like "C:\\temp\\new" and "\\t" inside the text ("a\\tb\\nc") are untouched.
+const KEYS_AT_END = /^([^]*?[^\\])((?:\\[tn])+)$/;
 export function unescapeNewlines(text) {
-  if (text.includes("\n") || !text.includes("\\n") || /^[A-Za-z]:\\/.test(text) || text.includes("\\t")) return text;
+  if (/[\t\n]/.test(text) || /^[A-Za-z]:\\/.test(text)) return text;
+  const end = KEYS_AT_END.exec(text);
+  if (end && !end[1].includes("\\t")) return end[1].replaceAll("\\n", "\n") + end[2].replaceAll("\\t", "\t").replaceAll("\\n", "\n");
+  if (!text.includes("\\n") || text.includes("\\t")) return text;
   if (text.endsWith("\\n") || text.split("\\n").length >= 3) return text.replaceAll("\\n", "\n");
   return text;
 }

@@ -44,3 +44,14 @@ test("unescapeNewlines converts escaped trailing or multi-line \\n while preserv
   assert.equal(unescapeNewlines("a\\tb\\nc"), "a\\tb\\nc");
   assert.deepEqual(toPlan("type_text", { app: "Safari", text: "file:///tmp/a.html\\n" }).plan.steps, [{ type: "file:///tmp/a.html\n" }]);
 });
+
+test("unescapeNewlines turns an escaped tab or newline run at the end into Tab and Return keys", () => {
+  assert.equal(unescapeNewlines("Call the dentist\\t"), "Call the dentist\t");
+  assert.equal(unescapeNewlines("Ann\\t\\n"), "Ann\t\n");
+  assert.equal(unescapeNewlines("line one\\nline two\\t"), "line one\nline two\t");
+  assert.equal(unescapeNewlines("a\\tb\\t"), "a\\tb\\t", "a tab inside the text keeps it as written");
+  assert.equal(unescapeNewlines("ends with \\\\t"), "ends with \\\\t", "an escaped backslash is not a key");
+  assert.equal(unescapeNewlines("C:\\dir\\t"), "C:\\dir\\t");
+  assert.equal(unescapeNewlines("\\t"), "\\t", "a lone escape is typed as written");
+  assert.deepEqual(toPlan("type_text", { app: "Reminders", text: "Call the dentist\\t" }).plan.steps, [{ type: "Call the dentist\t" }]);
+});
