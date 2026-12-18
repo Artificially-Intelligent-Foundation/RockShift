@@ -56,5 +56,7 @@ Thanks for helping. Outside contributions are welcome: bug reports, benchmark re
 
 ## Review
 
-A maintainer reviews every pull request line by line and runs its tests before merging. We may ask for changes, split
+Every pull request is reviewed before it is merged. A small change to Markdown under `docs/` from a contributor who
+already has a merged pull request, signed off and free of conflicts, may be merged after an automated review. A
+maintainer reviews everything else line by line and runs its tests before merging. We may ask for changes, split
 a pull request, or decline one that does not fit the project; we will say why.
