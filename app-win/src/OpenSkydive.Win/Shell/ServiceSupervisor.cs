@@ -221,8 +221,19 @@ public sealed class ServiceSupervisor : IDisposable
         {
             if (!proc.HasExited)
             {
-                proc.Kill(entireProcessTree: true);
-                proc.WaitForExit(3000);
+                // Request a graceful shutdown first so the service runs rt.executor.close() / reset().
+                try
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Post, new Uri(BaseUri, "/shutdown"));
+                    using var cts = new CancellationTokenSource(1500);
+                    _http.SendAsync(req, cts.Token).GetAwaiter().GetResult();
+                }
+                catch { }
+                if (!proc.WaitForExit(3000) && !proc.HasExited)
+                {
+                    proc.Kill(entireProcessTree: true);
+                    proc.WaitForExit(3000);
+                }
             }
         }
         catch { }

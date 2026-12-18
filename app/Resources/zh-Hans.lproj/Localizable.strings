@@ -383,9 +383,39 @@
 "Max" = "最高";
 "Claude Code model · next start" = "Claude Code 模型 · 下次启动生效";
 
-/* Update check (UpdateCheck.swift) */
+/* Update check (UpdateCheck.swift, UpdateBanner.swift, SettingsView.swift) */
 "Check for Updates…" = "检查更新…";
+"Checking…" = "正在检查…";
 "Update Available (v%@)…" = "有新版本（v%@）…";
+"Update & Restart (v%@)" = "更新并重启（v%@）";
+"Downloading v%@ (%lld%%)…" = "正在下载 v%@（%lld%%）…";
+"Verifying v%@…" = "正在校验 v%@…";
+"Installing v%@…" = "正在安装 v%@…";
+"Updates" = "更新";
+"Automatically download updates" = "自动下载更新";
+"Downloads verified updates in the background and installs them when you restart or quit." = "在后台下载并校验新版本，重启或退出应用时自动安装。";
+"Version %@" = "版本 %@";
+"Update Ready" = "更新已就绪";
+"Update Available" = "有可用更新";
+"Downloading Update…" = "正在下载更新…";
+"Verifying Update…" = "正在校验更新…";
+"Installing Update…" = "正在安装更新…";
+"Update Failed" = "更新失败";
+"OpenSkydive v%@ is ready to install." = "OpenSkydive v%@ 已准备就绪，可以安装。";
+"OpenSkydive v%@ is available." = "OpenSkydive v%@ 已发布。";
+"Verifying OpenSkydive v%@…" = "正在校验 OpenSkydive v%@…";
+"Restarting into v%@…" = "正在重启以升级至 v%@…";
+"Later" = "稍后";
+"Update & Restart" = "更新并重启";
+"Download Update" = "下载更新";
+"Installing…" = "正在安装…";
+"Retry" = "重试";
+"Could not download the update." = "无法下载更新。";
+"The downloaded update failed checksum verification." = "下载的更新包校验和验证失败。";
+"Could not extract the update archive." = "无法解压更新包。";
+"The update failed code signature verification." = "更新包代码签名验证失败。";
+"Move OpenSkydive to Applications to install updates automatically." = "请将 OpenSkydive 移至“应用程序”文件夹以支持自动更新。";
+"Could not install the update." = "无法安装更新。";
 "OpenSkydive is up to date" = "OpenSkydive 已是最新版本";
 "Version %@ is the newest release." = "版本 %@ 是目前最新的发布版本。";
 "Could not check for updates" = "无法检查更新";

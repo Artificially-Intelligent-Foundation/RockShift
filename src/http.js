@@ -92,6 +92,12 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
     }
     if (url.pathname === "/account/callback" && req.method === "GET") return accountCallback(req, res, url, rt.account, rt.cloud);
     if (token && req.headers.authorization !== `Bearer ${token}`) { res.writeHead(401).end(); return; }
+    if (url.pathname === "/shutdown" && req.method === "POST") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+      setImmediate(stop);
+      return;
+    }
     if (url.pathname === "/account" || url.pathname.startsWith("/account/")) return accountRoute(req, res, url, { account: rt.account, cloud: rt.cloud });
     if (url.pathname === "/events" || url.pathname.startsWith("/agent")) return agentRoute(req, res, url, runs);
     if (url.pathname.startsWith("/channel/")) return runs.channel.route(req, res, url);

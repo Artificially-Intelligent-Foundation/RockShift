@@ -58,6 +58,7 @@ struct SettingsView: View {
 
 struct GeneralSettings: View {
     @ObservedObject var settings = AppSettings.shared
+    @ObservedObject var updater = UpdateCheck.shared
 
     var body: some View {
         SettingsPage(pane: .general) {
@@ -66,6 +67,12 @@ struct GeneralSettings: View {
                 Text("Off: OpenSkydive runs from the menu bar only and leaves the app switcher.")
                     .font(.caption).foregroundStyle(.secondary)
                 LanguagePicker()
+            }
+            Section("Updates") {
+                Toggle("Automatically download updates", isOn: $settings.autoDownloadUpdates)
+                Text("Downloads verified updates in the background and installs them when you restart or quit.")
+                    .font(.caption).foregroundStyle(.secondary)
+                updateRow
             }
             Section("While it works") {
                 LabeledContent("Command bar size") {
@@ -88,6 +95,48 @@ struct GeneralSettings: View {
                 }
                 Text("Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a guest.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private var updateRow: some View {
+        switch updater.state {
+        case .upToDate:
+            LabeledContent("Version \(UpdateCheck.current)") {
+                Button(updater.checking ? "Checking…" : "Check for Updates…") {
+                    Task { await updater.check() }
+                }
+                .disabled(updater.checking)
+            }
+        case .available(let r):
+            LabeledContent("OpenSkydive v\(r.version) is available.") {
+                Button("Download Update") { updater.startDownload(r) }
+            }
+        case .downloading(let r, let p):
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Downloading v\(r.version) (\(Int((p * 100).rounded()))%)…")
+                ProgressView(value: p)
+            }
+        case .verifying(let r):
+            LabeledContent("Verifying OpenSkydive v\(r.version)…") {
+                ProgressView().controlSize(.small)
+            }
+        case .ready(let r, _):
+            LabeledContent("OpenSkydive v\(r.version) is ready to install.") {
+                Button("Update & Restart") { updater.installAndRestart() }
+                    .buttonStyle(.borderedProminent)
+            }
+        case .installing(let r):
+            LabeledContent("Restarting into v\(r.version)…") {
+                ProgressView().controlSize(.small)
+            }
+        case .failed(let r, let msg):
+            LabeledContent(msg) {
+                if let r {
+                    Button("Retry") { updater.startDownload(r) }
+                } else {
+                    Button("Check for Updates…") { Task { await updater.check() } }
+                }
             }
         }
     }

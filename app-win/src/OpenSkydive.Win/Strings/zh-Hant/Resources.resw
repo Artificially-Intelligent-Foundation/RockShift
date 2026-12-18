@@ -175,6 +175,35 @@
   <data name="Common_Reload" xml:space="preserve"><value>重新載入</value></data>
   <data name="Menu_CheckForUpdates" xml:space="preserve"><value>檢查更新…</value></data>
   <data name="Menu_UpdateAvailable" xml:space="preserve"><value>有新版本（v{0}）…</value></data>
+  <data name="Menu_UpdateAndRestart" xml:space="preserve"><value>更新並重新啟動（v{0}）</value></data>
+  <data name="Menu_UpdateDownloading" xml:space="preserve"><value>正在下載 v{0}（{1}%）…</value></data>
+  <data name="Menu_UpdateVerifying" xml:space="preserve"><value>正在驗證 v{0}…</value></data>
+  <data name="Menu_UpdateInstalling" xml:space="preserve"><value>正在安裝 v{0}…</value></data>
+  <data name="Updates_Section" xml:space="preserve"><value>更新</value></data>
+  <data name="Updates_AutoDownload" xml:space="preserve"><value>自動下載更新</value></data>
+  <data name="Updates_AutoDownloadNote" xml:space="preserve"><value>在背景下載並驗證新版本，重新啟動或結束應用程式時自動安裝。</value></data>
+  <data name="Update_CurrentVersion" xml:space="preserve"><value>版本 {0}</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>正在檢查…</value></data>
+  <data name="Update_ReadyTitle" xml:space="preserve"><value>更新已就緒</value></data>
+  <data name="Update_AvailableTitle" xml:space="preserve"><value>有可用更新</value></data>
+  <data name="Update_DownloadingTitle" xml:space="preserve"><value>正在下載更新…</value></data>
+  <data name="Update_VerifyingTitle" xml:space="preserve"><value>正在驗證更新…</value></data>
+  <data name="Update_InstallingTitle" xml:space="preserve"><value>正在安裝更新…</value></data>
+  <data name="Update_FailedTitle" xml:space="preserve"><value>更新失敗</value></data>
+  <data name="Update_ReadyDetail" xml:space="preserve"><value>OpenSkydive v{0} 已準備就緒，可以安裝。</value></data>
+  <data name="Update_AvailableDetail" xml:space="preserve"><value>OpenSkydive v{0} 已發布。</value></data>
+  <data name="Update_DownloadingDetail" xml:space="preserve"><value>正在下載 v{0}（{1}%）…</value></data>
+  <data name="Update_VerifyingDetail" xml:space="preserve"><value>正在驗證 OpenSkydive v{0}…</value></data>
+  <data name="Update_RestartingDetail" xml:space="preserve"><value>正在重新啟動以升級至 v{0}…</value></data>
+  <data name="Update_Later" xml:space="preserve"><value>稍後</value></data>
+  <data name="Update_InstallAndRestart" xml:space="preserve"><value>更新並重新啟動</value></data>
+  <data name="Update_Download" xml:space="preserve"><value>下載更新</value></data>
+  <data name="Update_InstallingShort" xml:space="preserve"><value>正在安裝…</value></data>
+  <data name="Update_Retry" xml:space="preserve"><value>重試</value></data>
+  <data name="Update_DownloadFailed" xml:space="preserve"><value>無法下載更新。</value></data>
+  <data name="Update_ChecksumFailed" xml:space="preserve"><value>下載的安裝檔雜湊值驗證失敗。</value></data>
+  <data name="Update_Blocked" xml:space="preserve"><value>Windows 封鎖了安裝程式，請前往發布頁面手動下載。</value></data>
+  <data name="Update_InstallFailed" xml:space="preserve"><value>無法安裝更新。</value></data>
   <data name="Update_UpToDate" xml:space="preserve"><value>OpenSkydive 已是最新版本</value></data>
   <data name="Update_UpToDateDetail" xml:space="preserve"><value>版本 {0} 是目前最新的發布版本。</value></data>
   <data name="Update_Failed" xml:space="preserve"><value>無法檢查更新</value></data>

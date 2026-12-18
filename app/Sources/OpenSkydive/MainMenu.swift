@@ -4,13 +4,20 @@ import AppKit
 
 @MainActor
 enum MainMenu {
+    private static var updateItem: NSMenuItem?
+
+    static func refreshUpdateItem() {
+        updateItem?.title = UpdateCheck.shared.menuTitle
+    }
+
     static func install(target: AppDelegate) {
         let main = NSMenu()
 
         let app = NSMenu(title: "OpenSkydive")
         app.addItem(withTitle: String(ui: "About OpenSkydive"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
-        let updates = app.addItem(withTitle: String(ui: "Check for Updates…"), action: #selector(AppDelegate.checkForUpdates), keyEquivalent: "")
+        let updates = app.addItem(withTitle: UpdateCheck.shared.menuTitle, action: #selector(AppDelegate.checkForUpdates), keyEquivalent: "")
         updates.target = target
+        updateItem = updates
         app.addItem(.separator())
         let settings = app.addItem(withTitle: String(ui: "Settings…"), action: #selector(AppDelegate.openSettings), keyEquivalent: ",")
         settings.target = target

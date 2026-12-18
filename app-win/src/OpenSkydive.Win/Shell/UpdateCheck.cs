@@ -7,26 +7,43 @@ using System.Text.Json.Nodes;
 
 namespace OpenSkydive.Win.Shell;
 
+public enum UpdateStage { UpToDate, Available, Downloading, Verifying, Ready, Installing, Failed }
+
 /// <summary>
-/// Update check, ported from the macOS app (UpdateCheck.swift): the newest published release of the public
-/// repository (GitHub's releases/latest, which skips drafts and pre-releases), read 10 s after launch, every 24 h
-/// and from the tray's "Check for Updates…". A newer version turns that item into "Update Available (vX)…", which
-/// opens the release page with the installer. Nothing is downloaded or installed without the user.
-/// OPENSKYDIVE_UPDATE_FEED overrides the feed URL (http(s) or a file:// JSON) and --update-result &lt;path&gt;
-/// writes one check's outcome as JSON, for scripted checks.
+/// Automatic update check, background download, SHA-256 verification, staging and silent restart.
+/// Reads GitHub's releases/latest (or OPENSKYDIVE_UPDATE_FEED for local/scripted checks) 10 s after launch,
+/// every 6 h, and on user action. When AutoDownloadUpdates is on (default), a newer installer is downloaded
+/// and verified in the background; clicking "Update &amp; Restart" stops the service cleanly and launches Setup
+/// with /VERYSILENT /RELAUNCH, and a normal quit applies a staged installer silently without relaunching.
 /// </summary>
 public sealed class UpdateCheck : IDisposable
 {
     private const string DefaultFeed = "https://api.github.com/repos/Mars-CRM-Agent/OpenSkydive/releases/latest";
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(10) };
+    private readonly CancellationTokenSource _cts = new();
     private Timer? _timer;
+    private string? _notifiedVersion;
+    private bool _appliedOnRestart;
+    private bool _checking;
 
-    /// <summary>The newer release found by the last check, if any.</summary>
-    public (string Version, Uri Page)? Available { get; private set; }
+    public UpdateStage Stage { get; private set; } = UpdateStage.UpToDate;
+    public UpdateRelease? Release { get; private set; }
+    public double Progress { get; private set; }
+    public string? StagedPath { get; private set; }
+    public string? ErrorMessage { get; private set; }
+    public bool IsChecking => _checking;
+
+    /// <summary>Backward-compatible summary of the newer release found by the last check, if any.</summary>
+    public (string Version, Uri Page)? Available => Release is { } r ? (r.Version, r.Page) : null;
+
+    /// <summary>Called before launching the installer so ShellApp stops the service cleanly and exits.</summary>
+    public Action? OnPrepareQuit { get; set; }
+    public Action? OnRequestExit { get; set; }
+    public event Action? StateChanged;
+    public event Action? NotificationRequested;
 
     public UpdateCheck()
     {
-        // GitHub's API refuses requests without a User-Agent.
         _http.DefaultRequestHeaders.UserAgent.ParseAdd($"OpenSkydive-Windows/{Current}");
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
     }
@@ -41,6 +58,8 @@ public sealed class UpdateCheck : IDisposable
             return asm.GetName().Version?.ToString(3) ?? "0";
         }
     }
+
+    public static bool IsCustomFeed => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OPENSKYDIVE_UPDATE_FEED"));
 
     private static Uri Feed
     {
@@ -58,7 +77,7 @@ public sealed class UpdateCheck : IDisposable
         {
             _ = Task.Run(async () =>
             {
-                var answered = await CheckAsync();
+                var answered = await CheckAsync(allowAutoDownload: false);
                 var out_ = new JsonObject
                 {
                     ["answered"] = answered,
@@ -71,31 +90,149 @@ public sealed class UpdateCheck : IDisposable
             });
             return;
         }
-        _timer = new Timer(_ => _ = CheckAsync(), null, TimeSpan.FromSeconds(10), TimeSpan.FromHours(24));
+        _timer = new Timer(_ => _ = CheckAsync(), null, TimeSpan.FromSeconds(10), TimeSpan.FromHours(6));
     }
 
     /// <summary>Reads the feed; true when it answered. A failure keeps the last result.</summary>
-    public async Task<bool> CheckAsync()
+    public async Task<bool> CheckAsync(bool allowAutoDownload = true)
     {
+        if (_checking || IsBusy) return false;
+        _checking = true;
+        StateChanged?.Invoke();
         try
         {
             var feed = Feed;
-            var json = feed.IsFile ? await File.ReadAllTextAsync(feed.LocalPath) : await _http.GetStringAsync(feed);
+            string json;
+            if (feed.IsFile)
+                json = await File.ReadAllTextAsync(feed.LocalPath, _cts.Token);
+            else
+            {
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                cts.CancelAfter(TimeSpan.FromSeconds(20));
+                json = await _http.GetStringAsync(feed, cts.Token);
+            }
+
             using var doc = JsonDocument.Parse(json);
-            var tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
-            var url = doc.RootElement.GetProperty("html_url").GetString() ?? "";
+            var root = doc.RootElement;
+            var tag = root.GetProperty("tag_name").GetString() ?? "";
+            var url = root.GetProperty("html_url").GetString() ?? "";
             if (!Uri.TryCreate(url, UriKind.Absolute, out var page)) return false;
+
             var version = tag.StartsWith('v') ? tag[1..] : tag;
-            Available = IsNewer(version, Current) ? (version, page) : null;
+            if (!IsNewer(version, Current))
+            {
+                Release = null;
+                StagedPath = null;
+                ErrorMessage = null;
+                Stage = UpdateStage.UpToDate;
+                return true;
+            }
+
+            var release = await UpdateFeed.ResolveAsync(root, tag, version, page, _http, IsCustomFeed, _cts.Token);
+            if (Stage == UpdateStage.Ready && Release == release && !string.IsNullOrEmpty(StagedPath) && File.Exists(StagedPath))
+                return true;
+
+            Release = release;
+            ErrorMessage = null;
+            Stage = UpdateStage.Available;
+            StateChanged?.Invoke();
+
+            if (allowAutoDownload && release.CanSelfUpdate && AppPrefs.Shared.AutoDownloadUpdates)
+                _ = DownloadAsync(release);
+            else if (allowAutoDownload)
+                NotifyOnce(release);
             return true;
         }
         catch
         {
             return false;
         }
+        finally
+        {
+            _checking = false;
+            StateChanged?.Invoke();
+        }
     }
 
-    /// <summary>Numeric comparison of dotted versions ("0.1.10" &gt; "0.1.9"); missing parts count as 0.</summary>
+    public void OnAutoDownloadToggled(bool enabled)
+    {
+        if (enabled && Stage == UpdateStage.Available && Release is { CanSelfUpdate: true } rel)
+            _ = DownloadAsync(rel);
+    }
+
+    public async Task DownloadAsync(UpdateRelease release)
+    {
+        if (IsBusy) return;
+        if (!release.CanSelfUpdate) { Open(release.Page); return; }
+
+        Release = release;
+        ErrorMessage = null;
+        Progress = 0;
+        Stage = UpdateStage.Downloading;
+        StateChanged?.Invoke();
+
+        try
+        {
+            var staged = await UpdateInstaller.DownloadAndVerifyAsync(
+                release, _http, IsCustomFeed,
+                onProgress: p => { Progress = p; StateChanged?.Invoke(); },
+                onVerifying: () => { Stage = UpdateStage.Verifying; StateChanged?.Invoke(); },
+                ct: _cts.Token);
+
+            StagedPath = staged;
+            Progress = 1;
+            Stage = UpdateStage.Ready;
+            StateChanged?.Invoke();
+            NotifyOnce(release);
+        }
+        catch (OperationCanceledException) { }
+        catch (UpdateException ex)
+        {
+            Stage = UpdateStage.Failed;
+            ErrorMessage = LocalizeError(ex.Kind);
+            StateChanged?.Invoke();
+        }
+        catch
+        {
+            Stage = UpdateStage.Failed;
+            ErrorMessage = Loc.T("Update_InstallFailed");
+            StateChanged?.Invoke();
+        }
+    }
+
+    public void InstallAndRestart()
+    {
+        if (Stage != UpdateStage.Ready || Release is not { Sha256: { } sha } rel || string.IsNullOrEmpty(StagedPath))
+            return;
+        Stage = UpdateStage.Installing;
+        StateChanged?.Invoke();
+        try
+        {
+            OnPrepareQuit?.Invoke();
+            UpdateInstaller.LaunchInstaller(StagedPath, sha, relaunch: true);
+            _appliedOnRestart = true;
+            OnRequestExit?.Invoke();
+        }
+        catch (UpdateException ex)
+        {
+            Stage = UpdateStage.Failed; ErrorMessage = LocalizeError(ex.Kind);
+            StateChanged?.Invoke(); NotificationRequested?.Invoke();
+        }
+        catch
+        {
+            Stage = UpdateStage.Failed; ErrorMessage = Loc.T("Update_InstallFailed");
+            StateChanged?.Invoke(); NotificationRequested?.Invoke();
+        }
+    }
+
+    /// <summary>Called on normal quit: applies a staged installer silently so the next launch opens the new version.</summary>
+    public void ApplyOnQuit()
+    {
+        if (_appliedOnRestart || !AppPrefs.Shared.AutoDownloadUpdates) return;
+        if (Stage != UpdateStage.Ready || Release is not { Sha256: { } sha } || string.IsNullOrEmpty(StagedPath)) return;
+        try { UpdateInstaller.LaunchInstaller(StagedPath, sha, relaunch: false); } catch { }
+    }
+
     public static bool IsNewer(string candidate, string current)
     {
         static int[] Parts(string s) => s.Split('.').Select(p =>
@@ -111,19 +248,66 @@ public sealed class UpdateCheck : IDisposable
         return false;
     }
 
-    /// <summary>The tray item's title: the update when one is known, else the manual check.</summary>
-    public string MenuTitle => Available is { } a ? Loc.Format("Menu_UpdateAvailable", a.Version) : Loc.T("Menu_CheckForUpdates");
+    public string MenuTitle => Stage switch
+    {
+        UpdateStage.Ready when Release is { } r => Loc.Format("Menu_UpdateAndRestart", r.Version),
+        UpdateStage.Downloading when Release is { } r => Loc.Format("Menu_UpdateDownloading", r.Version, (int)Math.Round(Progress * 100)),
+        UpdateStage.Verifying when Release is { } r => Loc.Format("Menu_UpdateVerifying", r.Version),
+        UpdateStage.Installing when Release is { } r => Loc.Format("Menu_UpdateInstalling", r.Version),
+        UpdateStage.Available when Release is { } r => Loc.Format("Menu_UpdateAvailable", r.Version),
+        UpdateStage.Failed when Release is { } r => Loc.Format("Menu_UpdateAvailable", r.Version),
+        _ => Loc.T("Menu_CheckForUpdates")
+    };
 
-    /// <summary>The tray action: open a known update's page, else check now and say the result.</summary>
     public async Task MenuActionAsync()
     {
-        if (Available is { } known) { Open(known.Page); return; }
+        switch (Stage)
+        {
+            case UpdateStage.Ready:
+                InstallAndRestart();
+                return;
+            case UpdateStage.Available or UpdateStage.Failed when Release is { } r:
+                NotificationRequested?.Invoke();
+                await DownloadAsync(r);
+                return;
+            case UpdateStage.Downloading:
+            case UpdateStage.Verifying:
+            case UpdateStage.Installing:
+                NotificationRequested?.Invoke();
+                return;
+        }
+
         var answered = await CheckAsync();
-        if (Available is { } found) { Open(found.Page); return; }
+        if (Release != null) { NotificationRequested?.Invoke(); return; }
         var title = answered ? Loc.T("Update_UpToDate") : Loc.T("Update_Failed");
         var body = answered ? Loc.Format("Update_UpToDateDetail", Current) : Loc.T("Update_FailedDetail");
         _ = Task.Run(() => MessageBox(0, body, title, MbOk | MbIconInformation | MbSetForeground));
     }
+
+    public void PreviewBanner()
+    {
+        Release = new UpdateRelease("0.2.0", "v0.2.0", new Uri(DefaultFeed), "OpenSkydive-Setup-0.2.0.exe", null, null);
+        Stage = UpdateStage.Ready;
+        StateChanged?.Invoke();
+        NotificationRequested?.Invoke();
+    }
+
+    private bool IsBusy => Stage is UpdateStage.Downloading or UpdateStage.Verifying or UpdateStage.Installing;
+
+    private void NotifyOnce(UpdateRelease release)
+    {
+        if (_notifiedVersion == release.Version) return;
+        _notifiedVersion = release.Version;
+        NotificationRequested?.Invoke();
+    }
+
+    private static string LocalizeError(UpdateFailureKind kind) => kind switch
+    {
+        UpdateFailureKind.Download => Loc.T("Update_DownloadFailed"),
+        UpdateFailureKind.Checksum => Loc.T("Update_ChecksumFailed"),
+        UpdateFailureKind.Blocked => Loc.T("Update_Blocked"),
+        _ => Loc.T("Update_InstallFailed")
+    };
 
     private static void Open(Uri page)
     {
@@ -132,8 +316,10 @@ public sealed class UpdateCheck : IDisposable
 
     public void Dispose()
     {
+        _cts.Cancel();
         _timer?.Dispose();
         _http.Dispose();
+        _cts.Dispose();
     }
 
     private const uint MbOk = 0x0, MbIconInformation = 0x40, MbSetForeground = 0x10000;

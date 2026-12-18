@@ -19,6 +19,7 @@ public sealed class ShellApp : IDisposable
     private SettingsWindow? _settings;
     private WhatsNewWindow? _whatsNewWindow;
     private SupportWindow? _supportWindow;
+    private UpdateBanner? _updateBanner;
     private bool _quitting;
     private readonly UpdateCheck _updates = new();
 
@@ -72,6 +73,16 @@ public sealed class ShellApp : IDisposable
         Supervisor.StateChanged += () => _dispatcher.TryEnqueue(() => _tray?.UpdateTooltip(Supervisor.Summary));
         Supervisor.Start();
         MarsVoice.Start(_dispatcher);
+        _updates.OnPrepareQuit = () =>
+        {
+            if (_commandBar is IDisposable disp) disp.Dispose();
+            _commandBar = null;
+            _instance?.Dispose();
+            _instance = null;
+            Supervisor.StopOwnedService();
+        };
+        _updates.OnRequestExit = () => _dispatcher.TryEnqueue(Quit);
+        _updates.NotificationRequested += () => _dispatcher.TryEnqueue(ShowUpdateBanner);
         _updates.Start(ReadOption(args, "--update-result"));
 
         // Create the command bar now: it owns the global shortcuts, which must work before the bar is first
@@ -182,6 +193,9 @@ public sealed class ShellApp : IDisposable
             case "support":
                 ShowSupport();
                 break;
+            case "update":
+                _updates.PreviewBanner();
+                break;
             case "hud":
                 CommandBar.Show(takeFocus: false);
                 break;
@@ -221,6 +235,7 @@ public sealed class ShellApp : IDisposable
         }
         _settings = new SettingsWindow(
             Supervisor,
+            _updates,
             openOnboarding: () => ShowOnboarding(page: 1),
             openSupport: ShowSupport,
             applyScale: scale => CommandBar.ApplyScale(scale),
@@ -256,12 +271,23 @@ public sealed class ShellApp : IDisposable
         _supportWindow.Activate();
     }
 
+    public void ShowUpdateBanner()
+    {
+        if (_updateBanner == null)
+        {
+            _updateBanner = new UpdateBanner(_updates);
+            _updateBanner.Closed += (_, _) => _updateBanner = null;
+        }
+        _updateBanner.ShowNoActivate();
+    }
+
     public void Quit()
     {
         if (_quitting) return;
         _quitting = true;
         CrashLog.Note("quit requested");
         Dispose();
+        _updates.ApplyOnQuit();
         Application.Current.Exit();
     }
 
