@@ -35,19 +35,20 @@ const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const HEIGHT = Number(flag("--height") ?? 0);
 const H264 = flag("--codec") === "h264";
-const ENC = [...(H264 ? ["-c:v", "h264_videotoolbox"] : ["-c:v", "hevc_videotoolbox", "-tag:v", "hvc1"]),
+const encFor = (h264) => [...(h264 ? ["-c:v", "h264_videotoolbox"] : ["-c:v", "hevc_videotoolbox", "-tag:v", "hvc1"]),
   "-b:v", HEIGHT && HEIGHT <= 1080 ? "10M" : "24M", "-pix_fmt", "nv12", "-r", String(FPS)];
+const ENC = encFor(H264);
 // --label osd=第二轮 (repeatable): {tool: text}.
 const LABELS = Object.fromEntries(args.flatMap((a, i) => (a === "--label" && args[i + 1]?.includes("=") ? [args[i + 1].split(/=(.*)/s).slice(0, 2)] : [])));
 const LABEL_BG = "#f5a524";
 const pill = (cx, y, label) => [rect(cx - 120, y, 240, 72, LABEL_BG, 36), text(label, cx, y + 8, 46, "#0d0f14", "bold", "center")];
 
 // Composed at 3840x2160; with --height the file is scaled on VideoToolbox and re-encoded.
-async function finish(src, dst) {
+async function finish(src, dst, enc = ENC) {
   if (!HEIGHT) return run("mv", ["-f", src, dst]);
   const w = Math.round((HEIGHT * W) / H / 2) * 2;
   await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld",
-    "-i", src, "-vf", `scale_vt=w=${w}:h=${HEIGHT},hwdownload,format=nv12`, ...ENC, "-movflags", "+faststart", "-y", dst], { timeout: 1800000 });
+    "-i", src, "-vf", `scale_vt=w=${w}:h=${HEIGHT},hwdownload,format=nv12`, ...enc, "-movflags", "+faststart", "-y", dst], { timeout: 1800000 });
   rmSync(src, { force: true });
 }
 
@@ -175,7 +176,9 @@ export async function composeScenario(out, id, rows) {
 }
 
 // Scoreboard card: one row per scenario, one column per tool, then the totals.
-async function scoreboard(out, ids, rows) {
+// enc: the scenario clips' codec, so the concat demuxer in reel() reads the card too (a card in
+// another codec than the clips was silently dropped from the reel).
+async function scoreboard(out, ids, rows, enc = ENC) {
   const best = latest(rows);
   const colX = (i) => 1500 + i * 760;
   const items = [text("Ten everyday Mac tasks, one instruction each", W / 2, 70, 64, "#ffffff", "bold", "center"),
@@ -207,8 +210,8 @@ async function scoreboard(out, ids, rows) {
   await drawCards([{ file: png, w: W, h: H, bg: BG, items }]);
   const clip = join(out, "composed", "scoreboard.mp4");
   const big = join(tmpdir(), `osd-scoreboard-${process.pid}.mp4`);
-  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-loop", "1", "-framerate", String(FPS), "-t", "8", "-i", png, ...ENC, "-y", big]);
-  await finish(big, clip);
+  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-loop", "1", "-framerate", String(FPS), "-t", "8", "-i", png, ...enc, "-y", big]);
+  await finish(big, clip, enc);
   return clip;
 }
 
@@ -222,7 +225,8 @@ async function reel(out, rows) {
     if (!existsSync(f)) await composeScenario(out, id, rows);
     clips.push(f);
   }
-  clips.push(await scoreboard(out, ids, rows));
+  const first = clips[0] && (await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", clips[0]]));
+  clips.push(await scoreboard(out, ids, rows, first ? encFor(first === "h264") : ENC));
   const list = join(tmpdir(), `osd-reel-${process.pid}.txt`);
   writeFileSync(list, clips.map((c) => `file '${c.replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const file = join(out, "composed", "reel.mp4");
