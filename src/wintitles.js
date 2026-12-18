@@ -3,6 +3,7 @@
 // window (double-click in the chat list) is titled with the chat's name, so act {window: title}
 // can aim keys and text at one chat without a screenshot (frontplan.js). macOS only.
 import { execFile } from "node:child_process";
+import { resolveBundleId } from "./executor/app-id.js";
 import { platform } from "./platform/index.js";
 
 const JXA = `ObjC.import('AppKit'); ObjC.import('CoreGraphics');
@@ -16,9 +17,9 @@ function run(argv) {
 }`;
 
 // [{id, title, onscreen, capturable, x, y, width, height}] for `app` (bundle id or name); [] elsewhere.
-export function appWindows(app) {
-  if (platform.name !== "darwin") return Promise.resolve([]);
-  const name = String(app).split("/").filter(Boolean).pop().replace(/\.app$/i, "");
+export async function appWindows(app) {
+  if (platform.name !== "darwin") return [];
+  const name = (await resolveBundleId(app)) ?? String(app).split("/").filter(Boolean).pop().replace(/\.app$/i, "");
   return new Promise((ok) => execFile("osascript", ["-l", "JavaScript", "-e", JXA, name], { timeout: 5000 },
     (e, out) => { try { ok(e ? [] : JSON.parse(out.trim())); } catch { ok([]); } }));
 }

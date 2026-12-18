@@ -3,6 +3,7 @@
 // (top-left origin of the main display, the CoreGraphics convention) comes from
 // CGWindowListCopyWindowInfo through JXA. It needs no permission and never activates the app.
 import { execFile } from "node:child_process";
+import { resolveApp } from "./app-id.js";
 
 const JXA = `ObjC.import('AppKit'); ObjC.import('CoreGraphics');
 function run(argv) {
@@ -34,12 +35,12 @@ const cache = new Map();
 export function windowFrame(app, maxAgeMs = 1500) {
   const hit = cache.get(app);
   if (hit && Date.now() - hit.at < maxAgeMs) return hit.value;
-  const value = new Promise((ok) => {
-    execFile("osascript", ["-l", "JavaScript", "-e", JXA, app], { timeout: 5000 }, (err, out) => {
+  const value = resolveApp(app).then((target) => new Promise((ok) => {
+    execFile("osascript", ["-l", "JavaScript", "-e", JXA, target], { timeout: 5000 }, (err, out) => {
       if (err) return ok(null);
       try { ok(JSON.parse(out.trim())); } catch { ok(null); }
     });
-  });
+  }));
   cache.set(app, { at: Date.now(), value });
   return value;
 }

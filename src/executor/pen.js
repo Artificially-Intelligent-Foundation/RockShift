@@ -8,6 +8,7 @@
 // another Space (beside a full-screen app) slides Spaces first, and until then the window is off
 // screen or reports a passing frame.
 import { execFile } from "node:child_process";
+import { resolveApp } from "./app-id.js";
 import { toScreen } from "./window.js";
 
 const STEP_PT = 3; // drag event spacing along a segment: PencilKit smooths between samples
@@ -185,6 +186,7 @@ export async function settledFrame(app, { id, frameOf = (a) => onScreenFrame(a, 
 // Stops between chunks when `signal` aborts. Resolves {segments, frame}. Nothing is pressed when a
 // stroke would land off the canvas or the window in front is not the one the screenshot shows.
 export async function drawFront(app, pixelLines, { size, window, signal } = {}) {
+  const target = await resolveApp(app);
   const id = window?.id;
   const was = JSON.parse(await jxa("front"));
   const pointer = JSON.parse(await jxa("point"));
@@ -192,7 +194,7 @@ export async function drawFront(app, pixelLines, { size, window, signal } = {}) 
   let done = 0;
   let regained = 0;
   try {
-    const frame = await bringUp(app, id);
+    const frame = await bringUp(target, id);
     if (!frame) throw new Error(`${app}'s window${id ? ` ${id} (the one the screenshot shows)` : ""} did not come to the top of the screen; nothing was drawn`);
     const lines = pixelLines.map((l) => l.map((p) => toScreen(p, size, frame)));
     const where = `window ${frame.id ?? "?"} ${frame.width}x${frame.height} pt at (${frame.x}, ${frame.y}), screenshot ${size.width}x${size.height} px`;
@@ -220,9 +222,9 @@ export async function drawFront(app, pixelLines, { size, window, signal } = {}) 
         throw new Error(`interrupted after drawing ${done} of ${total} segment(s)`);
       }
       // Another app can take the front mid-drawing (a launch, a dialog): strokes would land on it.
-      if (!(await stillUp(app, frame, id))) {
+      if (!(await stillUp(target, frame, id))) {
         if (++regained > MAX_REGAINS) throw new Error(`${app} kept losing the front; stopped after drawing ${done} of ${total} segment(s)`);
-        const again = await bringUp(app, id);
+        const again = await bringUp(target, id);
         if (!again || !sameFrame(again, frame)) throw new Error(`${app}'s window moved or was covered after ${done} of ${total} segment(s); stopped`);
       }
       done += Number(await jxa("draw", JSON.stringify(lines.slice(i, i + CHUNK))));
@@ -240,29 +242,32 @@ export const sameFrame = (a, b) => ["x", "y", "width", "height"].every((k) => Ma
 export const sameShape = (size, frame) => Math.abs(size.width / size.height - frame.width / frame.height) <= 0.02 * (frame.width / frame.height);
 
 // Raise and activate the app, then wait for its window to settle on top; the frame or null.
-export async function bringUp(app, id) {
-  await jxa("lift", app, String(id || ""));
-  await open(app);
-  if ((await jxa("wait", app)) !== "true") throw new Error(`${app} did not come to the front`);
-  return settledFrame(app, { id });
+export async function bringUp(app, id, { run = jxa, launch = open, resolve = resolveApp, frameOf, after } = {}) {
+  const target = await resolve(app);
+  await run("lift", target, String(id || ""));
+  await launch(target);
+  if ((await run("wait", target)) !== "true") throw new Error(`${app} did not come to the front`);
+  return settledFrame(target, { id, ...(frameOf ? { frameOf } : {}), ...(after != null ? { after } : {}) });
 }
 
 // The app is still the front app and its window is still on top where it was.
-export async function stillUp(app, frame, id) {
-  const f = JSON.parse(await jxa("front"));
-  const want = app.toLowerCase();
+export async function stillUp(app, frame, id, { run = jxa, resolve = resolveApp, frameOf = onScreenFrame } = {}) {
+  const target = await resolve(app);
+  const f = JSON.parse(await run("front"));
+  const want = target.toLowerCase();
   if ((f.bundle || "").toLowerCase() !== want && (f.name || "").toLowerCase() !== want) return false;
-  const now = await onScreenFrame(app, id);
+  const now = await frameOf(target, id);
   return !!now && now.top !== false && sameFrame(now, frame);
 }
 
 // The app in front before drawing comes back. `activateWithOptions` keeps its windows as they
 // were; `open` (a reopen event) is the fallback, never for our own app, which reopens its settings.
-export async function restore(was) {
+export async function restore(was, { run = jxa, launch = open, resolve = resolveApp } = {}) {
   if (!was?.pid) return;
-  await jxa("raise", String(was.pid)).catch(() => {});
-  const back = await jxa("wait", was.bundle || was.name).catch(() => "false");
-  if (back !== "true" && was.bundle && was.bundle !== OWN_BUNDLE) await open(was.bundle).catch(() => {});
+  await run("raise", String(was.pid)).catch(() => {});
+  const target = was.bundle || (was.name ? await resolve(was.name) : "");
+  const back = target ? await run("wait", target).catch(() => "false") : "false";
+  if (back !== "true" && was.bundle && was.bundle !== OWN_BUNDLE) await launch(was.bundle).catch(() => {});
 }
 
 // For front-input.js: the front app ({pid, bundle, name}), the pointer, and moving it back.

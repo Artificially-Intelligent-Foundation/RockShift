@@ -12,6 +12,7 @@
 import { execFile } from "node:child_process";
 import { holdDesk, DESK_DIR } from "../desk.js";
 import { holderOf } from "../live-queue.js";
+import { resolveApp } from "./app-id.js";
 import { FrontSession } from "./front-input.js";
 import { toScreen } from "./window.js";
 
@@ -41,8 +42,9 @@ function run(argv) {
   return JSON.stringify({ roles, actions });
 }`;
 
-export function hitAt(app, point) {
-  return new Promise((ok) => execFile("osascript", ["-l", "JavaScript", "-e", JXA, String(app), JSON.stringify(point)], { timeout: 5000 },
+export async function hitAt(app, point) {
+  const target = await resolveApp(app);
+  return new Promise((ok) => execFile("osascript", ["-l", "JavaScript", "-e", JXA, String(target), JSON.stringify(point)], { timeout: 5000 },
     (e, out) => { try { ok(e ? null : JSON.parse(out.trim())); } catch { ok(null); } }));
 }
 
