@@ -60,7 +60,7 @@ struct SettingsView: View {
         case .voice: SettingsPage(pane: .voice) { VoiceSettingsSection(settings: AppSettings.shared) }
         case .skills: SkillsSettings(account: account)
         case .memory: MemorySettings(account: account)
-        case .model: ModelSettings(config: config, supervisor: supervisor)
+        case .model: ModelSettings(config: config, supervisor: supervisor, account: account)
         case .agents: AgentsSettings()
         case .service: ServiceSettings(supervisor: supervisor)
         case .permissions: PermissionsSettings(onboarding: onboarding)

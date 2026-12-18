@@ -17,12 +17,20 @@ import { judgeMessages, parseVerdict } from "./judge.js";
 
 const CHANGES = new Set(["click", "type_text", "press_key", "scroll", "draw"]);
 const CHECKS = new Set(["observe", "wait_for"]);
+// Opening an app is not doing the task in it: a live planner opened Calculator and answered 1024 x 1024
+// from its own arithmetic without pressing a key (2026-12-19, 5 of 5 runs on one live model).
+const OPENS = new Set(["open_app", "activate_app"]);
 export const MAX_ASKS = 2;
 export const MAX_VERDICTS = 2;
 
 // An answer that says the task is blocked. A planner reads the recent tasks in its prompt and
 // repeated one's "The Mac's screen is locked" without a single look, long after the unlock.
 const BLOCKED = /\b(locked|unlock|permission|not (open|running|available|found|visible)|cannot|can't|unable)\b/i;
+export const ACT_FIRST = (apps) => `You opened or looked at ${apps} but have not done anything in it. If the request asks you to do something there ` +
+  "(calculate, type, change or create something), do it now in that app with its controls, even if the app already seems to " +
+  "show the answer: what it showed before you acted may be left from an earlier task. Then observe it and answer only from what " +
+  "it shows after your own steps; never give a result from your own knowledge or arithmetic. If the request only asked to open it or to read " +
+  "something from it, answer from what you observed.";
 export const LOOK_FIRST = "You have not looked at any app in this run, so you cannot know that. What stopped an earlier task may be gone: " +
   "observe the app the request is about (screenshot true), then continue the task or say what you saw.";
 
@@ -33,8 +41,13 @@ const appOf = (call) => { try { return JSON.parse(call.function.arguments || "{}
 export const judgeOf = (run, signal) => (run.judge && !run.stateful ? { brain: run.brain, said: run.said, signal, emit: run.emit } : null);
 
 export class Verifier {
-  constructor({ enabled = true } = {}) {
+  // actFirst: send an answer back once when the run opened an app but acted in none (live planners, loop.js).
+  constructor({ enabled = true, actFirst = false } = {}) {
     this.enabled = enabled;
+    this.actFirst = actFirst;
+    this.opened = new Map(); // lowercased app -> the name the model used: apps opened or observed (OPENS, CHECKS)
+    this.acted = false; // any app was changed in this run
+    this.actAsked = false;
     this.unchecked = new Map(); // lowercased app -> the name the model used
     this.asks = 0;
     this.changed = false; // anything changed since the last verdict
@@ -51,6 +64,10 @@ export class Verifier {
     if (this.enabled && !this.looked && !this.blockAsked && BLOCKED.test(answer) && tools.some((t) => t.function?.name === "observe")) {
       this.blockAsked = true;
       return { push: LOOK_FIRST };
+    }
+    if (this.enabled && this.actFirst && !this.acted && !this.actAsked && this.opened.size) {
+      this.actAsked = true;
+      return { push: ACT_FIRST([...this.opened.values()].map((a) => `"${a}"`).join(", ")) };
     }
     const ask = this.ask(tools);
     if (ask) return { push: ask };
@@ -78,6 +95,8 @@ export class Verifier {
       const app = r.app ?? appOf(r.call);
       if (!app) continue;
       const key = app.toLowerCase();
+      if ((OPENS.has(name) || CHECKS.has(name)) && ok(r.text)) this.opened.set(key, app);
+      if (CHANGES.has(name)) this.acted = true;
       // An action's result is the state after it, so the app counts as changed before that state is kept.
       if (CHANGES.has(name)) { this.unchecked.set(key, app); this.changed = true; this.mark(key, app); }
       if (r.state || r.image) this.see(key, app, { state: r.state, image: r.image });

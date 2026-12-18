@@ -38,7 +38,7 @@ test("model status names the MCP vision model, its last client and the agent pla
   assert.equal(s.mcp.model, "qwen4");
   assert.equal(s.mcp.client.name, "claude-code");
   assert.deepEqual(s.mcp.tokens, { used: null, quota: { kind: "unlimited" } });
-  assert.deepEqual(s.agent, { provider: "gemini-live", model: "gemini-3.1-flash-live-preview", kind: "streaming" });
+  assert.deepEqual(s.agent, { provider: "gemini-live", model: "Gemini Live", kind: "streaming" }, "the own-key live planner reads as Gemini Live, not its model id");
   rt.cfg.agent = { provider: "gateway" };
   assert.equal(modelStatus(rt).agent.kind, "hosted");
   rt.cfg.agent = {};

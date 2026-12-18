@@ -11,6 +11,8 @@ import { Notices } from "./notices.js";
 import { playbookDir } from "../agent/playbooks.js";
 
 export const CLOUD_PROVIDER = "openskydive-cloud";
+// Mars-Live, the hosted live-video planner of a running plan (account.live): a streaming provider under this name.
+export const LIVE_PROVIDER = `${CLOUD_PROVIDER}-live`;
 const STATE_TTL_MS = 10 * 60_000;
 const VISION_TOKENS = 2048;
 const b64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -39,7 +41,7 @@ export class Account {
     const a = s.account ?? {};
     return {
       signed_in: !!s.token, user_id: s.token ? a.user_id ?? null : null, email: a.email ?? null, plan: a.plan ?? null, plan_ends_at: a.plan_ends_at ?? null,
-      credits: a.credits ?? null, hosted_model: a.gateway ? CLOUD_PROVIDER : null, voice: !!(s.token && a.voice?.path), use_hosted: s.use_hosted !== false,
+      credits: a.credits ?? null, hosted_model: a.gateway ? CLOUD_PROVIDER : null, voice: !!(s.token && a.voice?.path), live: s.token && a.live?.path ? a.live.model ?? null : null, use_hosted: s.use_hosted !== false,
       memory_sync: !!s.memory_sync, skills_synced: s.token ? countSyncedSkills(this.playbookDir) : 0, server: this.cfg.account.api,
       ...this.orders.view(), notices: this.notices.list(),
       ...(this.usage?.status() ?? { usage_log: false, usage_queued: 0 }),
@@ -52,7 +54,8 @@ export class Account {
   hostedProvider(preferred) {
     const s = this.store.load();
     if (!s.token || s.use_hosted === false) return null;
-    const names = (this.cfg.providers ?? []).map((p) => p.name).filter(isCloud);
+    // Mars-Live is a streaming planner: only Settings > Model > Live video picks it (settings.js livePlanner).
+    const names = (this.cfg.providers ?? []).filter((p) => isCloud(p.name) && !p.realtime).map((p) => p.name);
     return names.includes(preferred) ? preferred : names.includes(CLOUD_PROVIDER) ? CLOUD_PROVIDER : null;
   }
 
@@ -149,6 +152,8 @@ export class Account {
     const s = this.store.load();
     const g = s.token ? s.account?.gateway : null;
     cfg.providers = cfg.providers.filter((p) => !isCloud(p.name));
+    const live = s.token ? s.account?.live : null;
+    if (live?.path) cfg.providers.push({ name: LIVE_PROVIDER, realtime: "mars-live", model: live.model ?? "Mars-Live", baseUrl: liveUrl(this.cfg.account.api, live.path), apiKey: s.token });
     if (!g?.base_url) return;
     for (const [i, m] of cloudModels(g).entries()) {
       const levels = { ...(m.reasoning_style && { reasoningStyle: m.reasoning_style }), ...(m.default_reasoning && { reasoningDefault: m.default_reasoning }) };
@@ -161,6 +166,9 @@ export class Account {
     }
   }
 }
+
+// The live socket's URL: the account API's origin with ws(s).
+export const liveUrl = (api, path) => { const u = new URL(path, api); u.protocol = u.protocol === "http:" ? "ws:" : "wss:"; return u.href; };
 
 // gateway.models, default first; a server that sends only gateway.model has one model.
 export function cloudModels(g) {

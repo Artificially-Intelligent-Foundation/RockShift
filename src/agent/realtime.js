@@ -19,6 +19,10 @@
 // (2026-12-17, gemini-3.1-flash-live-preview, TextEdit). Frames never trigger a turn themselves, and
 // the session uses a sliding context window, since audio-video sessions end after about 2 minutes
 // without one.
+// Mars-Live (`"realtime": "mars-live"`, added by the account for a running plan, docs/account.md) opens the
+// account's hosted live session at baseUrl with the device token as a bearer header, never in the URL.
+// Its refusals are close codes 4000 + an HTTP status (4401 sign in again, 4402 no plan or credits used up)
+// with the message to show as the reason.
 import { resolveApiKey } from "../config.js";
 
 const URL_BASE = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
@@ -30,6 +34,7 @@ export class RealtimeBrain {
     this.apiKey = resolveApiKey(cfg);
     this.modality = cfg.responseModality ?? "AUDIO";
     this.url = cfg.baseUrl || URL_BASE; // the app may store an empty baseUrl
+    this.hosted = cfg.realtime === "mars-live";
     this.ws = null;
     this.sent = 0; // messages already in the session
     this.handlers = null;
@@ -61,7 +66,9 @@ export class RealtimeBrain {
     if (this.ws) return;
     // Node gained a global WebSocket in 22; the apps bundle a newer Node, a CLI install may run 20.
     if (typeof globalThis.WebSocket !== "function") throw new Error(`${this.name}: live video needs Node 22 or later (this is Node ${process.versions.node})`);
-    const ws = new WebSocket(`${this.url}?key=${encodeURIComponent(this.apiKey ?? "")}`);
+    const ws = this.hosted
+      ? new WebSocket(this.url, { headers: { authorization: `Bearer ${this.apiKey ?? ""}` } })
+      : new WebSocket(`${this.url}?key=${encodeURIComponent(this.apiKey ?? "")}`);
     await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = () => fail(new Error(`${this.name}: websocket failed`)); });
     const base = messages.find((m) => m.role === "system")?.content;
     const system = base && this.video ? `${base}\n\n${VIDEO_NOTE}` : base;
@@ -76,10 +83,10 @@ export class RealtimeBrain {
     ws.send(JSON.stringify({ setup }));
     await new Promise((ok, fail) => {
       ws.onmessage = async (m) => { const v = JSON.parse(await text(m.data)); if (v.setupComplete) ok(); };
-      ws.onclose = (e) => fail(new Error(`${this.name}: closed during setup (${e.code} ${e.reason})`));
+      ws.onclose = (e) => fail(closeError(this.name, e, "closed during setup"));
     });
     ws.onmessage = async (m) => { const v = JSON.parse(await text(m.data)); this.addUsage(v.usageMetadata); this.handlers?.(v); };
-    ws.onclose = (e) => { this.ws = null; this.handlers?.({ closed: `${e.code} ${e.reason}` }); };
+    ws.onclose = (e) => { this.ws = null; this.handlers?.({ closed: { code: e.code, reason: e.reason } }); };
     if (this.closed) { ws.close(); throw new Error(`${this.name}: closed`); }
     this.ws = ws;
     this.frameAt = null; // frames of an earlier session are not in this one
@@ -139,7 +146,7 @@ export class RealtimeBrain {
       const abort = () => { this.ws?.close(); this.ws = null; end(null, signal.reason); };
       signal?.addEventListener("abort", abort, { once: true });
       this.handlers = (v) => {
-        if (v.closed) return end(null, new Error(`${this.name}: session closed (${v.closed})`));
+        if (v.closed) return end(null, closeError(this.name, v.closed));
         arm();
         const sc = v.serverContent;
         const delta = (sc?.modelTurn?.parts ?? []).map((p) => p.text ?? "").join("") + (sc?.outputTranscription?.text ?? "");
@@ -174,6 +181,12 @@ export const VIDEO_NOTE = "Live video: once you have read or acted on an app, yo
   "frames, about one per second, showing it as it is now. Use them to see what changed and whether a step worked, " +
   "and observe again only when you need element numbers or a screenshot to click pixels on: pixel coordinates " +
   "always refer to the last screenshot an observe or action returned, never to a video frame.";
+
+// A hosted refusal (4401/4402) reads as its reason, with code "no_plan" for 4402 as a task without a plan has.
+function closeError(name, e, what = "session closed") {
+  if (e.code === 4402 || e.code === 4401) return Object.assign(new Error(e.reason || `${name}: ${what} (${e.code})`), { code: e.code === 4402 ? "no_plan" : "signed_out" });
+  return new Error(`${name}: ${what} (${e.code} ${e.reason})`);
+}
 
 async function text(data) { return typeof data === "string" ? data : Buffer.from(await data.arrayBuffer?.() ?? data).toString("utf8"); }
 

@@ -52,8 +52,9 @@ used code, or a PKCE mismatch), `invalid_redirect_uri`, `unauthorized` (missing 
 | `POST /api/openskydive/v1/chat/completions` | OpenAI Chat Completions, streaming | OpenAI-compatible; metered against the plan |
 | `GET /api/openskydive/v1/transcriptions/stream` | WebSocket, query `locale`, `phrases` | Mars Voice, below; metered against the plan |
 
-`account` is `{user_id, email, plan, plan_ends_at, plan_cancelled_at, credits: {used, limit}, gateway, voice}`; `voice` is
-`{path, model}` while a plan runs and the server has Mars Voice (below), `null` otherwise. `plan` is `trial` during the
+`account` is `{user_id, email, plan, plan_ends_at, plan_cancelled_at, credits: {used, limit}, gateway, voice, live}`; `voice` is
+`{path, model}` while a plan runs and the server has Mars Voice (below), `null` otherwise, and `live` likewise for
+Mars-Live (below). `plan` is `trial` during the
 free trial (below), a plan id while a paid plan runs, and `null` otherwise. `gateway` is `null` until a plan is active, then
 `{base_url, model, convention, context_tokens, models}`. `models` lists every hosted model as
 `{id, convention, reasoning_style, default_reasoning, context_tokens}`, default first: `Mars-1.8 Ember`,
@@ -263,6 +264,27 @@ vocabulary, comma-separated>`, Float32 16 kHz). The service holds the device tok
 The service turns each newly settled part into one final segment of the local contract and the apps show its own
 words for a refusal. Audio leaves the computer for the account server and is never stored. A dictation is billed
 when it ends, by the recognized audio's length, in credits, as one usage row named `Mars Voice`.
+
+## Mars-Live
+
+Hosted live video for a running plan (founder 2026-12-19): Settings > Model > Live video offers "Mars-Live 1.0 · Cloud"
+first in its Live model picker while the account has `live`, with no API key; the own-key Live models stay below it.
+Picking it saves `agent.realtime: true` and `agent.provider: "openskydive-cloud-live"`, and no provider entry: the
+service adds that provider in memory from `account.live` (`src/account/index.js` `applyProvider`), with `"realtime":
+"mars-live"`, the account's model name and the device token, and removes it when the sign-in or the plan ends. It is
+never the hosted chat planner (`hostedProvider` skips streaming providers); only Live video picks it. The command bar
+capsule and the tray name it by its model, "Mars-Live 1.0"; a live planner on the user's own key reads "Gemini Live"
+there (`src/status.js`), its model id only in the picker.
+
+`account.live` is `{path, model}` while a plan runs and the server offers it, `null` otherwise. The planner
+(`src/agent/realtime.js`) opens `GET <base><account.live.path>` as a WebSocket with `Authorization: Bearer <device
+token>` (never in the URL). The client sends a `setup` first (the server
+fixes the model and keeps only function tools), then `realtimeInput`, `clientContent` and `toolResponse`; the server
+answers `setupComplete`, `serverContent`, `toolCall`, `toolCallCancellation`, `goAway`, `usageMetadata` and
+`sessionResumptionUpdate`. Refusals come after the upgrade as a close frame with code 4000 + the HTTP status and the
+message to show as its reason: 4401 sign in again, 4402 no plan or credits used up (the task ends with code
+`no_plan`), 4403 an API key, 4503 unavailable. Each generation is billed in credits as it completes, as a usage row
+named `Mars-Live 1.0`; a session that uses up the period's credits is closed with 4402.
 
 ## Log upload
 

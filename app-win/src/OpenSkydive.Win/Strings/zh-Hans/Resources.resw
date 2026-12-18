@@ -477,6 +477,10 @@
   <data name="Model_LiveModel" xml:space="preserve"><value>实时模型</value></data>
   <data name="Model_LiveNeedsKey" xml:space="preserve"><value>请粘贴 Gemini API 密钥后再使用实时视频。</value></data>
   <data name="Model_LiveNote" xml:space="preserve"><value>内置智能体改用 Gemini Live 规划，并以视频方式看到它正在操作的窗口，每秒最多 1 帧。无论是否登录，Google 都按帧向你的密钥计费。点“保存并重启服务”后生效。</value></data>
+  <data name="Model_LiveSwitchHosted" xml:space="preserve"><value>实时视频</value></data>
+  <data name="Model_LiveCloud" xml:space="preserve"><value>云端</value></data>
+  <data name="Model_LiveNeedsPlan" xml:space="preserve"><value>登录并拥有包含 Mars-Live 的套餐后才能使用。</value></data>
+  <data name="Model_LiveNoteHosted" xml:space="preserve"><value>内置智能体改用 Mars-Live 1.0 规划，并以视频方式看到它正在操作的窗口，每秒最多 1 帧。使用套餐积分，无需 API 密钥。点“保存并重启服务”后生效。</value></data>
   <data name="Account_Ends" xml:space="preserve"><value>{0}，{1} 到期</value></data>
   <data name="Account_TrialGift" xml:space="preserve"><value>新账号赠送 2,000 积分，30 天内可用于托管模型，无需付款。</value></data>
   <data name="Account_SignInTrial" xml:space="preserve"><value>登录并开始免费试用</value></data>

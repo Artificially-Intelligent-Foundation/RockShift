@@ -29,5 +29,6 @@ export function modelStatus(rt, state = {}, channel = null) {
   if (channel?.delegates(settings)) return { mcp, agent: { provider: "mcp", model: channel.label(), kind: "mcp" } };
   const a = rt.cfg.providers?.find((x) => x.name === wanted) ?? p;
   const kind = a.realtime ? "streaming" : isLocal(a) ? "local" : "hosted";
-  return { mcp, agent: { provider: a.name, model: a.model, kind } };
+  // A live planner on the user's own key reads as "Gemini Live" (founder 2026-12-19); its model id stays in Settings.
+  return { mcp, agent: { provider: a.name, model: a.realtime === "gemini-live" ? "Gemini Live" : a.model, kind } };
 }

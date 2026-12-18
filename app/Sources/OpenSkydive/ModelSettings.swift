@@ -5,6 +5,7 @@ import SwiftUI
 struct ModelSettings: View {
     @ObservedObject var config: ConfigFile
     @ObservedObject var supervisor: ServiceSupervisor
+    @ObservedObject var account: AccountModel
     @State private var memoryNote = ""
     @State private var pastedKey = ""
     @State private var liveKey = ""
@@ -39,7 +40,7 @@ struct ModelSettings: View {
                     Button("Remove") { config.removeActive() }.disabled(config.providers.count < 2)
                 }
             }
-            LiveVideoSection(config: config, pastedKey: $liveKey)
+            LiveVideoSection(config: config, pastedKey: $liveKey, hostedModel: account.status.live)
             Section("Agent") {
                 Picker("Decider", selection: $config.decider) {
                     Text("Auto (attached MCP agent, else built-in)").tag("auto")

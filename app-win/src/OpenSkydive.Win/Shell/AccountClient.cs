@@ -13,6 +13,9 @@ public sealed record AccountStatus(
     /// <summary>One-time notices from OpenSkydive not shown yet (NoticeWindow.cs); empty from an older service.</summary>
     public IReadOnlyList<AccountNotice> Notices { get; init; } = [];
 
+    /// <summary>Mars-Live's model name while a plan includes it (`live`, docs/account.md "Mars-Live"): LiveVideoPane.</summary>
+    public string? Live { get; init; }
+
     /// <summary>The free trial runs and has credits left: buying now only adds a plan's credits to these.</summary>
     public double? TrialCreditsLeft => Plan == "trial" && CreditsLimit is > 0 && CreditsLimit.Value - (CreditsUsed ?? 0) is > 0 and var left ? left : null;
 
@@ -29,7 +32,7 @@ public sealed record AccountStatus(
         return new(B("signed_in", false), S(r, "user_id"), S(r, "email"), S(r, "plan"), S(r, "plan_ends_at"),
             D(O("credits"), "used"), D(O("credits"), "limit"), S(r, "hosted_model"), B("voice", false), B("use_hosted", true),
             B("usage_log", false), pending.ValueKind == JsonValueKind.Object ? S(pending, "plan") ?? "" : null,
-            paid.ValueKind == JsonValueKind.Object ? S(paid, "plan") ?? "" : null) { Notices = AccountNotice.ParseAll(O("notices")) };
+            paid.ValueKind == JsonValueKind.Object ? S(paid, "plan") ?? "" : null) { Notices = AccountNotice.ParseAll(O("notices")), Live = S(r, "live") };
     }
 }
 
@@ -72,6 +75,9 @@ public static class AccountClient
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90) };
 
     static string Base => $"http://127.0.0.1:{AppPrefs.Shared.ServicePort}/";
+
+    /// <summary>The last status any call returned, for panes that build before their own call answers.</summary>
+    public static AccountStatus? Last { get; private set; }
 
     public static async Task<AccountStatus> Status() => await StatusCall("GET", "account");
     public static async Task<AccountStatus> Refresh() => await StatusCall("POST", "account/refresh", new JsonObject());
@@ -116,7 +122,7 @@ public static class AccountClient
     static async Task<AccountStatus> StatusCall(string method, string path, JsonObject? body = null)
     {
         using var doc = await Call(method, path, body);
-        return AccountStatus.Parse(doc.RootElement);
+        return Last = AccountStatus.Parse(doc.RootElement);
     }
 
     static async Task<string> StrCall(string key, string method, string path, JsonObject? body = null)

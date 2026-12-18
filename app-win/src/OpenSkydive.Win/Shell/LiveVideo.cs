@@ -15,6 +15,11 @@ public static class LiveVideo
     public const string DefaultModel = "gemini-3.1-flash-live-preview";
     /// <summary>Live models that take video (bidiGenerateContent, listed 2026-12-18); the first is the one measured.</summary>
     public static readonly string[] Models = [DefaultModel, "gemini-4-live", "gemini-3.8-live"];
+    /// <summary>The service's Mars-Live provider (src/account/index.js LIVE_PROVIDER) and the picker's value for it:
+    /// no key and no provider entry, agent.provider names it (docs/account.md "Mars-Live").</summary>
+    public const string HostedProvider = "openskydive-cloud-live";
+    public const string Hosted = "mars-live";
+    public const string HostedFallbackName = "Mars-Live 1.0";
 
     static bool IsLive(ProviderItem p) => p.Raw["realtime"]?.GetValue<string>() == "gemini-live";
 
@@ -27,15 +32,28 @@ public static class LiveVideo
     public static void Load(ConfigStore c, JsonObject agent)
     {
         var p = Provider(c);
-        c.LiveOn = agent["realtime"] is JsonValue v && v.TryGetValue<bool>(out var on) && on && p != null && c.AgentProvider == p.Name;
+        var realtime = agent["realtime"] is JsonValue v && v.TryGetValue<bool>(out var on) && on;
+        if (realtime && c.AgentProvider == HostedProvider)
+        {
+            c.LiveOn = true;
+            c.LiveModel = Hosted;
+        }
+        else
+        {
+            c.LiveOn = realtime && p != null && c.AgentProvider == p.Name;
+            c.LiveModel = p is { Model.Length: > 0 } ? p.Model : DefaultModel;
+        }
         c.LiveWasOn = c.LiveOn;
-        c.LiveModel = p is { Model.Length: > 0 } ? p.Model : DefaultModel;
     }
 
     /// <summary>Before a save: on adds or updates the Live provider and makes it the planner; off hands the planner back.</summary>
     public static void Apply(ConfigStore c)
     {
-        if (c.LiveOn)
+        if (c.LiveOn && c.LiveModel == Hosted)
+        {
+            c.AgentProvider = HostedProvider;
+        }
+        else if (c.LiveOn)
         {
             if (Provider(c) is { } p) p.Model = c.LiveModel;
             else c.Providers.Add(new ProviderItem(new JsonObject
@@ -45,6 +63,10 @@ public static class LiveVideo
             c.AgentProvider = Name(c);
         }
         else if (c.LiveWasOn && Provider(c) is { } p && c.AgentProvider == p.Name)
+        {
+            c.AgentProvider = "";
+        }
+        else if (c.LiveWasOn && c.AgentProvider == HostedProvider)
         {
             c.AgentProvider = "";
         }

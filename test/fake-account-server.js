@@ -36,6 +36,7 @@ export function fakeAccountServer({ plan = "pro", credits = { used: 10, limit: 1
         { id: "Fake-2.0 Flare", convention: "norm1000yx", reasoning_style: "openai", default_reasoning: "low", context_tokens: 131072 },
       ],
     } : null,
+    live: state.plan ? { path: "/api/openskydive/v1/live", model: "Mars-Live 1.0" } : null,
   });
   const json = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
   const server = createServer(async (req, res) => {

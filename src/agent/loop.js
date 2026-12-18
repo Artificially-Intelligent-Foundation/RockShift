@@ -50,14 +50,16 @@ export class AgentRun {
     this.stats = { turns: 0, tool_calls: 0, model_ms: 0, started: Date.now() };
     this.appsUsed = new Set(); // apps it acted on, for the usage log
     this.shots = new Shots({ norm: brain.convention === "norm1000yx" }); // screenshots as the model sees them, and its pixels mapped back (shots.js)
-    this.verifier = new Verifier({ enabled: verify }); // no answer before a look at what changed (verify.js)
+    // No answer before a look at what changed; a live planner also not before acting in the app it opened (verify.js).
+    this.verifier = new Verifier({ enabled: verify, actFirst: brain instanceof RealtimeBrain });
   }
 
   // Start once `after` (the previous run on this thread) has settled: the log is touched by one
   // run at a time.
   start(after) {
     this.done = (async () => { if (after) await after.catch(() => {}); return this.loop(); })()
-      .catch((e) => this.finish(false, `Error: ${e.message}`, "error", e.message));
+      // A hosted live session refused for its plan (realtime.js closeError) ends like any task without a plan.
+      .catch((e) => { if (e.code === "no_plan") this.code = "no_plan"; return this.finish(false, `Error: ${e.message}`, "error", e.message); });
     return this.done;
   }
 

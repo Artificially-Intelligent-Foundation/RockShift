@@ -5,9 +5,9 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
-import { Account, CLOUD_PROVIDER, cloudModels, isCloud } from "../src/account/index.js";
+import { Account, CLOUD_PROVIDER, LIVE_PROVIDER, cloudModels, isCloud } from "../src/account/index.js";
 import { reasoningLevel } from "../src/agent/reasoning.js";
-import { plannerConfig } from "../src/agent/settings.js";
+import { plannerConfig, livePlanner } from "../src/agent/settings.js";
 import { Cloud, redact, FALLBACK_PLANS } from "../src/account/cloud.js";
 import { accountRoute, accountCallback } from "../src/account/routes.js";
 import { fakeAccountServer } from "./fake-account-server.js";
@@ -239,4 +239,19 @@ test("account callback links back to onboarding when sign-in started there, sett
     srv.close();
     fake.close();
   }
+});
+
+test("a plan with Mars-Live adds it as a streaming provider that only Live video picks", async () => {
+  const { fake, cfg, account } = await setup();
+  await signIn(account);
+  const live = cfg.providers.find((x) => x.name === LIVE_PROVIDER);
+  assert.deepEqual({ ...live, apiKey: !!live.apiKey }, { name: LIVE_PROVIDER, realtime: "mars-live", model: "Mars-Live 1.0",
+    baseUrl: `${fake.base.replace(/^http/, "ws")}/api/openskydive/v1/live`, apiKey: true });
+  assert.equal(account.status().live, "Mars-Live 1.0");
+  assert.equal(account.hostedProvider(LIVE_PROVIDER), CLOUD_PROVIDER, "never the chat planner");
+  assert.equal(livePlanner({ realtime: true, provider: LIVE_PROVIDER }, cfg.providers), LIVE_PROVIDER);
+  await account.logout();
+  assert.equal(livePlanner({ realtime: true, provider: LIVE_PROVIDER }, cfg.providers), undefined, "signed out: no live planner");
+  assert.equal(account.status().live, null);
+  fake.close();
 });

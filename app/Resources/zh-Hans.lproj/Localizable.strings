@@ -760,3 +760,8 @@
 "OpenSkydive adds this model, makes it the active one and restarts its service." = "OpenSkydive 会添加这个模型，设为当前模型并重启服务。";
 "Use this model" = "使用这个模型";
 "Models and coordinate conventions" = "模型与坐标约定";
+
+/* Settings > Model > Live video: Mars-Live, hosted (LiveVideo.swift) */
+"Cloud" = "云端";
+"Sign in with a plan that includes Mars-Live to use it." = "登录并拥有包含 Mars-Live 的套餐后才能使用。";
+"The built-in agent plans with Mars-Live 1.0 and sees the window it works on as video, at most 1 frame per second. It uses your plan's credits; no API key is needed. Use Save and restart service to apply." = "内置智能体改用 Mars-Live 1.0 规划，并以视频方式看到它正在操作的窗口，每秒最多 1 帧。使用套餐积分，无需 API 密钥。点“保存并重启服务”后生效。";

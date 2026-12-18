@@ -21,6 +21,8 @@ struct AccountStatus: Decodable, Equatable {
     var hostedModel: String?
     /// Mars Voice is included (signed in, a plan runs): MarsVoice.
     var voice = false
+    /// Mars-Live's model name while a plan includes it (`live`, docs/account.md "Mars-Live"): LiveVideo.swift.
+    var live: String?
     var useHosted = true
     var memorySync = false
     /// The usage log (docs/usage-log.md): on while signed in unless turned off.
