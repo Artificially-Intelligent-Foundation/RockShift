@@ -11,7 +11,7 @@ one MCP call per intent (`observe` and `act`), and OpenSkydive runs the whole pl
 locally on your machine.
 
 Key ways to use OpenSkydive:
-- **Command bar** (`Ctrl+Space` on macOS): type or speak a task directly to OpenSkydive's built-in
+- **Command bar** (`Ctrl+Space` on macOS, `Ctrl+Alt+Space` on Windows): type or speak a task directly to OpenSkydive's built-in
   planner or an attached deciding agent (`openskydive claude` or `openskydive antigravity`).
 - **Any MCP agent**: connect Claude Code, DeepSeek Harness (`dsh`), WorkBuddy, 豆包工作 (Doubao),
   Grok Bot, OpenCode, Oh My Pi (`omp`), OpenClaw, Hermes Agent, Cindy or any MCP client over HTTP
@@ -58,7 +58,7 @@ tag. Your real system mouse pointer never moves during background actions.
 
 **Why you might not see the virtual cursor:**
 1. **No task is running yet:** granting permissions alone does not display a cursor. Open the command
-   bar (`Ctrl+Space`) or send a task from a connected MCP client to trigger an `act` step.
+   bar (`Ctrl+Space`; Windows `Ctrl+Alt+Space`) or send a task from a connected MCP client to trigger an `act` step.
 2. **Permissions just enabled on macOS:** after toggling Accessibility or Screen Recording in System
    Settings, fully quit and reopen OpenSkydive once so macOS applies the grant to the helper.
 3. **OpenSkydive desktop app is not running:** external stdio/HTTP MCP calls need the OpenSkydive

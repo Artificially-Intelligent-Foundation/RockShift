@@ -68,6 +68,10 @@ Decided by the founder (2026-12-17):
 2. Command bar shortcut on Windows: the default stays Ctrl+Space, the same as macOS. When Windows refuses it (a
    Chinese input method owns Ctrl+Space), the app registers Ctrl+Alt+Space instead, and onboarding, the tray menu and
    Settings show the key that is actually registered. A shortcut changed in Settings is the one registered.
+   Changed 2026-12-18 (0.1.6, lead decision after the ROG first-run check): the Windows default is Ctrl+Alt+Space.
+   Microsoft Pinyin swallowed Ctrl+Space on the ROG although the IME hotkey check below did not report it, so the
+   bar never opened on a fresh install. A user who still has the untouched old default is moved once
+   (`AppPrefs.ShortcutDefaults`); a key chosen in Settings stays, and a chosen Ctrl+Space still falls back.
    Built (2026-12-17): `CommandBar/HotkeyCenter.cs` registers the Settings keys and treats a key listed in an
    installed CJK input method's IME hotkey table (`ImmGetHotKey`; Microsoft Pinyin lists Ctrl+Space) as refused,
    even though `RegisterHotKey` would accept it; the stop key falls back from Ctrl+Alt+Esc to Ctrl+Alt+Shift+Esc.

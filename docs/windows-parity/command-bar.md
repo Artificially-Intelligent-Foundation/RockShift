@@ -111,7 +111,7 @@ after 20 s; refreshed once a second (`TaskList.swift:31-58`, `TaskBoard.swift:22
 
 ## 8. Keys (Windows equivalents)
 
-⌃Space → Ctrl+Space; ⌘N → Ctrl+N; ⌘- / ⌘= / ⌘0 → Ctrl+- / Ctrl+= / Ctrl+0; Esc stops listening, then the run, then
+⌃Space → Ctrl+Alt+Space (Microsoft Pinyin owns Ctrl+Space; 0.1.6); ⌘N → Ctrl+N; ⌘- / ⌘= / ⌘0 → Ctrl+- / Ctrl+= / Ctrl+0; Esc stops listening, then the run, then
 closes the bar; ⌃⌥Esc → Ctrl+Alt+Esc. Clicking elsewhere closes an idle, empty bar (`HUDController.swift:96-102`, `:222-225`).
 
 ## 9. Reference states

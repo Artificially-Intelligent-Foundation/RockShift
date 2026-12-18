@@ -70,13 +70,16 @@ public readonly record struct HotkeyChord(uint Modifiers, uint Vk)
 }
 
 /// <summary>
-/// The shortcuts actually registered with Windows. The default command bar key is Ctrl+Space; when Windows or a
-/// Chinese, Japanese or Korean input method owns it, Ctrl+Alt+Space is registered instead (founder 2026-12-17), and
-/// onboarding, the tray menu and Settings show what this class holds, never the bare preference.
+/// The shortcuts actually registered with Windows. The default command bar key is Ctrl+Alt+Space (0.1.6): Microsoft
+/// Pinyin owns Ctrl+Space on Chinese Windows and swallows it even when RegisterHotKey succeeds. A user who picks
+/// Ctrl+Space still gets Ctrl+Alt+Space when Windows or an input method refuses it. Onboarding, the tray menu and
+/// Settings show what this class holds, never the bare preference.
 /// </summary>
 public static class ActiveHotkeys
 {
-    public const string DefaultLauncher = "Ctrl+Space";
+    public const string DefaultLauncher = "Ctrl+Alt+Space";
+    /// <summary>The default before 0.1.6, migrated once by AppPrefs.</summary>
+    public const string OldDefaultLauncher = "Ctrl+Space";
     public const string DefaultStop = "Ctrl+Alt+Esc";
 
     static bool suspended;
@@ -101,7 +104,7 @@ public static class ActiveHotkeys
     /// <summary>The key to try when <paramref name="chosen"/> is refused: only the defaults have one.</summary>
     public static string? FallbackFor(string chosen) => chosen switch
     {
-        DefaultLauncher => "Ctrl+Alt+Space",
+        OldDefaultLauncher => DefaultLauncher,
         DefaultStop => "Ctrl+Alt+Shift+Esc",
         _ => null
     };

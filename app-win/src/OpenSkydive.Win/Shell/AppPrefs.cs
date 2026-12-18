@@ -20,7 +20,10 @@ public sealed class AppPrefs
     public bool OnboardingDone { get; set; }
     public string LastSeenWhatsNewVersion { get; set; } = "";
     public string Language { get; set; } = "";
-    public string LauncherHotkey { get; set; } = "Ctrl+Space";
+    /// <summary>Ctrl+Alt+Space by default: Microsoft Pinyin and other Chinese input methods own Ctrl+Space.</summary>
+    public string LauncherHotkey { get; set; } = ActiveHotkeys.DefaultLauncher;
+    /// <summary>1 once the launcher default moved to Ctrl+Alt+Space (0.1.6); a file from an older version reads 0.</summary>
+    public int ShortcutDefaults { get; set; }
     public string StopHotkey { get; set; } = "Ctrl+Alt+Esc";
     public string VoiceKey { get; set; } = "LeftCtrl";
     public bool ListenOnOpen { get; set; }
@@ -76,8 +79,8 @@ public sealed class AppPrefs
 
     public void RestoreDefaultShortcuts()
     {
-        LauncherHotkey = "Ctrl+Space";
-        StopHotkey = "Ctrl+Alt+Esc";
+        LauncherHotkey = ActiveHotkeys.DefaultLauncher;
+        StopHotkey = ActiveHotkeys.DefaultStop;
         VoiceKey = "LeftCtrl";
         Save();
     }
@@ -92,6 +95,7 @@ public sealed class AppPrefs
                 if (loaded != null)
                 {
                     loaded.HudScale = ClampScale(loaded.HudScale);
+                    if (loaded.ShortcutDefaults < 1) MigrateLauncher(loaded);
                     return loaded;
                 }
             }
@@ -99,6 +103,19 @@ public sealed class AppPrefs
         catch { }
         // First launch: the installer's "Start OpenSkydive when I sign in" choice (the Run value) is the default, so
         // StartupRegistrar.Apply at launch keeps it instead of removing it.
-        return new AppPrefs { StartAtLogin = StartupRegistrar.IsEnabled() };
+        return new AppPrefs { StartAtLogin = StartupRegistrar.IsEnabled(), ShortcutDefaults = 1 };
+    }
+
+    /// <summary>Before 0.1.6 the launcher default was Ctrl+Space, which Microsoft Pinyin swallows, so the bar did not
+    /// open; a file that still holds that old default moves to Ctrl+Alt+Space once. A key the user changed stays.</summary>
+    static void MigrateLauncher(AppPrefs prefs)
+    {
+        if (prefs.LauncherHotkey == ActiveHotkeys.OldDefaultLauncher) prefs.LauncherHotkey = ActiveHotkeys.DefaultLauncher;
+        prefs.ShortcutDefaults = 1;
+        try
+        {
+            File.WriteAllText(PrefsPath, JsonSerializer.Serialize(prefs, JsonOpts));
+        }
+        catch { }
     }
 }

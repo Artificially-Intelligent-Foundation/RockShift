@@ -25,7 +25,7 @@ Three macOS permissions are requested during onboarding:
 ## Command bar, shortcuts and voice input
 <!-- keywords: 命令栏,命令列,指令栏,指令列,快捷键,快捷鍵,热键,熱鍵,语音,語音,说话,說話,停止,打断,打斷,whisper,sensevoice,parakeet,词表,詞表,command bar,shortcut,hotkey,voice,speech,stop,steer,dictation -->
 
-- **Open / close command bar:** `Ctrl+Space` (macOS default; customizable in Settings → General).
+- **Open / close command bar:** `Ctrl+Space` on macOS, `Ctrl+Alt+Space` on Windows (defaults; customizable in Settings → Shortcuts).
   Clicking the Dock icon also toggles the command bar.
 - **Voice input:** tap Left Control anywhere to start speaking, or hold Left Control while speaking
   (customizable in Settings). OpenSkydive supports local voice models (Whisper, SenseVoice, Parakeet)
