@@ -47,6 +47,8 @@ final class ServiceSupervisor: ObservableObject {
     }
 
     func start() {
+        // Stop any nested helper surviving from before a Quit & Reopen so it re-reads TCC grants on next use.
+        Self.stopNestedHelper()
         Task { await locateOrSpawn() }
         Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.tick() }
@@ -151,6 +153,7 @@ final class ServiceSupervisor: ObservableObject {
 
     /// SIGTERM, never SIGKILL: the service drops its app bindings (js_reset) on the way out.
     func stopOwnedService() {
+        Self.stopNestedHelper()
         guard let p = child else { return }
         stopping = true
         p.terminate()
@@ -158,6 +161,20 @@ final class ServiceSupervisor: ObservableObject {
         while p.isRunning && Date() < deadline { usleep(50_000) }
         child = nil
         stopping = false
+    }
+
+    /// Stops any bundled OpenSkydiveNative.app helper launched from this app bundle so a quit or
+    /// macOS Quit & Reopen never leaves a pre-grant helper caching `screenRecording == false`.
+    static func stopNestedHelper() {
+        let helper = Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Helpers/OpenSkydiveNative.app/Contents/MacOS/OSDNative").path
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+        p.arguments = ["-TERM", "-f", "^\(helper)"]
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        try? p.run()
+        p.waitUntilExit()
     }
 
     func restartOwnedService() {
