@@ -57,10 +57,14 @@
 
   <main id="top">
     <section class="hero wrap">
-      <p class="eyebrow">開源 · MIT · macOS · Windows</p>
-      <h1>生於 Computer Use，<br><span class="accent">通向所有 Agent</span></h1>
-      <p class="subtitle">Agent infra</p>
-      <p class="lede">OpenSkydive 讓你的 agent 每個意圖只送出一次呼叫。它在你的 Mac 上執行完整計畫，在本機逐步檢查，最後只回傳一次結果。你的滑鼠游標和前景應用程式都不會動。</p>
+      <p class="eyebrow">Agent infra · 開源 · MIT</p>
+      <h1>Agent 替你操作應用程式，<br><span class="accent">滑鼠始終是你的。</span></h1>
+      <p class="lede">OpenSkydive 讓任何 MCP agent 在你電腦上的應用程式裡點擊、輸入、拖動和畫畫，全部在你的視窗後面進行。每個意圖一次呼叫，每一步在本機檢查，你的前景應用程式不會動。</p>
+      <div class="cmd" data-copied="已複製">
+        <span class="cmd-label">接入 Claude Code 或任何 MCP 用戶端</span>
+        <div class="cmd-row"><code><span class="cmd-dollar">$</span> claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code><button type="button" class="cmd-copy" data-copy="claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp">複製</button></div>
+      </div>
+      <ul class="platforms"><li>macOS · 已推出</li><li>Windows 11 · 預覽版</li></ul>
       <div class="cta">
         <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg" data-mac-download hidden>下載 Mac 版</a>
         <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe" data-win-download hidden>下載 Windows 版</a>
@@ -69,32 +73,18 @@
       </div>
       <p class="cta-note" data-mac-download hidden>macOS 14 或更新版本 · 已簽署並通過 Apple 公證</p>
       <p class="cta-note" data-win-download hidden>Windows 10 或 11 · 依使用者安裝，不需系統管理員權限</p>
-      <figure class="demo demo-hero showcase">
-        <div class="show-tabs" role="tablist" aria-label="示範">
-          <button type="button" role="tab" id="show-tab-jianying" aria-controls="show-jianying" aria-selected="true">剪映 · 五個滑鼠</button>
-          <button type="button" role="tab" id="show-tab-excel" aria-controls="show-excel" aria-selected="false" tabindex="-1">Excel · 五個滑鼠</button>
-          <button type="button" role="tab" id="show-tab-notes" aria-controls="show-notes" aria-selected="false" tabindex="-1">備忘錄 · 畫畫</button>
-        </div>
-        <div class="show-slide" id="show-jianying" role="tabpanel" aria-labelledby="show-tab-jianying">
-          <video src="/assets/demo/demo-jianying-five-cursors-zh-tw.mp4" poster="/assets/demo/demo-jianying-five-cursors-zh-tw.jpg"
-            autoplay muted playsinline preload="auto" width="1600" height="900"
-            aria-label="五個帶名字的指標把素材放上剪映時間軸，鏡頭拉近到五個指標同時拖動片段，再拉回全景"></video>
-          <p class="show-cap">在指令列輸入：「請用五個滑鼠，幫我把昨天剪的片子在剪映裡重新剪一遍」。五個指標（人聲、音樂、音效、轉場音、點綴音）把素材放上時間軸；拉近的特寫是五個指標同時拖動片段，原速播放。真實 Retina 2× 錄影，前半段已加速。</p>
-        </div>
-        <div class="show-slide" id="show-excel" role="tabpanel" aria-labelledby="show-tab-excel" hidden>
-          <video src="/assets/demo/demo-excel-five-cursors-zh-tw.mp4" poster="/assets/demo/demo-excel-five-cursors-zh-tw.jpg"
-            muted playsinline preload="none" width="1600" height="852"
-            aria-label="五個指標同時在一張 Excel 表裡填入產品、數據、亮點和圖示，最後出現圖表"></video>
-          <p class="show-cap">五個指標同時填一張 Excel 表：產品、數據、亮點、圖示和彙總，最後產生圖表。五個 MCP 用戶端，各管一個指標。真實 Retina 2× 錄影，已加速。</p>
-        </div>
-        <div class="show-slide" id="show-notes" role="tabpanel" aria-labelledby="show-tab-notes" hidden>
-          <video src="/assets/demo/demo-notes-pelican.mp4" poster="/assets/demo/demo-notes-pelican.jpg"
-            muted playsinline preload="none" width="720" height="582"
-            aria-label="在指令列輸入要求後，OpenSkydive 新增一則備忘錄，一筆一筆畫出一隻騎腳踏車的鵜鶘"></video>
-          <p class="show-cap">在指令列輸入 “Open Notes and draw a pelican riding a bicycle”（打開備忘錄，畫一隻騎腳踏車的鵜鶘）。真實錄影，已加速。</p>
-        </div>
-      </figure>
     </section>
+    <div class="wrap-wide hero-stage">
+      <figure class="stage">
+        <div class="stage-frame">
+          <div class="stage-bar"><i></i><i></i><i></i><span>背景模式 · 計算機在文字編輯後面</span></div>
+          <video class="scene-video" src="/assets/demo/demo-background-calculator.mp4" poster="/assets/demo/demo-background-calculator.jpg"
+            muted loop playsinline preload="auto" width="880" height="524"
+            aria-label="計算機算完兩道題，最後顯示 8,760，前面的文字編輯視窗裡文字一直在增加"></video>
+        </div>
+        <figcaption>對指令列說 “Use Calculator to work out 12 × 34 + 5, then 365 × 24”（用計算機算 12 × 34 + 5，再算 365 × 24）。計算機在文字編輯視窗後面算完兩道題，文字編輯裡的輸入一刻也沒停。真實錄影；開始執行之前的部分已加速。</figcaption>
+      </figure>
+    </div>
 
     <section class="clients" aria-labelledby="clients-title">
       <div class="wrap">
@@ -108,23 +98,94 @@
       </div>
     </section>
 
-    <section id="demo" class="wrap split">
-      <div class="split-text">
-        <p class="eyebrow">背景模式</p>
-        <h2>它在你的視窗後面工作，你繼續打字。</h2>
-        <p>指令列收到 “Use Calculator to work out 12 × 34 + 5, then 365 × 24”（用計算機算 12 × 34 + 5，再算 365 × 24）。計算機在文字編輯視窗後面算完兩道題，文字編輯裡的輸入一刻也沒停。</p>
-        <ul class="ticks">
-          <li>只擷取一個應用程式視窗，而不是整個螢幕。</li>
-          <li>透過輔助使用點擊和輸入，直接送到該應用程式。</li>
-          <li>只有你要求時，才把應用程式切到前景。</li>
-        </ul>
+    <section id="scenes" class="wrap scenes-intro">
+      <p class="eyebrow">情境</p>
+      <h2>真實應用程式，真實錄影。</h2>
+      <p class="lede">下面每個情境都是 OpenSkydive 操作桌面應用程式的錄影，這些應用程式本身沒有給 agent 的 API：影片剪輯軟體、試算表、畫布。</p>
+    </section>
+
+    <section class="scene" id="scene-video" aria-labelledby="scene-video-title">
+      <div class="wrap scene-head">
+        <div>
+          <p class="eyebrow">01 · 影片剪輯 · 剪映</p>
+          <h2 id="scene-video-title">五個指標，一條時間軸。</h2>
+        </div>
+        <div>
+          <p>在指令列輸入：「請用五個滑鼠，幫我把昨天剪的片子在剪映裡重新剪一遍」。人聲、音樂、音效、轉場音、點綴音各有一個帶名字的指標，同時把素材放上時間軸。</p>
+          <ul class="chips"><li>在指令列輸入</li><li>5 個帶名字的指標</li><li>Retina 2× 錄影</li></ul>
+        </div>
       </div>
-      <figure class="demo">
-        <video src="/assets/demo/demo-background-calculator.mp4" poster="/assets/demo/demo-background-calculator.jpg"
-          autoplay muted loop playsinline preload="metadata" width="880" height="524"
-          aria-label="計算機算完兩道題，最後顯示 8,760，前面的文字編輯視窗裡文字一直在增加"></video>
-        <figcaption>真實錄影；開始執行之前的部分已加速。</figcaption>
+      <div class="wrap-wide">
+        <figure class="stage">
+        <div class="stage-frame">
+          <div class="stage-bar"><i></i><i></i><i></i><span>剪映 · 五個帶名字的指標</span></div>
+          <video class="scene-video" src="/assets/demo/demo-jianying-five-cursors-zh-tw.mp4" poster="/assets/demo/demo-jianying-five-cursors-zh-tw.jpg"
+            muted loop playsinline preload="none" width="1600" height="900"
+            aria-label="五個帶名字的指標把素材放上剪映時間軸，鏡頭拉近到五個指標同時拖動片段，再拉回全景"></video>
+        </div>
+        <figcaption>拉近的特寫是五個指標同時拖動片段，原速播放。真實 Retina 2× 錄影，前半段已加速。</figcaption>
       </figure>
+      </div>
+    </section>
+
+    <section class="scene" id="scene-sheet" aria-labelledby="scene-sheet-title">
+      <div class="wrap scene-head">
+        <div>
+          <p class="eyebrow">02 · 試算表 · Excel</p>
+          <h2 id="scene-sheet-title">五個 agent，一張表。</h2>
+        </div>
+        <div>
+          <p>五個 MCP 用戶端，各管一個指標：產品、數據、亮點、圖示和彙總同時填進一張 Excel 表，最後產生圖表。一個佇列安排所有請求，每個應用程式一條通道，agent 之間不會互相打斷輸入。</p>
+          <ul class="chips"><li>5 個 MCP 用戶端</li><li>一個佇列，每個應用程式一條通道</li><li>每個 agent 一個帶名字的指標</li></ul>
+        </div>
+      </div>
+      <div class="wrap-wide">
+        <figure class="stage">
+        <div class="stage-frame">
+          <div class="stage-bar"><i></i><i></i><i></i><span>Excel · 五個 MCP 用戶端</span></div>
+          <video class="scene-video" src="/assets/demo/demo-excel-five-cursors-zh-tw.mp4" poster="/assets/demo/demo-excel-five-cursors-zh-tw.jpg"
+            muted loop playsinline preload="none" width="1600" height="852"
+            aria-label="五個指標同時在一張 Excel 表裡填入產品、數據、亮點和圖示，最後出現圖表"></video>
+        </div>
+        <figcaption>五個 MCP 用戶端，各管一個指標。真實 Retina 2× 錄影，已加速。</figcaption>
+      </figure>
+      </div>
+    </section>
+
+    <section class="scene" id="scene-draw" aria-labelledby="scene-draw-title">
+      <div class="wrap scene-head">
+        <div>
+          <p class="eyebrow">03 · 畫畫 · 備忘錄</p>
+          <h2 id="scene-draw-title">一筆一筆，畫出來。</h2>
+        </div>
+        <div>
+          <p>在指令列輸入 “Open Notes and draw a pelican riding a bicycle”（打開備忘錄，畫一隻騎腳踏車的鵜鶘）。OpenSkydive 新增一則備忘錄，用指標一筆一筆畫出來：點擊、按鍵、拖動和畫畫都裝在一次 act 呼叫裡。</p>
+          <ul class="chips"><li>在指令列輸入</li><li>中文或英文</li><li>每個意圖一次呼叫</li></ul>
+        </div>
+      </div>
+      <div class="wrap-wide">
+        <figure class="stage">
+        <div class="stage-frame">
+          <div class="stage-bar"><i></i><i></i><i></i><span>備忘錄 · 一次 act 呼叫</span></div>
+          <video class="scene-video" src="/assets/demo/demo-notes-pelican.mp4" poster="/assets/demo/demo-notes-pelican.jpg"
+            muted loop playsinline preload="none" width="720" height="582"
+            aria-label="在指令列輸入要求後，OpenSkydive 新增一則備忘錄，一筆一筆畫出一隻騎腳踏車的鵜鶘"></video>
+        </div>
+        <figcaption>真實錄影，已加速。</figcaption>
+      </figure>
+      </div>
+    </section>
+
+    <section id="platforms" class="wrap">
+      <div class="scene-head">
+        <h2>macOS 已可用，Windows 預覽中。</h2>
+        <p>每個系統都是同樣兩個 MCP 工具 observe 和 act，背後是同一個執行器介面。</p>
+      </div>
+      <div class="plat">
+        <article><div class="plat-top"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><h3>macOS</h3><span class="plat-status">已推出</span></div><p>服務、MCP 端點和自己的原生執行器。選單列 App 和指令列為預覽版。</p></article>
+        <article><div class="plat-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7-1v7H4zM13 4l7-1v8h-7zM4 13h7v7l-7-1zM13 13h7v8l-7-1z"/></svg><h3>Windows 11</h3><span class="plat-status">預覽版</span></div><p>傳統 Win32、檔案總管和 XAML 應用程式在背景執行。Chromium 和 Electron 應用程式回傳 needs-focus。</p></article>
+        <article><div class="plat-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M7 10l3 2-3 2M12 15h5"/></svg><h3>Linux</h3><span class="plat-status">規劃中</span></div><p>接在同一個執行器介面後面，agent 的呼叫方式不變。</p></article>
+      </div>
     </section>
 
     <section id="how" class="wrap">
@@ -253,9 +314,31 @@ claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code></p
       <p class="muted">Codex CLI、Grok CLI、Antigravity 以及任何其他 MCP 用戶端都可以透過 HTTP 或 stdio 接入。
         <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md#接入-agent">各用戶端的設定方式</a>。</p>
     </section>
+    <section class="band wrap">
+      <div class="band-inner">
+        <img src="/assets/openskydive-512.png" alt="" width="64" height="64">
+        <h2>開源，MIT 授權。</h2>
+        <p class="muted">用 App 或從原始碼執行，然後讓任何 MCP agent 接入。</p>
+        <div class="cmd" data-copied="已複製">
+        <span class="cmd-label">接入 Claude Code 或任何 MCP 用戶端</span>
+        <div class="cmd-row"><code><span class="cmd-dollar">$</span> claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code><button type="button" class="cmd-copy" data-copy="claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp">複製</button></div>
+      </div>
+        <div class="cta">
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg" data-mac-download hidden>下載 Mac 版</a>
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe" data-win-download hidden>下載 Windows 版</a>
+        <a class="btn" data-download-secondary href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md">在 GitHub 上查看</a>
+      </div>
+      </div>
+    </section>
   </main>
 
   <footer class="wrap">
+    <div class="foot-cols">
+      <div class="foot-brand"><img src="/assets/openskydive-512.png" alt="" width="32" height="32"><span>OpenSkydive</span></div>
+      <nav><h4>產品</h4><a href="#how">運作方式</a><a href="#start">快速開始</a><a href="benchmarks.html">基準測試</a><a href="pricing.html">價格</a></nav>
+      <nav><h4>文件</h4><a href="wiki.html">Wiki</a><a href="context-hub.html">Context hub</a><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md#接入-agent">接入 agent</a></nav>
+      <nav><h4>專案</h4><a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases">版本發佈</a><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/issues">問題回報</a></nav>
+    </div>
     <div class="foot-row">
       <span><img src="/assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT 授權</span>
       <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md">GitHub</a>

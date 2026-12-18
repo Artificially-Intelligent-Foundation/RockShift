@@ -2,14 +2,14 @@
 
 Live at <https://openskydive.bot>. A static page with no build step and no external fonts or libraries:
 `index.html`, `style.css`, `assets/` and `CNAME`, in three languages (see Languages). Its own scripts are
-`nav.js` and `nav.css`, the top navigation (below), `theme.js`, the scroll reveal of stats and chart rows, and `showcase.js`, the hero showcase (home pages only).
+`nav.js` and `nav.css`, the top navigation (below), `theme.js`, the scroll reveal of stats and chart rows, and `showcase.js`, the scene videos and copy buttons (home pages only).
 The one outside script is the Intercom support launcher (`support.js` on the home and pricing pages; workspace `ehh8276t`, loaded after `load`): it boots
 as a visitor only, takes `--orange` as its colour and follows the theme switch; the shared workspace brand in its header is swapped for “OpenSkydive Support”
 (exact text match only; “OpenSkydive 客服” on the Chinese pages, whose messenger follows `<html lang>`). Signed-in support is in the app.
-It has five parts: the introduction with the showcase (three demos behind tabs, 剪映 five cursors, Excel five cursors and the Notes drawing; each plays once and hands over to the next, the active tab's underline fills as it plays, playback pauses off screen, and reduced motion shows posters with controls instead), a scrolling wall of the clients checked end to end
-(each client's icon and name, the list twice in one CSS-animated track; hover pauses it, reduced motion shows one still list), the background-mode demo, how it works (with the
-measured numbers and two comparison charts in HTML bars that take their colours from the theme variables), and
-getting started.
+The home page follows a scene-first layout (2026-12-18): the introduction (the outcome headline, a one-line `claude mcp add` command box with a copy button, platform chips, the downloads, and a wide stage playing the background-mode Calculator take), a scrolling wall of the clients checked end to end
+(each client's icon and name, the list twice in one CSS-animated track; hover pauses it, reduced motion shows one still list), three numbered scenes (剪映 / CapCut five cursors, Excel five cursors, the Notes drawing), each a two-column head (headline left; story and fact chips right) over a full-width stage, the platform cards (macOS, Windows 11, Linux), how it works (with the
+measured numbers and two comparison charts in HTML bars that take their colours from the theme variables),
+getting started, an open-source band that repeats the command box and downloads, and a footer with link columns. `showcase.js` plays each stage video (looped) only while it is on screen, pauses it off screen, gives it controls instead under reduced motion, and wires the copy buttons.
 
 ## Languages
 
@@ -64,7 +64,8 @@ Every claim on the page comes from the repository `README.md`. When one of these
 
 | Page section | Source |
 |---|---|
-| Introduction, background mode | `README.md` "Features", "Background mode", "Product interface" |
+| Introduction, background-mode stage, scenes | `README.md` "Features", "Background mode", "Multi-agent access", "Product interface" and the demo captions at its top |
+| Platform cards | `README.md` "Supported platforms" (operating system table) |
 | How it works cards | `README.md` "Features", "Our own kernel" |
 | Numbers | `README.md` "Speed against traditional computer use" and its tool comparison table |
 | Chart "One call per intent vs a model turn per click" | `README.md` "Measured" table, headless Claude row (medians of 4 runs, 2026-12-15); same numbers as `docs/charts/build.js` `LOOP`. Bar length is each value over the step-by-step value |
