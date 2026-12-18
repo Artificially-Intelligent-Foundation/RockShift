@@ -58,6 +58,7 @@
         <button type="button" data-currency="usd">US$ 美元</button>
         <button type="button" data-currency="cny">¥ 人民币</button>
       </div>
+      <a class="trial" href="./#start" data-track="trial"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg><span class="trial-text"><b>新账号赠送 2,000 积分，30 天内有效。</b> 付费前先试用托管模型：下载 App 并登录即可，不用绑卡，也不用付款。</span><span class="trial-go">免费开始 →</span></a>
     </section>
 
     <section class="wrap plans-section" aria-label="套餐">
@@ -90,6 +91,7 @@
           <p class="price"><span class="amount" data-usd="1.9" data-cny="12.9">¥12.9</span><span class="per">/ 月</span></p>
           <a class="btn buy" href="#">选择 Starter</a>
           <ul class="caps">
+            <li data-i="trial" class="trial-cap">先免费试用：新账号赠送 2,000 积分，30 天内有效</li>
             <li data-i="credits"><span>每月赠送 <b data-credits="starter">190</b> 积分</span></li>
             <li data-i="storage"><span><b data-storage="starter">1 GB</b> 云端存储</span></li>
             <li data-i="model">托管模型，不需要 API key</li>
@@ -159,7 +161,7 @@
         <div class="cmp-row"><div><p class="cmp-label" data-i="apps">所有应用、所有操作</p><p class="cmp-note">每个套餐用的是同一个内核，速度也一样。</p></div>
           <span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
         <h3 class="cmp-group">托管云服务</h3>
-        <div class="cmp-row"><div><p class="cmp-label" data-i="model">托管模型</p><p class="cmp-note">默认 Mars-1.8 Ember，另有 Mars-2.0 Flare 和 Mars-2.0 Blaze。不需要 API key，也不用安装本地模型。</p></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="model">托管模型</p><p class="cmp-note">默认 Mars-2.0 Flare，另有 Mars-1.8 Ember 和 Mars-2.0 Blaze。不需要 API key，也不用安装本地模型。</p></div>
           <span class="n" role="img" aria-label="不包含">—</span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
         <div class="cmp-row"><div><p class="cmp-label" data-i="memory">长期记忆</p><p class="cmp-note">你的要求和 agent 完成的任务，会跟着你到每一台登录的 Mac。默认关闭，打开后才生效。</p></div>
           <span class="n" role="img" aria-label="不包含">—</span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
@@ -175,6 +177,8 @@
     <section class="wrap faq">
       <p class="eyebrow">常见问题</p>
       <h2>套餐怎么用</h2>
+      <details><summary>有免费试用吗？</summary>
+        <p>有。每个新账号第一次在 App 里登录时，都会获赠 2,000 积分，30 天内可用于托管模型，不用绑卡，也不用付款。想要更多时再买套餐：套餐积分会加到试用剩余的积分上。</p></details>
       <details><summary>使用 OpenSkydive 一定要买套餐吗？</summary>
         <p>不需要。不登录账户时，OpenSkydive 照常工作，使用本地模型或你自己的 API key。</p></details>
       <details><summary>积分和存储有什么区别？</summary>
@@ -182,7 +186,7 @@
       <details><summary>用 agent 接入要花积分吗？</summary>
         <p>不用。Claude Code、Codex 或其他 agent 通过 MCP 调用 OpenSkydive，在所有套餐里都免费，登不登录都一样。只有任务跑在我们的托管模型上时才消耗积分。</p></details>
       <details><summary>该选哪个套餐？</summary>
-        <p>所有套餐能做的事情都一样。可以先用 Starter 看看你的任务大概用掉多少积分，每天都把工作交给 OpenSkydive 时再换成 Pro 或 Max。网页控制台会显示你的用量。</p></details>
+        <p>所有套餐能做的事情都一样。可以先用免费试用的积分看看你的任务大概用掉多少，每天都把工作交给 OpenSkydive 时再换成 Pro 或 Max。网页控制台会显示你的用量。</p></details>
       <details><summary>怎么登录？</summary>
         <p>在应用里打开 设置 &gt; 账户，选择“前往官网登录”。你在浏览器里用 MarsDataAI 账户登录；应用只保存一个设备令牌，退出登录时吊销。</p></details>
       <details><summary>积分用完了会怎样？</summary>

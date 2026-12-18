@@ -71,6 +71,7 @@
         <button type="button" data-currency="usd">US$</button>
         <button type="button" data-currency="cny">¥ CNY</button>
       </div>
+      <a class="trial" href="./#start" data-track="trial"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg><span class="trial-text"><b>New accounts get 2,000 free credits for 30 days.</b> Try the hosted models before you pay: download the app and sign in. No card, no payment.</span><span class="trial-go">Start free →</span></a>
     </section>
 
     <section class="wrap plans-section" aria-label="Plans">
@@ -103,6 +104,7 @@
           <p class="price"><span class="amount" data-usd="1.9" data-cny="12.9">US$1.9</span><span class="per">/ month</span></p>
           <a class="btn buy" href="#">Choose Starter</a>
           <ul class="caps">
+            <li data-i="trial" class="trial-cap">Try it free first: new accounts get 2,000 credits for 30 days</li>
             <li data-i="credits"><span><b data-credits="starter">190</b> free credits every month</span></li>
             <li data-i="storage"><span><b data-storage="starter">1 GB</b> cloud storage</span></li>
             <li data-i="model">Hosted models, no API key</li>
@@ -174,7 +176,7 @@
         <div class="cmp-row"><div><p class="cmp-label" data-i="apps">Every app, every action</p><p class="cmp-note">The same kernel and the same speed on every plan.</p></div>
           <span class="y" role="img" aria-label="Included"></span><span class="y" role="img" aria-label="Included"></span><span class="y" role="img" aria-label="Included"></span><span class="y" role="img" aria-label="Included"></span></div>
         <h3 class="cmp-group">Hosted cloud</h3>
-        <div class="cmp-row"><div><p class="cmp-label" data-i="model">Hosted models</p><p class="cmp-note">Mars-1.8 Ember by default, plus Mars-2.0 Flare and Mars-2.0 Blaze. No API key, no local model to install.</p></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="model">Hosted models</p><p class="cmp-note">Mars-2.0 Flare by default, plus Mars-1.8 Ember and Mars-2.0 Blaze. No API key, no local model to install.</p></div>
           <span class="n" role="img" aria-label="Not included">—</span><span class="y" role="img" aria-label="Included"></span><span class="y" role="img" aria-label="Included"></span><span class="y" role="img" aria-label="Included"></span></div>
         <div class="cmp-row"><div><p class="cmp-label" data-i="memory">Long-term memory</p><p class="cmp-note">What you ask for and what the agent finished follows you to every Mac you sign in to. Off until you turn it on.</p></div>
           <span class="n" role="img" aria-label="Not included">—</span><span class="y" role="img" aria-label="Included"></span><span class="y" role="img" aria-label="Included"></span><span class="y" role="img" aria-label="Included"></span></div>
@@ -190,6 +192,8 @@
     <section class="wrap faq">
       <p class="eyebrow">Questions</p>
       <h2>How plans work</h2>
+      <details><summary>Is there a free trial?</summary>
+        <p>Yes. Every new account gets 2,000 free credits for the hosted models, good for 30 days, the first time it signs in to the app. No card and no payment. Buy a plan only when you want more: its credits are added to what is left of the trial.</p></details>
       <details><summary>Do I need a plan to use OpenSkydive?</summary>
         <p>No. Without an account OpenSkydive works exactly as before, with a local model or your own API key.</p></details>
       <details><summary>What is the difference between credits and storage?</summary>
@@ -199,7 +203,7 @@
         <p>No. Claude Code, Codex or any other agent that calls OpenSkydive over MCP is free on every plan, signed in or
           not. Credits are spent only when a task runs on our hosted models.</p></details>
       <details><summary>Which plan should I pick?</summary>
-        <p>They all do the same things. Start with Starter to see how many credits your tasks use, then move to Pro or
+        <p>They all do the same things. Start with the free trial to see how many credits your tasks use, then move to Pro or
           Max when you hand OpenSkydive work every day. The web console shows your usage.</p></details>
       <details><summary>How do I sign in?</summary>
         <p>Open Settings &gt; Account in the app and choose “Sign in with the website”. You sign in with a MarsDataAI

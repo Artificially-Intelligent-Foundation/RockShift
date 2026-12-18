@@ -1,4 +1,4 @@
-// Site analytics: page views and the clicks that lead to an install (download, GitHub, console, pricing).
+// Site analytics: page views and the clicks that lead to an install (download, GitHub, console, pricing, free trial).
 // Cookieless: PostHog keeps its id in sessionStorage for this tab only, records no text, no replays and no
 // autocapture, and stays off when the browser sends Do Not Track or Global Privacy Control.
 // Events land in the same PostHog project as the console with product=openskydive, so the growth data
@@ -43,7 +43,9 @@
     const url = new URL(a.href, location.href);
     const placement = a.closest("section[id], header, footer, nav")?.id || a.closest("header, footer, nav")?.tagName.toLowerCase() || "";
     const base = { placement, visitor_os: os, label: (a.dataset.track || "").slice(0, 40) };
-    if (url.hostname === location.hostname && url.pathname.startsWith("/download/")) {
+    if (a.dataset.track === "trial") {
+      capture("osd_trial_click", base);
+    } else if (url.hostname === location.hostname && url.pathname.startsWith("/download/")) {
       const asset = url.pathname.slice("/download/".length);
       capture("osd_download_click", { ...base, asset, platform: asset.endsWith(".dmg") ? "mac" : asset.endsWith(".exe") ? "win" : "other" });
     } else if (url.hostname === "github.com") {
@@ -51,7 +53,7 @@
     } else if (url.hostname === location.hostname && url.pathname.startsWith("/console")) {
       capture("osd_console_click", { ...base, path: url.pathname });
     } else if (/checkout|pricing/.test(url.pathname)) {
-      capture("osd_pricing_click", { ...base, path: url.pathname });
+      capture("osd_pricing_click", { ...base, path: url.pathname, plan: url.searchParams.get("plan") || null, currency: url.searchParams.get("currency") || null });
     }
   }, { capture: true });
 })();
