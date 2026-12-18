@@ -63,25 +63,23 @@ Out of scope for this video (product backlog, not onboarding): game control, Chr
 | B2b | Installer: language 「简体中文」 → 确定; 「选择附加任务」: 「登录时启动 OpenSkydive」 is ticked, tick 「创建桌面快捷方式」 too; 下一步 → 安装 (about 15 s) → 「完成 OpenSkydive 安装向导」 with 「打开 OpenSkydive」 ticked → 完成 | 「安装向导一路下一步，建议勾上"创建桌面快捷方式"，以后在桌面就能找到它。」 |
 | B3 | The onboarding window opens at once; the tray icon sits in the taskbar overflow (^) | 「装完自动打开引导；托盘图标在右下角的 ^ 里面。」 |
 
-### C. Permissions (P4, P5) · about 40 s (macOS), 10 s (Windows)
+### C. Out-of-the-box onboarding, 5 pages (P4, P5, P6, P7) · about 90 s
+
+Since v0.1.13 both platforms open a 5-page onboarding (founder 2026-12-18): welcome, sign-in with the free trial,
+permissions or environment check, a first voice task, shortcuts. Sign-in, the hosted model and Mars Voice are set up
+here, so scene D no longer shows a sign-in. Labels below are the zh-Hans UI (app/Sources/OpenSkydive/Onboarding*.swift,
+app-win the same words). Voiceover ids: 口播稿 ON1 to ON8.
 
 | Shot | On screen | Voiceover |
 |---|---|---|
-| C1 | Onboarding: Welcome page, Next | 「第一次打开会有三步引导。」 |
-| C2 | Permissions page: "Grant access" for Accessibility; System Settings opens | 「第一项辅助功能，点"Grant access"，系统设置会自动打开。」 |
-| C3 | OpenSkydive not in the list: drag the tile from the helper into the list, switch it on (the "Drop OpenSkydive onto the list above" helper) | 「列表里没有 OpenSkydive 的话，把引导里的图标直接拖进列表，再打开开关。」 |
-| C4 | Same for Screen Recording; macOS asks to quit and reopen: accept | 「屏幕录制同样操作；系统要求重开应用时点"退出并重新打开"。」 |
-| C5 | All rows 已授权; the shortcuts page shows Control+Space (command bar), Left Control (talk) and Control+Option+Esc (stop). v0.1.8: on the first Accessibility grant a system 录屏 panel may still pop over the pane (#15); dismiss it, Screen Recording follows in C4 | 「两项都变绿就好了。下一页记住快捷键：Control 加空格，呼出指令栏。」 |
-| C-win1 | Windows page 1 「琐事交给它」 → 下一步; page 2 「给 OpenSkydive 搭把手」 / 「Windows 运行环境就绪」: 原生助手、交互式桌面会话、标准完整性级别 all 「就绪」 → 继续 | 「Windows 不需要额外授权，第二页三项都显示"就绪"就可以继续。」 |
-| C-win2 | Page 3 「随时随地唤起它」: **Ctrl+Alt+Space** opens or closes the command bar; tap **Left Ctrl** to talk (tap again to send, or hold and release); while a task runs, a tap of Left Ctrl stops it and opens the bar listening for a new instruction (holding it corrects the running task by voice; Settings › 快捷键 says 「任务运行中，轻按一下即可停止任务，并打开命令栏重新输入。」, v0.1.6); **Ctrl+Alt+Esc** stops a task → 「开始使用 OpenSkydive」; the command bar opens at the top of the screen. The voice key ignores injected input, so a recorded Left Ctrl tap needs a real key press | 「记住三个键：Ctrl+Alt+空格呼出指令栏；轻点左 Ctrl 说话，任务做到一半想改，再点一下就停下重说；Ctrl+Alt+Esc 直接停止。」 |
-| C-win3 | Tray menu (right-click the icon in ^): 「服务：运行中（应用托管）」, 打开命令栏, 停止, 运行环境…, 设置…, 联系支持…, 检查更新…, 退出 | 「托盘菜单里能打开设置、检查更新、联系我们。」 |
-| C6 | macOS recovery card: `openskydive://permissions` reopens this page. Windows: tray 「运行环境…」 | 「以后权限出问题，Mac 在浏览器输入 openskydive://permissions，Windows 在托盘点"运行环境"，就能回到这一页。」 |
-
-macOS notes from the v0.1.5 dry run in a clean VM: the first launch fires the system prompts for Input Monitoring
-and Screen Recording before onboarding page 2, plus OpenSkydiveNative's prompt to bypass the private window picker;
-granting Input Monitoring relaunches the app; page 2 lists Screen Recording, Accessibility and Microphone. v0.1.5
-re-prompts after every relaunch and restarts onboarding at page 1 after "Quit & Reopen" (#12): record the Mac take on
-v0.1.6 or later and re-check C2 to C5 against it.
+| ON1 | Page 1 「琐事交给它」 (Mac and Windows): 「说出或输入一项任务…」 → 「开始体验」 | 「第一次打开，会带你走五步引导，点"开始体验"。」 |
+| ON2 | Page 2 「登录即享免费体验」: 「新账号自动到账」 card (2,000 积分, 30 天) → 「登录并开始免费试用」. The default browser opens the connect page → 连接; the window shows 「已登录」, 「开箱即用托管模型（Mars-2.0 Flare）」 and 「内置 Mars Voice 云端语音」 | 「点"登录并开始免费试用"，在浏览器里确认一下。新账号送 2000 积分，30 天内能用，不用付款，也不用填任何 key。」 |
+| ON3 | Page 2 after sign-in: 「托管模型与 Mars Voice 已就绪…」 → 「继续」 | 「回来就显示已登录，托管模型和 Mars 语音都准备好了，点继续。」 |
+| ON4 | Page 3 「给 OpenSkydive 搭把手」. macOS: three rows (屏幕录制, 辅助功能, 麦克风) each 「去授权」; if OpenSkydive is missing from the System Settings list drag the tile (「把这个图块拖进去。」) and switch it on; all rows 「已授权」. No stray 录屏 panel since v0.1.9 (#15). Windows: microphone and environment checks all 「就绪」 → 继续 | Mac 「第三步授权：屏幕录制、辅助功能、麦克风，点"去授权"；列表里没有 OpenSkydive，就把引导里的图块拖进去，再打开开关。」 Windows 「第三步检查麦克风和运行环境，Windows 不用额外授权，都显示就绪就继续。」 |
+| ON5 | Page 4 「用语音完成第一个任务」: click 「点击开始说话」, say 「打开计算器，算一下 128 乘以 36」; 「正在聆听…」 → it sends after a pause (12 s of silence stops the mic) → Calculator shows 4608 → 「第一个任务已完成！」. The VM has no microphone: use 「试跑」 next to the example (typed run) and say so in the caption | 「第四步，用语音完成第一个任务。点麦克风，照着左边的示范说一句，比如：打开计算器，算一下 128 乘以 36。说完停一下就会自动发送。」 |
+| ON6 | Same page: the 「试跑」 buttons and 「跳过示范」; on macOS 26 the first task may raise the system prompt to allow OpenSkydiveNative to bypass the window picker: click Allow | 「没有麦克风，点示范旁边的"试跑"，用文字也一样。」 Mac 「第一次干活时，系统可能会问是否允许它绕过窗口选择器，点允许。」 |
+| ON7 | Page 5 「随时随地唤起它」: command bar key, Left Control/Ctrl talk, stop key → 「开始使用 OpenSkydive」; below it 「高级：接入你自己的 MCP Agent（Claude Code、Codex、Antigravity）›」 | Mac/Windows key line as in 口播稿 ON7-M / ON7-W; then 「点"开始使用 OpenSkydive"。想接入自己的 Claude Code 或 Codex，下面有个高级入口。」 |
+| ON8 | Recovery: macOS `openskydive://permissions` reopens the permissions page; Windows tray 「运行环境…」, and the tray menu (设置…, 联系支持…, 检查更新…) | Mac 「以后权限出问题，在浏览器输入 openskydive://permissions 就能回到这一页。」 Windows 「托盘菜单里能打开设置、检查更新，也能直接联系我们。」 |
 
 ### D. Voice model, vision model, first run (P5 to P8, P10) · about 70 s
 
@@ -94,12 +92,10 @@ D1. Voice (P7)
 | D1c | Windows: if the bar says Windows speech needs 在线语音识别, open Windows 设置 › 隐私和安全性 › 语音 and switch 「在线语音识别」 on, or pick another voice model. The Windows Settings sidebar shows the Microsoft account name and e-mail: blur it | 「Windows 上如果提示语音不可用，到系统设置的"隐私和安全性 > 语音"打开在线语音识别，或者直接换一个语音模型。」 |
 | D1d | No microphone: type in the command bar instead | 「没有麦克风也没关系，指令栏直接打字。」 |
 
-D2. Vision model (P6, P8, P10)
+D2. Model settings (P6, P8, P10). Sign-in and the hosted default (Mars-2.0 Flare) are shown in ON2-ON3; D2 covers your own API, live video and speed.
 
 | Shot | On screen | Voiceover |
 |---|---|---|
-| D2a | Settings > 模型 > 「当前提供方」. A fresh install shows `local-qwen4` (`http://127.0.0.1:8130/v1`), a local model that a normal PC does not have. Signed out with no provider, the first task ends with 「还没有可用的模型…」 (code `no_model`) | 「刚装好默认是本地模型，普通电脑上没有。最省事的办法是登录账号。」 |
-| D2b | Option 1, the default: sign in (Settings › 账户 › 「前往官网登录」, v0.1.6; it opens the system default browser, which must be the one signed in to the website). The browser opens 「在 <电脑名> 上连接 OpenSkydive?」 → 连接 → 「OpenSkydive 已连接」 → 打开 OpenSkydive. A new account gets a 30-day free trial, and the very next task runs on the hosted default Mars-2.0 Flare (server default since 2026-12-18, Mars_agent 4f73771c5a): no provider, key or Agent-menu pick (docs/account.md, "No model setup"). The command bar's agent capsule shows 「Mars-2.0 Flare」 with the cloud symbol; no model pick is needed or shown | 「最省事：登录账号，新账号送 30 天试用，登录完直接就能用托管模型，不用选模型、不用填任何 key。」 |
 | D2c | Option 2: 「添加提供方」 adds `provider-2`; fill 接口地址 (Base URL), 模型名称, 坐标约定, API key; 「保存并重启服务」. v0.1.5 has only 「API Key 环境变量」 (the name of an environment variable, not the key itself); v0.1.6 adds the row 「API Key」 with the placeholder 「粘贴 Key」 (stored in Windows Credential Manager / macOS Keychain, never written to the config file; #11). Show this shot on v0.1.6 or later | 「自己有 API 的话点"添加提供方"，填地址、模型名和 key，点保存并重启服务。模型必须能看图片，纯文本模型用不了。」 |
 | D2L1 | Option 3, live video (founder 2026-12-18: the brief's 「视频模型」 is Gemini Live; needs the release after v0.1.9 with 87846ca). 设置 > 模型 > section 「实时视频」 (zh-Hant 「即時影像」, en "Live video"): switch 「实时视频（Gemini Live）」 on, paste a key into 「Gemini API 密钥」 (placeholder 「粘贴 Key」; after saving it reads "Saved in the Keychain · paste to replace", Windows: Credential Manager), 「实时模型」 stays `gemini-3.1-flash-live-preview`, then 「保存并重启服务」. Without a key a red line says 「请粘贴 Gemini API 密钥后再使用实时视频。」. Never show the key itself: paste with the field masked or blur it | 「想让它边看边做，就打开实时视频：在"模型"页打开"实时视频（Gemini Live）"，粘贴你的 Gemini API 密钥，点保存并重启服务。」 |
 | D2L2 | The command bar's agent capsule now reads 「智能体 · gemini-3.1-f…-preview · 流式」 with a waveform icon (zh-Hant 串流); hold it 2 s. Linger on the pane footer 「…每秒最多 1 帧。无论是否登录，Google 都按帧向你的密钥计费。」 | 「打开以后指令栏会显示"流式"，它会像看视频一样，实时看着正在操作的窗口。注意，Google 按画面帧向你的密钥计费。」 |
