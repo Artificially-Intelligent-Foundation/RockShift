@@ -14,6 +14,7 @@ import { isSheetStep, sheetStep } from "./sheetwrite.js";
 import { isQuitStep, quitStep } from "./quit.js";
 import { isJianyingStep, jianyingStep } from "./jianying/step.js";
 import { elementTargets, modifiersOf, penLines } from "./stepargs.js";
+import { smoothLines } from "./smooth.js";
 
 export { penLines };
 
@@ -164,7 +165,7 @@ export class Engine {
       await on("draw", lines[0][0], this.x.lastSize?.(app), `${lines.length} stroke(s)`);
       checkAbort(sig);
       if (!this.x.drawFront) throw new Error("drawing is not available in this OpenSkydive service; nothing was drawn");
-      const r = await this.x.drawFront(app, lines, sig);
+      const r = await this.x.drawFront(app, smoothLines(lines), sig); // round curves (smooth.js)
       const n = typeof r === "number" ? r : r.segments;
       return `drew ${n} segment(s) with the real mouse${r.where ? ` (${r.where})` : ""}; ${app} was in front while drawing`;
     }

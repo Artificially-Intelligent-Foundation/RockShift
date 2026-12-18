@@ -124,7 +124,9 @@ For "画一个鹈鹕骑自行车" the bridge's instructions tell Claude to open 
 note, the drawing button, the pen), look at a screenshot of it, design the whole figure as
 polylines in that screenshot's pixels and draw it in one `act` with a `{draw: ...}` step. That
 step uses the real mouse: Notes comes to the front while it draws, then the pointer and the previous
-front app come back. Background drags (`strokes`) do not draw on PencilKit canvases. A delegated
+front app come back. Background drags (`strokes`) do not draw on PencilKit canvases. Before drawing, the service
+rounds every bend under 50° with a Catmull-Rom spline (`src/smooth.js`) and keeps sharper turns as
+corners, so a circle of 24 points on a 1000 px screenshot of a Retina window still comes out round. A delegated
 run refuses `draw` when the user's words do not ask for a picture.
 
 ## Choosing the decider
