@@ -149,8 +149,8 @@ private struct RunBadgeView: View {
         return model.text
     }
 
-    /// Stops the run, keeping voice mode on; with no run, ends voice mode and sends the take in progress.
+    /// Stops the run and voice mode (as a voice-key tap does); with no run, ends voice mode and sends the take in progress.
     private func stop() {
-        model.phase == .running ? model.stopRun() : model.toggleListening()
+        model.phase == .running ? model.stopRunAndVoice() : model.toggleListening()
     }
 }

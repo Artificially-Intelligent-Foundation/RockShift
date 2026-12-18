@@ -208,15 +208,13 @@ final class HUDController {
 
     /// The voice key works anywhere: a tap opens the bar and starts voice mode (it stays on until
     /// stopped), or ends it and sends the take in progress; a hold talks until the key is released.
-    /// While the bar's task runs, a tap stops it and reopens the bar for a new instruction; a hold still steers it.
+    /// While the bar's task runs, a tap is the Stop button: it stops the task and voice mode; a hold still steers it.
     func watchVoiceKey(_ key: VoiceKey) {
         voiceKey.onTap = { [weak self] in
             guard let self else { return }
             if self.model.phase == .running {
-                // A correction take in progress is dropped with the run it was meant for.
-                if self.model.isListening { self.model.endVoice(send: false) }
-                self.model.stopRun()
-                self.startVoice()
+                // A correction take in progress is dropped with the run it was meant for; listening does not restart.
+                self.model.stopRunAndVoice()
                 return
             }
             self.model.isListening ? self.model.toggleListening() : self.startVoice()

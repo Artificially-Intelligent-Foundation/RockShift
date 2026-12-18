@@ -223,7 +223,14 @@ final class HUDModel: ObservableObject {
         stopRun()
     }
 
-    /// Ends the bar's run and leaves voice mode on (RunBadge's stop control while the user keeps talking).
+    /// The voice key's tap and RunBadge's stop control during a run: drops any take in progress, ends voice
+    /// mode and stops the run, so nothing keeps listening after the task is gone.
+    func stopRunAndVoice() {
+        if isListening { endVoice(send: false) }
+        stopRun()
+    }
+
+    /// Ends the bar's run; voice mode, if on, is left as it is.
     func stopRun() {
         guard phase == .running else { return }
         let id = runID

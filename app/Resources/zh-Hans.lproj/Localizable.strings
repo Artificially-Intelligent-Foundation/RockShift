@@ -439,7 +439,7 @@
 "Stop" = "停止";
 "Listening" = "正在听";
 "I'm all ears… or type" = "我在听…也可以打字";
-"While a task runs, a tap stops it and opens the bar for a new instruction." = "任务运行时，轻按一下即可停止任务，并打开命令栏重新输入。";
+"While a task runs, a tap stops it, like the Stop button." = "任务运行时，轻按一下即可停止任务，与停止按钮相同。";
 
 /* Voice capsule in the command bar (VoiceMenu) */
 "Voice · %@" = "语音 · %@";
