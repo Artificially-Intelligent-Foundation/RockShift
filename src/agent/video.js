@@ -95,7 +95,7 @@ export function videoFor(brain, rt) {
   return new VideoPump({
     send: (data, mime) => brain.sendFrame(data, mime),
     capture: async (app, maxWidth, after) => {
-      const r = await x.op("frame", { app, max_width: maxWidth, stream: true, fps: cfg.fps, ...(after != null && { after }) });
+      const r = await x.op("frame", { app, max_width: maxWidth, stream: true, fps: cfg.fps, ...(cfg.minTiles != null && { min_tiles: cfg.minTiles }), ...(after != null && { after }) });
       return r.data || r.unchanged ? r : r.png; // a helper built before streams ignores stream and returns png
     },
     reset: (app) => x.reset(app),

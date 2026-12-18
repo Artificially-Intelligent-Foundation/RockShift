@@ -68,9 +68,9 @@ for (let r = 0; r < rounds; r++) {
     const ok = shown === want;
     const firstStep = events.find((e) => e.type === "step");
     rows.push({ instruction, want, shown, ok, answer: fin?.text?.slice(0, 80), turns: fin?.turns, tool_calls: fin?.tool_calls, ms,
-      first_action_ms: firstStep?.at ?? null, steps_with_point: events.filter((e) => e.type === "step" && e.point).length, answered: !!fin?.ok,
+      video_frames: fin?.video_frames ?? null, usage: fin?.usage ?? null, first_action_ms: firstStep?.at ?? null, steps_with_point: events.filter((e) => e.type === "step" && e.point).length, answered: !!fin?.ok,
       trace: events.filter((e) => e.type === "tool" || e.type === "turn").map(({ type, name, args, state, ms, note, tool_calls }) => ({ type, name, args, state, ms, note, tool_calls })) });
-    console.log(`${ok ? "PASS" : "FAIL"} ${instruction} -> display ${shown} (want ${want}); ${fin?.turns} turns, ${fin?.tool_calls} tools, ${fin?.video_frames ?? "-"} frames, ${ms} ms; "${fin?.text?.slice(0, 60)}"`);
+    console.log(`${ok ? "PASS" : "FAIL"} ${instruction} -> display ${shown} (want ${want}); ${fin?.turns} turns, ${fin?.tool_calls} tools, ${fin?.video_frames ?? "-"} frames, ${fin?.usage ? `${fin.usage.prompt} in (${fin.usage.image} image) tokens, ` : ""}${ms} ms; "${fin?.text?.slice(0, 60)}"`);
   }
 }
 

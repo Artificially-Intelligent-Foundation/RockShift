@@ -92,7 +92,7 @@ it. `OPENSKYDIVE_INDICATOR=0` in the helper's environment turns it off.
 `SCStream` of the app's main window instead of a fresh capture, for a client that wants the window
 continuously (the built-in agent's live video into Gemini Live, `src/agent/video.js`). Arguments: `max_width`
 (default 1024), `fps` (default 1), `after` (the last `seq` the client has), `format` (`jpeg`, the default,
-or `png`) and `quality` (JPEG, default 0.7). Reply: `{seq, data, mime, width, height, streaming: true}`, or
+or `png`), `quality` (JPEG, default 0.7) and `min_tiles` (default 0, below). Reply: `{seq, data, mime, width, height, streaming: true}`, or
 `{seq, unchanged: true}` when the newest frame is the one `after` names.
 
 - The first pull upgrades the app's indicator stream (above) to the window's size and frame rate, so the
@@ -101,6 +101,12 @@ or `png`) and `quality` (JPEG, default 0.7). Reply: `{seq, data, mime, width, he
 - Later pulls read the frame ScreenCaptureKit last delivered and encode it: no capture per pull. A
   single-window stream reports a complete frame about every interval even when nothing changed, so the
   helper hashes each frame's pixels and a new `seq` means a different picture.
+- With `min_tiles` above 0, a different picture also needs that many 32 x 32 tiles that changed visibly against the last frame given
+  a `seq` (`TileDiff` in `OSDNativeSupport`: 1 - SSIM, averaged over R, G and B, above 0.05, the threshold
+  LMMs-Lab measured for GPT-6.3 Astra's video compression on 2026-12-17). A spinner, a progress tick or a clock
+  (one or two tiles) then gives the client no new frame; small changes add up against that frame until enough
+  tiles differ. It is off by default: on Calculator and Activity Monitor (2026-12-18) it sent no fewer frames,
+  since their changes span many tiles, and a gate can hide a small change the model needs.
 - Every pull counts as a request for the indicator's timers: the stream lives while the client pulls, ends
   4 s after a `reset` that names the app when no pull follows, and ends after 60 s without a request from
   a client that died. It also ends when the window closes; the next pull then answers with a single-shot capture

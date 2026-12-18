@@ -7,7 +7,7 @@
 // Live models answer in audio only (TEXT is refused at setup), so the default is AUDIO with
 // output transcription, which arrives as the text stream. Smoke-tested 2026-12-15 on
 // gemini-3.1-flash-live-preview: three tool calls in the first turn, final answer in the second.
-// Live video (on unless the provider sets `"video": false`; `{ "fps": 1, "maxWidth": 1024 }` tunes
+// Live video (on unless the provider sets `"video": false`; `{ "fps": 1, "maxWidth": 1024, "minTiles": 0 }` tunes
 // it): while a run works on an app, video.js streams its window into the session as realtimeInput
 // video frames (from the helper's ScreenCaptureKit stream). Live takes video into a user turn only:
 // frames that arrive while a tool call waits are ignored by the answer to its tool response. So when
@@ -33,7 +33,18 @@ export class RealtimeBrain {
     this.ws = null;
     this.sent = 0; // messages already in the session
     this.handlers = null;
-    this.video = cfg.video === false ? null : { fps: cfg.video?.fps ?? 1, maxWidth: cfg.video?.maxWidth ?? 1024 };
+    this.video = cfg.video === false ? null : { fps: cfg.video?.fps ?? 1, maxWidth: cfg.video?.maxWidth ?? 1024, ...(cfg.video?.minTiles != null && { minTiles: cfg.video.minTiles }) };
+    this.usage = { prompt: 0, response: 0, image: 0, turns: 0 }; // summed over the run's generations
+  }
+
+  // Live reports each generation's use in usageMetadata, next to its turnComplete (which comes after
+  // a toolCall, so after the turn ended here). promptTokenCount is the whole context then, so a
+  // video frame (60 IMAGE tokens at 1024 px, measured 2026-12-18) is paid again in every later
+  // generation of the session: the sum is what the run is billed for input.
+  addUsage(u) {
+    if (!u) return;
+    const image = (u.promptTokensDetails ?? []).filter((d) => /IMAGE|VIDEO/.test(d.modality)).reduce((n, d) => n + (d.tokenCount ?? 0), 0);
+    Object.assign(this.usage, { prompt: this.usage.prompt + (u.promptTokenCount ?? 0), response: this.usage.response + (u.responseTokenCount ?? 0), image: this.usage.image + image, turns: this.usage.turns + 1 });
   }
 
   // One video frame (base64 JPEG or PNG) into the open session; false while there is none.
@@ -64,7 +75,7 @@ export class RealtimeBrain {
       ws.onmessage = async (m) => { const v = JSON.parse(await text(m.data)); if (v.setupComplete) ok(); };
       ws.onclose = (e) => fail(new Error(`${this.name}: closed during setup (${e.code} ${e.reason})`));
     });
-    ws.onmessage = async (m) => this.handlers?.(JSON.parse(await text(m.data)));
+    ws.onmessage = async (m) => { const v = JSON.parse(await text(m.data)); this.addUsage(v.usageMetadata); this.handlers?.(v); };
     ws.onclose = (e) => { this.ws = null; this.handlers?.({ closed: `${e.code} ${e.reason}` }); };
     if (this.closed) { ws.close(); throw new Error(`${this.name}: closed`); }
     this.ws = ws;
