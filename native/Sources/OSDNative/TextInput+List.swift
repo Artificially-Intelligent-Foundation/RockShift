@@ -3,13 +3,19 @@ import ApplicationServices
 import OSDNativeSupport
 
 extension TextInput {
-    /// Text typed while the app's keyboard focus is on a list goes nowhere useful (ListTyping).
+    /// Text typed while the app's keyboard focus is on a list goes nowhere useful (ListTyping). A
+    /// Return sent just before opens Finder's name editor a moment later, so the focus gets about
+    /// 600 ms to move to a field before the text is refused.
     static func refuseListFocus(pid: pid_t) throws {
-        guard let f = focusedElement(pid: pid) else { return }
         let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? "the app"
-        if let msg = ListTyping.refusal(focusedRole: AXHelpers.str(f, kAXRoleAttribute), app: name) {
-            throw NativeError.invalidArgs(msg)
+        var msg: String?
+        for _ in 0..<12 {
+            guard let f = focusedElement(pid: pid) else { return }
+            msg = ListTyping.refusal(focusedRole: AXHelpers.str(f, kAXRoleAttribute), app: name)
+            if msg == nil { return }
+            usleep(50_000)
         }
+        if let msg { throw NativeError.invalidArgs(msg) }
     }
 
     /// A whole file name typed over a selected stem replaces the whole name (NameSelection).

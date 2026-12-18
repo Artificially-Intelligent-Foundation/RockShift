@@ -32,7 +32,10 @@ enum AXActions {
         }
         // A double click opens an item that offers AXOpen (a file in a list); others get pointer input.
         guard count == 1 else {
-            return ItemClick.actions(count: count).contains { available.contains($0) && AXUIElementPerformAction(el, $0 as CFString) == .success }
+            if ItemClick.actions(count: count).contains(where: { available.contains($0) && AXUIElementPerformAction(el, $0 as CFString) == .success }) { return true }
+            // The pointer double click that follows acts only on a selected row (Shortcuts' action library).
+            if let row = enclosingRow(of: el, focusable: false) { _ = trySelectRow(row, available: Set(AXHelpers.actions(row))) }
+            return false
         }
         // A text field (or a button inside one) also takes the keyboard focus (AXActions+Field).
         let field = focusField(el)
