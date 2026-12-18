@@ -6,8 +6,9 @@
 #                              "CodeSigningAccountName":"<account>","CertificateProfileName":"<profile>"}
 #   OPENSKYDIVE_SIGN_DLIB      Azure.CodeSigning.Dlib.dll (x64), from Microsoft.Azure.ArtifactSigningClientTools
 #   OPENSKYDIVE_SIGNTOOL       signtool.exe (optional; default: newest Windows SDK x64 signtool)
-# The dlib signs as the signed-in Azure identity (Azure CLI, environment credentials or managed identity), which
-# needs the role "Artifact Signing Certificate Profile Signer" on the certificate profile.
+# The dlib signs as an Azure identity with the role "Artifact Signing Certificate Profile Signer". Release builds
+# run as a scheduled task, so use an app registration through AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET
+# (user environment variables), and list every other credential type under "ExcludeCredentials" in metadata.json.
 param(
     [switch]$Check,
     [Parameter(ValueFromRemainingArguments = $true)]

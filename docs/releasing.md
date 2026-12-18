@@ -104,13 +104,38 @@ environment variables, so the scheduled task sees them):
 - `OPENSKYDIVE_SIGN_METADATA`: `metadata.json` with `Endpoint` (the account's region, e.g.
   `https://eus.codesigning.azure.net`), `CodeSigningAccountName` and `CertificateProfileName`.
 - `OPENSKYDIVE_SIGN_DLIB`: `Azure.CodeSigning.Dlib.dll` (x64) from
-  `winget install -e --id Microsoft.Azure.ArtifactSigningClientTools`.
+  `winget install -e --id Microsoft.Azure.ArtifactSigningClientTools`, which installs it per user under
+  `%LOCALAPPDATA%\Microsoft\MicrosoftArtifactSigningClientTools\`.
 - `OPENSKYDIVE_SIGNTOOL` (optional): `signtool.exe`; by default the newest Windows SDK x64 SignTool (not 10.0.20348).
-- A signed-in Azure identity with the role **Artifact Signing Certificate Profile Signer** on the profile (Azure CLI
-  `az login`, or the environment credentials of an app registration).
+- An Azure identity with the role **Artifact Signing Certificate Profile Signer** on the account or profile. The
+  release build runs as a scheduled task, where an interactive `az login` expires, so use an app registration (service
+  principal) holding only that role, with `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` as user
+  environment variables. Its secret expires (two years at most): create a new one before then. In `metadata.json`
+  add `ExcludeCredentials` listing every credential type except `EnvironmentCredential`, so the dlib does not wait on
+  a managed-identity probe first.
+
+Set `OPENSKYDIVE_SIGN_METADATA` and `OPENSKYDIVE_SIGN_DLIB` only once the certificate profile exists: `sign.ps1
+-Check` treats the two as "configured", and a build would then fail at the first signature.
 
 Without them `package.ps1` builds an unsigned installer and says so (`signed: false`); `-RequireSigning` makes that an
 error. Timestamps come from `http://timestamp.acs.microsoft.com`, so signatures outlive the 3-day certificates.
+
+#### Account and identity validation
+
+Checked 2026-12-18 against Microsoft's quickstart (updated 2026-11-20) and FAQ:
+
+- Public Trust organization validation is open to organizations in the US, Canada, the EU, the UK, Australia, New
+  Zealand, Japan, South Korea, Singapore, Switzerland, Norway and Israel; individual developers only in the US and
+  Canada. The docs state no minimum company age.
+- Free, trial and sponsored subscriptions are refused: the account needs a Pay-As-You-Go subscription. Basic is
+  US$9.99 a month for 5,000 signatures (Azure Retail Prices API, meter "Basic Account").
+- Validation takes 1 to 30 business days. The primary email must belong to a person, on a domain the company owns;
+  the secondary email (a list is fine) must be on the same domain. The portal accepts a US tax ID as digits only.
+- The validated legal name becomes the certificate subject (`CN=` and `O=`), and Windows shows it as the publisher in
+  the UAC and SmartScreen dialogs; a trading name cannot replace it.
+- A certificate profile can be created only after the validation completes. SmartScreen reputation still builds with
+  download history: a signed installer names its publisher at once, but a new certificate may still see the
+  "Windows protected your PC" prompt for a while.
 
 ## Update check in the Windows app
 
