@@ -64,6 +64,27 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks.html"/>
   </url>
   <url>
+    <loc>https://openskydive.bot/benchmarks-live-video.html</loc><lastmod>2026-12-18</lastmod><priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks-live-video.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks-live-video.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks-live-video.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks-live-video.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-CN/benchmarks-live-video.html</loc><lastmod>2026-12-18</lastmod><priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks-live-video.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks-live-video.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks-live-video.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks-live-video.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-TW/benchmarks-live-video.html</loc><lastmod>2026-12-18</lastmod><priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks-live-video.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks-live-video.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks-live-video.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks-live-video.html"/>
+  </url>
+  <url>
     <loc>https://openskydive.bot/pricing.html</loc><lastmod>2026-12-17</lastmod><priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/pricing.html"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/pricing.html"/>

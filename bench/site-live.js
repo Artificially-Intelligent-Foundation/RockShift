@@ -85,14 +85,14 @@ ${scen.map((s) => `        <li>${esc(L.tasks[s] ?? s)}: ${esc(d.results.filter((
       <p>${esc(L.sumRerun)} <a href="#reproduce">#reproduce</a></p>
       <h2 style="margin-top: 56px" id="results">${esc(L.results)}</h2>
       <p class="chart-sub">${esc(L.resultsSub(m))}</p>
-      <table class="chart-table"><thead><tr><th>${esc(L.thScenario)}</th><th>${esc(L.thBrain)}</th><th>${esc(L.thSees)}</th><th>${esc(L.thPass)}</th><th>${esc(L.thMedian)}</th><th>${esc(L.thRange)}</th><th>${esc(L.thCalls)}</th><th>${esc(L.thFrames)}</th></tr></thead><tbody>
+      <div style="overflow-x: auto"><table class="chart-table" style="min-width: 760px"><thead><tr><th>${esc(L.thScenario)}</th><th>${esc(L.thBrain)}</th><th>${esc(L.thSees)}</th><th>${esc(L.thPass)}</th><th>${esc(L.thMedian)}</th><th>${esc(L.thRange)}</th><th>${esc(L.thCalls)}</th><th>${esc(L.thFrames)}</th></tr></thead><tbody>
 ${d.results.map((r) => `          <tr><th>${esc(L.tasks[r.scenario] ?? r.scenario)}</th><td>${esc(L.brain[r.brain])}</td><td>${esc(L.sees[r.brain])}</td><td>${r.passes}/${r.runs}</td><td>${secs(r.median_ms)}</td><td>${range(r)}</td><td>${r.median_tool_calls ?? "–"}</td><td>${r.median_video_frames ?? "–"}</td></tr>`).join("\n")}
-      </tbody></table>
+      </tbody></table></div>
       <p class="note">${esc(L.resolution(readback))}${harness ? ` ${esc(L.harness(harness))}` : ""}</p>
       <h2 style="margin-top: 56px" id="videos">${esc(L.videos)}</h2>
       <p>${esc(L.videosSub)}</p>
-${VIDEOS.map((v) => `      <figure class="demo" id="video-${v.scenario}">
-        <video src="${v.file}" poster="${v.poster}" controls muted playsinline preload="metadata"></video>
+${VIDEOS.map((v) => `      <figure id="video-${v.scenario}" style="margin: 24px 0">
+        <video src="${v.file}" poster="${v.poster}" controls muted playsinline preload="metadata" style="display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line)"></video>
         <figcaption>${esc(L.tasks[v.scenario])} · ${esc(d.method.instructions[v.scenario])}</figcaption>
       </figure>`).join("\n")}
       <h2 style="margin-top: 56px" id="method">${esc(L.method)}</h2>

@@ -22,6 +22,7 @@ Taiwan wording), as separate static HTML so crawlers and AI search read each lan
 | Wiki | `wiki.html` | `zh-CN/wiki.html` | `zh-TW/wiki.html` |
 | Context hub | `context-hub.html` | `zh-CN/context-hub.html` | `zh-TW/context-hub.html` |
 | Benchmarks | `benchmarks.html` | `zh-CN/benchmarks.html` | `zh-TW/benchmarks.html` |
+| Live video benchmark | `benchmarks-live-video.html` | `zh-CN/benchmarks-live-video.html` | `zh-TW/benchmarks-live-video.html` |
 | Pricing | `pricing.html` | `zh-CN/pricing.html` | `zh-TW/pricing.html` |
 
 - A new page ships in all three languages at once, with the same file name in each folder. Chinese wording follows
@@ -104,6 +105,7 @@ in both themes.
 | `assets/demo/demo-jianying-five-cursors*.jpg`, `demo-excel-five-cursors*.jpg` | frame at 18 s (pushed in on the five cursors) and the last frame of their MP4s |
 | `assets/demo/demo-notes-pelican.jpg` | frame at 20.5 s of its MP4 (drawing finished) |
 | `assets/demo/demo-background-calculator.jpg` | last frame of its MP4 |
+| `assets/demo/live-video-calculator.mp4`, `live-video-dark-mode.mp4` and their `.jpg` | the live-video benchmark's side-by-side clips (`bench/compare-video/compose.js` under `COMPARE_SET=brains`, one earlier single run of each planner on 2026-12-18), 1920 wide, `h264_videotoolbox`, faststart; poster = last frame. A record of one real run, so one take only: no dark variant. Pages written by `node bench/site-live.js` |
 | `assets/clients/*` | each client's own mark, shown beside its name on the client wall (36 px, rounded by `style.css`). PNGs are the macOS app icons of WorkBuddy, Doubao, Grok Bot and Cindy (icon area cropped, 96 px) and Hermes Agent (`assets/icon-master.svg` in its repository, 96 px); SVGs are the published marks of Claude, DeepSeek, OpenCode, Oh My Pi and OpenClaw, set on a square tile. A new verified client gets its icon here too |
 
 ## Deploy

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>实时视频 vs 截图 · 基准测试 · OpenSkydive</title>
+  <meta name="description" content="可复现的基准测试：同一个 OpenSkydive 版本，分别由 Gemini Live（每秒 1 帧视频流）、Claude Opus 5.5 和 DeepSeek（每次 observe 一张截图）执行同样的 macOS 任务，各 5 次。公开方法、原始数据和复现命令。">
+  <link rel="canonical" href="https://openskydive.bot/zh-CN/benchmarks-live-video.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks-live-video.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks-live-video.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks-live-video.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks-live-video.html">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <link rel="icon" type="image/png" href="/assets/favicon-64.png">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/nav.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive live-video benchmark: Gemini Live vs Claude vs DeepSeek","description":"可复现的基准测试：同一个 OpenSkydive 版本，分别由 Gemini Live（每秒 1 帧视频流）、Claude Opus 5.5 和 DeepSeek（每次 observe 一张截图）执行同样的 macOS 任务，各 5 次。公开方法、原始数据和复现命令。","url":"https://openskydive.bot/zh-CN/benchmarks-live-video.html","inLanguage":"zh-CN","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-18","isAccessibleForFree":true,"measurementTechnique":"Independent readback of app state after each run (accessibility tree, macOS defaults); reproducible with bench/compare-video/brains-bench.js","variableMeasured":["pass rate","median wall time (ms)","tool calls","video frames"],"distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/live-video.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"计算器：计算 128 × 46 − 389 · Gemini Live / Claude / DeepSeek","description":"每段视频是三个模型同一天较早时各一次运行的并排录屏，用的是同样的脚本，当时跑在共用的 OpenSkydive 服务（0.1.3）上。它只是示意，不属于上面的基准数据：每栏下方的计时从发出指令开始，到那一次读回结果为止。","contentUrl":"https://openskydive.bot/assets/demo/live-video-calculator.mp4","thumbnailUrl":"https://openskydive.bot/assets/demo/live-video-calculator.jpg","uploadDate":"2026-12-18","inLanguage":"zh-CN"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"系统设置：打开深色模式 · Gemini Live / Claude / DeepSeek","description":"每段视频是三个模型同一天较早时各一次运行的并排录屏，用的是同样的脚本，当时跑在共用的 OpenSkydive 服务（0.1.3）上。它只是示意，不属于上面的基准数据：每栏下方的计时从发出指令开始，到那一次读回结果为止。","contentUrl":"https://openskydive.bot/assets/demo/live-video-dark-mode.mp4","thumbnailUrl":"https://openskydive.bot/assets/demo/live-video-dark-mode.jpg","uploadDate":"2026-12-18","inLanguage":"zh-CN"}</script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="/zh-CN/"><img src="/assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/zh-CN/#how">工作原理</a>
+        <a href="/zh-CN/#start">快速开始</a>
+        <a href="/zh-CN/wiki.html">功能 Wiki</a>
+        <a href="/zh-CN/benchmarks.html" aria-current="page">基准测试</a>
+        <a href="/zh-CN/context-hub.html">上下文中枢</a>
+        <a href="/zh-CN/pricing.html">价格</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="语言：简体中文" title="语言：简体中文"><span class="lang-code">简</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/benchmarks-live-video.html" hreflang="en" lang="en">English</a></li>
+            <li><a href="/zh-CN/benchmarks-live-video.html" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li>
+            <li><a href="/zh-TW/benchmarks-live-video.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-CN.md" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">控制台</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="wrap">
+      <p class="eyebrow">基准测试 · 实时视频</p>
+      <h1>实时视频 vs 截图：Gemini Live、Claude 和 DeepSeek 驱动 OpenSkydive</h1>
+      <p class="lede">同一个 OpenSkydive 版本、同一句输入的指令、三个规划模型。唯一的区别是它们怎么看到屏幕：持续的视频流，或者每次需要时截一张图。</p>
+      <h2 style="margin-top: 56px" id="summary">摘要</h2>
+      <p>对比对象：同一个 OpenSkydive 版本（0.1.5），由三个规划模型驱动。Gemini Live（gemini-3.1-flash-live-preview）以视频流接收 App 窗口，最多每秒 1 帧；Claude（Claude Opus 5.5）和 DeepSeek（deepseek-v4.1-flash）每次调用 observe 收到一张截图。</p>
+      <p>结果（通过次数 · 中位数 · 最快–最慢的通过用时）：</p>
+      <ul>
+        <li>计算器：计算 128 × 46 − 389: Gemini Live 5/5 · 2.4 s · 1.6–4.9 s; Claude 5/5 · 3.0 s · 2.3–3.3 s; DeepSeek 5/5 · 9.9 s · 2.1–18.3 s</li>
+        <li>系统设置：打开深色模式: Gemini Live 5/5 · 10.1 s · 8.5–28.4 s; Claude 5/5 · 5.0 s · 4.3–7.0 s; DeepSeek 5/5 · 6.1 s · 5.5–7.3 s</li>
+      </ul>
+      <p>方法：在一台 Mac 上跑 5 轮（M5 Ultra，macOS 27.2.1，2026-12-18），每轮轮换模型顺序。只有独立读回的 App 状态符合要求才算通过，模型自己的回答不算。单次超时 180 秒。</p>
+      <p>来源：OpenSkydive 自己的测量，不是独立排行榜。测试脚本、场景和每一次原始记录都公开。 <a href="/benchmarks/live-video.json">live-video.json</a> · <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare-video">bench/compare-video</a></p>
+      <p>复现：见下方“复现”中的命令。 <a href="#reproduce">#reproduce</a></p>
+      <h2 style="margin-top: 56px" id="results">结果</h2>
+      <p class="chart-sub">从发出指令到第一次读回通过的中位用时，每格 5 次，2026-12-18。越短越快。</p>
+      <div style="overflow-x: auto"><table class="chart-table" style="min-width: 760px"><thead><tr><th>任务</th><th>规划模型</th><th>看屏幕的方式</th><th>通过</th><th>中位数</th><th>最快–最慢</th><th>工具调用（中位数）</th><th>视频帧（中位数）</th></tr></thead><tbody>
+          <tr><th>计算器：计算 128 × 46 − 389</th><td>Gemini Live</td><td>实时视频，≤1 帧/秒</td><td>5/5</td><td>2.4 s</td><td>1.6–4.9 s</td><td>3</td><td>2</td></tr>
+          <tr><th>计算器：计算 128 × 46 − 389</th><td>Claude</td><td>每次 observe 一张截图</td><td>5/5</td><td>3.0 s</td><td>2.3–3.3 s</td><td>1</td><td>–</td></tr>
+          <tr><th>计算器：计算 128 × 46 − 389</th><td>DeepSeek</td><td>每次 observe 一张截图</td><td>5/5</td><td>9.9 s</td><td>2.1–18.3 s</td><td>3</td><td>–</td></tr>
+          <tr><th>系统设置：打开深色模式</th><td>Gemini Live</td><td>实时视频，≤1 帧/秒</td><td>5/5</td><td>10.1 s</td><td>8.5–28.4 s</td><td>5</td><td>2</td></tr>
+          <tr><th>系统设置：打开深色模式</th><td>Claude</td><td>每次 observe 一张截图</td><td>5/5</td><td>5.0 s</td><td>4.3–7.0 s</td><td>2</td><td>–</td></tr>
+          <tr><th>系统设置：打开深色模式</th><td>DeepSeek</td><td>每次 observe 一张截图</td><td>5/5</td><td>6.1 s</td><td>5.5–7.3 s</td><td>2</td><td>–</td></tr>
+      </tbody></table></div>
+      <p class="note">用时取自通过的那次读回的开始时刻，因此最多可能晚一次读回的时长。本次各任务读回的中位用时：计算器：计算 128 × 46 − 389 2.7 s, 系统设置：打开深色模式 0.1 s。小于这个量级的差异没有意义；计算器的读回经过 MCP observe，是慢的那一个。 另有 5 次运行因测试框架自身出错（录屏或场景布置失败）作废，保留在原始数据中，不计入任何一列。</p>
+      <h2 style="margin-top: 56px" id="videos">录屏</h2>
+      <p>每段视频是三个模型同一天较早时各一次运行的并排录屏，用的是同样的脚本，当时跑在共用的 OpenSkydive 服务（0.1.3）上。它只是示意，不属于上面的基准数据：每栏下方的计时从发出指令开始，到那一次读回结果为止。</p>
+      <figure id="video-calculator" style="margin: 24px 0">
+        <video src="/assets/demo/live-video-calculator.mp4" poster="/assets/demo/live-video-calculator.jpg" controls muted playsinline preload="metadata" style="display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line)"></video>
+        <figcaption>计算器：计算 128 × 46 − 389 · In Calculator, compute 128 × 46 − 389.</figcaption>
+      </figure>
+      <figure id="video-dark-mode" style="margin: 24px 0">
+        <video src="/assets/demo/live-video-dark-mode.mp4" poster="/assets/demo/live-video-dark-mode.jpg" controls muted playsinline preload="metadata" style="display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line)"></video>
+        <figcaption>系统设置：打开深色模式 · Turn on Dark Mode.</figcaption>
+      </figure>
+      <h2 style="margin-top: 56px" id="method">方法</h2>
+      <p>每个任务都由同一个 OpenSkydive 服务和执行器完成，只换规划模型。Gemini Live 以实时会话运行在 OpenSkydive 内置的 agent 循环里，App 窗口通过 ScreenCaptureKit 流推入会话（src/agent/video.js）；DeepSeek 作为对话模型运行在同一个内置循环里；Claude 是通过 MCP 接入 OpenSkydive 的 Claude Code 会话（openskydive claude），调用 observe 和 act。</p>
+      <p>每次运行：进入全机实测队列，隐藏无关窗口，布置场景，确认读回尚未通过，开始录屏，通过 POST /agent 发出指令，每 250 毫秒读回一次，直到通过或超时，然后停止运行。本次运行使用单独的服务实例：从脚本提交在备用端口启动（node bin/openskydive.js serve --port 18795，并用 OPENSKYDIVE_URL 指向它），不与这台 Mac 上的其他工作共用。</p>
+      <p>是否成功只看场景的读回，不看模型的回答。失败的运行计入通过率，不计入用时列。</p>
+      <h3 id="instructions">指令原文</h3>
+      <ul>
+        <li><b>计算器：计算 128 × 46 − 389</b>: <code>In Calculator, compute 128 × 46 − 389.</code> — 计算器显示屏读数为 5499（通过 MCP observe 读取辅助功能树）。</li>
+        <li><b>系统设置：打开深色模式</b>: <code>Turn on Dark Mode.</code> — <code>defaults read -g AppleInterfaceStyle</code> 返回 Dark。</li>
+      </ul>
+      <h2 style="margin-top: 56px" id="reproduce">复现</h2>
+      <p>需要装好并授权 OpenSkydive 的 macOS、Gemini API key（provider gemini-live，并设置 agent.realtime: true）、一个 DeepSeek provider 和已登录的 Claude Code。provider 配置见 bench/compare-video/README.md。</p>
+      <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
+openskydive claude    # in another terminal: the Claude Code planner
+node bench/compare-video/brains-bench.js --reps 5 --out ~/osd-live-bench</code></pre>
+      <p>把你的运行汇总成和我们相同结构的 JSON：</p>
+      <pre><code>node bench/compare-video/brains-bench.js --summary --out ~/osd-live-bench
+node bench/site-live.js ~/osd-live-bench/brains-summary.json</code></pre>
+      <h2 style="margin-top: 56px" id="environment">环境</h2>
+      <table class="chart-table"><tbody>
+        <tr><th>日期</th><td>2026-12-18</td></tr>
+        <tr><th>机器</th><td>Apple M5 Ultra, 96 GB</td></tr>
+        <tr><th>macOS</th><td>27.2.1 (26B131)</td></tr>
+        <tr><th>OpenSkydive 服务</th><td>0.1.5</td></tr>
+        <tr><th>脚本提交</th><td><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/401650ea4ee307527bffcaac238237b930c53764/bench/compare-video"><code>401650e</code></a></td></tr>
+        <tr><th>模型</th><td>Gemini Live: <code>gemini-3.1-flash-live-preview (Gemini API, Live)</code><br>Claude: <code>Claude Opus 5.5, low effort (Claude Code over MCP)</code><br>DeepSeek: <code>deepseek-v4.1-flash, thinking off (OpenAI-compatible API)</code></td></tr>
+        <tr><th>单次超时</th><td>180 s</td></tr>
+        <tr><th>屏幕输入</th><td>Gemini Live：视频流，最多每秒 1 帧（JPEG，宽度不超过 1024 像素）。Claude 和 DeepSeek：每次调用 observe 一张截图。</td></tr>
+      </tbody></table>
+      <h2 style="margin-top: 56px" id="limits">局限</h2>
+      <ul>
+        <li>只有一台 Mac 上的两个短任务。它们展示的是三个模型看屏幕方式的差异，不代表模型的整体排名。</li>
+        <li>Claude 经由 Claude Code 通过 MCP 运行（多一层进程转发），另外两个运行在 OpenSkydive 内置循环里。</li>
+        <li>都是托管模型：用时包含运行当时的网络和服务商负载。</li>
+      </ul>
+      <h2 style="margin-top: 56px" id="data">数据</h2>
+      <p>机器可读的结果、环境、命令和每一次运行（已清理：不含本机路径和窗口名）： <a href="/benchmarks/live-video.json">/benchmarks/live-video.json</a> · <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/bench/results/live-video.json">bench/results/live-video.json</a></p>
+      <p><a href="/zh-CN/benchmarks.html">全部基准测试</a></p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="/assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT 许可证</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-CN.md">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive 是独立的开源项目，与 OpenAI 及本页提到的任何工具都没有隶属、背书或关联关系；这些名称仅用于标明被测量的软件。</p>
+  </footer>
+  <script src="/theme.js"></script>
+  <script src="/nav.js"></script>
+</body>
+</html>

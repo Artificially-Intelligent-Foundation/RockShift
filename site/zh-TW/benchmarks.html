@@ -152,6 +152,8 @@
         <li>星號最多的桌面專案 <a href="https://github.com/bytedance/UI-TARS-desktop">UI-TARS-desktop</a>（接近 4 萬星）是內建模型的完整 agent 應用程式，不向其他 agent 提供 MCP 服務，同樣的模型無法驅動它，所以沒有列入。只控制瀏覽器的專案也不在內，因為這些任務都在桌面應用程式裡。</li>
       </ul>
       <p class="note">token 和耗時取自各 agent 命令列對整個任務的統計。測試方法、測試程式和重現方式見 <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md#agent-level-comparison">docs/benchmarks.md</a>（英文）。</p>
+      <h2 style="margin-top: 56px" id="live-video">即時影片 vs 螢幕截圖</h2>
+      <p><a href="/zh-TW/benchmarks-live-video.html">即時影片 vs 螢幕截圖：Gemini Live、Claude 與 DeepSeek 驅動 OpenSkydive</a>，三個看螢幕方式不同的規劃模型執行相同的任務。</p>
       <h2 style="margin-top: 56px">自己重現</h2>
       <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
 npm run bench -- --results ~/openskydive-bench</code></pre>
