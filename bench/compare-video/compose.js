@@ -4,6 +4,12 @@
 //   node bench/compare-video/compose.js <scenario> [--out <dir>]        -> <out>/composed/<scenario>.mp4
 //   node bench/compare-video/compose.js --reel [--order a,b,c] [--out <dir>] -> <out>/composed/reel.mp4
 //
+// A later round of one tool: --base <dir> takes the other tools' takes from an earlier round's
+// results.json (a tool with any row in <out> uses only <out>'s rows); --label <tool>=<text> puts a
+// pill with that text beside the tool's pane name and scoreboard column (repeatable); --height <px>
+// scales the clips down on VideoToolbox (scale_vt) after composing; --codec h264 encodes with
+// h264_videotoolbox instead of hevc_videotoolbox.
+//
 // A scenario clip is 3840x2160: the instruction on top, then OpenSkydive | Skydive | Freefall,
 // each pane labelled with the tool and its model. The panes are synced at t0 (the moment each
 // tool was given the instruction, from results.json) with PRE seconds before it; the band under
@@ -25,7 +31,25 @@ const GAP = Math.floor((W - 3 * PANE_W) / 4);
 const paneX = (i) => GAP + i * (PANE_W + GAP);
 const PRE = 1.0, TAIL = 3.0, FPS = 30;
 const BG = "#0d0f14", GREY = "#9aa3b2", GREEN = "#2ecc71", RED = "#e5484d";
-const ENC = ["-c:v", "hevc_videotoolbox", "-b:v", "24M", "-tag:v", "hvc1", "-pix_fmt", "nv12", "-r", String(FPS)];
+const args = process.argv.slice(2);
+const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
+const HEIGHT = Number(flag("--height") ?? 0);
+const H264 = flag("--codec") === "h264";
+const ENC = [...(H264 ? ["-c:v", "h264_videotoolbox"] : ["-c:v", "hevc_videotoolbox", "-tag:v", "hvc1"]),
+  "-b:v", HEIGHT && HEIGHT <= 1080 ? "10M" : "24M", "-pix_fmt", "nv12", "-r", String(FPS)];
+// --label osd=第二轮 (repeatable): {tool: text}.
+const LABELS = Object.fromEntries(args.flatMap((a, i) => (a === "--label" && args[i + 1]?.includes("=") ? [args[i + 1].split(/=(.*)/s).slice(0, 2)] : [])));
+const LABEL_BG = "#f5a524";
+const pill = (cx, y, label) => [rect(cx - 120, y, 240, 72, LABEL_BG, 36), text(label, cx, y + 8, 46, "#0d0f14", "bold", "center")];
+
+// Composed at 3840x2160; with --height the file is scaled on VideoToolbox and re-encoded.
+async function finish(src, dst) {
+  if (!HEIGHT) return run("mv", ["-f", src, dst]);
+  const w = Math.round((HEIGHT * W) / H / 2) * 2;
+  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld",
+    "-i", src, "-vf", `scale_vt=w=${w}:h=${HEIGHT},hwdownload,format=nv12`, ...ENC, "-movflags", "+faststart", "-y", dst], { timeout: 1800000 });
+  rmSync(src, { force: true });
+}
 
 // Areas blurred in every pane of a scenario, in points of the recorded region (lib/clean.js RECT;
 // the scenario's window is parked at the same place in every take). shortcuts-build: the user's
@@ -36,11 +60,12 @@ const BLUR = {
   "shortcuts-build": [{ x: 262, y: 255, w: 520, h: 1070 }, { x: 25, y: 470, w: 215, h: 170 }],
   // Chrome's bookmarks bar (a bookmark title of the user's), measured at y 132-173 in the takes.
   "game-2048": [{ x: 0, y: 128, w: 800, h: 50 }],
+  // Finder's sidebar (home folder name, device and volume names, tags); it scrolls, so a fixed
+  // mask misses rows (round 2, 2026-12-18).
+  "rename-files": [{ x: 20, y: 240, w: 160, h: 1090 }],
 };
 const REGION_W = 800;
 
-const args = process.argv.slice(2);
-const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const NAMES = { "html-page": "HTML page", "pdf-to-sheet": "PDF to sheet", "quicktime-scrub": "QuickTime scrub", "game-2048": "Game 2048" };
 const title = (id) => NAMES[id] ?? id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -87,6 +112,7 @@ export async function composeScenario(out, id, rows) {
   tools.forEach((t, i) => {
     const r = t.row;
     items.push(text(TOOLS[t.id].name, paneX(i) + PANE_W / 2, 132, 52, "#ffffff", "bold", "center"));
+    if (LABELS[t.id]) items.push(...pill(paneX(i) + 140, 124, LABELS[t.id]));
     const how = r?.input_route === "voice" ? ` · spoken prompt${r.speech_ms ? ` ${secs(r.speech_ms)}` : ""}` : "";
     items.push(text(r ? `${r.model ?? "model not shown"}${r.version ? ` · v${r.version.split(" ")[0]}` : ""}${how}` : "", paneX(i) + PANE_W / 2, 196, 30, GREY, "regular", "center"));
     items.push(rect(paneX(i), PANE_Y, PANE_W, PANE_H, "#1a1d24"));
@@ -140,8 +166,10 @@ export async function composeScenario(out, id, rows) {
   const dir = join(out, "composed");
   mkdirSync(dir, { recursive: true });
   const file = join(dir, `${id}.mp4`);
+  const big = join(tmp, "full.mp4");
   await run("ffmpeg", ["-hide_banner", "-loglevel", "error", ...inputs, "-filter_complex", chains.join(";"), "-map", "[out]",
-    "-t", total.toFixed(3), ...ENC, "-movflags", "+faststart", "-y", file], { timeout: 1800000 });
+    "-t", total.toFixed(3), ...ENC, "-movflags", "+faststart", "-y", big], { timeout: 1800000 });
+  await finish(big, file);
   rmSync(tmp, { recursive: true, force: true });
   return { file, total, tools: tools.map((t) => ({ tool: t.id, result: t.out.label })) };
 }
@@ -153,7 +181,10 @@ async function scoreboard(out, ids, rows) {
   const items = [text("Ten everyday Mac tasks, one instruction each", W / 2, 70, 64, "#ffffff", "bold", "center"),
     text("pass = an independent check of the app's state, never the agent's own answer; time = from the instruction to that check", W / 2, 160, 32, GREY, "regular", "center"),
     text("instructions typed to OpenSkydive and Freefall, spoken to Skydive (its time starts when the speech ends); ±n s = a slow check's own duration", W / 2, 205, 28, GREY, "regular", "center")];
-  ORDER.forEach((t, i) => items.push(text(TOOLS[t].name, colX(i), 300, 48, "#ffffff", "bold", "center")));
+  ORDER.forEach((t, i) => {
+    items.push(text(TOOLS[t].name, colX(i), 300, 48, "#ffffff", "bold", "center"));
+    if (LABELS[t]) items.push(...pill(colX(i) + 330, 292, LABELS[t]));
+  });
   const totals = ORDER.map(() => ({ pass: 0, ms: [] }));
   ids.forEach((id, r) => {
     const y = 400 + r * 140;
@@ -175,7 +206,9 @@ async function scoreboard(out, ids, rows) {
   const png = join(out, "composed", "scoreboard.png");
   await drawCards([{ file: png, w: W, h: H, bg: BG, items }]);
   const clip = join(out, "composed", "scoreboard.mp4");
-  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-loop", "1", "-framerate", String(FPS), "-t", "8", "-i", png, ...ENC, "-y", clip]);
+  const big = join(tmpdir(), `osd-scoreboard-${process.pid}.mp4`);
+  await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-loop", "1", "-framerate", String(FPS), "-t", "8", "-i", png, ...ENC, "-y", big]);
+  await finish(big, clip);
   return clip;
 }
 
@@ -201,8 +234,11 @@ async function reel(out, rows) {
 
 async function main() {
   const out = outDir(process.argv);
-  const rows = readRows(out);
-  const id = args.find((a, i) => !a.startsWith("--") && !["--out", "--order"].includes(args[i - 1]));
+  // --base: the earlier round's takes of every tool that has no row in <out>.
+  const own = readRows(out), base = flag("--base") ? readRows(flag("--base")) : [];
+  const mine = new Set(own.map((r) => r.tool));
+  const rows = [...base.filter((r) => !mine.has(r.tool)), ...own];
+  const id = args.find((a, i) => !a.startsWith("--") && !["--out", "--order", "--base", "--label", "--height", "--codec"].includes(args[i - 1]));
   const res = args.includes("--reel") ? await reel(out, rows) : id ? await composeScenario(out, id, rows) : null;
   if (!res) { console.error("usage: compose.js <scenario> | --reel [--order a,b,c] [--out <dir>]"); return 2; }
   console.log(JSON.stringify(res, null, 1));
