@@ -10,12 +10,15 @@ final class AccountModel: ObservableObject {
     @Published var waiting = false
     @Published var notes: [MemoryNote] = []
     @Published var watchingPayment = false
+    /// The first status has arrived: until then the sidebar does not dim the account-only panes.
+    @Published var loaded = false
     let client: AccountClient
 
     init(base: URL) { client = AccountClient(base: base) }
 
     func load() async {
         do { status = try await client.status(); error = nil } catch { self.error = error.localizedDescription }
+        loaded = true
         if status.signedIn {
             if let s = try? await client.refresh() { status = s }
             if status.memorySync { notes = (try? await client.memory()) ?? [] }
@@ -31,7 +34,7 @@ final class AccountModel: ObservableObject {
             // The browser returns to the service; poll until it reports the account (10 minutes at most).
             for _ in 0..<300 where waiting {
                 try await Task.sleep(for: .seconds(2))
-                if let s = try? await client.status(), s.signedIn { status = s; error = nil; return }
+                if let s = try? await client.status(), s.signedIn { status = s; error = nil; notes = (try? await client.memory()) ?? []; return }
             }
         } catch { self.error = error.localizedDescription }
     }
@@ -56,11 +59,9 @@ final class AccountModel: ObservableObject {
 }
 
 struct AccountSettings: View {
-    @StateObject private var model: AccountModel
+    @ObservedObject var model: AccountModel
     @State private var showPlans = false
     @State private var showLogs = false
-
-    init(supervisor: ServiceSupervisor) { _model = StateObject(wrappedValue: AccountModel(base: supervisor.baseURL)) }
 
     var body: some View {
         SettingsPage(pane: .account) {
@@ -69,14 +70,13 @@ struct AccountSettings: View {
                 Section { Text(e).foregroundStyle(.orange).font(.caption) }
             }
         }
-        .task { await model.load() }
         .sheet(isPresented: $showPlans) { AccountPlansSheet(model: model) }
         .sheet(isPresented: $showLogs) { AccountLogsSheet(client: model.client) }
     }
 
     @ViewBuilder private var signedOut: some View {
         Section {
-            Text("Sign in to use hosted models, send logs to support and keep a long-term memory across Macs. Signing in is optional: everything on this Mac keeps working without it.")
+            Text("Sign in to use hosted models, send logs to support, and unlock skills and long-term memory that sync across Macs. Signing in is optional: everything else on this Mac keeps working without it.")
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button(model.waiting ? String(ui: "Waiting for the browser…") : String(ui: "Sign in with the website")) {
@@ -131,17 +131,11 @@ struct AccountSettings: View {
         }
         AccountSupportSection(model: model, showLogs: $showLogs)
         Section {
-            LabeledContent("Synced skills", value: "\(model.status.skillsSynced ?? 0)")
-            if let base = model.status.server, let url = URL(string: "\(base)/openskydive/console/skills") {
-                Button("Manage skills on the website…") { NSWorkspace.shared.open(url) }
-            }
+            PaneLinkRow(pane: .skills, detail: String(ui: "\(model.status.skillsSynced ?? 0) synced from your account"))
+            PaneLinkRow(pane: .memory, detail: model.status.memorySync ? String(ui: "On") : String(ui: "Off"))
         } header: {
-            Text("Skills")
-        } footer: {
-            Text("Skills from your account sync to this Mac automatically. Local playbooks with the same name take priority.")
-                .font(.caption).foregroundStyle(.secondary)
+            Text("Skills and memory")
         }
-        AccountMemorySection(model: model)
     }
 
     private func planName(_ id: String?) -> String { id?.capitalized ?? String(ui: "plan") }

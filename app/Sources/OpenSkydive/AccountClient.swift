@@ -4,6 +4,7 @@
 //   GET /account/logs (files to send), POST /account/logs {note} -> {id}
 //   GET /account/memory, POST /account/memory {enabled}, DELETE /account/memory/<id>
 //   POST /account/usage-log {enabled} (docs/usage-log.md)
+//   GET /account/skills (no text), GET /account/skills/<id> (with text), POST /account/skills/sync
 import Foundation
 
 struct AccountStatus: Decodable, Equatable {
@@ -41,6 +42,22 @@ struct AccountPlan: Decodable, Identifiable, Equatable {
 struct AccountFile: Decodable, Identifiable { let name: String; let bytes: Int; var id: String { name } }
 struct MemoryNote: Decodable, Identifiable, Equatable { let id: String; let text: String; let createdAt: String? }
 
+/// GET /account/skills: the skills and the folder the user's own playbooks live in.
+struct SkillList: Decodable { let skills: [SkillInfo]; let playbookDir: String? }
+
+/// One skill as Settings > Skills lists it; `body` is read only when the skill is opened (SkillDetailSheet).
+struct SkillInfo: Decodable, Identifiable, Equatable {
+    let id: String
+    let name: String
+    let description: String
+    /// local (the user's own playbook), synced (from the account) or builtin.
+    let source: String
+    let triggers: [String]
+    let overridden: Bool
+    let chars: Int
+    var body: String?
+}
+
 struct AccountError: LocalizedError { let message: String; var errorDescription: String? { message } }
 
 struct AccountClient {
@@ -64,8 +81,11 @@ struct AccountClient {
         (try await call("POST", "account/logs", ["note": note, "client": "macOS app"], timeout: 90) as Ticket).id
     }
     func memory() async throws -> [MemoryNote] { (try await call("GET", "account/memory") as Notes).notes }
+    func skillList() async throws -> SkillList { try await call("GET", "account/skills") }
+    func skill(_ id: String) async throws -> SkillInfo { try await call("GET", "account/skills/\(escape(id))") }
+    func syncSkills() async throws { let _: Empty = try await call("POST", "account/skills/sync", [:]) }
     func deleteMemory(_ id: String) async throws {
-        let _: Empty = try await call("DELETE", "account/memory/\(id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id)")
+        let _: Empty = try await call("DELETE", "account/memory/\(escape(id))")
     }
 
     private struct Link: Decodable { let url: String }
@@ -76,6 +96,11 @@ struct AccountClient {
     private struct Empty: Decodable {}
     private struct Failure: Decodable { let message: String? }
 
+    /// One path segment: `/` and `:` are escaped too, so an id like `local:a/b` stays one segment.
+    private func escape(_ s: String) -> String {
+        s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? s
+    }
+
     private func url(_ link: Link) throws -> URL {
         guard let u = URL(string: link.url) else { throw AccountError(message: "bad URL") }
         return u
@@ -83,7 +108,10 @@ struct AccountClient {
 
     private func call<T: Decodable>(_ method: String, _ path: String, _ body: [String: Any]? = nil,
                                     timeout: TimeInterval = 20) async throws -> T {
-        var req = URLRequest(url: base.appendingPathComponent(path), timeoutInterval: timeout)
+        // `path` arrives escaped (escape(_:)); appendingPathComponent would escape its `%` a second time.
+        let root = base.absoluteString.replacingOccurrences(of: "/+$", with: "", options: .regularExpression)
+        guard let url = URL(string: "\(root)/\(path)") else { throw AccountError(message: "bad URL") }
+        var req = URLRequest(url: url, timeoutInterval: timeout)
         req.httpMethod = method
         if let body {
             req.setValue("application/json", forHTTPHeaderField: "content-type")

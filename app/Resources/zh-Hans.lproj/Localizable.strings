@@ -318,8 +318,6 @@
 
 /* Account (AccountSettings.swift, AccountSheets.swift, AccountClient.swift) */
 "Account" = "账户";
-"Optional: hosted models, plans, sending logs to support and a long-term memory across Macs." = "可选：托管模型、套餐、向客服发送日志，以及在多台 Mac 间共享的长期记忆。";
-"Sign in to use hosted models, send logs to support and keep a long-term memory across Macs. Signing in is optional: everything on this Mac keeps working without it." = "登录后可以使用托管模型、向客服发送日志，并在多台 Mac 间保留长期记忆。登录是可选的：不登录，这台 Mac 上的功能照常可用。";
 "Sign in with the website" = "前往官网登录";
 "Waiting for the browser…" = "正在等待浏览器…";
 "See plans" = "查看套餐";
@@ -359,12 +357,9 @@
 "Keep a long-term memory in my account" = "在我的账户中保留长期记忆";
 "Delete" = "删除";
 "Long-term memory" = "长期记忆";
-"When on, what you ask for and the tasks the agent finishes are kept in your account and given to the agent on any Mac you sign in to. Delete any line here." = "打开后，你提出的要求和智能体完成的任务会保存在账户中，并在你登录的任何一台 Mac 上提供给智能体。可以在这里删除任意一条。";
 "The service did not answer." = "服务没有响应。";
 "Skills" = "技能";
-"Synced skills" = "已同步技能";
 "Manage skills on the website…" = "在网页控制台管理技能…";
-"Skills from your account sync to this Mac automatically. Local playbooks with the same name take priority." = "账户里的技能会自动同步到这台 Mac。本地同名 Playbook 优先。";
 /* What's New */
 "What's New" = "最新动态";
 "What we changed in OpenSkydive, newest first." = "OpenSkydive 最近更新了什么，最新的在最上面。";
@@ -524,3 +519,48 @@
 "Listening · Mars Voice · cloud" = "聆听中 · Mars 语音 · 云端";
 "Included with your plan" = "套餐自带";
 "OpenSkydive's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the OpenSkydive account server; it uses your plan's credits." = "OpenSkydive 的云端模型：中英文**边说边出字**、**带标点**，并认得**你的词汇表**。语音会发送到 OpenSkydive 账户服务器，消耗套餐额度。";
+
+/* Settings > Skills and Settings > Memory (SkillsSettings.swift, MemorySettings.swift, LockedFeature.swift) */
+"Memory" = "记忆";
+"Optional: hosted models, plans, sending logs to support, and the skills and memory that follow you across Macs." = "可选：托管模型、套餐、向支持团队发送日志，以及跨 Mac 同步的技能和记忆。";
+"Step-by-step guides the agent follows when your words name a task: your own, your account's and the built-in ones." = "当你的话提到某类任务时，智能体会照着做的分步指南：包括你自己的、账号里的和内置的。";
+"What the agent remembers about you across sessions and Macs, kept in your account." = "智能体跨会话、跨 Mac 记住的关于你的上下文，保存在你的账号里。";
+"Sign in to use hosted models, send logs to support, and unlock skills and long-term memory that sync across Macs. Signing in is optional: everything else on this Mac keeps working without it." = "登录后可使用托管模型、向支持团队发送日志，并解锁跨 Mac 同步的技能和长期记忆。登录是可选的：不登录，这台 Mac 上的其他功能照常可用。";
+"%lld synced from your account" = "已从账号同步 %lld 个";
+"On" = "开启";
+"Skills and memory" = "技能与记忆";
+"Sign in to unlock" = "登录后解锁";
+"Sign in to unlock syncing skills and memory" = "登录后解锁同步技能和记忆";
+"Signed in, the agent follows your skills and remembers your context on every Mac you use, so tasks take fewer steps and go wrong less often." = "登录后，智能体在你使用的每台 Mac 上都会按你的技能执行、记住你的上下文，任务步骤更少，出错更少。";
+"What signing in unlocks" = "登录后解锁";
+"Write a skill once on the website; every Mac you sign in to follows it when your words name the task." = "在网站上写一次技能，你登录的每台 Mac 在你提到这类任务时都会照着做。";
+"Your requests and finished tasks are remembered, so the agent starts each task already knowing your context." = "记住你的要求和已完成的任务，智能体每次开始任务时就已了解你的上下文。";
+"See what the agent uses" = "看清智能体用了什么";
+"Browse every skill and memory note here, open any of them in full and delete what you no longer want." = "在这里浏览每个技能和每条记忆，打开查看全文，删除不再需要的内容。";
+"My playbooks" = "我的剧本";
+"From my account" = "来自我的账号";
+"Built-in" = "内置";
+"Markdown files in the playbooks folder on this Mac. Edit them in any editor; the next task reads the change." = "这台 Mac 剧本文件夹里的 Markdown 文件。用任意编辑器修改，下一个任务就会读到改动。";
+"Skills from your account, kept in step on every Mac you sign in to. Edit them on the website." = "来自你账号的技能，在你登录的每台 Mac 上保持一致。请在网站上编辑。";
+"Guides that ship with OpenSkydive. They come in only when none of your own skills matches." = "OpenSkydive 自带的指南，只在你自己的技能都不匹配时才会用到。";
+"Syncing…" = "正在同步…";
+"Sync now" = "立即同步";
+"Open playbooks folder" = "打开剧本文件夹";
+"A skill comes into a task only when your words contain one of its triggers, so the agent reads just the guides that task needs. Your own playbooks win over account skills of the same name, and both win over the built-in ones." = "只有当你的话包含技能的某个触发词时，这个技能才会进入任务，所以智能体只读这次任务需要的指南。你自己的剧本优先于账号里同名的技能，两者都优先于内置技能。";
+"Triggers" = "触发词";
+"Length" = "长度";
+"%lld characters" = "%lld 个字符";
+"Not used: a playbook of yours has the same name." = "未使用：你有一个同名剧本。";
+"Show full skill…" = "查看完整技能…";
+"Replaced" = "已被替代";
+"Triggers: %@" = "触发词：%@";
+"When on, what you ask for and the tasks the agent finishes are kept in your account and given to the agent at the start of each task, on any Mac you sign in to. Your current words always win over what it remembers." = "开启后，你的要求和智能体完成的任务会保存在你的账号里，并在你登录的任意 Mac 上、每个任务开始时交给智能体。你当下说的话始终优先于它记住的内容。";
+"Search memory" = "搜索记忆";
+"Loading…" = "正在加载…";
+"Nothing remembered yet. Notes appear here after your next tasks." = "还没有记忆。完成下一个任务后，记忆会出现在这里。";
+"Show %lld more of %lld" = "再显示 %1$lld 条（共 %2$lld 条未显示）";
+"Remembered (%lld)" = "已记住（%lld）";
+"Reload the memory" = "重新加载记忆";
+"The agent is given the newest 40 notes. Delete a line and no Mac uses it again." = "智能体会拿到最新的 40 条记忆。删除一条后，任何 Mac 都不会再用到它。";
+"Something you asked for" = "你提出的要求";
+"A task the agent finished" = "智能体完成的任务";

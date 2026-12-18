@@ -318,8 +318,6 @@
 
 /* Account (AccountSettings.swift, AccountSheets.swift, AccountClient.swift) */
 "Account" = "帳號";
-"Optional: hosted models, plans, sending logs to support and a long-term memory across Macs." = "選用：託管模型、方案、傳送記錄檔給客服，以及在多台 Mac 間共用的長期記憶。";
-"Sign in to use hosted models, send logs to support and keep a long-term memory across Macs. Signing in is optional: everything on this Mac keeps working without it." = "登入後可以使用託管模型、傳送記錄檔給客服，並在多台 Mac 間保留長期記憶。登入是選用的：不登入，這台 Mac 上的功能照常可用。";
 "Sign in with the website" = "前往官網登入";
 "Waiting for the browser…" = "正在等待瀏覽器⋯";
 "See plans" = "查看方案";
@@ -359,12 +357,9 @@
 "Keep a long-term memory in my account" = "在我的帳號中保留長期記憶";
 "Delete" = "刪除";
 "Long-term memory" = "長期記憶";
-"When on, what you ask for and the tasks the agent finishes are kept in your account and given to the agent on any Mac you sign in to. Delete any line here." = "開啟後，你提出的要求和代理程式完成的任務會保存在帳號中，並在你登入的任何一台 Mac 上提供給代理程式。可以在這裡刪除任一則。";
 "The service did not answer." = "服務沒有回應。";
 "Skills" = "技能";
-"Synced skills" = "已同步技能";
 "Manage skills on the website…" = "在網頁主控台管理技能⋯";
-"Skills from your account sync to this Mac automatically. Local playbooks with the same name take priority." = "帳號裡的技能會自動同步到這台 Mac。本機同名 Playbook 優先。";
 /* What's New */
 "What's New" = "最新動態";
 "What we changed in OpenSkydive, newest first." = "OpenSkydive 最近更新了什麼，最新的在最上面。";
@@ -524,3 +519,48 @@
 "Listening · Mars Voice · cloud" = "聆聽中 · Mars 語音 · 雲端";
 "Included with your plan" = "方案內含";
 "OpenSkydive's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the OpenSkydive account server; it uses your plan's credits." = "OpenSkydive 的雲端模型：中英文**邊說邊出字**、**附標點**，並認得**你的詞彙表**。語音會傳送到 OpenSkydive 帳號伺服器，消耗方案額度。";
+
+/* Settings > Skills and Settings > Memory (SkillsSettings.swift, MemorySettings.swift, LockedFeature.swift) */
+"Memory" = "記憶";
+"Optional: hosted models, plans, sending logs to support, and the skills and memory that follow you across Macs." = "選用：託管模型、方案、將日誌傳送給支援團隊，以及跨 Mac 同步的技能和記憶。";
+"Step-by-step guides the agent follows when your words name a task: your own, your account's and the built-in ones." = "當你的話提到某類任務時，代理程式會照著做的逐步指南：包括你自己的、帳號裡的和內建的。";
+"What the agent remembers about you across sessions and Macs, kept in your account." = "代理程式跨工作階段、跨 Mac 記住的關於你的脈絡，儲存在你的帳號裡。";
+"Sign in to use hosted models, send logs to support, and unlock skills and long-term memory that sync across Macs. Signing in is optional: everything else on this Mac keeps working without it." = "登入後可使用託管模型、將日誌傳送給支援團隊，並解鎖跨 Mac 同步的技能和長期記憶。登入是選用的：不登入，這台 Mac 上的其他功能照常可用。";
+"%lld synced from your account" = "已從帳號同步 %lld 個";
+"On" = "開啟";
+"Skills and memory" = "技能與記憶";
+"Sign in to unlock" = "登入後解鎖";
+"Sign in to unlock syncing skills and memory" = "登入後解鎖同步技能和記憶";
+"Signed in, the agent follows your skills and remembers your context on every Mac you use, so tasks take fewer steps and go wrong less often." = "登入後，代理程式在你使用的每台 Mac 上都會依照你的技能執行、記住你的脈絡，任務步驟更少，出錯更少。";
+"What signing in unlocks" = "登入後解鎖";
+"Write a skill once on the website; every Mac you sign in to follows it when your words name the task." = "在網站上寫一次技能，你登入的每台 Mac 在你提到這類任務時都會照著做。";
+"Your requests and finished tasks are remembered, so the agent starts each task already knowing your context." = "記住你的要求和已完成的任務，代理程式每次開始任務時就已了解你的脈絡。";
+"See what the agent uses" = "看清代理程式用了什麼";
+"Browse every skill and memory note here, open any of them in full and delete what you no longer want." = "在這裡瀏覽每個技能和每則記憶，開啟查看全文，刪除不再需要的內容。";
+"My playbooks" = "我的劇本";
+"From my account" = "來自我的帳號";
+"Built-in" = "內建";
+"Markdown files in the playbooks folder on this Mac. Edit them in any editor; the next task reads the change." = "這台 Mac 劇本資料夾裡的 Markdown 檔案。用任何編輯器修改，下一個任務就會讀到變更。";
+"Skills from your account, kept in step on every Mac you sign in to. Edit them on the website." = "來自你帳號的技能，在你登入的每台 Mac 上保持一致。請在網站上編輯。";
+"Guides that ship with OpenSkydive. They come in only when none of your own skills matches." = "OpenSkydive 內建的指南，只在你自己的技能都不符合時才會用到。";
+"Syncing…" = "正在同步…";
+"Sync now" = "立即同步";
+"Open playbooks folder" = "打開劇本資料夾";
+"A skill comes into a task only when your words contain one of its triggers, so the agent reads just the guides that task needs. Your own playbooks win over account skills of the same name, and both win over the built-in ones." = "只有當你的話包含技能的某個觸發詞時，這個技能才會進入任務，所以代理程式只讀這次任務需要的指南。你自己的劇本優先於帳號裡同名的技能，兩者都優先於內建技能。";
+"Triggers" = "觸發詞";
+"Length" = "長度";
+"%lld characters" = "%lld 個字元";
+"Not used: a playbook of yours has the same name." = "未使用：你有一個同名劇本。";
+"Show full skill…" = "查看完整技能…";
+"Replaced" = "已被取代";
+"Triggers: %@" = "觸發詞：%@";
+"When on, what you ask for and the tasks the agent finishes are kept in your account and given to the agent at the start of each task, on any Mac you sign in to. Your current words always win over what it remembers." = "開啟後，你的要求和代理程式完成的任務會儲存在你的帳號裡，並在你登入的任何 Mac 上、每個任務開始時交給代理程式。你當下說的話永遠優先於它記住的內容。";
+"Search memory" = "搜尋記憶";
+"Loading…" = "正在載入…";
+"Nothing remembered yet. Notes appear here after your next tasks." = "還沒有記憶。完成下一個任務後，記憶會出現在這裡。";
+"Show %lld more of %lld" = "再顯示 %1$lld 則（共 %2$lld 則未顯示）";
+"Remembered (%lld)" = "已記住（%lld）";
+"Reload the memory" = "重新載入記憶";
+"The agent is given the newest 40 notes. Delete a line and no Mac uses it again." = "代理程式會拿到最新的 40 則記憶。刪除一則後，任何 Mac 都不會再用到它。";
+"Something you asked for" = "你提出的要求";
+"A task the agent finished" = "代理程式完成的任務";

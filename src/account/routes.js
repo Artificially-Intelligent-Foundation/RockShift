@@ -6,12 +6,15 @@
 //   GET  /account/plans            POST /account/checkout {plan, currency} -> {url}
 //   GET  /account/logs             files a log upload would send; POST /account/logs {note} -> {id}
 //   GET  /account/memory           POST /account/memory {enabled}; DELETE /account/memory/<id>
+//   GET  /account/skills           every skill without its text; GET /account/skills/<id> one with it (skill-index.js)
+//   POST /account/skills/sync      pull the account's skills now
 //   GET  /account/support-identity {app_id, user_id, token}; 401 signed out
 //   POST /account/usage-log {enabled}    share the usage log (docs/usage-log.md); off deletes the queue
 // A request with an Origin header is refused: only local programs (the app, the CLI) may call
 // these, never a web page that guessed the port. JSON bodies only, so a page cannot post a form.
 
 import { callbackPage } from "./page.js";
+import { listSkills, readSkill } from "./skill-index.js";
 
 const send = (res, status, body) => {
   res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
@@ -60,6 +63,12 @@ export async function accountRoute(req, res, url, { account, cloud }) {
     if (path === "/account/skills/sync" && m === "POST") {
       const r = await cloud.pullSkills();
       return send(res, 200, { synced: r.synced, status: account.status() });
+    }
+    if (path === "/account/skills" && m === "GET") { cloud.need(); return send(res, 200, listSkills(cloud.playbookDir, cloud.builtinDir)); }
+    if (path.startsWith("/account/skills/") && m === "GET") {
+      cloud.need();
+      const skill = readSkill(decodeURIComponent(path.slice(16)), cloud.playbookDir, cloud.builtinDir);
+      return skill ? send(res, 200, skill) : send(res, 404, { error: "not_found", message: "No such skill." });
     }
     if (path === "/account/hosted" && m === "POST") return send(res, 200, account.setUseHosted(body.enabled));
     if (path === "/account/usage-log" && m === "POST") { account.usage?.setEnabled(body.enabled); return send(res, 200, account.status()); }

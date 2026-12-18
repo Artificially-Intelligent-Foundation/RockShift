@@ -228,8 +228,8 @@ On while signed in; Settings > Account > "Share usage log" turns it off. Setting
 
 Off until the user turns it on. When on, the agent's 🔴 (user requests and preferences) and ✅ (finished
 tasks) observations ([built-in-agent.md](built-in-agent.md)) are added to the account's memory, and the
-newest notes are given to the planner at the start of each run. Settings > Account lists the notes and
-deletes any of them.
+newest notes are given to the planner at the start of each run. Settings > Memory holds the switch, lists the
+notes newest first (12 at a time, searchable) and deletes any of them.
 
 ## Skills
 
@@ -254,3 +254,26 @@ Device sync:
   same name (case-insensitive). Built-in skills (`skills/<name>/SKILL.md` with `playbook: true`) are read-only in
   the console and apply only when no user playbook (local or synced) matches.
 - `GET /account` reports `skills_synced` (the number of synced skills on disk), shown in Settings > Account.
+
+## Skills and Memory in Settings
+
+Settings has two panes for what the agent knows beyond the current instruction: Skills and Memory. Both are for
+signed-in users only. Signed out, the sidebar shows them dimmed with a lock, and opening one shows what signing in
+unlocks and a sign-in button instead of the content; the service answers their routes with 401 `signed_out`.
+
+Skills are shown with progressive disclosure, matching how the agent uses them (a skill enters a task only when the
+instruction contains one of its triggers, so the agent reads only the guides that task needs):
+
+1. The list: name and one-line description, grouped as My playbooks (`<playbooks dir>/*.md`), From my account
+   (`synced/`) and Built-in (`skills/<name>/SKILL.md` with `playbook: true`), with a count of each.
+2. Expanded: the triggers, the size, and whether a playbook of the same name replaces the skill.
+3. Opened: the full text, read from the service only then.
+
+The description is the header's `description:` line, else the body's first line of prose. Local service routes
+(`src/account/skill-index.js`):
+
+| Route | Answer |
+|---|---|
+| `GET /account/skills` | `{skills: [{id, name, description, source, triggers, overridden, chars}], playbook_dir}`; no body |
+| `GET /account/skills/<id>` | one skill with its `body`; `id` is `<source>:<name>`, URL-encoded; 404 when unknown |
+| `POST /account/skills/sync` | pulls the account's skills now: `{synced, status}` |

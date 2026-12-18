@@ -30,23 +30,25 @@ export function syncedPlaybookDir(env = process.env) {
   return join(playbookDir(env), "synced");
 }
 
-// {name, triggers, body} of one playbook file's text.
+// {name, description, triggers, body} of one playbook file's text.
 export function parsePlaybook(name, text) {
   const m = /^---\s*\n([\s\S]*?)\n---\s*\n?/.exec(text);
   const head = m ? m[1] : "";
   const nameLine = /^\s*name:\s*(.+)$/m.exec(head);
   const line = /^\s*triggers:\s*(.+)$/m.exec(head);
+  const desc = /^\s*description:\s*(.+)$/m.exec(head);
   const triggers = line ? line[1].split(/[,，、]/).map((t) => t.trim()).filter(Boolean) : [];
   const playbook = /^\s*playbook:\s*true\s*$/m.test(head);
   return {
     name: nameLine ? nameLine[1].trim() : name,
     triggers,
     playbook,
+    description: desc ? desc[1].trim() : "",
     body: (m ? text.slice(m[0].length) : text).trim().slice(0, MAX_CHARS),
   };
 }
 
-function readPlaybooksIn(dir) {
+export function readPlaybooksIn(dir) {
   let files = [];
   try { files = readdirSync(dir).filter((f) => f.endsWith(".md")).sort(); } catch { return []; }
   const out = [];
