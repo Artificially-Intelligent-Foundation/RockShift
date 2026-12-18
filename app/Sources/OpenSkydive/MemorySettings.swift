@@ -25,7 +25,8 @@ struct MemorySettings: View {
                     } }))
             } footer: {
                 Text("When on, what you ask for and the tasks the agent finishes are kept in your account and given to the agent at the start of each task, on any Mac you sign in to. Your current words always win over what it remembers.")
-                    .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             if account.status.memorySync { notesSection }
             if let e = account.error { Section { Text(e).foregroundStyle(.orange).font(.caption) } }
@@ -59,7 +60,8 @@ struct MemorySettings: View {
             }
         } footer: {
             Text("The agent is given the newest 40 notes. Delete a line and no Mac uses it again.")
-                .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
