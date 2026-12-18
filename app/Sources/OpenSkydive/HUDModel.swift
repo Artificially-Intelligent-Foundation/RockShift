@@ -75,7 +75,7 @@ final class HUDModel: ObservableObject {
         self.settings = settings
         // Instructions queued while the service or its agent loop was unavailable go out once it answers.
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.flushQueue() }
+            Task { @MainActor in self?.flushQueue() }
         }
         // Subscribe to /events on launch so direct MCP agents show their cursors even before the bar opens.
         followEvents()

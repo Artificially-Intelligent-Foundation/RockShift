@@ -26,7 +26,7 @@ enum DockTile {
         apply()
         if appearanceWatch == nil {
             appearanceWatch = NSApp.observe(\.effectiveAppearance) { _, _ in
-                MainActor.assumeIsolated { if DockTile.isOpen == true { DockTile.apply() } }
+                Task { @MainActor in if DockTile.isOpen == true { DockTile.apply() } }
             }
         }
     }

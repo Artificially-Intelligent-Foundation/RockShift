@@ -101,6 +101,8 @@ final class VoiceKeyMonitor {
     }
 
     private func installTap() -> Bool {
+        // Avoid triggering macOS's Input Monitoring / Accessibility prompt on launch before access is granted.
+        guard CGPreflightListenEventAccess() else { return false }
         let mask = (1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue)
         let me = Unmanaged.passUnretained(self).toOpaque()
         guard let port = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .listenOnly,
@@ -108,7 +110,7 @@ final class VoiceKeyMonitor {
             let monitor = Unmanaged<VoiceKeyMonitor>.fromOpaque(ctx!).takeUnretainedValue()
             let code = event.getIntegerValueField(.keyboardEventKeycode)
             let flags = event.flags
-            MainActor.assumeIsolated { monitor.handle(type: type, code: code, flags: flags) }
+            Task { @MainActor in monitor.handle(type: type, code: code, flags: flags) }
             return Unmanaged.passUnretained(event)
         }, userInfo: me) else {
             Self.log.notice("HID event tap unavailable; using the NSEvent monitor")
@@ -128,8 +130,11 @@ final class VoiceKeyMonitor {
             guard let cg = e.cgEvent else { return }
             self?.handle(type: cg.type, code: Int64(e.keyCode), flags: cg.flags)
         }
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { e in
-            MainActor.assumeIsolated { forward(e) }
+        if AXIsProcessTrusted() || CGPreflightListenEventAccess(),
+           let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] e in
+            guard let cg = e.cgEvent else { return }
+            let type = cg.type, code = Int64(e.keyCode), flags = cg.flags
+            Task { @MainActor in self?.handle(type: type, code: code, flags: flags) }
         }) { monitors.append(global) }
         if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { e in forward(e); return e }) {
             monitors.append(local)
@@ -157,7 +162,7 @@ final class VoiceKeyMonitor {
             down = true
             Self.log.notice("\(self.key.rawValue, privacy: .public) down")
             holdTimer = Timer.scheduledTimer(withTimeInterval: Self.holdAfter, repeats: false) { [weak self] _ in
-                MainActor.assumeIsolated {
+                Task { @MainActor in
                     guard let self, self.down else { return }
                     self.holding = true
                     Self.log.notice("hold start")

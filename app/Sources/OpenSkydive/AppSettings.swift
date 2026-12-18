@@ -35,6 +35,8 @@ final class AppSettings: ObservableObject {
     /// Reserved: the executor moves no visible pointer today; kept for a future native backend.
     @Published var mouseSpeed: Double { didSet { d.set(mouseSpeed, forKey: "mouseSpeed") } }
     @Published var onboardingDone: Bool { didSet { d.set(onboardingDone, forKey: "onboardingDone") } }
+    /// Last onboarding page reached before quitting (e.g. macOS "Quit & Reopen" after a permission grant).
+    @Published var onboardingPage: Int { didSet { d.set(onboardingPage, forKey: "onboardingPage") } }
     /// Show the app in the Dock and the app switcher (default), or run from the menu bar only.
     @Published var showInDock: Bool { didSet { d.set(showInDock, forKey: "showInDock"); applyDockPolicy() } }
     /// The command bar's size, text and layout together: 1 is the design size (HUDScale.range).
@@ -63,6 +65,7 @@ final class AppSettings: ObservableObject {
         voiceRewrite = d.object(forKey: "voiceRewrite") as? Bool ?? true
         mouseSpeed = d.object(forKey: "mouseSpeed") as? Double ?? 1.0
         onboardingDone = d.bool(forKey: "onboardingDone")
+        onboardingPage = min(max(0, d.integer(forKey: "onboardingPage")), OnboardingView.pageCount - 1)
         showInDock = d.object(forKey: "showInDock") as? Bool ?? true
         // double(forKey:) also reads a launch argument (`-hudScale 0.7`), which arrives as a string.
         hudScale = HUDScale.clamp(d.object(forKey: "hudScale") == nil ? 1 : d.double(forKey: "hudScale"))

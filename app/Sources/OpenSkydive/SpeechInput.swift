@@ -60,10 +60,10 @@ final class SpeechInput {
         // Recognizer callbacks come from background queues; each hops to the main actor for this take only.
         func onMain(_ body: @escaping @MainActor (SpeechInput) -> Void) -> () -> Void {
             { [weak self] in
-                DispatchQueue.main.async { MainActor.assumeIsolated {
+                Task { @MainActor in
                     guard let self, take == self.generation else { return }
                     body(self)
-                } }
+                }
             }
         }
         let partial: (String) -> Void = { text in onMain { $0.heard(partial: text, onPartial: onPartial) }() }
@@ -199,8 +199,9 @@ final class SpeechInput {
         .split(separator: ":").map(String.init)
 
     private func startSilenceTimer() {
-        silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
-            MainActor.assumeIsolated {
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
                 let quiet = Date().timeIntervalSince(self.lastChange)
                 if self.latest.isEmpty && Date().timeIntervalSince(self.lastActivity) > 45 {
                     self.finishNow()
@@ -245,8 +246,8 @@ final class SpeechInput {
         silenceTimer?.invalidate()
         stopAudio()
         recognizer.finish()
-        finalTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { _ in
-            MainActor.assumeIsolated { self.end(error: nil) }
+        finalTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.end(error: nil) }
         }
     }
 

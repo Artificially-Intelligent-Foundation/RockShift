@@ -32,13 +32,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UpdateCheck.shared.onPrepareQuit = { [weak self] in self?.supervisor.stopOwnedService() }
         UpdateCheck.shared.start(resultPath: launchOption("--update-result"))
         NotificationCenter.default.addObserver(forName: UpdateCheck.stateChanged, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { MainMenu.refreshUpdateItem() }
+            Task { @MainActor in MainMenu.refreshUpdateItem() }
         }
         NotificationCenter.default.addObserver(forName: AppSettings.hotkeysChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.registerHotkeys() }
+            Task { @MainActor in self?.registerHotkeys() }
         }
         NotificationCenter.default.addObserver(forName: AppLanguage.changed, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.languageChanged() }
+            Task { @MainActor in self?.languageChanged() }
         }
         if let instruction = launchOption("--run") {
             // Scripted end-to-end check: type an instruction into the command bar and send it.
@@ -53,8 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             writeWindowList(surface: "voice")
         } else if let surface = launchOption("--show") {
             show(surface: surface)
-        } else if !settings.onboardingDone || !Permissions.allGranted {
-            showOnboarding(activate: false, page: settings.onboardingDone ? 1 : 0)
+        } else if !settings.onboardingDone || !Permissions.requiredGranted {
+            showOnboarding(activate: false, page: settings.onboardingDone ? 1 : settings.onboardingPage)
         } else if WhatsNewFeed.hasUnseen {
             // Once per release, after onboarding: what changed since the last one this user saw.
             showWhatsNew(activate: false)
@@ -132,7 +132,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // A new user learns the current app here, so this release's What's New is not shown to them.
                 if self?.settings.onboardingDone == false { WhatsNewFeed.markSeen() }
                 self?.settings.onboardingDone = true
+                self?.settings.onboardingPage = 0
                 self?.onboarding?.close()
+                self?.onboarding?.contentView = nil
+                self?.onboarding = nil
+                self?.registerHotkeys()
                 self?.hud.show()
             })
             if let w = onboarding {

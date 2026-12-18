@@ -32,6 +32,11 @@ struct OnboardingView: View {
         }
         .frame(width: Onb.size.width, height: Onb.size.height)
         .environment(\.colorScheme, .dark)
+        .onAppear { status.start() }
+        .onDisappear { status.stop() }
+        .onChange(of: page) { _, next in
+            if !settings.onboardingDone { settings.onboardingPage = next }
+        }
     }
 
     private func next() {

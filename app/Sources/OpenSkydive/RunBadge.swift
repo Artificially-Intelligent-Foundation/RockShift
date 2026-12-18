@@ -47,10 +47,10 @@ final class RunBadge {
         panel.contentView = BadgeHost(rootView: LocalizedRoot { view })
         // @Published sinks run before the property changes, so they pass the new value on.
         model.$phase.map { $0 == .running }.removeDuplicates().sink { [weak self] running in
-            MainActor.assumeIsolated { self?.sync(running: running) }
+            Task { @MainActor in self?.sync(running: running) }
         }.store(in: &subs)
         model.$isListening.removeDuplicates().sink { [weak self] listening in
-            MainActor.assumeIsolated { self?.sync(listening: listening) }
+            Task { @MainActor in self?.sync(listening: listening) }
         }.store(in: &subs)
     }
 

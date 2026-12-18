@@ -131,7 +131,7 @@ final class PanelFlight: NSObject {
         self.link = link
         // The display link pauses when the panel leaves every screen; finish the flight on time anyway.
         DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.25) { [weak self] in
-            MainActor.assumeIsolated {
+            Task { @MainActor in
                 guard let self, self.link === link else { return }
                 self.frame(link)
             }

@@ -75,27 +75,27 @@ final class OutputFloat {
         panel.setContentSize(size())
 
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
+            Task { @MainActor in
                 guard let self, self.panel.isVisible, Date() >= self.quietUntil else { return }
                 self.pinned = true
             }
         }
         // @Published sinks run before the property changes, so they pass the new value on.
         model.$phase.removeDuplicates().sink { [weak self] phase in
-            MainActor.assumeIsolated {
+            Task { @MainActor in
                 if phase == .running { self?.lastTip = nil }
                 phase == .idle || phase == .running ? self?.vanish() : self?.appear()
             }
         }.store(in: &subs)
         model.$outputOpen.removeDuplicates().sink { [weak self] open in
-            MainActor.assumeIsolated { self?.resize(open: open) }
+            Task { @MainActor in self?.resize(open: open) }
         }.store(in: &subs)
         // A longer or shorter result wraps onto more or fewer lines: the closed card grows or shrinks downward.
         model.$activity.removeDuplicates().sink { [weak self] text in
-            MainActor.assumeIsolated { self?.resize(text: text) }
+            Task { @MainActor in self?.resize(text: text) }
         }.store(in: &subs)
         settings.$hudScale.removeDuplicates().sink { [weak self] s in
-            MainActor.assumeIsolated { self?.resize(scale: s) }
+            Task { @MainActor in self?.resize(scale: s) }
         }.store(in: &subs)
     }
 

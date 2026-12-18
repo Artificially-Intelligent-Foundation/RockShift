@@ -111,7 +111,7 @@ final class HUDController {
                          barVisible: { [weak self] in self?.panel.isVisible ?? false })
         // Clicking elsewhere closes an idle bar, so it never keeps taking keys in the background.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
+            Task { @MainActor in
                 guard let self, !self.model.isBusy, self.model.text.isEmpty else { return }
                 self.hide()
             }
@@ -119,18 +119,18 @@ final class HUDController {
 
         // A drag of the bar is remembered: the next open puts it in the same place.
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.noteMove() }
+            Task { @MainActor in self?.noteMove() }
         }
 
         // @Published sinks run before the property changes, so they pass the new value on.
         expandSub = model.$expanded.removeDuplicates().sink { [weak self] open in
-            MainActor.assumeIsolated { self?.resize(expanded: open) }
+            Task { @MainActor in self?.resize(expanded: open) }
         }
         boardSub = board.$items.map(TaskBoard.height(for:)).removeDuplicates().sink { [weak self] rows in
-            MainActor.assumeIsolated { self?.resize(rows: rows) }
+            Task { @MainActor in self?.resize(rows: rows) }
         }
         scaleSub = settings.$hudScale.removeDuplicates().sink { [weak self] s in
-            MainActor.assumeIsolated { self?.resize(scale: s) }
+            Task { @MainActor in self?.resize(scale: s) }
         }
         model.onStep = { [weak self] id, agent, point, label in
             guard let self else { return }

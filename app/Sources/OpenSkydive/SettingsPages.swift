@@ -103,5 +103,7 @@ struct PermissionsSettings: View {
             }
             Section { Button("Review permissions…", action: onboarding) }
         }
+        .onAppear { status.start() }
+        .onDisappear { status.stop() }
     }
 }

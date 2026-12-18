@@ -19,7 +19,7 @@ final class DragHelper {
         if panel == nil { panel = makePanel() }
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.track() }
+            Task { @MainActor in self?.track() }
         }
     }
 

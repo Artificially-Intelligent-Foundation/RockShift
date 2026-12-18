@@ -27,7 +27,7 @@ final class MarsVoice: ObservableObject {
         refresh()
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
-            MainActor.assumeIsolated { MarsVoice.shared.refresh() }
+            Task { @MainActor in MarsVoice.shared.refresh() }
         }
     }
 

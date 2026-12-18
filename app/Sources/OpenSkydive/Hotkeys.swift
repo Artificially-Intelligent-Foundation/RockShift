@@ -19,7 +19,8 @@ final class HotkeyCenter {
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                               nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
             let center = Unmanaged<HotkeyCenter>.fromOpaque(ctx!).takeUnretainedValue()
-            DispatchQueue.main.async { MainActor.assumeIsolated { center.actions[id.id]?() } }
+            let keyID = id.id
+            Task { @MainActor in center.actions[keyID]?() }
             return noErr
         }, 1, &spec, me, &handler)
     }

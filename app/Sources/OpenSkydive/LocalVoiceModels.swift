@@ -118,16 +118,16 @@ final class LocalVoiceModels: ObservableObject {
     /// stays on screen after the service is back.
     private func retryLater() {
         guard retry == nil else { return }
-        retry = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { _ in
-            MainActor.assumeIsolated { self.retry = nil; self.refresh() }
+        retry = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.retry = nil; self?.refresh() }
         }
     }
 
     private func schedulePoll() {
         let busy = list?.models.contains(where: \.downloading) == true
         if busy, poll == nil {
-            poll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-                MainActor.assumeIsolated { self.refresh() }
+            poll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.refresh() }
             }
         } else if !busy {
             poll?.invalidate()

@@ -72,19 +72,35 @@ enum Permission: String, CaseIterable, Identifiable {
 
 enum Permissions {
     static var allGranted: Bool { Permission.allCases.allSatisfy(\.granted) }
+    /// Screen Recording and Accessibility are needed for core work; Microphone is optional until voice is used.
+    static var requiredGranted: Bool { Permission.screen.granted && Permission.accessibility.granted }
 }
 
 /// Polls the grants once a second so the onboarding cards update as soon as macOS changes them.
 @MainActor
 final class PermissionStatus: ObservableObject {
     @Published var granted: [Permission: Bool] = [:]
-    private var timer: Timer?
+    nonisolated(unsafe) private var timer: Timer?
 
     init() {
         refresh()
+    }
+
+    deinit {
+        timer?.invalidate()
+    }
+
+    func start() {
+        refresh()
+        guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
+            Task { @MainActor in self?.refresh() }
         }
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
     }
 
     func refresh() {
@@ -93,4 +109,5 @@ final class PermissionStatus: ObservableObject {
     }
 
     var allGranted: Bool { Permission.allCases.allSatisfy { granted[$0] == true } }
+    var requiredGranted: Bool { granted[.screen] == true && granted[.accessibility] == true }
 }

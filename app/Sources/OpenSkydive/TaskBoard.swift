@@ -75,7 +75,7 @@ final class TaskBoard: ObservableObject {
     private func startTimer() {
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.prune() }
+            Task { @MainActor in self?.prune() }
         }
     }
 }
