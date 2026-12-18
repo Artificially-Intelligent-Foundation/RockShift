@@ -100,6 +100,7 @@ test("the judge checks copied content against its source, and a source never rea
   const sys = judgeMessages(["Copy the table from report.pdf into a new sheet."], [])[0].content;
   assert.match(sys, /copied from a source the request names .* must match that source's state value\s+for value/s);
   assert.match(sys, /NOT DONE: the source was never read/);
+  assert.match(sys, /a header\s+row shifted against its data rows is wrong/);
 });
 
 test("the judge does not count an option offered (a menu item, a dialog still open) as applied", () => {

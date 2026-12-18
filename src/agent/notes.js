@@ -24,7 +24,7 @@ Finding a moment in a video: a turn takes seconds, so never play the video to lo
 
 export const COPY_NOTE = `
 
-Copying from a source: observe the source the user names (the file's window, with screenshot true) before you write anything, and enter exactly the values it shows. Never make up or guess content.`;
+Copying from a source: observe the source the user names (the file's window, with screenshot true) before you write anything, and enter exactly the values it shows. When a window on the [Screen] line already shows that file, observe that app; open the file only when no window shows it, and never guess its path. Never make up or guess content. After entering a table, observe it and check that every row sits in one row, in the source's column order, under its header.`;
 
 export const NEW_DOC_NOTE = `
 

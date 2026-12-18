@@ -22,6 +22,11 @@ test("notes read the thread's earlier requests, and Windows gets ctrl+n", () => 
   assert.doesNotMatch(taskNotes("Create a new document.", { mod: "ctrl" }), /cmd\+n/);
 });
 
+test("the copy note reads the open window instead of guessing a path, and checks the table's arrangement", () => {
+  assert.match(COPY_NOTE, /observe that app; open the file only when no window shows it, and never guess its path/);
+  assert.match(COPY_NOTE, /every row sits in one row, in the source's column order/);
+});
+
 test("the video note keeps the movie paused and steps frames instead of playing", () => {
   assert.match(VIDEO_NOTE, /never play the video to look for the moment/);
   assert.match(VIDEO_NOTE, /press_key Right with repeat 15, then observe with screenshot/);
