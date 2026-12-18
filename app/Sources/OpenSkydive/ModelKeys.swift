@@ -76,5 +76,7 @@ struct ModelKeyField: View {
         }
         .onAppear { saved = ModelKeys.has(provider) }
         .onChange(of: provider) { _, p in saved = ModelKeys.has(p); pasted = "" }
+        // Save stores the key and clears the field: show that one is now saved.
+        .onChange(of: pasted) { _, v in if v.isEmpty { saved = ModelKeys.has(provider) } }
     }
 }
