@@ -28,7 +28,14 @@ extension AXActions {
         let action = available.contains("AXPress") ? "AXPress" : "AXShowMenu"
         guard AXUIElementPerformAction(el, action as CFString) == .success else { return nil }
         MenuGuard.opened(el, pid: pid)
-        guard let menu = openMenu(of: el) else {
+        // A pop-up button always opens a menu, a busy app only later: wait longer for one, and never
+        // leave a late menu open (its loop would defer the app's Apple events).
+        let popUp = AXHelpers.str(el, kAXRoleAttribute) == "AXPopUpButton"
+        guard let menu = openMenu(of: el, tries: popUp ? 80 : 20) else {
+            if popUp {
+                _ = MenuGuard.closeOpen(pid: pid)
+                throw NativeError.failed("the pop-up's menu did not open within 2 s (the app may be busy); nothing was chosen, try again")
+            }
             if let option { throw NativeError.notFound("element \(index) was pressed but opened no menu to choose \"\(option)\" from") }
             return [:]
         }
@@ -49,12 +56,30 @@ extension AXActions {
             _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString)
             throw NativeError.failed("the menu item \"\(titles[i])\" did not accept a press")
         }
+        // A pressed item normally ends the menu; one still open keeps the app's menu loop running,
+        // which defers every Apple event (seen: a document no longer opened). Close it, and report a
+        // pop-up that does not show the item as not chosen.
+        let closed = waitGone(menu: menu, of: el)
+        if !closed { _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString) }
+        let shows = AXHelpers.str(el, kAXValueAttribute)
+        if AXHelpers.str(el, kAXRoleAttribute) == "AXPopUpButton", !shows.isEmpty, MenuPick.index(of: titles[i], in: [shows]) == nil {
+            throw NativeError.failed("pressed the menu item \"\(titles[i])\", but the pop-up still shows \"\(shows)\"\(closed ? "" : " and its menu stayed open (cancelled)"): nothing was chosen")
+        }
         return ["chosen": titles[i]]
     }
 
-    /// The menu `el` opened (its child), waited for up to 500 ms.
-    private static func openMenu(of el: AXUIElement) -> AXUIElement? {
-        for _ in 0..<20 {
+    /// Whether the menu `el` opened has closed, waited for up to 1 s.
+    private static func waitGone(menu: AXUIElement, of el: AXUIElement) -> Bool {
+        for _ in 0..<40 {
+            if !AXHelpers.children(el).contains(where: { AXHelpers.str($0, kAXRoleAttribute) == "AXMenu" }) { return true }
+            usleep(25_000)
+        }
+        return false
+    }
+
+    /// The menu `el` opened (its child), waited for `tries` x 25 ms.
+    private static func openMenu(of el: AXUIElement, tries: Int) -> AXUIElement? {
+        for _ in 0..<tries {
             if let m = AXHelpers.children(el).first(where: { AXHelpers.str($0, kAXRoleAttribute) == "AXMenu" }) { return m }
             usleep(25_000)
         }

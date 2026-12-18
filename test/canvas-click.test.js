@@ -102,7 +102,7 @@ test("clickNote turns the helper's menu and chosen replies into results the plan
   const { clickNote } = await import("../src/executor/canvas-click.js");
   assert.equal(clickNote({}), "ok");
   assert.equal(clickNote({ covered: "a window covers it" }), "clicked; a window covers it");
-  assert.match(clickNote({ menu: ["2D Column", "2D Bar"] }, 86), /^clicked; its menu was read and closed again\. Items: "2D Column", "2D Bar"\. Nothing was chosen yet: to choose one, click element 86 again with option/);
+  assert.equal(clickNote({ menu: ["2D Column", "2D Bar"] }, 86), 'clicked; nothing is chosen yet: its menu was read and closed again. To choose, call click with element 86 and option set to one of these items: "2D Column", "2D Bar"');
   assert.equal(clickNote({ chosen: "2D Bar" }), 'clicked; chose "2D Bar" from its menu');
 });
 

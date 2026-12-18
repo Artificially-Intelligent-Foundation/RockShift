@@ -67,7 +67,7 @@ async function takeDesk(dir = DESK_DIR) {
 // menu (read and closed, AXActions+Choose.swift), or the item an option chose.
 export function clickNote(r, target) {
   if (r?.covered) return `clicked; ${r.covered}`;
-  if (Array.isArray(r?.menu)) return `clicked; its menu was read and closed again. Items: ${r.menu.map((t) => JSON.stringify(t)).join(", ")}. Nothing was chosen yet: to choose one, click element ${target} again with option set to the item's title`;
+  if (Array.isArray(r?.menu)) return `clicked; nothing is chosen yet: its menu was read and closed again. To choose, call click with element ${target} and option set to one of these items: ${r.menu.map((t) => JSON.stringify(t)).join(", ")}`;
   if (typeof r?.chosen === "string") return `clicked; chose ${JSON.stringify(r.chosen)} from its menu`;
   return "ok";
 }
