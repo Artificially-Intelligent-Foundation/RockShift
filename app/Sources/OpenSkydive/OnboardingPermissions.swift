@@ -1,4 +1,4 @@
-// Onboarding page 2: the three macOS approvals with live status and a Grant action each, beside a demo
+// Onboarding page 3: the three macOS approvals with live status and a Grant action each, beside a demo
 // of the part people get stuck on: dragging OpenSkydive from the helper panel into a System Settings
 // list and switching it on. Continue unlocks once everything is granted; Set up later moves on anyway.
 import SwiftUI

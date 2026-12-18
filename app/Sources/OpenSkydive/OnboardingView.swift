@@ -1,17 +1,25 @@
-// First-run onboarding: three pages under pager dashes on a dark, warm stage. Each page pairs a short
-// explanation with a live demo of the product: what OpenSkydive does (OnboardingWelcome), the macOS
-// approvals and how to give them (OnboardingPermissions), and the keys that call it (OnboardingShortcuts).
+// First-run onboarding: five pages under pager dashes on a dark, warm stage, the same flow as Windows
+// (app-win Onboarding/OnboardingWindow.cs): what OpenSkydive does (OnboardingWelcome), sign in for the free
+// trial (OnboardingAccount), the macOS approvals (OnboardingPermissions), a first task by voice
+// (OnboardingVoice) and the keys that call it (OnboardingShortcuts). Connecting an MCP agent is an advanced
+// link on the last page, not a step.
 import SwiftUI
 
 struct OnboardingView: View {
-    static let pageCount = 3
+    static let pageCount = 5
+    enum Page {
+        static let welcome = 0, account = 1, permissions = 2, voice = 3, shortcuts = 4
+    }
     var onFinish: () -> Void
+    /// Ends onboarding and opens Settings on a pane (a plan to choose, the MCP agents).
+    var openSettings: (SettingsPane) -> Void
     @State private var page: Int
     @StateObject private var status = PermissionStatus()
     @ObservedObject private var settings = AppSettings.shared
 
-    init(startPage: Int = 0, onFinish: @escaping () -> Void) {
+    init(startPage: Int = 0, onFinish: @escaping () -> Void, openSettings: @escaping (SettingsPane) -> Void = { _ in }) {
         self.onFinish = onFinish
+        self.openSettings = openSettings
         _page = State(initialValue: min(max(0, startPage), Self.pageCount - 1))
     }
 
@@ -20,9 +28,12 @@ struct OnboardingView: View {
             OnboardingBackdrop(page: page)
             Group {
                 switch page {
-                case 0: WelcomePage(next: next)
-                case 1: PermissionsPage(status: status, next: next)
-                default: ShortcutsPage(settings: settings, finish: onFinish)
+                case Page.welcome: WelcomePage(next: next)
+                case Page.account: AccountPage(next: next, choosePlan: { openSettings(.account) })
+                case Page.permissions: PermissionsPage(status: status, next: next)
+                case Page.voice:
+                    VoicePage(settings: settings, signIn: { go(Page.account) }, permissions: { go(Page.permissions) }, next: next)
+                default: ShortcutsPage(settings: settings, finish: onFinish, connectAgent: { openSettings(.agents) })
                 }
             }
             .id(page)
@@ -39,7 +50,9 @@ struct OnboardingView: View {
         }
     }
 
-    private func next() {
-        withAnimation(.easeInOut(duration: 0.45)) { page = min(page + 1, Self.pageCount - 1) }
+    private func next() { go(min(page + 1, Self.pageCount - 1)) }
+
+    private func go(_ target: Int) {
+        withAnimation(.easeInOut(duration: 0.45)) { page = target }
     }
 }

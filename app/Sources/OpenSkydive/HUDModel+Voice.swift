@@ -70,11 +70,15 @@ extension HUDModel {
         return locale.map { String(ui: "Listening in \(SpeechLanguage.displayName($0)) · on this Mac") } ?? ""
     }
 
+    private var engine: SpeechEngine { .preferred(settings) }
+}
+
+extension SpeechEngine {
     /// Doubao when it is chosen and has credentials, Mars Voice when chosen and included in the account, a local
     /// model when it is chosen and installed (or the
     /// list is not read yet: the service then says what is wrong); otherwise Apple's recognizer on this
-    /// Mac, so a choice that cannot run still listens instead of failing.
-    private var engine: SpeechEngine {
+    /// Mac, so a choice that cannot run still listens instead of failing. The command bar and onboarding share it.
+    @MainActor static func preferred(_ settings: AppSettings) -> SpeechEngine {
         if let id = LocalVoiceModels.modelID(engine: settings.speechEngine),
            LocalVoiceModels.shared.list == nil || LocalVoiceModels.shared.model(id)?.installed == true {
             return .local(model: id, port: settings.servicePort)
@@ -88,7 +92,9 @@ extension HUDModel {
         }
         return .apple(SpeechLanguage.locale(for: settings.speechLanguage) ?? Locale(identifier: "en-US"))
     }
+}
 
+extension HUDModel {
     private func listen() {
         capturePointer()
         text = ""
