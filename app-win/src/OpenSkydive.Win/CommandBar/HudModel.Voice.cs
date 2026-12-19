@@ -31,9 +31,11 @@ public sealed partial class HudModel
 
     public void EndVoice(bool send)
     {
+        var wasContinuous = voiceContinuous;
         voiceContinuous = false;
         if (!IsListening) return;
-        if (send && !string.IsNullOrWhiteSpace(Text))
+        // Push-to-talk (!wasContinuous) always flushes the recognizer on key-up even before a partial arrives.
+        if (send && (!wasContinuous || !string.IsNullOrWhiteSpace(Text)))
         {
             voice.FinishNow();
             return;

@@ -28,7 +28,7 @@ public sealed partial class HudWindow
             if (Model.IsListening) Model.ToggleListening();
             else { Show(takeKey: true); Model.StartVoice(continuous: true); }
         };
-        voiceKey.HoldStarted += () => { if (Model.IsListening) return; beforeHold = (visible, Model.Text); Show(takeKey: true); Model.StartVoice(continuous: false); };
+        voiceKey.HoldStarted += () => { if (Model.IsListening) return; beforeHold = (visible, Model.Text); Show(takeKey: true, listenOnOpen: false); Model.StartVoice(continuous: false); };
         voiceKey.HoldEnded += () => { if (Model.IsListening) Model.ToggleListening(); };
         voiceKey.HoldAborted += () =>
         {

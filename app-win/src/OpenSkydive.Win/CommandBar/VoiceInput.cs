@@ -25,6 +25,7 @@ public sealed class VoiceInput : IDisposable
     DateTime lastChange = DateTime.UtcNow;
     DateTime lastActivity = DateTime.UtcNow;
     bool streamingUtterances;
+    bool finishing;
     int generation;
 
     public string ActiveEngineLabel { get; private set; } = "";
@@ -74,6 +75,7 @@ public sealed class VoiceInput : IDisposable
         this.onEnd = onEnd;
         latest = "";
         streamingUtterances = continuous;
+        finishing = false;
         lastChange = lastActivity = DateTime.UtcNow;
         var take = ++generation;
         var scripted = Environment.GetEnvironmentVariable("OPENSKYDIVE_VOICE_FILE");
@@ -141,12 +143,19 @@ public sealed class VoiceInput : IDisposable
         var privacyOff = false;
         if (WindowsSpeechAsr.IsLanguageSupported(arg))
         {
-            winAsr = new WindowsSpeechAsr();
-            err = await winAsr.StartAsync(arg, Partial, Heard, Finished, Failed);
-            if (take != generation) return;
-            if (err is null) { StartSilenceTimer(); return; }
-            privacyOff = winAsr.PrivacyDeclined;
-            winAsr.Dispose(); winAsr = null;
+            var asr = new WindowsSpeechAsr();
+            winAsr = asr;
+            err = await asr.StartAsync(arg, Partial, Heard, Finished, Failed);
+            if (take != generation || !ReferenceEquals(winAsr, asr)) { asr.Dispose(); return; }
+            if (err is null)
+            {
+                if (finishing) _ = asr.FinishAsync();
+                else StartSilenceTimer();
+                return;
+            }
+            privacyOff = asr.PrivacyDeclined;
+            winAsr = null;
+            asr.Dispose();
             if (!privacyOff) { End(err); return; }
         }
         // "Online speech recognition" is off or no dictation pack serves the language: the offline desktop recognizer.
@@ -154,7 +163,12 @@ public sealed class VoiceInput : IDisposable
         {
             sapiAsr = new SapiSpeechAsr();
             err = sapiAsr.Start(arg, scripted, Partial, Heard, Finished, Failed);
-            if (err is null) { StartSilenceTimer(); return; }
+            if (err is null)
+            {
+                if (finishing) sapiAsr.Finish();
+                else StartSilenceTimer();
+                return;
+            }
         }
         End(privacyOff ? Loc.T("Voice_OnlineSpeechOff") : err ?? Loc.Format("Voice_Unavailable", SpeechLanguages.Name(arg)));
     }
@@ -183,6 +197,7 @@ public sealed class VoiceInput : IDisposable
     public void FinishNow()
     {
         if (finalTimer is not null) return;
+        finishing = true;
         silenceTimer?.Stop();
         mic.Stop();
         doubaoAsr?.Finish();
@@ -190,7 +205,7 @@ public sealed class VoiceInput : IDisposable
         if (winAsr is not null) _ = winAsr.FinishAsync();
         sapiAsr?.Finish();
         finalTimer = dispatcher.CreateTimer();
-        finalTimer.Interval = TimeSpan.FromSeconds(2);
+        finalTimer.Interval = TimeSpan.FromSeconds(4);
         finalTimer.IsRepeating = false;
         finalTimer.Tick += (_, _) => End(null);
         finalTimer.Start();
@@ -204,6 +219,7 @@ public sealed class VoiceInput : IDisposable
 
     void End(string? error)
     {
+        finishing = false;
         silenceTimer?.Stop(); silenceTimer = null;
         finalTimer?.Stop(); finalTimer = null;
         mic.Stop();
