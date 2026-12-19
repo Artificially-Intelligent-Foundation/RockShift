@@ -34,12 +34,34 @@ function run(argv) {
   if (!pid) return 'null';
   const attr = (el, n) => { const r = Ref(); return $.AXUIElementCopyAttributeValue(el, $(n), r) === 0 ? r[0] : null; };
   const role = (el) => { const v = attr(el, 'AXRole'); const u = v ? ObjC.unwrap(ObjC.castRefToObject(v)) : ''; return typeof u === 'string' ? u : ''; };
+  const bool = (el, n) => { const v = attr(el, n); if (!v) return null; const o = ObjC.unwrap(ObjC.castRefToObject(v)); return typeof o === 'boolean' ? o : (typeof o === 'number' ? o !== 0 : null); };
+  const inBox = (el) => {
+    const pv = attr(el, 'AXPosition'), sv = attr(el, 'AXSize'); if (!pv || !sv) return false;
+    const pm = ObjC.unwrap(ObjC.castRefToObject(pv).description).match(/x:([\\d.-]+)\\s+y:([\\d.-]+)/);
+    const sm = ObjC.unwrap(ObjC.castRefToObject(sv).description).match(/w:([\\d.-]+)\\s+h:([\\d.-]+)/);
+    if (!pm || !sm) return false;
+    const x = +pm[1], y = +pm[2], w = +sm[1], h = +sm[2];
+    return p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h;
+  };
   const r = Ref();
   if ($.AXUIElementCopyElementAtPosition($.AXUIElementCreateApplication(pid), p[0], p[1], r) !== 0) return 'null';
   const a = Ref(); const actions = $.AXUIElementCopyActionNames(r[0], a) === 0 ? (ObjC.deepUnwrap(ObjC.castRefToObject(a[0])) || []) : [];
   const roles = []; let el = r[0];
   for (let d = 0; el && d < 12; d++) { roles.push(role(el)); const up = attr(el, 'AXParent'); el = up ? ObjC.castRefToObject(up) : null; }
-  return JSON.stringify({ roles, actions });
+  // A toolbar or inline text field that ignored a background click stays unfocused; AppKit's hit
+  // test on a toolbar item stops at its AXGroup container, whose child AXTextField covers the point.
+  let unfocusedField = roles[0] === 'AXTextField' && bool(r[0], 'AXFocused') === false;
+  if (!unfocusedField && roles[0] === 'AXGroup' && !actions.includes('AXPress')) {
+    const ch = attr(r[0], 'AXChildren');
+    if (ch) {
+      const arr = ObjC.castRefToObject(ch);
+      for (let i = 0; i < arr.count; i++) {
+        const c = arr.objectAtIndex(i);
+        if (role(c) === 'AXTextField' && bool(c, 'AXFocused') === false && inBox(c)) { unfocusedField = true; break; }
+      }
+    }
+  }
+  return JSON.stringify({ roles, actions, unfocusedField });
 }`;
 
 export async function hitAt(app, point) {
@@ -54,15 +76,25 @@ export async function hitAt(app, point) {
 const BAR_MISS = (hit, pt, win) => hit?.roles?.join() === "AXMenuBar,AXApplication" && !!pt && !!win &&
   pt[0] >= win.x && pt[0] < win.x + win.width && pt[1] >= win.y && pt[1] < win.y + win.height;
 
+// Ancestors where an unfocused text field must not be front-clicked (list-view rename cells,
+// menus, sheets, web content).
+const NO_FIELD_RESEND = /^AX(WebArea|Menu|MenuBar|MenuItem|MenuBarItem|Sheet|SheetWindow|Row|Cell|Outline|Table|List)$/;
+
 // Why the element at a point is not a canvas, or null when it is one. pt and win (screen points):
 // where the click aimed and the window it aimed in.
 export function notCanvas(hit, pt, win) {
   if (BAR_MISS(hit, pt, win)) return null;
   if (!hit?.roles?.length) return "nothing of the app's at that point";
+  const inWin = hit.roles.at(-1) === "AXApplication" && hit.roles.includes("AXWindow");
+  // An inline/toolbar text field whose background click left it unfocused needs a key-window click.
+  if (inWin && hit.unfocusedField && !hit.roles.some((r) => NO_FIELD_RESEND.test(r))) return null;
+  // An actionless AXButton in content (e.g. a SwiftUI/Catalyst inline parameter token exposing no
+  // AXPress or other action) cannot act by AX; when a background click changed nothing, retry once.
+  if (inWin && hit.roles[0] === "AXButton" && !(hit.actions?.length) && !hit.roles.slice(1).some((r) => NOT_CANVAS.test(r))) return null;
   const bad = hit.roles.find((r) => NOT_CANVAS.test(r));
   if (bad) return `on ${bad}`;
   if ((hit.actions ?? []).includes("AXPress")) return "on a pressable element";
-  if (hit.roles.at(-1) !== "AXApplication" || !hit.roles.includes("AXWindow")) return "not inside one of the app's windows";
+  if (!inWin) return "not inside one of the app's windows";
   return null;
 }
 

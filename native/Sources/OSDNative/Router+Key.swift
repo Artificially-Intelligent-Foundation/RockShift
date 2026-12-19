@@ -21,11 +21,14 @@ extension Router {
         return try inputGate.shared { try gestures.with(app.pid) {
             let prevFront = NSWorkspace.shared.frontmostApplication
             let beforeSnap = windowSnapshot(pid: app.pid)
+            let lower = key.lowercased()
+            if times == 1, inactive, (lower == "return" || lower == "enter"), TextInput.confirmSingleLine(pid: app.pid) {
+                return ["pressed": 1]
+            }
             for i in 0..<times {
                 if i > 0 { usleep(10_000) }
                 try KeyInput.press(pid: app.pid, spec: key)
             }
-            let lower = key.lowercased()
             let hasCmd = lower.contains("super+") || lower.contains("cmd+") || lower.contains("command+")
             var out = handleFocusAfterInput(prev: prevFront, targetPID: app.pid, before: beforeSnap, waitMs: hasCmd ? 300 : 30, allowNewPanel: hasCmd)
             out["pressed"] = times

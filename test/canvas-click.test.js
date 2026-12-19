@@ -158,3 +158,18 @@ test("an index click that changed nothing on a canvas object is clicked again at
   assert.equal(await canvasClick(y, "App", 18, {}, sender(y.log), deps(y.log)), "ok");
   assert.ok(!y.log.some((l) => l.startsWith("front")));
 });
+
+test("an actionless inline AXButton or unfocused toolbar/inline text field is retried in front; list fields and pressable buttons are not", async () => {
+  const token = { roles: ["AXButton", "AXUnknown", "AXScrollArea", "AXSplitGroup", "AXWindow", "AXApplication"], actions: [] };
+  assert.equal(notCanvas(token), null);
+  const toolbarField = { roles: ["AXGroup", "AXToolbar", "AXWindow", "AXApplication"], actions: [], unfocusedField: true };
+  assert.equal(notCanvas(toolbarField), null);
+  // Pressable button, toolbar button, or list-view name field stay rejected.
+  assert.match(notCanvas({ ...token, actions: ["AXPress"] }), /AXButton/);
+  assert.match(notCanvas({ roles: ["AXButton", "AXToolbar", "AXWindow", "AXApplication"], actions: [] }), /AXButton/);
+  assert.match(notCanvas({ roles: ["AXTextField", "AXCell", "AXRow", "AXOutline", "AXWindow", "AXApplication"], actions: [], unfocusedField: true }), /AXTextField/);
+  const x = fakeX();
+  assert.match(await canvasClick(x, "App", [100, 50], {}, sender(x.log), deps(x.log, token)), /briefly in front/);
+  const z = fakeX();
+  assert.match(await canvasClick(z, "App", [100, 50], {}, sender(z.log), deps(z.log, toolbarField)), /briefly in front/);
+});

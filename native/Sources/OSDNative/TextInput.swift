@@ -40,7 +40,10 @@ enum TextInput {
                 }
             } else if insertLanded(el, text: text) {
                 return
-            } else {
+            } else if !text.contains(where: { $0 == "\n" || $0 == "\r" || $0 == "\t" }) {
+                // Only skip AX per-run when the plain text itself was rejected; a single-line
+                // token editor with role AXTextArea may reject a string containing \n while still
+                // accepting the printable run via AXSelectedText.
                 axInsertRejected = true
             }
         }
@@ -51,7 +54,9 @@ enum TextInput {
             for ch in text {
                 if ch == "\n" || ch == "\r" {
                     if !run.isEmpty { try sendRun(pid: pid, text: run, editable: axInsertRejected ? nil : editable, isElectron: isElectron, skipAX: axInsertRejected, windowID: winID); run = "" }
-                    try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), chars: "\r", charsIgnoring: "\r", windowID: winID)
+                    if !confirmSingleLine(pid: pid, editable: editable) {
+                        try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), chars: "\r", charsIgnoring: "\r", windowID: winID)
+                    }
                 } else if ch == "\t" {
                     if !run.isEmpty { try sendRun(pid: pid, text: run, editable: axInsertRejected ? nil : editable, isElectron: isElectron, skipAX: axInsertRejected, windowID: winID); run = "" }
                     try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab), chars: "\t", charsIgnoring: "\t", windowID: winID)
@@ -126,6 +131,21 @@ enum TextInput {
             }
         }
         try postUnicodeEvents(pid: pid, text: text, windowID: windowID)
+    }
+
+    /// Commits a focused single-line AXTextField in a background app via AXConfirm when it advertises
+    /// that action: toolbar and Catalyst/SwiftUI single-line fields accept AXSelectedText in the
+    /// background but ignore background CGEvent Return keys until AXConfirm is performed.
+    static func confirmSingleLine(pid: pid_t, editable: AXUIElement? = nil) -> Bool {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier != pid else { return false }
+        let appEl = AXUIElementCreateApplication(pid)
+        let target: AXUIElement? = (AXHelpers.attr(appEl, kAXFocusedUIElementAttribute).map { $0 as! AXUIElement }) ?? editable
+        guard let el = target,
+              AXHelpers.str(el, kAXRoleAttribute) == "AXTextField",
+              !isMultiLineEditor(el),
+              AXHelpers.bool(el, kAXFocusedAttribute) != false,
+              AXHelpers.actions(el).contains("AXConfirm") else { return false }
+        return AXUIElementPerformAction(el, kAXConfirmAction as CFString) == .success
     }
 
     private static func isMultiLineEditor(_ el: AXUIElement) -> Bool {
