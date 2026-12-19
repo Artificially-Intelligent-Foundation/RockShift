@@ -7,6 +7,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { ENGLISH_INPUT, inputSource } from "../lib/mac.js";
 import { applescript, axDump, axPress, clearState, fail, focusTake, isRunning, loadState, pass, quitIfNew, saveState, sh, sleep, until } from "./lib.js";
 
 const ID = "shortcuts-build";
@@ -40,14 +41,32 @@ async function deleteOne() {
     // Delete then asks for confirmation. Open the library window, switch to the list view for the
     // delete and switch back after.
     await SE(`click menu item "All Shortcuts" of menu "Window" of menu bar 1`).catch(() => {});
-    const views = async () => (await axDump(APP, 4000)).filter((e) => e.role === "AXRadioButton" && /^(icon|list) view$/.test(e.desc ?? "") && e.pos);
+    // A whole-library walk is about 1,700 elements and takes ~30 s; the view buttons come last.
+    const views = async () => (await axDump(APP, 4000, 60000)).filter((e) => e.role === "AXRadioButton" && /^(icon|list) view$/.test(e.desc ?? "") && e.pos);
     const press = (e) => sh("cliclick", [`c:${Math.round(e.pos[0] + e.size[0] / 2)},${Math.round(e.pos[1] + e.size[1] / 2)}`]);
-    const wasIcon = (await views()).find((e) => e.desc === "icon view" && String(e.value) === "1");
-    const list = (await views()).find((e) => e.desc === "list view");
+    const shown = await views();
+    const wasIcon = shown.find((e) => e.desc === "icon view" && String(e.value) === "1");
+    const list = shown.find((e) => e.desc === "list view");
     if (list && String(list.value) !== "1") { await press(list); await sleep(700); }
+    // Only rows on screen are in the AX tree, so filter the list to the name first. Typed with ABC
+    // (a pinyin input method ate the space; an AX value write does not filter); Tab then moves the
+    // focus to the list, so Edit > Delete acts on the selected row and not on the search text.
+    const search = async (text) => {
+      await SE(`click menu item "Search" of menu "Edit" of menu bar 1`).catch(() => {});
+      await sleep(300);
+      const was = await inputSource(ENGLISH_INPUT).catch(() => "");
+      try {
+        await applescript(`tell application "System Events" to keystroke "a" using command down`);
+        await applescript(text ? `tell application "System Events" to keystroke ${JSON.stringify(text)}` : `tell application "System Events" to key code 51`);
+        await sleep(900);
+        await applescript(`tell application "System Events" to key code 48`);
+        await sleep(300);
+      } finally { if (was && was !== ENGLISH_INPUT) await inputSource(was).catch(() => {}); }
+    };
+    await search(NAME);
     // The name label of the row; the row's Play button sits left of it, so click the label itself.
-    const label = await until(async () => (await axDump(APP, 4000)).find((e) => e.role === "AXStaticText" && e.value === NAME && e.pos && e.size), 4000, 300);
-    if (!label) throw new Error(`no "${NAME}" row in the Shortcuts library list`);
+    const label = await until(async () => (await axDump(APP, 4000, 60000)).find((e) => e.role === "AXStaticText" && e.value === NAME && e.pos && e.size), 4000, 300);
+    if (!label) { await search(""); throw new Error(`no "${NAME}" row in the Shortcuts library list`); }
     const sheets = () => SE(`count sheets of window "All Shortcuts"`).then(Number).catch(() => 0);
     const canDelete = () => SE(`get enabled of menu item "Delete" of menu "Edit" of menu bar 1`).then((v) => v === "true").catch(() => false);
     for (let i = 0; i < 2 && !(await sheets()); i++) {
@@ -59,13 +78,15 @@ async function deleteOne() {
     if (!(await sheets())) throw new Error("no delete confirmation appeared");
     // The confirmation's text, read from the AX elements inside the sheet only (the tile's own
     // label also holds the name).
-    const els = await axDump(APP, 4000);
+    const els = await axDump(APP, 4000, 60000);
     const at = els.findIndex((e) => e.role === "AXSheet");
     const inside = [];
     for (let j = at + 1; at >= 0 && j < els.length && els[j].d > els[at].d; j++) inside.push(els[j].value, els[j].title, els[j].desc);
     const sheet = inside.filter(Boolean).join(" ");
     const named = sheet.includes(NAME);
     await SE(`click button "${named ? "Delete" : "Cancel"}" of sheet 1 of window "All Shortcuts"`);
+    await sleep(500);
+    await search("");
     if (wasIcon) { await sleep(500); const icon = (await views()).find((e) => e.desc === "icon view"); if (icon) await press(icon); }
     if (!named) throw new Error(`confirmation did not name "${NAME}" (${sheet.slice(0, 120)}); cancelled`);
   });
