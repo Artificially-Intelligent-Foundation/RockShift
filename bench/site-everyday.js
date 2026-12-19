@@ -4,13 +4,13 @@
 //   node bench/site-everyday.js <summary.json> [--clips <dir>] [--upload] [--media <URL/>]
 // <summary.json> is what bench/compare-video/summary.js wrote. --clips <dir> holds the public side-by-side
 // clips (<scenario>.mp4, compose.js --dest): their last frames become the posters in site/assets/bench/everyday/,
-// and with --upload each clip goes to MEDIA_BUCKET as <scenario>-<hash of its takes>.mp4 (never over an existing object).
+// and with --upload each clip goes to MEDIA_BUCKET as <scenario>-<hash of the file>.mp4 (never over an existing object); names go to bench/results/everyday-media.json.
 // Writes bench/results/everyday.json and site/benchmarks/everyday.json (the same file), site/benchmarks/everyday.md,
 // the overview and one page per scenario in every site language, and the generated blocks of sitemap.xml and
 // llms.txt. Reasons beside a take come from bench/results/everyday-notes.json. Text: bench/site-strings-everyday*.js.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { EVERYDAY } from "./site-strings-everyday.js";
 import { markdown, overviewPage, scenarioPage } from "./site-everyday-page.js";
 
@@ -50,8 +50,13 @@ export function median(xs) {
 const dates = (xs) => [...new Set(xs.map((x) => x?.slice(0, 10)).filter(Boolean))].sort();
 const span = (ds) => (ds.length > 1 ? `${ds[0]} – ${ds.at(-1)}` : ds[0] ?? "");
 
-// A clip's name changes whenever one of its takes does: <scenario>-<8 hex of the takes' start times>.
-const clipName = (sum, id) => `${id}-${createHash("sha1").update(sum.results.filter((r) => r.scenario === id).map((r) => `${r.tool}@${r.started_at}`).join(",")).digest("hex").slice(0, 8)}`;
+// A clip is named by its content, <scenario>-<8 hex of the file's SHA-1>, so any new cut (another take, another blur)
+// gets a new name and an uploaded object is never replaced. The names of the published clips are kept in
+// bench/results/everyday-media.json; --clips <dir> recomputes them from the files.
+const MANIFEST = `${ROOT}bench/results/everyday-media.json`;
+let NAMES = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, "utf8")) : {};
+const clipName = (sum, id) => NAMES[id] ?? `${id}-unpublished`;
+const fileName = (id, file) => `${id}-${createHash("sha1").update(readFileSync(file)).digest("hex").slice(0, 8)}`;
 
 // Which rounds a tool's kept takes come from: [{round, ids}], newest round first.
 const split = (results, tool) => [...new Set(results.filter((r) => r.tool === tool).map((r) => r.round))].sort((a, b) => b - a)
@@ -127,6 +132,7 @@ function media(clips, d, upload) {
   for (const s of d.scenarios) {
     const clip = `${clips}/${s.id}.mp4`, name = s.clip;
     if (!existsSync(clip)) throw new Error(`missing clip ${clip}`);
+    for (const old of readdirSync(`${SITE}${POSTERS}`).filter((f) => f.startsWith(`${s.id}-`) && f !== `${name}.jpg`)) rmSync(`${SITE}${POSTERS}${old}`);
     execFileSync("ffmpeg", ["-v", "error", "-sseof", "-0.2", "-i", clip, "-frames:v", "1", "-update", "1", "-q:v", "4", "-y", `${SITE}${POSTERS}${name}.jpg`]);
     if (!upload) continue;
     const dst = `${MEDIA_BUCKET}${name}.mp4`;
@@ -164,6 +170,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2), flag = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
   const sum = JSON.parse(readFileSync(args[0], "utf8"));
   const notes = JSON.parse(readFileSync(`${ROOT}bench/results/everyday-notes.json`, "utf8"));
+  if (flag("--clips")) {
+    NAMES = Object.fromEntries(sum.scenarios.map((id) => [id, fileName(id, `${flag("--clips")}/${id}.mp4`)]));
+    writeFileSync(MANIFEST, JSON.stringify(NAMES, null, 1) + "\n");
+  }
   const d = dataset(sum, notes, flag("--media") ?? MEDIA_URL);
   if (flag("--clips")) media(flag("--clips"), d, args.includes("--upload"));
   const json = JSON.stringify(d, null, 1) + "\n";

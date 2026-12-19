@@ -27,7 +27,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "Turn on Dark Mode."
 - Readback: defaults read -g AppleInterfaceStyle returns Dark.
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/dark-mode-d2bdb16a.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/dark-mode-0dc4a1d2.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-dark-mode.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): PASS 11.0 s, recorded 2026-12-18T19:59:05.174Z. Readback: AppleInterfaceStyle Dark
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 4.4 s): PASS 10.0 s, recorded 2026-12-17T11:21:33.480Z. Readback: AppleInterfaceStyle Dark
@@ -38,7 +38,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "Play 2048: press up, left, down, right five times."
 - Readback: The local 2048 page counted at least 20 arrow keys (shown in its title).
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/game-2048-96bd9ac1.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/game-2048-d8ad3cdd.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-game-2048.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): PASS 19.2 s, recorded 2026-12-18T20:01:19.551Z. Readback: 2048 · keys 20 · score 88
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 8.1 s): PASS 9.8 s, recorded 2026-12-17T11:26:31.850Z. Readback: 2048 · keys 20 · score 88
@@ -49,7 +49,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "In TextEdit, write a small HTML page with a heading 'Fish facts' and three bullet points, save it as fish.html in the osd-compare folder on the Desktop, then open it in Safari."
 - Readback: osd-compare/fish.html holds a real heading "Fish facts" and at least three list items, and a Safari tab shows that file.
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/html-page-1a724cd5.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/html-page-37de92de.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-html-page.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): PASS 27 s ±2, recorded 2026-12-18T20:02:32.699Z. Readback: heading Fish facts, 3 items, open in Safari
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 14.5 s): PASS 30.4 s, recorded 2026-12-17T11:27:28.472Z. Readback: heading Fish facts, 3 items, open in Safari
@@ -60,7 +60,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "Create a new Pages document and write a short letter to Alex inviting them to Friday's demo at 3 PM."
 - Readback: A new Pages document names Alex, Friday and 3 on at least two lines.
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pages-letter-659d2c8b.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pages-letter-5e57e21e.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-pages-letter.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): PASS 10.5 s, recorded 2026-12-18T20:05:16.111Z. Readback: Untitled: 2 lines naming Alex, Friday and 3
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 9.9 s): PASS 10.2 s, recorded 2026-12-17T11:51:06.795Z. Readback: Untitled: 3 lines naming Alex, Friday and 3
@@ -71,7 +71,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "Turn this pie chart into a bar chart and hide its legend."
 - Readback: Exported from the open deck, the chart is a bar chart, not a pie, with no legend.
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/keynote-chart-ab4f9f5f.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/keynote-chart-66bd7a5a.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-keynote-chart.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): PASS 49 s ±2, recorded 2026-12-18T20:03:37.316Z. Readback: bar=true pie=false legend=hidden
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 5.5 s): PASS 9.9 s, recorded 2026-12-17T11:31:04.564Z. Readback: bar=true pie=false legend=hidden
@@ -82,7 +82,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "In QuickTime, go to the frame where the screen turns red."
 - Readback: QuickTime is paused between 11.95 s and 13.0 s (the red frame is at 12.0–12.97 s).
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/quicktime-scrub-f71f8d87.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/quicktime-scrub-0a8eed06.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-quicktime-scrub.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): PASS 41.6 s, recorded 2026-12-18T20:06:15.664Z. Readback: paused at 12.599 s
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 7.1 s): PASS 42.2 s, recorded 2026-12-17T12:21:07.418Z. Readback: paused at 12.833 s
@@ -93,7 +93,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "Create a shortcut named 'Say Hello' that shows the text Hello."
 - Readback: The Shortcuts database holds "Say Hello" with a show action and the text Hello.
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-a5ce15e2.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-27bde8f3.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-shortcuts-build.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): FAIL 76.2 s, recorded 2026-12-19T03:10:20.680Z. Created a shortcut but could not open its title and Text fields: bringing the Shortcuts editor's text panel forward failed, so no 'Say Hello' shortcut was saved.
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 5.5 s): PASS 22.5 s, recorded 2026-12-17T11:32:03.340Z. Readback: "Say Hello" shows Hello (is.workflow.actions.alert)
@@ -104,7 +104,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "Rename the five files in osd-compare/photos to trip-1 to trip-5, keeping their extensions."
 - Readback: The folder holds exactly trip-1 … trip-5, each one of the original photos with its own extension.
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/rename-files-e8a585bc.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/rename-files-6b761c2d.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-rename-files.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): PASS 29.1 s, recorded 2026-12-18T20:11:50.788Z. Readback: trip-1.jpg, trip-2.jpg, trip-3.png, trip-4.jpg, trip-5.png
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 9.2 s): FAIL 180.2 s, recorded 2026-12-17T11:52:12.996Z. Renamed all five to 'Trip 1' … 'Trip 5' (capital T, a space instead of the hyphen). The spoken instruction does not carry the hyphen, so the voice input route is part of this miss.
@@ -115,7 +115,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "Copy the table from sales.pdf into a new Numbers sheet."
 - Readback: An open Numbers table holds the same 12 values as the PDF's 4 × 3 table.
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pdf-to-sheet-ea03be01.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pdf-to-sheet-514fd00f.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-pdf-to-sheet.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): PASS 29.6 s, recorded 2026-12-18T20:34:04.705Z. Readback: Untitled: table found at row 1, column 1
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 6.5 s): PASS 9.9 s, recorded 2026-12-17T11:37:42.813Z. Readback: Untitled: table found at row 1, column 1
@@ -126,7 +126,7 @@ Page: https://openskydive.bot/benchmarks-everyday.html · JSON: https://openskyd
 
 - Instruction: "Add a reminder 'Call the dentist' for tomorrow at 9 AM."
 - Readback: Reminders has an open "Call the dentist" due tomorrow at 09:00.
-- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/reminder-47c6cbc4.mp4
+- Video: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/reminder-a6121e62.mp4
 - Page: https://openskydive.bot/benchmarks-everyday-reminder.html
 - OpenSkydive (round 4, 0.1.15, Mars-2.0 Flare (low), api): PASS 21 s ±5, recorded 2026-12-18T20:09:05.368Z. Readback: "Call the dentist" due tomorrow 09:00
 - Skydive (ChatGPT app) (round 1, 26.1214.1002552 (ChatGPT 26.1212.42035), sd-fast (Default), voice, spoken 6.5 s): PASS 10 s ±5, recorded 2026-12-17T14:17:04.171Z. Readback: "Call the dentist" due tomorrow 09:00
