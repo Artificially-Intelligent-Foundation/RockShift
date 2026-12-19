@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Thread, renderContext, withContext } from "../src/agent/thread.js";
 import { record } from "../src/agent/record.js";
-import { limitsFor, tokens, SCREENSHOT_DROPPED, STATE_SUPERSEDED } from "../src/agent/projection.js";
+import { limitsFor, MAX_WORKING_TOKENS, tokens, SCREENSHOT_DROPPED, STATE_SUPERSEDED } from "../src/agent/projection.js";
 import { scheduleObservation, transcript, parseObservations } from "../src/agent/observer.js";
 import { ScriptBrain, tc } from "./fake-brain.js";
 
@@ -115,4 +115,31 @@ test("the HUD context renders as one line before the user's words", () => {
   assert.equal(withContext("hi", {}), "hi");
   assert.equal(withContext("hi", undefined), "hi");
   assert.equal(renderContext({ element: { label: 'a "b"\n[c]', value: "3" } }), `[Pointer: "a 'b' c" value "3"]`);
+});
+
+test("large-context models cap working-memory thresholds so pruning and observation still run", async () => {
+  const limits = limitsFor(1_048_576);
+  assert.equal(limits.context, 1_048_576);
+  assert.equal(limits.pruneHigh, Math.round(MAX_WORKING_TOKENS * 0.5));
+  assert.equal(limits.pruneLow, Math.round(MAX_WORKING_TOKENS * 0.3));
+  assert.equal(limits.observe, Math.round(MAX_WORKING_TOKENS * 0.5));
+  assert.equal(limits.reflect, Math.round(MAX_WORKING_TOKENS * 0.25));
+  assert.equal(limits.keepTail, Math.round(MAX_WORKING_TOKENS * 0.15));
+
+  const t = busyThread(20);
+  const before = tokens(JSON.stringify(t.project("sys")));
+  assert.ok(t.prune("sys", limits) > 0, "prunes stale screenshots and app states on 1M-context model");
+  const req = t.project("sys");
+  assert.ok(tokens(JSON.stringify(req)) < before);
+  assert.ok(req.filter((m) => Array.isArray(m.content)).length < 20, "drops older screenshots");
+  assert.ok(req.some((m) => m.content === SCREENSHOT_DROPPED));
+  assert.ok(req.some((m) => m.role === "tool" && m.content.endsWith(STATE_SUPERSEDED)));
+
+  const t2 = busyThread(20);
+  t2.push({ role: "assistant", content: "Done." }, { kind: "answer" });
+  t2.push({ role: "user", content: "next" }, { kind: "instruction" });
+  const brain = new ScriptBrain([{ text: "* ✅ (10:00) Finished earlier work\n<current-task>\nPrimary: next\n</current-task>" }]);
+  await scheduleObservation(t2, brain, limits);
+  assert.equal(brain.requests.length, 1, "observer triggers on 1M-context model");
+  assert.equal(t2.activate(), true);
 });

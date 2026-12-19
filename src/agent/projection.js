@@ -9,18 +9,22 @@
 
 export const SCREENSHOT_DROPPED = "[screenshot dropped]";
 export const STATE_SUPERSEDED = "[app state superseded]";
+export const MAX_WORKING_TOKENS = 32768;
 const IMAGE_TOKENS = 1000;
 const KEEP_SCREENSHOTS = 2;
 
-// Memory thresholds, in tokens, derived from the planner's context window.
+// Memory thresholds, in tokens, derived from the planner's context window. Large-context models
+// (such as 1M-token hosted models) are capped at MAX_WORKING_TOKENS so stale screenshots and
+// superseded app states are still pruned and older runs are observed instead of snowballing cost.
 export function limitsFor(context) {
+  const budget = Math.min(context, MAX_WORKING_TOKENS);
   return {
     context,
-    observe: Math.round(context * 0.5), // unobserved history that triggers the observer after a run
-    reflect: Math.round(context * 0.25), // observations that trigger the reflector
-    pruneHigh: Math.round(context * 0.5), // mid-run: a request above this is pruned...
-    pruneLow: Math.round(context * 0.3), // ...down to this
-    keepTail: Math.round(context * 0.15), // raw history the observer leaves in place
+    observe: Math.round(budget * 0.5), // unobserved history that triggers the observer after a run
+    reflect: Math.round(budget * 0.25), // observations that trigger the reflector
+    pruneHigh: Math.round(budget * 0.5), // mid-run: a request above this is pruned...
+    pruneLow: Math.round(budget * 0.3), // ...down to this
+    keepTail: Math.round(budget * 0.15), // raw history the observer leaves in place
   };
 }
 
