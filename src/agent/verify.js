@@ -34,6 +34,10 @@ export const ACT_FIRST = (apps) => `You opened or looked at ${apps} but have not
 export const LOOK_FIRST = "You have not looked at any app in this run, so you cannot know that. What stopped an earlier task may be gone: " +
   "observe the app the request is about (screenshot true), then continue the task or say what you saw.";
 
+// The end text of a run that stays not done, in the language of the user's words (the HUD shows it as is):
+// Chinese words (Han, no kana) get a Chinese prefix, any other the English one. The judge writes why in that language.
+export const notDone = (why, said = []) => (/\p{Script=Han}/u.test(said.join("")) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(said.join("")) ? `未完成：${why}` : `Not done: ${why}`);
+
 const ok = (text) => !/^(error|failed|cancelled)/.test(text ?? "");
 const appOf = (call) => { try { return JSON.parse(call.function.arguments || "{}").app ?? null; } catch { return null; } };
 
@@ -72,7 +76,7 @@ export class Verifier {
     const ask = this.ask(tools);
     if (ask) return { push: ask };
     if (!this.enabled || !judge?.brain || (!this.changed && !this.rejected)) return null;
-    if (this.verdicts >= MAX_VERDICTS) return this.rejected ? { end: `Not done: ${this.rejected}` } : null;
+    if (this.verdicts >= MAX_VERDICTS) return this.rejected ? { end: notDone(this.rejected, judge.said) } : null;
     this.verdicts++;
     this.changed = false;
     // Every app the run read, the changed ones first: an unchanged one may be the source the request names.
@@ -83,7 +87,7 @@ export class Verifier {
     if (r) judge.emit?.({ type: "verdict", n: this.verdicts, apps: apps.map((s) => s.app), done: v?.done ?? null, text: (r.text ?? "").slice(0, 2000) });
     if (!v || v.done) { this.rejected = null; return null; } // DONE, or no verdict to be had: the answer stands
     this.rejected = v.why;
-    if (this.verdicts >= MAX_VERDICTS) return { end: `Not done: ${v.why}` };
+    if (this.verdicts >= MAX_VERDICTS) return { end: notDone(v.why, judge.said) };
     return { push: `A check of the screen says the task is not done: ${v.why}. Fix that part in the app itself, ` +
       "then observe the app again before you answer. Do not answer again until the app shows it." };
   }

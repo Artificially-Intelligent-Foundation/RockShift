@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { FakeExecutor } from "./fake-llm.js";
 import { ScriptBrain, tc } from "./fake-brain.js";
 import { AgentRun } from "../src/agent/loop.js";
-import { Verifier } from "../src/agent/verify.js";
+import { Verifier, notDone } from "../src/agent/verify.js";
 import { judgeMessages, parseVerdict } from "../src/agent/judge.js";
 import { Engine } from "../src/engine.js";
 
@@ -107,4 +107,18 @@ test("the judge does not count an option offered (a menu item, a dialog still op
   const sys = judgeMessages(["Make it a bar chart."], [])[0].content;
   assert.match(sys, /An option offered is not an option applied/);
   assert.match(sys, /dialog still on screen means that step has not happened/);
+});
+
+test("a run that stays not done ends in the language of the user's words", async () => {
+  assert.equal(notDone("笔记只写到第一条", ["打开备忘录新建一篇《AI 每周动态》"]), "未完成：笔记只写到第一条");
+  assert.equal(notDone("ノートが途中まで", ["メモに書いて"]), "Not done: ノートが途中まで");
+  assert.equal(notDone("x", ["Write a note"]), "Not done: x");
+  assert.equal(notDone("x"), "Not done: x");
+  const v = new Verifier();
+  const tools = [{ function: { name: "observe" } }];
+  v.note([{ call: tc("c", "type_text", { app: "Notes", text: "AI" }), app: "Notes", state: "s", text: "ok" }, { call: tc("o", "observe", { app: "Notes" }), app: "Notes", state: "s", text: "ok" }]);
+  v.verdicts = 1;
+  const judge = { brain: new ScriptBrain([{ text: "NOT DONE: 正文在第一条来源处中断" }]), said: ["把五条新闻写进备忘录"] };
+  assert.deepEqual(await v.review(tools, judge, "已完成"), { end: "未完成：正文在第一条来源处中断" });
+  assert.match(judgeMessages(["写进备忘录"], [])[0].content, /in the language\nof the user's request/);
 });

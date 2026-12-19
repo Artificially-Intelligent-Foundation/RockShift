@@ -91,7 +91,8 @@ export class Engine {
         throw new Error(`interrupted after typing ${typed} of ${chars.length} characters (${preview(landed)})`);
       }
       const chunk = chars.slice(i, i + this.typeChunkSize).join("");
-      await this.x.type(app, chunk);
+      // A chunk that fails after others landed says what landed, so the caller types only the rest (from the field's end).
+      try { await this.x.type(app, chunk); } catch (e) { if (typed === 0) throw e; throw new Error(`${e.message}; only ${typed} of ${chars.length} characters were typed (${preview(landed)}): observe the field, then type the rest, from ${preview(chars.slice(typed, typed + 12).join(""))}`); }
       typed += Math.min(this.typeChunkSize, chars.length - i);
       landed += chunk;
     }

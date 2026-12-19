@@ -145,3 +145,18 @@ test("locate_click honours AbortSignal while vision call is in flight", async ()
   assert.deepEqual(x.log, [], "never clicked after abort");
   assert.equal(x.axCalls, 0);
 });
+
+test("a chunk that fails after others landed says how much landed and where the rest starts", async () => {
+  let calls = 0;
+  const x = makeExecutor({ onType: () => { if (++calls === 3) throw new Error("native type: timed out"); } });
+  const text = "来源：华尔街日报中文网（2026年12月18日）摘要：投资者对人工智能支出";
+  const res = await new Engine(x, null, { typeChunkSize: 12 }).plan({ app: "Notes", steps: [{ type: text }] });
+  assert.equal(res.ok, false);
+  assert.equal(res.failed.error, `native type: timed out; only 24 of 37 characters were typed ("来源：华尔街日报中文网（2026年12月18日）"): observe the field, then type the rest, from "摘要：投资者对人工智能支"`);
+});
+
+test("a first chunk that fails keeps the executor's own error", async () => {
+  const x = makeExecutor({ onType: () => { throw new Error("native type: screen-locked"); } });
+  const res = await new Engine(x, null).plan({ app: "Notes", steps: [{ type: "x".repeat(40) }] });
+  assert.equal(res.failed.error, "native type: screen-locked");
+});

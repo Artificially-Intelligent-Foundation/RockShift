@@ -34,7 +34,8 @@ export const JUDGE_SYSTEM = [
   "   style or setting) shows only that it can be chosen: the object itself must show the value, or the control must be",
   "   selected or checked. An Open, Save or other dialog still on screen means that step has not happened yet.",
   "End with one last line, exactly: DONE if every part is shown, or NOT DONE: <the part that is missing or wrong, and what",
-  "the state shows instead>.",
+  "the state shows instead>. Keep the words DONE and NOT DONE in English, but write what follows NOT DONE: in the language",
+  "of the user's request (a Chinese request gets a Chinese reason): the user reads it.",
 ].join("\n");
 
 const imagePart = (png) => ({ type: "image_url", image_url: { url: `data:${imageSize(png)?.mime ?? "image/jpeg"};base64,${png.toString("base64")}` } });
@@ -53,7 +54,7 @@ export function judgeMessages(said, apps) {
   }
   const hints = fieldHints(said, apps);
   if (hints.length) parts.push({ type: "text", text: `Checked by code:\n${hints.join("\n")}` });
-  parts.push({ type: "text", text: "List each part of the request on its own line (each name, each date, each time, each value), with where the NOW state shows it, then the last line: DONE or NOT DONE: <what>." });
+  parts.push({ type: "text", text: "List each part of the request on its own line (each name, each date, each time, each value), with where the NOW state shows it, then the last line: DONE or NOT DONE: <what, in the language of the request>." });
   return [{ role: "system", content: JUDGE_SYSTEM }, { role: "user", content: parts }];
 }
 
