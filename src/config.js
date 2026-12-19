@@ -18,6 +18,28 @@ export const DEFAULT_PROVIDER = {
   extraBody: { chat_template_kwargs: { reasoning_effort: "off" } },
 };
 
+export const MCP_OUTPUT_MODES = ["compatible", "compact"];
+
+export function mcpOutputModeConfig(env = process.env, fromFile = {}, warnings = []) {
+  const rawEnv = env.OPENSKYDIVE_MCP_OUTPUT_MODE?.trim();
+  if (rawEnv) {
+    if (!MCP_OUTPUT_MODES.includes(rawEnv)) {
+      throw new Error(`OPENSKYDIVE_MCP_OUTPUT_MODE must be one of ${MCP_OUTPUT_MODES.join(", ")}, not "${rawEnv}"`);
+    }
+    return rawEnv;
+  }
+  const rawFile = fromFile.mcpOutputMode ?? fromFile.mcp?.outputMode;
+  if (rawFile != null && rawFile !== "") {
+    const v = String(rawFile).trim();
+    if (!MCP_OUTPUT_MODES.includes(v)) {
+      warnings.push(`unknown mcpOutputMode "${v}"; falling back to "compatible"`);
+      return "compatible";
+    }
+    return v;
+  }
+  return "compatible";
+}
+
 function readConfigFile(file) {
   if (!existsSync(file)) return { fromFile: {}, configError: null };
   try {
@@ -62,6 +84,7 @@ export function loadConfig(env = process.env) {
     warnings.push(`unknown convention "${provider.convention}" for "${provider.name}"; falling back to "norm1000"`);
     provider.convention = "norm1000";
   }
+  const mcpOutputMode = mcpOutputModeConfig(env, fromFile, warnings);
   const configWarning = warnings.length ? warnings.join("; ") : null;
   if (configWarning) console.error(`openskydive config: ${configWarning}`);
   const agentCfg = { ...(fromFile.agent ?? {}), ...(env.OPENSKYDIVE_AGENT_PROVIDER && { provider: env.OPENSKYDIVE_AGENT_PROVIDER }) };
@@ -70,6 +93,7 @@ export function loadConfig(env = process.env) {
     provider,
     providers: providers.map((p) => (p.name === provider.name ? provider : p)),
     agent: agentCfg,
+    mcpOutputMode,
     ...(configError && { configError }),
     ...(configWarning && { configWarning }),
     // backend: native (default, OpenSkydive's own helper app; founder 2026-12-16) or chatgpt (the

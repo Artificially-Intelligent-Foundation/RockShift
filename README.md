@@ -336,6 +336,13 @@ The default output mode `compatible` keeps the full payload in both `content[0].
 `config.json` or `OPENSKYDIVE_MCP_OUTPUT_MODE=compact` (deployment-wide): `structuredContent` keeps
 the full result while `content[0].text` holds a short notice (or error summary, with `isError` kept).
 
+Both `observe` and `act` return `structuredContent` (with matching `outputSchema`) alongside `content`.
+The default output mode `compatible` keeps the full payload in both `content[0].text` and
+`structuredContent` so text-only clients continue working unchanged. For clients that read
+`structuredContent` directly and want to avoid duplicate payloads, set `mcpOutputMode: "compact"` in
+`config.json` or `OPENSKYDIVE_MCP_OUTPUT_MODE=compact` (deployment-wide): `structuredContent` keeps
+the full result while `content[0].text` holds a short notice (or error summary, with `isError` kept).
+
 ## Models
 
 Any OpenAI-compatible endpoint with image input works: local Qwen4 on oMLX (measured), Ollama,

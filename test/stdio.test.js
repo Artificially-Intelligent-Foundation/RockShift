@@ -18,7 +18,7 @@ function fakeService(calls) {
     const s = new Server({ name: "openskydive", version: "t" }, { capabilities: { tools: {} } });
     s.setRequestHandler(rtDeps.CallToolRequestSchema, async (req) => {
       calls.push({ where: "service", name: req.params.name, client: s.getClientVersion()?.name ?? client, owner });
-      return { content: [{ type: "text", text: "ran in the service" }] };
+      return { content: [{ type: "text", text: "ran in the service" }], structuredContent: { ok: true, text: "ran in the service" } };
     });
     return s;
   } };
@@ -44,7 +44,7 @@ const rtDeps = {
 async function stdioClient(base, calls) {
   const [a, b] = InMemoryTransport.createLinkedPair();
   const local = () => ({
-    call: async (name, args, client) => { calls.push({ where: "local", name, client }); return { content: [{ type: "text", text: "ran here" }] }; },
+    call: async (name, args, client) => { calls.push({ where: "local", name, client }); return { content: [{ type: "text", text: "ran here" }], structuredContent: { ok: true, state: "ran here" } }; },
     executor: { close: async () => {} },
   });
   const logs = [];
@@ -63,6 +63,7 @@ test("stdio: calls go to the service while it answers, under the agent's own nam
   assert.deepEqual(tools.tools.map((t) => t.name), ["observe", "act"]);
   const r = await c.callTool({ name: "observe", arguments: { app: "Notes" } });
   assert.equal(r.content[0].text, "ran in the service");
+  assert.equal(r.structuredContent?.ok, true);
   assert.equal(calls.length, 1);
   assert.deepEqual([calls[0].where, calls[0].name, calls[0].client], ["service", "observe", "agent-x"]);
   assert.match(calls[0].owner, /^session:[0-9a-f-]{36}$/, "the proxy keeps its own MCP session, so its element indices stay its own");

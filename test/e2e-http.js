@@ -19,10 +19,14 @@ let failures = 0;
 async function act(label, args, expect) {
   const t0 = Date.now();
   const r = await client.callTool({ name: "act", arguments: { app, ...args } }, undefined, { timeout: 180000 });
-  const res = JSON.parse(r.content[0].text);
-  const ok = res.ok === expect;
+  const res = r.structuredContent ?? JSON.parse(r.content[0].text);
+  const hasStructured = r.structuredContent && r.structuredContent.ok === expect;
+  const textMatches = (() => {
+    try { return JSON.parse(r.content[0].text).ok === expect; } catch { return r.content[0].text.includes("structuredContent"); }
+  })();
+  const ok = res.ok === expect && Boolean(hasStructured) && textMatches && Boolean(r.isError) === !expect;
   if (!ok) failures++;
-  console.log(`${ok ? "PASS" : "FAIL"} ${label}: ok=${res.ok} ${Date.now() - t0} ms; ${res.events.map((e) => e.note).join(" | ")}`);
+  console.log(`${ok ? "PASS" : "FAIL"} ${label}: ok=${res.ok} structured=${Boolean(hasStructured)} ${Date.now() - t0} ms; ${res.events.map((e) => e.note).join(" | ")}`);
 }
 const listed = (await client.listTools()).tools;
 console.log("tools:", listed.map((t) => t.name).join(","));
@@ -44,6 +48,13 @@ for (const name of ["observe", "act"]) {
 await checkGuide("/guides/jianying/agent.md", 200, /^# jianying — /m);
 await checkGuide("/guides/sheet/agent.md", 200, /^# sheet — /m);
 await checkGuide("/guides/no-such-guide/agent.md", 404, /Available guides:/);
+const schemasOk = ["observe", "act"].every((n) => listed.find((t) => t.name === n)?.outputSchema?.type === "object");
+if (!schemasOk) failures++;
+console.log(`${schemasOk ? "PASS" : "FAIL"} tools declare outputSchema`);
+const obs = await client.callTool({ name: "observe", arguments: { app } }, undefined, { timeout: 60000 });
+const obsOk = obs.structuredContent?.ok === true && typeof obs.structuredContent?.text === "string" && obs.structuredContent.text.length > 0 && Boolean(obs.content[0]?.text);
+if (!obsOk) failures++;
+console.log(`${obsOk ? "PASS" : "FAIL"} observe returns structuredContent (${obs.structuredContent?.text?.split("\n").length ?? 0} lines)`);
 await act("AX plan 12+30=42", { steps: [{ key: "Escape" }, { type: "12+30=" }], until: { ax_contains: "42" } }, true);
 await act("vision plan 5,6,= -> 56", { steps: [{ key: "Escape" }, ..."56=".split("").map((k) => ({ locate_click: `the round calculator button labelled "${k}"` }))], until: { ax_contains: "56" } }, true);
 await act("vision wait", { steps: [{ key: "Escape" }, { type: "9" }, { wait: { vision: "Does the calculator display show the number 9?" } }] }, true);

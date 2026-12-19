@@ -23,6 +23,7 @@ import { holdDesk } from "./desk.js";
 import { listPatterns } from "./sheet.js";
 import { SHEET_STEPS } from "./sheetwrite.js";
 import { needsFront } from "./keyguard.js";
+import { OBSERVE_OUTPUT_SCHEMA, ACT_OUTPUT_SCHEMA, formatObserveResult, formatActResult, formatErrorResult } from "./mcp-output.js";
 
 // The package's own version, so a release's version commit (package.json only) reaches /health and MCP.
 export const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -46,6 +47,7 @@ export const TOOLS = [
       "with each line's pixel for act {click: [x, y]}; ocr forces it on or off. A hidden app or closed main window is " +
       "reopened in the background. Background only: focus and pointer never move. Guide: GET /guides/observe/agent.md (index: GET /guides).",
     inputSchema: { type: "object", required: ["app"], properties: { app: APP, screenshot: { type: "boolean" }, ocr: { type: "boolean" }, max_width: MAX_WIDTH } },
+    outputSchema: OBSERVE_OUTPUT_SCHEMA,
   },
   {
     name: "act",
@@ -82,6 +84,7 @@ export const TOOLS = [
         timeout_ms: { type: "number" }, screenshot: { type: "boolean" }, static_layout: { type: "boolean" }, state: STATE, max_width: MAX_WIDTH,
       },
     },
+    outputSchema: ACT_OUTPUT_SCHEMA,
   },
 ];
 
@@ -172,14 +175,14 @@ export class Runtime {
     // The usage log (docs/usage-log.md) gets kinds and codes only; record.js drops every text.
     const used = (o) => this.usage?.action({ tool: name, app: args?.app, steps: args?.steps, ...o, at: t0, ms: Date.now() - t0, client });
     try {
+      const mode = this.cfg.mcpOutputMode ?? "compatible";
       const result = await this.run(async () => {
         if (name === "observe") {
           const { ax, text, png } = await observeApp(this.engine.x, args);
           if (args.app && ax) this.latest.set(args.app, ax);
           used({ ok: true });
-          const content = [{ type: "text", text }];
-          if (png) content.push(sizeNote(png), image(png));
-          return { content };
+          const extras = png ? [sizeNote(png), image(png)] : [];
+          return formatObserveResult({ app: args.app, text, png, shot: png ? imageSize(png) : null, mode, extras });
         }
         if (name === "act") {
           const effective = hooks.onStep || !this.onStep ? hooks : {
@@ -194,9 +197,8 @@ export class Runtime {
           if (args.app && rest.state && (!args.state || args.state === "full")) this.latest.set(args.app, rest.state);
           const shift = rest.ok && args.steps?.findLast?.((s) => s && "shift" in s);
           if (shift) this.lastShift = { app: args.app, step: shift, at: Date.now(), client };
-          const content = [{ type: "text", text: JSON.stringify(rest, null, 1) }];
-          if (img) content.push(sizeNote(img), image(img));
-          return { content, isError: !rest.ok };
+          const extras = img ? [sizeNote(img), image(img)] : [];
+          return formatActResult({ app: args.app, rest, mode, extras });
         }
         throw new Error(`unknown tool ${name}`);
       }, { ...lane, label, signal: queued, owner: who });
@@ -205,7 +207,7 @@ export class Runtime {
     } catch (e) {
       this.log(`${client} ${name} error ${e.message}`);
       used({ ok: false, error: e.message });
-      return { content: [{ type: "text", text: `openskydive ${name} failed: ${e.message}` }], isError: true };
+      return formatErrorResult({ name, app: args?.app, error: e });
     }
   }
 

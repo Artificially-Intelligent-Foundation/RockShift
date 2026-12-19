@@ -77,3 +77,25 @@ test("a key pasted in the app reaches the provider through its stored-key variab
   assert.equal(resolveApiKey({ name: "deepseek-v4", apiKeyEnv: "MY_KEY" }, env), "from-env");
   assert.equal(resolveApiKey({ name: "other" }, env), undefined);
 });
+
+test("loadConfig resolves mcpOutputMode from config and OPENSKYDIVE_MCP_OUTPUT_MODE", () => {
+  const plainFile = tmpConfig({ provider: DEFAULT_PROVIDER.name, providers: [DEFAULT_PROVIDER] });
+  assert.equal(loadConfig({ OPENSKYDIVE_CONFIG: plainFile }).mcpOutputMode, "compatible");
+
+  const compactFile = tmpConfig({ provider: DEFAULT_PROVIDER.name, providers: [DEFAULT_PROVIDER], mcpOutputMode: "compact" });
+  assert.equal(loadConfig({ OPENSKYDIVE_CONFIG: compactFile }).mcpOutputMode, "compact");
+  assert.equal(loadConfig({ OPENSKYDIVE_CONFIG: compactFile, OPENSKYDIVE_MCP_OUTPUT_MODE: "compatible" }).mcpOutputMode, "compatible");
+
+  const nestedFile = tmpConfig({ provider: DEFAULT_PROVIDER.name, providers: [DEFAULT_PROVIDER], mcp: { outputMode: "compact" } });
+  assert.equal(loadConfig({ OPENSKYDIVE_CONFIG: nestedFile }).mcpOutputMode, "compact");
+
+  const badFile = tmpConfig({ provider: DEFAULT_PROVIDER.name, providers: [DEFAULT_PROVIDER], mcpOutputMode: "bogus" });
+  const badCfg = loadConfig({ OPENSKYDIVE_CONFIG: badFile });
+  assert.equal(badCfg.mcpOutputMode, "compatible");
+  assert.match(badCfg.configWarning ?? "", /mcpOutputMode/);
+
+  assert.throws(
+    () => loadConfig({ OPENSKYDIVE_CONFIG: plainFile, OPENSKYDIVE_MCP_OUTPUT_MODE: "bogus" }),
+    /OPENSKYDIVE_MCP_OUTPUT_MODE must be one of/,
+  );
+});

@@ -23,11 +23,12 @@ let calls = 0;
 // The text and, for an observe or act result, the AX state with its head.
 export function splitResult(name, args, result) {
   const textOf = result.content?.find((c) => c.type === "text")?.text ?? "";
+  const sc = result.structuredContent;
   if (result.isError) return { text: textOf };
-  if (name === "observe") return { text: `ok: state of ${args.app} follows`, state: textOf };
+  if (name === "observe") return { text: `ok: state of ${args.app} follows`, state: typeof sc?.text === "string" ? sc.text : textOf };
   if (name === "act") {
     try {
-      const r = JSON.parse(textOf);
+      const r = sc && typeof sc.ok === "boolean" ? sc : JSON.parse(textOf);
       const notes = (r.events ?? []).map((e) => e.note).filter(Boolean).join("; ");
       const head = r.ok ? `ok: ${notes} (${r.total_ms} ms)` : `failed: ${r.failed?.error ?? "the plan failed"}`;
       return { text: head, state: typeof r.state === "string" ? r.state : null };

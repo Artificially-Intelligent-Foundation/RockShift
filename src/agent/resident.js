@@ -90,8 +90,8 @@ export class ResidentRun {
     this.emit({ type: "tool", name: "act", args, state: "started" });
     const result = await this.rt.call("act", args, CLIENT, { signal: this.ctl.signal, onStep: (s) => this.emit({ type: "step", ...s, agent: "OpenSkydive", agent_id: CLIENT }) });
     const text = result.content?.find((c) => c.type === "text")?.text ?? "";
-    let r = {};
-    try { r = JSON.parse(text); } catch { /* error text */ }
+    let r = result.structuredContent ?? {};
+    if (!result.structuredContent) { try { r = JSON.parse(text); } catch { /* error text */ } }
     const ok = !result.isError && r.ok;
     const note = ok ? r.events?.[0]?.note ?? "moved" : r.failed?.error ?? text;
     this.emit({ type: "tool", name: "act", state: ok ? "done" : "failed", ms: Date.now() - t0, note: note.slice(0, 300) });

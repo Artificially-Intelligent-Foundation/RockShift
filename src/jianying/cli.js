@@ -40,8 +40,9 @@ export function mcpCaller(base) {
 }
 
 const textOf = (r) => r?.content?.find((c) => c.type === "text")?.text ?? "";
-const errorOf = (r) => { try { return JSON.parse(textOf(r)).failed?.error ?? textOf(r); } catch { return textOf(r); } };
-const notesOf = (r) => { try { return JSON.parse(textOf(r)).events?.map((e) => e.note) ?? []; } catch { return []; } };
+const dataOf = (r) => { if (r?.structuredContent) return r.structuredContent; try { return JSON.parse(textOf(r)); } catch { return null; } };
+const errorOf = (r) => dataOf(r)?.failed?.error ?? textOf(r);
+const notesOf = (r) => dataOf(r)?.events?.map((e) => e.note) ?? [];
 
 // One call of the rebuild; act_together runs its plans as parallel act calls, one client each.
 async function send(call, c) {
