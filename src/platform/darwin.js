@@ -7,11 +7,15 @@ import { homedir } from "node:os";
 import { posix } from "node:path";
 import { axTrusted } from "../executor/axframe.js";
 import { awaitFile } from "./awaitfile.js";
+import { cachedDir } from "./statedir.js";
 
 const { join } = posix;
 const home = () => homedir().replaceAll("\\", "/");
 
 export const HELPER = "OpenSkydiveNative.app";
+
+// ~/.local/state/openskydive, or Application Support when that cannot be written (statedir.js).
+const stateDir = cachedDir(() => [join(home(), ".local/state/openskydive"), join(home(), "Library/Application Support/OpenSkydive/state")]);
 
 // Helper candidates, first existing wins:
 //   1. executor.nativeApp in the config / OPENSKYDIVE_NATIVE_APP
@@ -125,8 +129,8 @@ function appId(arg) {
 export const darwin = {
   name: "darwin",
   configFile: (env = process.env) => env.OPENSKYDIVE_CONFIG || join(home(), ".config/openskydive/config.json"),
-  stateDir: () => join(home(), ".local/state/openskydive"),
-  defaultSocket: () => join(home(), ".local/state/openskydive/native.sock"),
+  stateDir,
+  defaultSocket: () => join(stateDir(), "native.sock"),
   // Approvals file of the Computer Use runtime the chatgpt backend drives.
   approvalsPath: () => join(home(),
     "Library/Group Containers/2DC432GLL2.com.openai.sky.CUAService/Library/Application Support/Software/ComputerUseAppApprovals.json"),

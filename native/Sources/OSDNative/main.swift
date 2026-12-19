@@ -2,9 +2,19 @@ import AppKit
 import Darwin
 import Foundation
 
+/// ~/.local/state/openskydive, or Application Support when that cannot be created or written (a root-owned
+/// ~/.local); the same order as the service's src/platform/statedir.js, so both find one socket.
 private func stateDir() -> String {
-    let home = NSHomeDirectory()
-    return (home as NSString).appendingPathComponent(".local/state/openskydive")
+    let home = NSHomeDirectory() as NSString
+    let candidates = [home.appendingPathComponent(".local/state/openskydive"),
+                      home.appendingPathComponent("Library/Application Support/OpenSkydive/state")]
+    let fm = FileManager.default
+    for dir in candidates {
+        try? fm.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        var isDir: ObjCBool = false
+        if fm.fileExists(atPath: dir, isDirectory: &isDir), isDir.boolValue, fm.isWritableFile(atPath: dir) { return dir }
+    }
+    return candidates[0]
 }
 
 private func acquireInstanceLock(at path: String) -> Int32? {

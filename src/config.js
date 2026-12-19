@@ -100,7 +100,13 @@ export function executorConfig(env, fromFile = {}) {
   const socket = env.OPENSKYDIVE_NATIVE_SOCKET || f.socket;
   if (nativeApp) cfg.nativeApp = nativeApp;
   if (socket) cfg.socket = socket;
-  if (!["chatgpt", "native"].includes(cfg.backend)) throw new Error(`executor backend must be chatgpt or native, not "${cfg.backend}"`);
+  if (!["chatgpt", "native"].includes(cfg.backend)) {
+    // A typo in the file must not stop the service from starting (the app would never connect); an
+    // explicit OPENSKYDIVE_EXECUTOR is a developer's choice and still fails loudly.
+    if (env.OPENSKYDIVE_EXECUTOR) throw new Error(`executor backend must be chatgpt or native, not "${cfg.backend}"`);
+    console.error(`openskydive config: executor backend "${cfg.backend}" is unknown; using "native"`);
+    cfg.backend = "native";
+  }
   return cfg;
 }
 

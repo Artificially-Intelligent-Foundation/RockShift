@@ -48,6 +48,9 @@ export function resolveHttpClient(req, url, body, sessions, seen) {
   return { client: seen.lastClient?.name ?? "unknown", sessionId: null };
 }
 
+// Exit status of a service whose port another program holds (ServiceSupervisor.swift portInUse).
+export const PORT_IN_USE = 98;
+
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
   const rt = new Runtime(undefined, { desk: "front" }); // foreground requests hold the host-wide desk (desk.js)
   // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
@@ -134,6 +137,12 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
     if (token && auth !== `Bearer ${token}`) { socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
     const log = (m) => rt.log(m);
     if (!voiceUpgrade(req, socket, url, voice, log, rt.account) && !audioUpgrade(req, socket, url, runs, log)) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
+  });
+  // Another program on the port: say so and exit with PORT_IN_USE, so the app picks a free port
+  // (ServiceSupervisor) instead of restarting into the same wall.
+  http.on("error", (e) => {
+    rt.log(e.code === "EADDRINUSE" ? `app: port ${port} is in use by another program` : `app: cannot listen: ${e.message}`);
+    process.exit(e.code === "EADDRINUSE" ? PORT_IN_USE : 1);
   });
   http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
   const stop = async () => { clearInterval(skillsTimer); voice.stop(); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };

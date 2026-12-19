@@ -199,7 +199,6 @@
 "The app hosts this service and stops it when you quit." = "此服务由 App 托管，退出 App 时会停止。";
 "Another process (for example a LaunchAgent) runs this service; restart it there to apply changes." = "此服务由其他进程（例如 LaunchAgent）运行；请在那里重启以应用更改。";
 "Service: %@" = "服务：%@";
-"looking for it on port %@…" = "正在端口 %@ 上查找…";
 "starting…" = "正在启动…";
 "running (managed outside the app) · %@" = "运行中（由 App 之外管理）· %@";
 "running (hosted by the app) · %@" = "运行中（由 App 托管）· %@";
@@ -289,7 +288,6 @@
 "The local service that does the work: its status, endpoint, version and log." = "实际执行任务的本地服务：状态、端点、版本和日志。";
 "The macOS approvals OpenSkydive needs to see and control apps for you." = "OpenSkydive 替你查看和操控 App 所需的 macOS 授权。";
 "No results for “%@”" = "没有与“%@”相关的结果";
-"Looking for the service…" = "正在查找服务…";
 "Service starting…" = "服务正在启动…";
 "Service running" = "服务运行中";
 "Service stopped" = "服务已停止";
@@ -776,3 +774,5 @@
 "Realtime audio: %@" = "实时原声：%@";
 "Send my voice straight to the agent (Gemini Live)" = "把我的声音直接交给智能体（Gemini Live）";
 "No speech recognizer and no intent check: Gemini Live hears you and starts, corrects or stops the task itself, about a second after you stop talking. A Live video planner hears you directly while it works. Uses the Gemini API key from Settings > Model > Live video; your audio goes to Google while voice input is on." = "不经过语音识别，也不做意图判断：Gemini Live 直接听你说话，在你说完约一秒后自行开始、纠正或停止任务。规划器为实时视频时，它在执行中直接听你说。使用 设置 > 模型 > 实时视频 中的 Gemini API 密钥；语音输入开启期间，你的音频会发送给 Google。";
+
+"OpenSkydive is still starting up. Please try again in a moment." = "OpenSkydive 还在启动，请稍后再试。";

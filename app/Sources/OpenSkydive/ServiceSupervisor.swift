@@ -45,7 +45,7 @@ final class ServiceSupervisor: ObservableObject {
     /// The state without the "Service:" label, for places that already say what it is about.
     var status: String {
         switch mode {
-        case .probing: return String(ui: "looking for it on port \(String(port))…")
+        case .probing: return String(ui: "starting…")
         case .starting: return String(ui: "starting…")
         case .external: return String(ui: "running (managed outside the app) · \(displayModel)")
         case .owned: return String(ui: "running (hosted by the app) · \(displayModel)")
@@ -64,20 +64,33 @@ final class ServiceSupervisor: ObservableObject {
 
     // MARK: Probing
 
-    func probe() async -> ServiceHealth? {
+    func probe() async -> ServiceHealth? { (await probeAnswer()).health }
+
+    /// /health, and whether the port refused the connection outright (nobody listens there).
+    private func probeAnswer() async -> (health: ServiceHealth?, refused: Bool) {
         var req = URLRequest(url: baseURL.appendingPathComponent("health"), timeoutInterval: 1.5)
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              (resp as? HTTPURLResponse)?.statusCode == 200,
-              let h = try? JSONDecoder().decode(ServiceHealth.self, from: data), h.name == "openskydive" else { return nil }
-        return h
+        do {
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            guard (resp as? HTTPURLResponse)?.statusCode == 200,
+                  let h = try? JSONDecoder().decode(ServiceHealth.self, from: data), h.name == "openskydive" else { return (nil, false) }
+            return (h, false)
+        } catch {
+            return (nil, (error as? URLError)?.code == .cannotConnectToHost)
+        }
     }
 
-    /// Up to ~8 s of probing before deciding nobody serves the port.
+    /// Probes before deciding nobody serves the port: a service that is merely restarting gets ~8 s, but a port that
+    /// refuses twice in a row has no listener at all, so the app starts its own service at once (a fresh install
+    /// shows "starting…" for a second, not eight).
     private func locateOrSpawn() async {
         mode = .probing
+        var refusals = 0
         for _ in 0..<10 {
-            if let h = await probe() { health = h; mode = child == nil ? .external : .owned; return }
+            let answer = await probeAnswer()
+            if let h = answer.health { health = h; mode = child == nil ? .external : .owned; return }
+            refusals = answer.refused ? refusals + 1 : 0
+            if refusals >= 2 { break }
             try? await Task.sleep(nanoseconds: 800_000_000)
         }
         spawn()
@@ -144,6 +157,7 @@ final class ServiceSupervisor: ObservableObject {
         child = nil
         guard !stopping else { return }
         mode = .down(String(ui: "exited with status \(String(status))"))
+        if status == Self.portInUse, moveToFreePort() { return }
         // A clean exit is a restart someone asked for (SIGTERM, `openskydive restart`): start again
         // at once. A crash backs off.
         if status == 0 {

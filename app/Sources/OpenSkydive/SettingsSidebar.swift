@@ -71,7 +71,7 @@ struct SettingsSidebar: View {
     private var serviceLine: String {
         let version = supervisor.health?.version.map { " · v\($0)" } ?? ""
         switch supervisor.mode {
-        case .probing: return String(ui: "Looking for the service…")
+        case .probing: return String(ui: "Service starting…")
         case .starting: return String(ui: "Service starting…")
         case .external, .owned: return String(ui: "Service running") + version
         case .down: return String(ui: "Service stopped")

@@ -1,5 +1,5 @@
 // Which agents have used the service, read from its log
-// (OPENSKYDIVE_LOG_DIR/openskydive.log, default ~/.local/state/openskydive/openskydive.log).
+// (OPENSKYDIVE_LOG_DIR/openskydive.log, default ~/.local/state/openskydive/openskydive.log; StateDir.swift).
 // A request line reads "<ISO time> <pid> <client> <tool> <app> ok=<bool> <ms>ms".
 import Foundation
 
@@ -14,12 +14,7 @@ struct AgentUsage: Identifiable {
 }
 
 enum ConnectedAgents {
-    static var logURL: URL {
-        if let dir = ProcessInfo.processInfo.environment["OPENSKYDIVE_LOG_DIR"] {
-            return URL(fileURLWithPath: dir).appendingPathComponent("openskydive.log")
-        }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/state/openskydive/openskydive.log")
-    }
+    static var logURL: URL { StateDir.url.appendingPathComponent("openskydive.log") }
 
     /// Reads the last 2 MB of the log; most recent client first.
     static func load() -> [AgentUsage] {

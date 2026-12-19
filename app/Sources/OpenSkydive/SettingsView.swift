@@ -47,7 +47,8 @@ struct SettingsView: View {
             // The first match opens as you type, as in System Settings.
             if let first = SettingsPane.allCases.first(where: { !$0.isAction && $0.matches(query) }), !pane.matches(query) { pane = first }
         }
-        .task { await account.load() }
+        // Again whenever the service (re)starts, so Account never keeps an error from before the service was up.
+        .task(id: supervisor.health?.started) { await account.load() }
         .background(WindowGlass())
         .frame(width: 780, height: 620)
     }

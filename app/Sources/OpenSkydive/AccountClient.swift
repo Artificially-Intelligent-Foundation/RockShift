@@ -135,7 +135,7 @@ struct AccountClient {
             req.setValue("application/json", forHTTPHeaderField: "content-type")
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await Self.sendWaitingForService(req)
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
@@ -144,4 +144,21 @@ struct AccountClient {
         }
         return try decoder.decode(T.self, from: data)
     }
+
+    /// Sends a request to the local service, waiting up to `patience` seconds while nobody listens yet (the app is
+    /// starting or restarting the service). A person never sees the system's "Could not connect to the server":
+    /// after the wait they read what is happening in plain words.
+    static func sendWaitingForService(_ req: URLRequest, patience: Int = 20) async throws -> (Data, URLResponse) {
+        var waited = 0
+        while true {
+            do { return try await URLSession.shared.data(for: req) } catch let e as URLError where serviceAbsent(e) {
+                guard waited < patience else { throw AccountError(message: String(ui: "OpenSkydive is still starting up. Please try again in a moment.")) }
+                waited += 1
+                try await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    /// The service is not listening (starting, restarting) or dropped the connection while it restarted.
+    static func serviceAbsent(_ e: URLError) -> Bool { [.cannotConnectToHost, .networkConnectionLost].contains(e.code) }
 }
