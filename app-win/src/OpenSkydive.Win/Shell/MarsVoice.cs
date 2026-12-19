@@ -17,7 +17,7 @@ public static class MarsVoice
     /// <summary>The engine id under <see cref="AppPrefs.SpeechEngine"/>, and the model id the service knows it by.</summary>
     public const string Engine = "mars";
 
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    static readonly HttpClient Http = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(5) };
     static DispatcherQueue? dispatcher;
     static DispatcherQueueTimer? timer;
 

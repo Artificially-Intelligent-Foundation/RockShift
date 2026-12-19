@@ -11,7 +11,8 @@ public sealed record SupportIdentity(string UserId, string Token, double? Expire
     {
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+            using var handler = new SocketsHttpHandler { UseProxy = false };
+            using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(4) };
             using var resp = await http.GetAsync($"http://127.0.0.1:{port}/account/support-identity", ct);
             if (!resp.IsSuccessStatusCode) return null;
             using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));

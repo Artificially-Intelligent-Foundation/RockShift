@@ -22,7 +22,7 @@ public readonly record struct IntentVerdict(bool Instruction, string Reason, str
 /// <summary>HTTP and SSE client for the local OpenSkydive service (<c>127.0.0.1:18790</c>).</summary>
 public sealed class AgentClient
 {
-    static readonly HttpClient SharedHttp = new() { Timeout = Timeout.InfiniteTimeSpan };
+    static readonly HttpClient SharedHttp = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
     readonly Uri baseUri;
 
     public AgentClient(string baseUrl = "http://127.0.0.1:18790")

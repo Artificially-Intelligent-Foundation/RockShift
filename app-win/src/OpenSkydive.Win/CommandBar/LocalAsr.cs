@@ -40,6 +40,7 @@ public sealed class LocalAsr : IDisposable
         var b = new UriBuilder(serviceUrl) { Path = "/voice/stream", Query = BuildQuery(model, query) };
         b.Scheme = b.Scheme == "https" ? "wss" : "ws";
         ws.Options.KeepAliveInterval = TimeSpan.Zero;
+        ws.Options.Proxy = null;
         _ = RunAsync(b.Uri);
     }
 

@@ -32,12 +32,13 @@ public sealed class ServiceHealth
 /// </summary>
 public sealed class ServiceSupervisor : IDisposable
 {
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMilliseconds(1500) };
+    private readonly HttpClient _http = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromMilliseconds(1500) };
     private readonly CancellationTokenSource _cts = new();
     private Process? _child;
     private bool _stopping;
     private int _failures;
     private double _restartDelaySec = 2.0;
+    private string? _lastProbeError;
 
     public int Port { get; } = AppPrefs.Shared.ServicePort;
     public Uri BaseUri => new($"http://127.0.0.1:{Port}");
@@ -89,12 +90,22 @@ public sealed class ServiceSupervisor : IDisposable
         try
         {
             using var resp = await _http.GetAsync(new Uri(BaseUri, "/health"), ct);
-            if (!resp.IsSuccessStatusCode) return null;
+            if (!resp.IsSuccessStatusCode)
+            {
+                _lastProbeError = $"HTTP {(int)resp.StatusCode}";
+                return null;
+            }
             var json = await resp.Content.ReadAsStringAsync(ct);
             var h = JsonSerializer.Deserialize<ServiceHealth>(json);
-            return h?.Name == "openskydive" ? h : null;
+            if (h?.Name == "openskydive") { _lastProbeError = null; return h; }
+            _lastProbeError = "unexpected /health payload";
+            return null;
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            _lastProbeError = $"{ex.GetType().Name}: {ex.Message}";
+            return null;
+        }
     }
 
     private async Task LocateOrSpawnAsync(CancellationToken ct)
@@ -168,6 +179,7 @@ public sealed class ServiceSupervisor : IDisposable
             var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
             var logPath = Path.Combine(AppPrefs.StateDir, "service-host.log");
             Directory.CreateDirectory(AppPrefs.StateDir);
+            AppendLog(logPath, $"[{DateTime.Now:O}] spawn: {node} \"{script}\" serve --port {Port}");
             proc.OutputDataReceived += (_, e) => AppendLog(logPath, e.Data);
             proc.ErrorDataReceived += (_, e) => AppendLog(logPath, e.Data);
             proc.Exited += (_, _) => OnChildExited(proc);
@@ -193,11 +205,16 @@ public sealed class ServiceSupervisor : IDisposable
                         return;
                     }
                 }
-                if (OwnsService) SetState(ServiceMode.Down, Loc.T("Service_HealthTimeout"));
+                if (OwnsService)
+                {
+                    AppendLog(logPath, $"[{DateTime.Now:O}] health timeout on 127.0.0.1:{Port} (last probe: {_lastProbeError ?? "none"})");
+                    SetState(ServiceMode.Down, Loc.T("Service_HealthTimeout"));
+                }
             });
         }
         catch (Exception ex)
         {
+            AppendLog(Path.Combine(AppPrefs.StateDir, "service-host.log"), $"[{DateTime.Now:O}] spawn failed: {ex.GetType().Name}: {ex.Message}");
             SetState(ServiceMode.Down, ex.Message);
         }
     }
@@ -210,6 +227,7 @@ public sealed class ServiceSupervisor : IDisposable
         try { code = proc.ExitCode; } catch { }
         _child = null;
         if (_cts.IsCancellationRequested) return;
+        AppendLog(Path.Combine(AppPrefs.StateDir, "service-host.log"), $"[{DateTime.Now:O}] exited: code {code}");
         SetState(ServiceMode.Down, Loc.Format("Service_Exited", code));
         var delay = code == 0 ? 0.3 : _restartDelaySec;
         if (code != 0) _restartDelaySec = Math.Min(_restartDelaySec * 2, 60.0);

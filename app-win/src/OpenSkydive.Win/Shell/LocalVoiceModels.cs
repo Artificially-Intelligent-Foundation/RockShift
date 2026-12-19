@@ -32,7 +32,7 @@ public sealed class LocalVoiceModels
     public static LocalVoiceModels Shared { get; } = new();
 
     static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, NumberHandling = JsonNumberHandling.AllowReadingFromString };
-    readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    readonly HttpClient http = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(5) };
     DispatcherQueue? dispatcher;
     Timer? poll;
 

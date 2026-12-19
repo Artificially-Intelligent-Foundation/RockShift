@@ -72,7 +72,7 @@ public sealed class AccountException(string message) : Exception(message);
 /// </summary>
 public static class AccountClient
 {
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90) };
+    static readonly HttpClient Http = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(90) };
 
     static string Base => $"http://127.0.0.1:{AppPrefs.Shared.ServicePort}/";
 
