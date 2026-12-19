@@ -26,6 +26,7 @@ reports whether the app is usable. Keep this true: do not make the executor depe
 
 ## Rules
 
+- **Code and docs recall:** This repository keeps its own dedicated `local-search` project index (`~/.local/share/local-search/openskydive/index.db`, synced every minute with `--repo-only` for `code` and `docs`). Running `local-search query|search ... --corpus code|docs` from this checkout or any linked worktree routes to it automatically; from outside the repository, pass `--path` into this checkout or `--db ~/.local/share/local-search/openskydive/index.db`. History, report and memory queries continue to use the host index.
 - Platform parity (founder 2026-12-19): a feature driven by the account or the service (credits, plans, notices,
   hosted models, Mars Voice, anything read from `/account` or the server) ships on macOS (`app/`) and Windows
   (`app-win/`) in the same change, built and checked on both (the Windows build and captures on the ROG). Do not ship
