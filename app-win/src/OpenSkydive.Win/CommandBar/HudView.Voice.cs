@@ -9,7 +9,7 @@ namespace OpenSkydive.CommandBar;
 
 /// <summary>
 /// The Voice capsule at the left of the status row and its dropdown card (macOS HUDView.status + VoiceMenu.swift):
-/// "Voice · &lt;model&gt;" keeps its full text; the Agent capsule after it is the one that truncates. Both cards share
+/// The voice capsule ("&lt;model&gt;") keeps its full text; the Agent capsule after it is the one that truncates. Both cards share
 /// the panel's extra room through <see cref="HudModel.Menu"/>.
 /// </summary>
 public sealed partial class HudView
