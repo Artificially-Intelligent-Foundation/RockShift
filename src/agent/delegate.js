@@ -17,6 +17,7 @@ import { resizeBar } from "./bar.js";
 import { changeSettings } from "./appsettings.js";
 import { lookupProductDocs } from "./product-docs.js";
 import { agentName, resolveStep } from "../step.js";
+import { isDrawAction } from "../discovery/index.js";
 import { togetherPlans, drawsIn, actTogether } from "./together.js";
 
 export const CLIENT = "claude-code-channel"; // log name of calls that come through the bridge
@@ -168,7 +169,8 @@ export class DelegateRun {
     const together = name === "act_together" ? togetherPlans(args) : null;
     if (together?.error) return text(`error: ${together.error}`, true);
     // draw takes the real mouse and the front app: only for a task where the user asked for a picture.
-    const draws = name === "act" ? Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s) : !!together && drawsIn(together.plans);
+    const draws = name === "act" ? Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s)
+      : isDrawAction(name, args) ? true : !!together && drawsIn(together.plans);
     if (draws && !wantsDraw(this.said.map((content) => ({ role: "user", content })))) {
       return text("not run: draw moves the user's mouse and front app; use it only when the user asks for a drawing.", true);
     }

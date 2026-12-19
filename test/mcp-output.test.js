@@ -57,7 +57,7 @@ test("compatible mode (default): observe and act return full text + structuredCo
   const { client, close } = await connect(rt);
   try {
     const listed = await client.listTools();
-    assert.deepEqual(listed.tools.map((t) => t.name), ["observe", "act"]);
+    assert.deepEqual(listed.tools.map((t) => t.name), ["observe", "act", "list_apps", "search_actions", "get_action_guide", "execute_action"]);
     assert.ok(listed.tools.every((t) => t.outputSchema?.type === "object"));
 
     const obs = await client.callTool({ name: "observe", arguments: { app: "Calculator", screenshot: true } });

@@ -60,7 +60,7 @@ test("stdio: calls go to the service while it answers, under the agent's own nam
   await new Promise((ok) => http.once("listening", ok));
   const { c, s, logs } = await stdioClient(`http://127.0.0.1:${http.address().port}`, calls);
   const tools = await c.listTools();
-  assert.deepEqual(tools.tools.map((t) => t.name), ["observe", "act"]);
+  assert.deepEqual(tools.tools.map((t) => t.name), ["observe", "act", "list_apps", "search_actions", "get_action_guide", "execute_action"]);
   const r = await c.callTool({ name: "observe", arguments: { app: "Notes" } });
   assert.equal(r.content[0].text, "ran in the service");
   assert.equal(r.structuredContent?.ok, true);

@@ -17,6 +17,7 @@
 import { statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { TOOLS } from "../tools.js";
+import { isDrawAction } from "../discovery/index.js";
 import { SETTINGS_HELP } from "./tools.js";
 import { BAR_HELP, BAR_PROPERTIES } from "./bar.js";
 import { APP_SETTINGS_HELP, APP_SETTINGS_PROPERTIES } from "./appsettings.js";
@@ -235,7 +236,7 @@ export class Channel {
         : "This command-bar task has ended. Do not act further; wait for the next task." }], isError: true };
     }
     if (run instanceof DelegateRun) return run.call(name, args);
-    if (name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s)) {
+    if ((name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s)) || isDrawAction(name, args)) {
       return { content: [{ type: "text", text: "not run: draw needs a command-bar task that asked for a drawing." }], isError: true };
     }
     if (name === "act_together") {

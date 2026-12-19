@@ -20,16 +20,14 @@ import { agentName, resolveStep } from "./step.js";
 import { observeApp } from "./screentext.js";
 import { Lanes } from "./lanes.js";
 import { holdDesk } from "./desk.js";
-import { listPatterns } from "./sheet.js";
 import { SHEET_STEPS } from "./sheetwrite.js";
 import { needsFront } from "./keyguard.js";
 import { OBSERVE_OUTPUT_SCHEMA, ACT_OUTPUT_SCHEMA, formatObserveResult, formatActResult, formatErrorResult } from "./mcp-output.js";
 import { checkAppGrant, appNotAllowedResult } from "./tokens.js";
+import { DISCOVERY_TOOLS, isDiscoveryTool, callDiscoveryTool } from "./discovery/index.js";
 
 // The package's own version, so a release's version commit (package.json only) reaches /health and MCP.
 export const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-// Named pictures for act {fill} (skills/<name>/pattern.json), listed in its description.
-const PATTERNS = listPatterns().map((p) => p.name).join(", ") || "none";
 
 const COND = {
   type: "object",
@@ -60,18 +58,9 @@ export const TOOLS = [
       "{shift: {target, by, px_per_unit | pt_per_unit, readout?, toggle?, axis?, tolerance?}} (move the element whose AX text is target by `by` units, e.g. a timeline clip by seconds, " +
       "in a closed loop: drag, read where it went, correct; readout is the AX text of a timecode that changes with the move and is then the truth; toggle is the AX text of a switch clicked before and after, e.g. snapping; " +
       "px_per_unit is in the last screenshot's pixels; the measured scale is kept for the next shift of that element), " +
-      "{fill: {pattern: name} | {grid: [strings], palette: {char: \"#RRGGBB\"}}, cell?, row_ms?} (Microsoft Excel only: paints a pixel picture into square cells row by row, centred in the window, in about 3 s, through Excel's scripting interface with no focus or pointer; a sheet that already holds anything is kept and the picture goes on a new sheet; one grid character per cell, \".\" empty; " +
-      `named pictures: ${PATTERNS}. A Christmas tree in Excel is {fill: {pattern: \"christmas-tree\"}}, as the whole plan), ` +
-      "{write: {at: \"B2\", rows: [[...], ...], header?, format?, cell_ms?}} (Microsoft Excel only: real values into the active sheet cell by cell; a string starting with = is a formula; header: true styles the first row; format: a number format such as \"#,##0\" for the rows below it), " +
-      "{chart: {data: \"A1:B8\", type: column|bar|line|pie|doughnut|area, at: \"E2\", to: \"K16\", title?}} (Excel: a native chart drawn out from cell at to cell to; it follows its data while other cursors still write it), " +
-      "{note: {text, at, to, fill?, size?}} (Excel: a text box drawn out over at..to, then its text written in), " +
-      "{icon: {at: \"A2\", files: [\"/abs/logo.png\", ...], size?, down?}} (Excel: one picture per cell from at, down the column (down: false: along the row), each a rounded tile centred in its cell; size in points grows the cells to fit). write, chart, note and icon use Excel's scripting interface, never focus, keys or the real pointer, " +
-      "and move the plan's cursor onto each cell or box as it lands; plans of only these steps share Excel in act_together, so several cursors build one sheet at once (give each its own cells), " +
-      "{jianying: {add: [file names]} | {snapping: read|on|off|restore} | {calibrate: true} | {align: [{clip, at}]} | {verify: [{clip, at}]} | {plan: {draft: name} | {file: path} | {clips: [{name, at}]}}, fps?} " +
-      "(剪映 / Jianying Pro for Mac, an open draft: by AX name, no coordinates; add clicks each media card and its + so the file lands at the playhead on its own track; calibrate measures the timeline's pt/s from ruler clicks and the playhead readout; align moves clips to their times (seconds or HH:MM:SS:FF) with shift; verify reads each start to the frame; " +
-      "plan returns the whole rebuild as calls to send in order (add with up to 4 cursors in act_together, snapping off and calibrate, align with the cursors, snapping restore, verify); plans of only these steps share 剪映 in act_together), " +
       "{quit: true} (macOS: quits the app as its Quit menu command does, so a browser closes with all its tabs; a background app ignores cmd+w, and a cmd+q key step runs as quit; the app is then not started again by a read for a while), " +
       "or {wait: condition, timeout_ms?}. `until` is a final condition; waits poll locally. " +
+      "App-specific and host capabilities (Excel sheets/charts/notes/icons/pixel fill, Jianying Pro timeline ops, canvas detection/drawing, desk status) are discovered on demand via list_apps, search_actions, get_action_guide, and execute_action (legacy Excel and jianying act steps remain supported). " +
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
       "WeChat logs the account out after background input, so a WeChat plan runs in the foreground: WeChat comes to the front, then the previous front app, the pointer and the clipboard come back. " +
       "It takes only {click: [x, y]}, {locate_click}, {type} (pasted, so Chinese works), {key} and {wait}; any other step refuses the whole plan. Send only what the user asked to send, to the chat they named: give window (that chat's own window title, from observe) so the keys go there, or check the chat title on a screenshot first. " +
@@ -87,6 +76,7 @@ export const TOOLS = [
     },
     outputSchema: ACT_OUTPUT_SCHEMA,
   },
+  ...DISCOVERY_TOOLS,
 ];
 
 export class Runtime {
@@ -170,6 +160,11 @@ export class Runtime {
   // hooks.queued (the MCP request's signal) drops the call while it waits for its lane.
   async call(name, args = {}, client = "unknown", { owner, queued = null, grant = null, ...hooks } = {}) {
     const t0 = Date.now();
+    if (isDiscoveryTool(name)) {
+      const result = await callDiscoveryTool(this, name, args, client, { owner, queued, grant, ...hooks });
+      this.log(`${client} ${name} ${args?.action_id ?? args?.app ?? args?.query ?? ""} ok=${!result.isError} ${Date.now() - t0}ms`.trim());
+      return result;
+    }
     // Per-client token grant check runs before lane acquisition, desk locks or executor calls.
     if (grant && (name === "observe" || name === "act")) {
       const check = await checkAppGrant(grant, args?.app, this.grantDeps);
