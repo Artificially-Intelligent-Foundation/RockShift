@@ -47,6 +47,13 @@ public sealed class ShellApp : IDisposable
     {
         Loc.Initialize(ReadOption(args, "--lang"));
 
+        if (UpdateInProgress.ShouldYield(args, out var installing))
+        {
+            CrashLog.Note($"update {installing} is installing; Setup relaunches the app");
+            Application.Current.Exit();
+            return;
+        }
+
         var allowMultiple = args.Contains("--allow-multiple", StringComparer.OrdinalIgnoreCase);
         if (!allowMultiple)
         {
@@ -77,10 +84,10 @@ public sealed class ShellApp : IDisposable
         if (!scripted) NoticeWindow.StartPolling(_dispatcher, ShowSupport);
         _updates.OnPrepareQuit = () =>
         {
+            // The single-instance lock stays held until the process exits (Quit), so a launch while the service
+            // stops forwards here instead of starting a second instance that offers the same update again.
             if (_commandBar is IDisposable disp) disp.Dispose();
             _commandBar = null;
-            _instance?.Dispose();
-            _instance = null;
             Supervisor.StopOwnedService();
         };
         _updates.OnRequestExit = () => _dispatcher.TryEnqueue(Quit);

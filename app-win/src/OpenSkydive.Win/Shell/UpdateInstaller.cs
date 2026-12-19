@@ -129,7 +129,8 @@ public static class UpdateInstaller
         return stagedPath;
     }
 
-    public static void LaunchInstaller(string stagedPath, string expectedSha256, bool relaunch)
+    /// <summary>Starts the staged Setup silently; its log goes to updates\setup.log. Returns the Setup process.</summary>
+    public static Process? LaunchInstaller(string stagedPath, string expectedSha256, bool relaunch)
     {
         if (!File.Exists(stagedPath))
             throw new UpdateException(UpdateFailureKind.Install, "Staged installer not found.");
@@ -141,7 +142,7 @@ public static class UpdateInstaller
         }
         ClearMarkOfTheWeb(stagedPath);
 
-        var args = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS";
+        var args = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /LOG=\"{Path.Combine(UpdatesDir, "setup.log")}\"";
         if (relaunch) args += " /RELAUNCH";
         try
         {
@@ -153,7 +154,7 @@ public static class UpdateInstaller
                 CreateNoWindow = true,
                 WorkingDirectory = UpdatesDir
             };
-            Process.Start(psi);
+            return Process.Start(psi);
         }
         catch (Win32Exception ex)
         {

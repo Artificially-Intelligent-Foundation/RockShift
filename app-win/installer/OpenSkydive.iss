@@ -96,8 +96,9 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\OpenSkydive.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
-; A silent run with /RELAUNCH (the in-app update) opens the new version when it is done.
-Filename: "{app}\OpenSkydive.exe"; Flags: nowait; Check: RelaunchAfterSilent
+; A silent run with /RELAUNCH (the in-app update) opens the new version when it is done. --after-update lets it
+; start while this Setup still runs; any other launch in that time gives way to it (UpdateInProgress.cs).
+Filename: "{app}\OpenSkydive.exe"; Parameters: "--after-update"; Flags: nowait; Check: RelaunchAfterSilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"

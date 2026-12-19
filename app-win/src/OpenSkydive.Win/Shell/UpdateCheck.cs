@@ -16,7 +16,7 @@ public enum UpdateStage { UpToDate, Available, Downloading, Verifying, Ready, In
 /// and verified in the background; clicking "Update &amp; Restart" stops the service cleanly and launches Setup
 /// with /VERYSILENT /RELAUNCH, and a normal quit applies a staged installer silently without relaunching.
 /// </summary>
-public sealed class UpdateCheck : IDisposable
+public sealed partial class UpdateCheck : IDisposable
 {
     private const string DefaultFeed = "https://api.github.com/repos/Mars-CRM-Agent/OpenSkydive/releases/latest";
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(10) };
@@ -117,6 +117,7 @@ public sealed class UpdateCheck : IDisposable
             var tag = root.GetProperty("tag_name").GetString() ?? "";
             var url = root.GetProperty("html_url").GetString() ?? "";
             if (!Uri.TryCreate(url, UriKind.Absolute, out var page)) return false;
+            _checkedAt = DateTime.UtcNow;
 
             var version = tag.StartsWith('v') ? tag[1..] : tag;
             if (!IsNewer(version, Current))
@@ -198,39 +199,6 @@ public sealed class UpdateCheck : IDisposable
             ErrorMessage = Loc.T("Update_InstallFailed");
             StateChanged?.Invoke();
         }
-    }
-
-    public void InstallAndRestart()
-    {
-        if (Stage != UpdateStage.Ready || Release is not { Sha256: { } sha } rel || string.IsNullOrEmpty(StagedPath))
-            return;
-        Stage = UpdateStage.Installing;
-        StateChanged?.Invoke();
-        try
-        {
-            OnPrepareQuit?.Invoke();
-            UpdateInstaller.LaunchInstaller(StagedPath, sha, relaunch: true);
-            _appliedOnRestart = true;
-            OnRequestExit?.Invoke();
-        }
-        catch (UpdateException ex)
-        {
-            Stage = UpdateStage.Failed; ErrorMessage = LocalizeError(ex.Kind);
-            StateChanged?.Invoke(); NotificationRequested?.Invoke();
-        }
-        catch
-        {
-            Stage = UpdateStage.Failed; ErrorMessage = Loc.T("Update_InstallFailed");
-            StateChanged?.Invoke(); NotificationRequested?.Invoke();
-        }
-    }
-
-    /// <summary>Called on normal quit: applies a staged installer silently so the next launch opens the new version.</summary>
-    public void ApplyOnQuit()
-    {
-        if (_appliedOnRestart || !AppPrefs.Shared.AutoDownloadUpdates) return;
-        if (Stage != UpdateStage.Ready || Release is not { Sha256: { } sha } || string.IsNullOrEmpty(StagedPath)) return;
-        try { UpdateInstaller.LaunchInstaller(StagedPath, sha, relaunch: false); } catch { }
     }
 
     public static bool IsNewer(string candidate, string current)

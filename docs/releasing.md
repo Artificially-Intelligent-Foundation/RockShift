@@ -80,8 +80,12 @@ The installer is [Inno Setup](https://jrsoftware.org/isinfo.php) (`app-win/insta
 - Inno signs the installer and its uninstaller through the same `sign.ps1` as the executables.
 - Self-update stays simple: running a newer Setup over an install upgrades it in place (same `AppId`); it stops the
   app, its service and the helper first (only processes whose executable lives under the install directory),
-  replaces `service\` and `runtime\` whole, and with `/VERYSILENT /RELAUNCH` reopens the app. Velopack's delta
-  updates are not needed for a 60 MB app that ships every few weeks.
+  replaces `service\` and `runtime\` whole, and with `/VERYSILENT /RELAUNCH` reopens the app (with
+  `--after-update`). Velopack's delta updates are not needed for a 60 MB app that ships every few weeks.
+- While that Setup runs (up to a minute), `%LOCALAPPDATA%\OpenSkydive\updates\installing.json` names it, and any
+  other launch of the app exits at once, so it cannot offer the same update again; Setup logs to
+  `updates\setup.log`. "Update & Restart" reads the feed again first when the last check is over 15 minutes old,
+  and installs a newer release in place of the staged one (`UpdateCheck.Install.cs`, `UpdateInProgress.cs`).
 
 Layout under `%LOCALAPPDATA%\Programs\OpenSkydive`:
 
