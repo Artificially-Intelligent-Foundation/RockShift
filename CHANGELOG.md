@@ -3,6 +3,16 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.19](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.19) - 2026-12-19
+
+### Fixed
+
+- Windows: Local service requests now bypass the Windows system proxy so OpenSkydive connects reliably when a system proxy is enabled (#33).
+
+### Improvements
+
+- Windows: Added local service startup and health-check diagnostics logging to help troubleshoot startup issues.
+
 ## [v0.1.18](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.18) - 2026-12-19
 
 ### Fixed
