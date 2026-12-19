@@ -25,6 +25,27 @@ function dataLinks(L) {
   return `<a href="/benchmarks/everyday.json">everyday.json</a> · <a href="/benchmarks/everyday.md">everyday.md</a> · <a href="${REPO}/tree/main/bench/compare-video">bench/compare-video</a>`;
 }
 
+function demoBlock(L, d, s, i) {
+  const rows = TOOLS.map((t) => d.results.find((r) => r.scenario_id === s.id && r.tool === t)).filter(Boolean);
+  const item = (r) => {
+    const conf = r.confirmations ? `<span class="bench-meta">${esc(L.confirmations)} ${esc(r.confirmations === "off" ? L.confirm.off(r.would_confirm_count) : L.confirm[r.confirmations])}</span>` : "";
+    return `            <li><span class="bench-tool">${esc(L.tool[r.tool])}</span><span class="bench-score">${verdict(L, r)} ${tl(L, r)}</span>${conf}</li>`;
+  };
+  return `        <article class="bench-demo" id="task-${s.id}">
+          <div class="bench-demo-head">
+            <h3><a href="${href(L, s.id)}">${i + 1}. ${esc(L.scen[s.id][0])}</a></h3>
+            <a class="bench-demo-link" href="${href(L, s.id)}">${esc(L.detailsLink)}</a>
+          </div>
+          <p class="bench-inst"><code>${esc(s.instruction)}</code></p>
+          <ul class="bench-results">
+${rows.map(item).join("\n")}
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="${esc(s.video_url)}" poster="${esc(s.poster_url.replace(ORIGIN, ""))}" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>`;
+}
+
 function overview(L, d) {
   const m = L_(L, d), M = METHOD[L.lang], cell = (r) => `<td style="white-space: nowrap">${verdict(L, r)} ${tl(L, r)}</td>`;
   const byTool = (s, t) => d.results.find((r) => r.scenario_id === s.id && r.tool === t);
@@ -42,6 +63,11 @@ ${table([L.thTool, L.thPasses, L.thMedian, L.thVersion, L.thModel, L.thInput, L.
 ${H2("matrix", L.matrix)}
       <p class="chart-sub">${esc(L.matrixSub)}</p>
 ${table([L.thTask, ...TOOLS.map((t) => L.tool[t])], d.scenarios.map((s) => [`<th><a href="${href(L, s.id)}">${esc(L.scen[s.id][0])}</a></th>`, ...TOOLS.map((t) => cell(byTool(s, t)))]), 640)}
+${H2("videos", L.demos)}
+      <p class="chart-sub">${esc(L.demosSub)}</p>
+      <div class="bench-demos">
+${d.scenarios.map((s, i) => demoBlock(L, d, s, i)).join("\n")}
+      </div>
 ${H2("method", L.method)}
       <ul>
 ${L.m.map((x) => `        <li>${esc(x)}</li>`).join("\n")}
@@ -110,24 +136,34 @@ ${table([L.thRound, L.thResult, L.thTime], d.openskydive_history.map((h) => [`<t
   </main>`;
 }
 
+function videoLd(L, d, s) {
+  const rows = TOOLS.map((t) => d.results.find((r) => r.scenario_id === s.id && r.tool === t)).filter(Boolean);
+  const line = L.taskLine(rows.map((r) => ({ name: L.tool[r.tool], pass: r.pass, seconds: r.seconds, label: tl(L, r) })));
+  const obj = { "@context": "https://schema.org", "@type": "VideoObject", name: `${L.scen[s.id][0]} · OpenSkydive / Skydive / Freefall`,
+    description: `${L.taskDesc(L.scen[s.id][0], s.instruction, line)} ${L.videoNote(s.video_url)}`,
+    contentUrl: s.video_url, thumbnailUrl: s.poster_url, uploadDate: d.date_modified, inLanguage: L.lang };
+  if (s.duration) obj.duration = s.duration;
+  return obj;
+}
+
 function jsonld(L, d, s) {
   const url = page(L.dir, s?.id);
   const ds = { "@context": "https://schema.org", "@type": "Dataset", name: s ? `${d.name} · ${s.id}` : d.name,
-    description: s ? L.taskDesc(L.scen[s.id][0], s.instruction, L.taskLine(s.results.map((r) => ({ name: L.tool[r.tool], pass: r.pass, seconds: r.seconds })))) : L.sentence(L_(L, d)),
+    description: s ? L.taskDesc(L.scen[s.id][0], s.instruction, L.taskLine(s.results.map((r) => ({ name: L.tool[r.tool], pass: r.pass, seconds: r.seconds, label: tl(L, r) })))) : L.sentence(L_(L, d)),
     url, inLanguage: L.lang, license: "https://opensource.org/licenses/MIT", dateModified: d.date_modified, isAccessibleForFree: true,
     measurementTechnique: "Independent readback of app state after each recorded take (accessibility, files, AppleScript); one take per tool and task, 180 s cap",
     variableMeasured: ["pass (independent readback)", "seconds from the end of the instruction to the first passing readback"],
     distribution: [{ "@type": "DataDownload", encodingFormat: "application/json", contentUrl: d.json }, { "@type": "DataDownload", encodingFormat: "text/markdown", contentUrl: d.markdown }],
     creator: { "@type": "Organization", name: "OpenSkydive", url: REPO } };
-  const out = [ds];
-  if (s) out.push({ "@context": "https://schema.org", "@type": "VideoObject", name: `${L.scen[s.id][0]} · OpenSkydive / Skydive / Freefall`,
-    description: L.videoNote(s.video_url), contentUrl: s.video_url, thumbnailUrl: s.poster_url, uploadDate: d.date_modified, inLanguage: L.lang });
+  const out = [ds, ...(s ? [videoLd(L, d, s)] : d.scenarios.map((sc) => videoLd(L, d, sc)))];
   return out.map((x) => `  <script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n");
 }
 
 function wrap(L, d, s, site, main) {
   const src = readFileSync(`${site}${L.dir}benchmarks.html`, "utf8");
-  const head = src.slice(0, src.indexOf("  <main")), tail = src.slice(src.indexOf("</main>") + "</main>".length);
+  const head = src.slice(0, src.indexOf("  <main"));
+  const rawTail = src.slice(src.indexOf("</main>") + "</main>".length);
+  const tail = s ? rawTail : rawTail.replace("</body>", `  <script src="${L.dir ? "/" : ""}showcase.js"></script>\n</body>`);
   const self = (dir) => page(dir, s?.id), file = s ? `benchmarks-everyday-${s.id}.html` : PAGE;
   const title = s ? L.taskTitle(L.scen[s.id][0]) : L.navTitle;
   const desc = s ? L.taskDesc(L.scen[s.id][0], s.instruction, L.taskLine(s.results.map((r) => ({ name: L.tool[r.tool], pass: r.pass, seconds: r.seconds })))) : L.description(L_(L, d));

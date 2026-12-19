@@ -55,8 +55,18 @@ const span = (ds) => (ds.length > 1 ? `${ds[0]} – ${ds.at(-1)}` : ds[0] ?? "")
 // bench/results/everyday-media.json; --clips <dir> recomputes them from the files.
 const MANIFEST = `${ROOT}bench/results/everyday-media.json`;
 let NAMES = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, "utf8")) : {};
-const clipName = (sum, id) => NAMES[id] ?? `${id}-unpublished`;
+const clipName = (sum, id) => {
+  const v = NAMES[id];
+  return (typeof v === "string" ? v : v?.clip) ?? `${id}-unpublished`;
+};
+const clipDuration = (id) => (typeof NAMES[id] === "object" ? NAMES[id]?.duration_s ?? null : null);
+const isoDuration = (sec) => {
+  if (sec == null) return null;
+  const n = Math.max(1, Math.round(sec)), m = Math.floor(n / 60), s = n % 60;
+  return `PT${m ? `${m}M` : ""}${s || !m ? `${s}S` : ""}`;
+};
 const fileName = (id, file) => `${id}-${createHash("sha1").update(readFileSync(file)).digest("hex").slice(0, 8)}`;
+const fileDuration = (file) => Math.round(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file], { encoding: "utf8" }).trim()) * 10) / 10;
 
 // Which rounds a tool's kept takes come from: [{round, ids}], newest round first.
 const split = (results, tool) => [...new Set(results.filter((r) => r.tool === tool).map((r) => r.round))].sort((a, b) => b - a)
@@ -91,6 +101,7 @@ export function dataset(sum, notes, media) {
     results: Object.fromEntries(Object.entries(h.results).map(([id, x]) => [id, { pass: x.pass, seconds: sec(x.ms) }])) }));
   const scenarios = sum.scenarios.map((id) => ({ id, title: EN.scen[id][0], instruction: sum.instructions[id], readback_criterion: plain(EN.scen[id][1]),
     page_url: page("", id), clip: clipName(sum, id), video_url: `${media}${clipName(sum, id)}.mp4`, poster_url: `${ORIGIN}/${POSTERS}${clipName(sum, id)}.jpg`,
+    duration_seconds: clipDuration(id), duration: isoDuration(clipDuration(id)),
     results: results.filter((r) => r.scenario_id === id).map(({ tool, pass, seconds, time_label, reason }) => ({ tool, pass, seconds, time_label, reason })),
     openskydive_history: history.map((h) => ({ round: h.round, ...(h.results[id] ?? { pass: null, seconds: null }) })) }));
   const osd = tools.find((t) => t.id === "osd"), base = results.filter((r) => r.tool !== "osd");
@@ -171,7 +182,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const sum = JSON.parse(readFileSync(args[0], "utf8"));
   const notes = JSON.parse(readFileSync(`${ROOT}bench/results/everyday-notes.json`, "utf8"));
   if (flag("--clips")) {
-    NAMES = Object.fromEntries(sum.scenarios.map((id) => [id, fileName(id, `${flag("--clips")}/${id}.mp4`)]));
+    NAMES = Object.fromEntries(sum.scenarios.map((id) => {
+      const f = `${flag("--clips")}/${id}.mp4`;
+      return [id, { clip: fileName(id, f), duration_s: fileDuration(f) }];
+    }));
     writeFileSync(MANIFEST, JSON.stringify(NAMES, null, 1) + "\n");
   }
   const d = dataset(sum, notes, flag("--media") ?? MEDIA_URL);

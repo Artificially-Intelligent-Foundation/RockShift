@@ -38,20 +38,31 @@ for (const dir of DIRS) {
   if (!dir) check(t.includes(d.summary), "overview: summary sentence differs from the JSON");
   for (const tool of d.tools) check(t.includes(`${tool.passes}/${tool.total}`), `${dir}overview: ${tool.id} ${tool.passes}/${tool.total} missing`);
   for (const r of d.results) check(t.includes(unit(dir, r.time_label)), `${dir}overview: ${r.scenario_id}/${r.tool} ${r.time_label} missing`);
+  const videoHead = new Map();
   for (const s of d.scenarios) {
+    const block = o.body.match(new RegExp(`<article[^>]*id="task-${s.id}"[\\s\\S]*?</article>`))?.[0] ?? "";
+    const vm = block.match(/<video[^>]*\bsrc="([^"]+)"[^>]*>/);
+    check(!!vm, `${dir}overview: task-${s.id} missing inline <video>`);
+    if (vm) {
+      check(vm[1] === s.video_url, `${dir}overview: task-${s.id} <video> src differs from JSON`);
+      if (!videoHead.has(vm[1])) videoHead.set(vm[1], await fetch(vm[1], { method: "HEAD" }).then((x) => ({ status: x.status, type: x.headers.get("content-type") }), () => null));
+      const vr = videoHead.get(vm[1]);
+      check(vr?.status === 200 && /video\/mp4/.test(vr.type ?? ""), `${dir}overview: task-${s.id} video ${vm[1]} HTTP ${vr?.status} ${vr?.type}`);
+    }
+    check(o.body.includes('"@type":"VideoObject"') && o.body.includes(`"contentUrl":"${s.video_url}"`), `${dir}overview: VideoObject JSON-LD missing for ${s.id}`);
     const p = await get(`/${dir}benchmarks-everyday-${s.id}.html`);
     pages++;
     const pt = text(p.body), rows = d.results.filter((r) => r.scenario_id === s.id);
     check(p.status === 200, `${dir}${s.id}: HTTP ${p.status}`);
     check(pt.includes(s.instruction), `${dir}${s.id}: instruction missing`);
-    check(p.body.includes('"@type":"Dataset"') && p.body.includes('"@type":"VideoObject"') && p.body.includes(s.video_url), `${dir}${s.id}: JSON-LD incomplete`);
+    check(p.body.includes('"@type":"Dataset"') && p.body.includes('"@type":"VideoObject"') && p.body.includes(s.video_url) && p.body.includes('"duration":"PT'), `${dir}${s.id}: JSON-LD incomplete`);
     check(!PRIVATE.test(p.body), `${dir}${s.id}: private text ${p.body.match(PRIVATE)?.[0]}`);
     for (const r of rows) {
       check(pt.includes(unit(dir, r.time_label)), `${dir}${s.id}: ${r.tool} time ${r.time_label} missing`);
       check(pt.includes(r.version) && pt.includes(r.model), `${dir}${s.id}: ${r.tool} version or model missing`);
     }
     if (!dir) {
-      const vr = await fetch(s.video_url, { method: "HEAD" }).then((x) => ({ status: x.status, type: x.headers.get("content-type") }), () => null);
+      const vr = videoHead.get(s.video_url) ?? await fetch(s.video_url, { method: "HEAD" }).then((x) => ({ status: x.status, type: x.headers.get("content-type") }), () => null);
       check(vr?.status === 200 && /video\/mp4/.test(vr.type ?? ""), `${s.id}: video ${s.video_url} HTTP ${vr?.status} ${vr?.type}`);
       const pr = await get(new URL(s.poster_url).pathname, true);
       check(pr.status === 200, `${s.id}: poster HTTP ${pr.status}`);

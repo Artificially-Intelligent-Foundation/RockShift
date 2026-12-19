@@ -52,6 +52,9 @@ const EN = {
   data: "Data for agents and scripts",
   dataText: "Every number on this page, per take, with versions, models, input route, readback, video URL and page URL:",
   videos: "Videos",
+  demos: "All 10 tests on video",
+  demosSub: "One real run per tool, side by side at real speed (not sped up). Videos load and play while on screen and pause when scrolled away.",
+  detailsLink: "Details & readback →",
   videoNote: (src) => `One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip:${src ? ` ${src}.` : ""}`,
   instruction: "Instruction (verbatim, the same for all three tools)",
   readback: "What the readback checks",
@@ -67,7 +70,7 @@ const EN = {
   prev: "Previous task", next: "Next task",
   taskTitle: (t) => `${t} · OpenSkydive vs Skydive vs Freefall`,
   taskDesc: (t, inst, line) => `${t}: "${inst}" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. ${line}`,
-  taskLine: (rows) => rows.map((r) => `${r.name} ${r.pass ? "PASS" : "FAIL"} ${s(r.seconds)}`).join(", ") + ".",
+  taskLine: (rows) => rows.map((r) => `${r.name} ${r.pass ? "PASS" : "FAIL"} ${r.label ?? s(r.seconds)}`).join(", ") + ".",
   scen: {
     "dark-mode": ["Turn on Dark Mode", "`defaults read -g AppleInterfaceStyle` returns Dark."],
     "game-2048": ["Play 2048 in Chrome", "The local 2048 page counted at least 20 arrow keys (shown in its title)."],

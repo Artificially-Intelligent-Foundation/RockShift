@@ -102,6 +102,8 @@
    "clip": "dark-mode-c1afb5da",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/dark-mode-c1afb5da.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/dark-mode-c1afb5da.jpg",
+   "duration_seconds": 14.2,
+   "duration": "PT14S",
    "results": [
     {
      "tool": "osd",
@@ -162,6 +164,8 @@
    "clip": "game-2048-740b2111",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/game-2048-740b2111.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/game-2048-740b2111.jpg",
+   "duration_seconds": 93.3,
+   "duration": "PT1M33S",
    "results": [
     {
      "tool": "osd",
@@ -222,6 +226,8 @@
    "clip": "html-page-e0e3e753",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/html-page-e0e3e753.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/html-page-e0e3e753.jpg",
+   "duration_seconds": 184,
+   "duration": "PT3M4S",
    "results": [
     {
      "tool": "osd",
@@ -282,6 +288,8 @@
    "clip": "pages-letter-18427f37",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pages-letter-18427f37.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/pages-letter-18427f37.jpg",
+   "duration_seconds": 15.6,
+   "duration": "PT16S",
    "results": [
     {
      "tool": "osd",
@@ -342,6 +350,8 @@
    "clip": "keynote-chart-43ff5b58",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/keynote-chart-43ff5b58.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/keynote-chart-43ff5b58.jpg",
+   "duration_seconds": 184.8,
+   "duration": "PT3M5S",
    "results": [
     {
      "tool": "osd",
@@ -402,6 +412,8 @@
    "clip": "quicktime-scrub-490f7077",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/quicktime-scrub-490f7077.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/quicktime-scrub-490f7077.jpg",
+   "duration_seconds": 184.2,
+   "duration": "PT3M4S",
    "results": [
     {
      "tool": "osd",
@@ -462,6 +474,8 @@
    "clip": "shortcuts-build-6a5a5cbf",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-6a5a5cbf.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/shortcuts-build-6a5a5cbf.jpg",
+   "duration_seconds": 184.2,
+   "duration": "PT3M4S",
    "results": [
     {
      "tool": "osd",
@@ -522,6 +536,8 @@
    "clip": "rename-files-810fd609",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/rename-files-810fd609.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/rename-files-810fd609.jpg",
+   "duration_seconds": 184.2,
+   "duration": "PT3M4S",
    "results": [
     {
      "tool": "osd",
@@ -582,6 +598,8 @@
    "clip": "pdf-to-sheet-9ee351c2",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pdf-to-sheet-9ee351c2.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/pdf-to-sheet-9ee351c2.jpg",
+   "duration_seconds": 184.3,
+   "duration": "PT3M4S",
    "results": [
     {
      "tool": "osd",
@@ -642,6 +660,8 @@
    "clip": "reminder-74a5035f",
    "video_url": "https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/reminder-74a5035f.mp4",
    "poster_url": "https://openskydive.bot/assets/bench/everyday/reminder-74a5035f.jpg",
+   "duration_seconds": 184,
+   "duration": "PT3M4S",
    "results": [
     {
      "tool": "osd",
@@ -2038,7 +2058,7 @@
   "chip": "Apple M5 Ultra",
   "memory_gb": 96,
   "node": "v25.9.0",
-  "scripts_commit": "e66184c8a9f22130e5194895a0a2dffa9281526c"
+  "scripts_commit": "7a930769e9be8105caf346eaa48967f7f5760f04"
  },
  "reproduce": {
   "harness": "https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare-video",

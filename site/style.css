@@ -227,3 +227,28 @@ main { overflow-x: clip; } /* stage glows reach past the page edge on phones */
   .stage figcaption { padding: 0 12px; }
   .band-inner { padding: 48px 18px; }
 }
+
+/* Everyday benchmark per-task demo cards (benchmarks-everyday.html). */
+.bench-demos { display: grid; gap: 28px; margin-top: 28px; }
+.bench-demo { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+.bench-demo-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.bench-demo-head h3 { font-size: 20px; }
+.bench-demo-head h3 a { text-decoration: none; }
+.bench-demo-head h3 a:hover { text-decoration: underline; text-decoration-color: var(--orange); }
+.bench-demo-link { font-size: 14px; white-space: nowrap; }
+.bench-inst { margin: 12px 0 0; padding: 10px 14px; background: var(--chip); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.bench-inst code { overflow-wrap: anywhere; word-break: break-word; }
+.bench-results { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bench-results li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 13px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 4px; }
+.bench-tool { color: var(--muted); font-size: 12px; }
+.bench-score { color: var(--text); }
+.bench-meta { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.bench-video { margin: 16px 0 0; }
+.bench-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; border: 1px solid var(--line); background: #000; }
+@media (max-width: 720px) {
+  .bench-results { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .bench-demo { padding: 16px; }
+  .bench-demo-head h3 { font-size: 18px; }
+}
