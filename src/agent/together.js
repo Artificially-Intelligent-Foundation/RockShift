@@ -14,7 +14,7 @@ export const TOGETHER_TOOL = {
     "Use it when the user wants several things done at once or asks for several mice or cursors. Each plan takes act's fields (app, steps, until, " +
     "timeout_ms, screenshot, state, max_width). Plans on different apps run together; on one app, plans of only pointer steps (clicks by [x, y], " +
     "drag, shift, locate_click, wait, jianying) or Excel content steps (write, chart, note, icon) run together with their gestures alternating, and a plan that types, presses keys or clicks element indices " +
-    "waits its turn there. Returns each plan's result under its cursor name.",
+    "waits its turn there. Returns each plan's result under its cursor name. Guide: GET /guides/act_together/agent.md.",
   inputSchema: {
     type: "object", required: ["plans"],
     properties: {

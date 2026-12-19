@@ -44,7 +44,7 @@ export const TOOLS = [
     description: "Return an app's full accessibility tree (element indices usable by act), optionally with a screenshot. " +
       "When the tree has no content (WeChat, canvases, games) it adds the window's text, recognized on the Mac, " +
       "with each line's pixel for act {click: [x, y]}; ocr forces it on or off. A hidden app or closed main window is " +
-      "reopened in the background. Background only: focus and pointer never move.",
+      "reopened in the background. Background only: focus and pointer never move. Guide: GET /guides/observe/agent.md (index: GET /guides).",
     inputSchema: { type: "object", required: ["app"], properties: { app: APP, screenshot: { type: "boolean" }, ocr: { type: "boolean" }, max_width: MAX_WIDTH } },
   },
   {
@@ -72,7 +72,8 @@ export const TOOLS = [
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
       "WeChat logs the account out after background input, so a WeChat plan runs in the foreground: WeChat comes to the front, then the previous front app, the pointer and the clipboard come back. " +
       "It takes only {click: [x, y]}, {locate_click}, {type} (pasted, so Chinese works), {key} and {wait}; any other step refuses the whole plan. Send only what the user asked to send, to the chat they named: give window (that chat's own window title, from observe) so the keys go there, or check the chat title on a screenshot first. " +
-      "Returns per-step timings, the AX tree after the plan (see state), and a screenshot when asked or on failure.",
+      "Returns per-step timings, the AX tree after the plan (see state), and a screenshot when asked or on failure. " +
+      "Guides: GET /guides/act/agent.md (also /guides/jianying/agent.md, /guides/sheet/agent.md, /guides/draw/agent.md, /guides/shift/agent.md; index: GET /guides).",
     inputSchema: {
       type: "object", required: ["app", "steps"],
       properties: {
