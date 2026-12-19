@@ -2,6 +2,16 @@
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
 
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest"><img src="https://img.shields.io/github/v/release/Mars-CRM-Agent/OpenSkydive" alt="Latest release"></a>
+  <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/stargazers"><img src="https://img.shields.io/github/stars/Mars-CRM-Agent/OpenSkydive" alt="GitHub stars"></a>
+  <img src="https://img.shields.io/badge/Node.js-20%2B-339933" alt="Node.js 20+">
+  <img src="https://img.shields.io/badge/MCP-HTTP%20%26%20stdio-111827" alt="MCP: HTTP & stdio">
+  <img src="https://img.shields.io/badge/macOS-14%2B-000000" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Windows%2011-preview-0078D6" alt="Windows 11 preview">
+</p>
+
 <p align="center"><b>macOS</b> (available) · <b>Windows 11</b> (preview) · MCP computer use for any AI agent</p>
 
 <p align="center"><img src="docs/images/demo-jianying-five-cursors-en.gif" width="720" alt="Five named cursors place clips on the CapCut timeline; the view pushes in on all five dragging clips at once, then pulls back"><br><sub>Said to the command bar: “Use five mouse cursors to edit yesterday’s video in CapCut”. Five cursors (Voice, Music, SFX, Transitions, Accents) put the clips on one timeline; the close-up shows all five dragging at once, at real speed. A real Retina 2× recording; the first part is sped up.</sub></p>
@@ -53,6 +63,15 @@ returns once, with timings and the final state.
   requests. Browsers, password managers and terminals are never approved for control.
   `OPENSKYDIVE_TOKEN` adds a bearer token.
 
+## Usage paths
+
+| Path | Best for | Includes |
+|---|---|---|
+| **macOS desktop app** ([download](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg)) | Everyday macOS use with voice, HUD and MCP | Signed & notarized app, menu bar, Ctrl+Space command bar, native helper (`OpenSkydiveNative.app`), local MCP service (`127.0.0.1:18790/mcp`) and built-in agent |
+| **Windows 11** ([installer](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe) · preview) | Preview background control on Windows 11 | Local service, MCP endpoint, Rust UIA/Win32 helper (`native-win/`, [contract](docs/windows-executor.md)) and Antigravity command-bar decider |
+| **Headless CLI / source** (`openskydive serve` / `mcp`) | Developers wiring OpenSkydive into existing agents | HTTP (`127.0.0.1:18790/mcp`) and stdio MCP server, bring-your-own local or OpenAI-compatible vision model, no account required |
+| **Optional hosted plan** ([pricing](https://openskydive.bot/pricing.html)) | Zero local GPU or API-key setup | Hosted vision model credits, redacted support log upload and opt-in cross-Mac memory; MCP agent access stays free on every plan |
+
 ## Highlights
 
 ### Background mode (default)
@@ -84,8 +103,8 @@ without. Live video needs a Live model: chat models, local Qwen4 included, get a
 ### Multi-agent access
 
 Any MCP client connects over HTTP (`http://127.0.0.1:18790/mcp`) or stdio (`openskydive mcp`).
-Nine clients have been connected and checked end to end; see [Supported platforms](#supported-platforms).
-Several agents can work at the same time:
+Twelve clients have been connected and checked end to end; see [Supported platforms](#supported-platforms)
+and [Connect your agent](#connect-your-agent). Several agents can work at the same time:
 
 - One queue orders every agent's requests, with a lane per app. Requests on different apps run at
   the same time. On one app, pointer-only plans share the lane, and typing, keys or element indices
@@ -206,10 +225,18 @@ Settings: shortcuts, the model provider and the agents connected to the service.
 | OpenClaw | Open-source agent | Verified 2026-12-16 |
 | Hermes Agent | Open-source agent | Verified 2026-12-16 |
 | Cindy | Open-source desktop app | Verified 2026-12-16 |
+| Orca | Agent workspace (plugin) | Verified 2026-12-16 |
+| Mars (MarsDataAI) | Cloud assistant (macOS helper) | Verified 2026-12-16 |
 | Codex CLI, Grok CLI, Antigravity | Terminal agent, agent IDE | Standard MCP config |
 | Any other MCP client | HTTP or stdio | Open protocol |
 
-Configuration lines for each client are in [Connect an agent](#connect-an-agent).
+Configuration lines and per-client guides are in [Connect your agent](#connect-your-agent).
+
+## Built on OpenSkydive
+
+- **[Mars (MarsDataAI)](docs/clients/mars.md)** — Cloud assistant whose macOS background helper connects to local OpenSkydive over MCP and `POST /agent/task`, with per-computer opt-in and user confirmation gates before sensitive actions.
+- **[Orca plugin (`mars-crm-agent.openskydive`)](docs/clients/orca.md)** — Declarative community-catalog plugin ([source](https://github.com/Mars-CRM-Agent/openskydive-orca)) that registers OpenSkydive's MCP endpoint for every agent Orca launches.
+- **Command-bar deciders ([Claude Code](docs/clients/claude-code-channel.md) · [Antigravity](docs/clients/antigravity.md))** — Hand command-bar tasks to a live Claude Code (`openskydive claude`) or Antigravity (`openskydive antigravity`) session over the local channel bridge, with the built-in planner as fallback.
 
 ## Measured (macOS, M5 Ultra, 2026-12-15)
 
@@ -267,7 +294,7 @@ node bin/openskydive.js serve           # app service on http://127.0.0.1:18790/
 node test/e2e-http.js                   # end-to-end check on Calculator (macOS)
 ```
 
-On Windows 11, build the helper once, then run the same commands from your desktop session (not over SSH: a
+On Windows 11, download [OpenSkydive-Setup.exe](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe), or build the helper once from source and run the same commands from your desktop session (not over SSH: a
 non-interactive session sees no windows) at normal integrity. The config lives in `%APPDATA%\OpenSkydive\config.json`,
 logs and state in `%LOCALAPPDATA%\OpenSkydive`.
 
@@ -277,27 +304,37 @@ node bin/openskydive.js doctor                # helper, desktop session, integri
 node test/e2e-win.js                          # end-to-end check on Calculator (Windows)
 ```
 
-## Connect an agent
+## Connect your agent
 
-| Agent | Registration |
-|---|---|
-| Claude Code | `claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp` |
-| Codex CLI | `~/.codex/config.toml`: `[mcp_servers.openskydive]` with `url = "http://127.0.0.1:18790/mcp"` |
-| Grok CLI | `~/.grok/config.toml`: `[mcp_servers.openskydive]` with `url = "http://127.0.0.1:18790/mcp"` |
-| Antigravity | `~/.gemini/config/mcp_config.json`: `"openskydive": {"url": "http://127.0.0.1:18790/mcp"}` |
-| DeepSeek Harness (`dsh`) | `~/.dsh/cordis.patch.yml`: insert a `@deepseek-ai/dsh-mcp-client` entry with `transport: streamable-http` and `url: http://127.0.0.1:18790/mcp` ([guide](docs/clients/deepseek-harness.md)) |
-| OpenCode | `~/.config/opencode/opencode.json`: `mcp.servers.openskydive` with `"type": "remote"` and `"url": "http://127.0.0.1:18790/mcp"` ([guide](docs/clients/opencode.md)) |
-| Orca | Install the plugin [mars-crm-agent.openskydive](https://github.com/Mars-CRM-Agent/openskydive-orca) from the community catalog; it adds `openskydive` for every agent Orca launches ([guide](docs/clients/orca.md)) |
-| Oh My Pi (`omp`) | `~/.omp/agent/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}` ([guide](docs/clients/oh-my-pi.md)) |
-| OpenClaw | `openclaw mcp add openskydive --url http://127.0.0.1:18790/mcp --transport streamable-http` (saves `mcp.servers.openskydive` in `~/.openclaw/openclaw.json`) ([guide](docs/clients/openclaw.md)) |
-| Hermes Agent | `~/.hermes/config.yaml`: `mcp_servers.openskydive` with `url: "http://127.0.0.1:18790/mcp"` and header `X-OpenSkydive-Client: hermes-agent` ([guide](docs/clients/hermes-agent.md)) |
-| Cindy (desktop) | Settings → Tools → External tools → Add MCP server: HTTP, `http://127.0.0.1:18790/mcp` (or ask Cindy to open the form) ([guide](docs/clients/cindy.md)) |
-| WorkBuddy (desktop) | `~/.workbuddy-ai/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`, then Trust it under Custom connectors ([guide](docs/clients/workbuddy.md)) |
-| 豆包工作 / Doubao (desktop) | 插件 · 技能 → 添加 → 新建自定义连接器: HTTP, `http://127.0.0.1:18790/mcp` ([guide](docs/clients/doubao.md)) |
-| Grok Bot (desktop) | No local connector (its connectors run on Grok's servers); it calls the endpoint with curl through "Execution on this computer" ([guide](docs/clients/grok-bot.md)) |
-| Any stdio-only client | command `node /path/to/OpenSkydive/bin/openskydive.js mcp` |
+Every MCP client connects to `http://127.0.0.1:18790/mcp` (Streamable HTTP) or runs `openskydive mcp` (stdio).
+
+| Agent | Transport / Mode | Registration | Guide |
+|---|---|---|---|
+| Claude Code | HTTP MCP · decider | `claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp` (or `openskydive claude` for the command bar) | [claude-code-channel.md](docs/clients/claude-code-channel.md) |
+| Antigravity (`agy`) | HTTP MCP · decider | `~/.gemini/config/mcp_config.json`: `"openskydive": {"url": "http://127.0.0.1:18790/mcp"}` (or `openskydive antigravity` for the command bar) | [antigravity.md](docs/clients/antigravity.md) |
+| Codex CLI | HTTP MCP | `~/.codex/config.toml`: `[mcp_servers.openskydive]` with `url = "http://127.0.0.1:18790/mcp"` | Standard MCP |
+| Grok CLI | HTTP MCP | `~/.grok/config.toml`: `[mcp_servers.openskydive]` with `url = "http://127.0.0.1:18790/mcp"` | Standard MCP |
+| DeepSeek Harness (`dsh`) | HTTP MCP | `~/.dsh/cordis.patch.yml`: add `@deepseek-ai/dsh-mcp-client` with `transport: streamable-http` and `url: http://127.0.0.1:18790/mcp` | [deepseek-harness.md](docs/clients/deepseek-harness.md) |
+| OpenCode | HTTP MCP | `~/.config/opencode/opencode.json`: `mcp.servers.openskydive` with `"type": "remote"` and `"url": "http://127.0.0.1:18790/mcp"` | [opencode.md](docs/clients/opencode.md) |
+| Orca | Plugin (HTTP MCP) | Install [mars-crm-agent.openskydive](https://github.com/Mars-CRM-Agent/openskydive-orca) from the community catalog | [orca.md](docs/clients/orca.md) |
+| Oh My Pi (`omp`) | HTTP MCP | `~/.omp/agent/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}` | [oh-my-pi.md](docs/clients/oh-my-pi.md) |
+| OpenClaw | HTTP MCP | `openclaw mcp add openskydive --url http://127.0.0.1:18790/mcp --transport streamable-http` | [openclaw.md](docs/clients/openclaw.md) |
+| Hermes Agent | HTTP MCP | `~/.hermes/config.yaml`: `mcp_servers.openskydive` with `url: "http://127.0.0.1:18790/mcp"` and header `X-OpenSkydive-Client: hermes-agent` | [hermes-agent.md](docs/clients/hermes-agent.md) |
+| Cindy (desktop) | HTTP MCP | Settings → Tools → External tools → Add MCP server: HTTP, `http://127.0.0.1:18790/mcp` | [cindy.md](docs/clients/cindy.md) |
+| WorkBuddy (desktop) | HTTP MCP | `~/.workbuddy-ai/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`, then Trust under Custom connectors | [workbuddy.md](docs/clients/workbuddy.md) |
+| 豆包工作 / Doubao (desktop) | HTTP MCP | 插件 · 技能 → 添加 → 新建自定义连接器: HTTP, `http://127.0.0.1:18790/mcp` | [doubao.md](docs/clients/doubao.md) |
+| Grok Bot (desktop) | Local curl | Calls `http://127.0.0.1:18790/mcp` through "Execution on this computer" (cloud connectors cannot reach localhost) | [grok-bot.md](docs/clients/grok-bot.md) |
+| Mars (MarsDataAI) | HTTP MCP · task API | Settings → Connected Platforms → **Allow Mars to control this computer** (macOS helper) | [mars.md](docs/clients/mars.md) |
+| Any stdio-only client | stdio MCP | Command `node /path/to/OpenSkydive/bin/openskydive.js mcp` | Standard MCP |
 
 Set `OPENSKYDIVE_TOKEN` to require `Authorization: Bearer <token>` on the HTTP endpoint.
+
+Both `observe` and `act` return `structuredContent` (with matching `outputSchema`) alongside `content`.
+The default output mode `compatible` keeps the full payload in both `content[0].text` and
+`structuredContent` so text-only clients continue working unchanged. For clients that read
+`structuredContent` directly and want to avoid duplicate payloads, set `mcpOutputMode: "compact"` in
+`config.json` or `OPENSKYDIVE_MCP_OUTPUT_MODE=compact` (deployment-wide): `structuredContent` keeps
+the full result while `content[0].text` holds a short notice (or error summary, with `isError` kept).
 
 ## Models
 
@@ -385,6 +422,19 @@ default, or Ollama, LM Studio, vLLM, llama.cpp or a hosted open-model gateway.
 
 The HTTP API, its events, the agent settings and multi-target grounding are described in
 [docs/built-in-agent.md](docs/built-in-agent.md).
+
+## Documentation
+
+- [Reproduce the README demos](docs/reproduce-demos.md) — install steps, prompts and five-cursor Excel script
+- [Benchmarks and methodology](docs/benchmarks.md) — every published metric, raw results and how to rerun
+- [Built-in agent & HTTP API](docs/built-in-agent.md) — `/agent`, `/agent/steer`, `/agent/stop`, SSE events and Live video
+- [Task API (`POST /agent/task`)](docs/agent-task.md) — scoped multi-step tasks with confirmation gates
+- [Vision models](docs/models.md) — local Qwen4, Ollama, LM Studio, OpenRouter and coordinate conventions
+- [macOS native executor](docs/native-executor.md) — `OpenSkydiveNative.app` architecture and known exceptions
+- [Windows 11 executor](docs/windows-executor.md) — `openskydive-native.exe` contract and current limits
+- [Account and hosted plans](docs/account.md) — sign-in flow, device tokens, logs and server API
+- [Run traces](docs/run-traces.md) & [usage log](docs/usage-log.md) — debugging runs and inspecting activity
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Notice](NOTICE.md)
 
 ## Roadmap
 
