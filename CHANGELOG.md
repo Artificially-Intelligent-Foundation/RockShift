@@ -3,6 +3,18 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.23](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.23) - 2026-12-19
+
+### What's New
+
+- **WeChat Pay and Alipay choice for CNY checkout**: When buying a plan in CNY and the server offers WeChat Pay alongside Alipay, both the macOS and Windows apps let you choose between WeChat Pay and Alipay before opening checkout in the browser.
+
+### Improvements
+
+- Pass the selected payment `method` through `/account/checkout` only when provided, preserving existing checkout behavior when the server does not advertise multiple CNY methods.
+- Added localized payment chooser strings in English, Simplified Chinese, and Traditional Chinese across macOS and Windows.
+- Clicking Top up from the credits strip opens the plans dialog when CNY offers a WeChat Pay / Alipay choice so users can pick their payment method.
+
 ## [v0.1.22](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.22) - 2026-12-19
 
 ### What's New
