@@ -113,8 +113,16 @@ final class PointerDriver: NSObject, BackgroundPointer {
             windowFrame: windowFrame,
             frameSize: frameSize
         )
-        // CGEventPostToPid drops scrollWheel events for background windows on macOS 27;
-        // use bounded AXScrollArea / scrollbar manipulation instead.
+        // Explicit `route: "skylight"` uses SkyLight wheel scroll first; otherwise prefer bounded
+        // AXScrollArea / scrollbar manipulation and fall back to SkyLight wheel scroll for surfaces
+        // without an accessible scrollbar (WKWebView, Tauri, Electron webviews, Catalyst lists).
+        if InputRoute.requested == "skylight",
+           SkyLightScroll.scroll(
+               pid: pid, windowID: windowID, global: resolved.global,
+               local: resolved.localTopLeft, direction: direction, pages: pages
+           ) {
+            return
+        }
         if AXPointerFallback.performScroll(
             pid: pid,
             windowID: windowID,
@@ -124,8 +132,15 @@ final class PointerDriver: NSObject, BackgroundPointer {
         ) {
             return
         }
+        if InputRoute.requested != "public",
+           SkyLightScroll.scroll(
+               pid: pid, windowID: windowID, global: resolved.global,
+               local: resolved.localTopLeft, direction: direction, pages: pages
+           ) {
+            return
+        }
         throw NativeError.needsFocus(
-            "background scroll requires an accessible AXScrollArea/scrollbar (CGEventPostToPid drops scrollWheel on macOS 27)"
+            "background scroll requires an accessible AXScrollArea/scrollbar or SkyLight wheel route (CGEventPostToPid drops scrollWheel on macOS 27)"
         )
     }
 }

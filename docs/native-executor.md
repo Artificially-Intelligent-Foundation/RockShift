@@ -76,9 +76,10 @@ land on the exact point. The 2026-12-16 brief-focus exception (`ElectronFocus`, 
 `focusMs`) stays only as the automatic fallback when SkyLight is unavailable or lands nothing, or when a request
 explicitly passes `route: "public"`. No other app class takes focus.
 
-`click`, `type` and `key` take an optional `route`: omitted defaults to `skylight` for Electron targets (when
-available) and `public` for others; `route: "public"` forces the public `CGEventPostToPid` / `ElectronFocus` path;
-`route: "skylight"` requests SkyLight for any target.
+`click`, `type`, `key` and `scroll` take an optional `route`: omitted defaults to `skylight` for Electron targets (when
+available) and `public` for others (with `scroll` trying AX scroll first and falling back to SkyLight wheel scroll
+for WKWebView/Tauri/Electron views without an AX scrollbar); `route: "public"` forces the public `CGEventPostToPid` / `ElectronFocus` path;
+`route: "skylight"` requests SkyLight first for any target.
 
 ## ActionResult contract
 

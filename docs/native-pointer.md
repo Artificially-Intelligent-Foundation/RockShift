@@ -71,8 +71,9 @@ Implemented behind `BackgroundPointer` (`@objc(OSDPointerDriver) final class Poi
 2. **Drag**:
    - Uses **`nsevent-win`** interpolated `leftMouseDown` → `leftMouseDragged` (with `mouseEventDeltaX`/`Y`) → `leftMouseUp`. Never moves the real pointer or steals focus. (Canvas/PencilKit surfaces that reject inactive drag require foreground input.)
 3. **Scroll**:
-   - Uses bounded **AX-tree `AXScrollArea`** (`AXScroll*ByPage` actions or `AXVerticalScrollBar`/`AXHorizontalScrollBar` `AXValue` adjustment).
-   - If the target window has no accessible `AXScrollArea`/scrollbar at the point, throws `needs-focus: background scroll requires an accessible scroll area (CGEventPostToPid drops scrollWheel on macOS 27)` rather than silently succeeding.
+   - Uses bounded **AX-tree `AXScrollArea`** (`AXScroll*ByPage` actions or `AXVerticalScrollBar`/`AXHorizontalScrollBar` `AXValue` adjustment) first.
+   - When the target window has no accessible `AXScrollArea`/scrollbar (WKWebView, Tauri, Electron webviews, Catalyst lists) and `SkyLight.available` (unless `route: "public"` is forced), falls back to **`SkyLightScroll`** (`Pointer/SkyLightScroll.swift`): per-process activation record, stamped `mouseMoved`, and pixel-unit `scrollWheel` ticks posted via `SLEventPostToPid` with fields 40/51/91/92 and `CGEventSetWindowLocation`. Passing `route: "skylight"` on `scroll` tries `SkyLightScroll` first.
+   - If neither AX scroll nor SkyLight is available, throws `needs-focus`.
 
 ## SkyLight route (`route: "skylight"`, default for Electron)
 
