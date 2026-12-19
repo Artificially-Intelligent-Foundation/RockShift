@@ -9,7 +9,7 @@ namespace OpenSkydive.CommandBar;
 /// Refractive liquid glass for the command bar's windows, after macOS <c>glassEffect</c>: the WinUI.LiquidGlass
 /// HLSL material (Snell refraction on a curved bezel, dispersion, blur) over a live copy of the desktop that
 /// <see cref="DesktopFeed"/> puts under the glass. On by default; <c>OPENSKYDIVE_LIQUID_GLASS=0</c>, or a system
-/// without borderless screen capture, keeps the blur-only <see cref="HudBackdrop"/>.
+/// without borderless window capture or the Magnification API, keeps the blur-only <see cref="HudBackdrop"/>.
 /// </summary>
 static class LiquidGlass
 {
@@ -25,6 +25,7 @@ static class LiquidGlass
         try
         {
             if (!GraphicsCaptureSession.IsSupported()) return false;
+            if (!MagnifierSource.TryInitialize()) return false;
             // The material's native DLLs need the Visual C++ runtime (shipped beside the exe by build.ps1).
             foreach (var dll in new[] { "WinUI.Composition.Hlsl.dll", "WinUI.LiquidGlass.dll" })
                 if (!System.Runtime.InteropServices.NativeLibrary.TryLoad(Path.Combine(AppContext.BaseDirectory, dll), out _)) return false;
@@ -51,14 +52,11 @@ static class LiquidGlass
     /// </summary>
     public static readonly Windows.UI.Color BlobTint = Windows.UI.Color.FromArgb(115, 41, 41, 41);
 
-    /// <summary>Turns liquid glass off for windows made after this (capture refused); they keep the blur backdrop.</summary>
-    public static void Disable() => enabled = false;
-
     /// <summary>The command bar's dark glass (Glass.swift darkGlass, grey 0.16) as refractive material.</summary>
     public static Brush Dark(double radius) => new LiquidGlassBrush
     {
         CornerRadius = radius,
-        BlurRadius = 6,
+        BlurRadius = 18,
         Saturation = 1.5,
         // The bar's pills are 36-56 DIP tall: a narrow bezel keeps the bending at the rim, as macOS does, instead of
         // lensing the whole pill.
@@ -71,7 +69,8 @@ static class LiquidGlass
         InnerShadowStrength = 0,
         TintRed = 41 / 255.0, TintGreen = 41 / 255.0, TintBlue = 41 / 255.0,
         // macOS tints liquid glass far more lightly than a 0.78 alpha blend: over a light window its dark bar reads
-        // mid-grey with the content bending at the edge (capture 2026-12-19). 0.45 with a 6 DIP blur keeps that look and the output card readable over busy windows.
+        // mid-grey with the content bending at the edge (capture 2026-12-19). 0.45 keeps that look; an 18 DIP blur
+        // keeps the output card readable over busy windows (founder 2026-12-19).
         TintOpacity = 0.45,
         FallbackColor = HudGlass.Tint,
     };
@@ -80,7 +79,7 @@ static class LiquidGlass
     public static Brush Frost(double radius) => new LiquidGlassBrush
     {
         CornerRadius = radius,
-        BlurRadius = 6,
+        BlurRadius = 18,
         Saturation = 1.5,
         RefractionStrength = 0,
         DispersionStrength = 0,

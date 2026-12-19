@@ -58,7 +58,7 @@ sealed class LiquidLayer
     /// <summary>Cuts the window to these rounded rectangles (window pixels), grown by the reach.</summary>
     public void SetShapes(IReadOnlyList<(Rect Rect, float Radius)> shapes, double rasterScale)
     {
-        DesktopFeed.Reconcile(); // a window that just showed gets its exclusion and capture at once
+        DesktopFeed.Reconcile(); // a window that just showed starts its backdrop at once
         var reach = (int)Math.Round(Reach * Math.Max(rasterScale, 0.5));
         var key = string.Join(";", shapes.Select(s => $"{s.Rect.X},{s.Rect.Y},{s.Rect.Width},{s.Rect.Height},{s.Radius}"));
         if (key == regionKey) return;
