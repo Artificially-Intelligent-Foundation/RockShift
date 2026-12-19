@@ -11,7 +11,7 @@ enum AgentEvent {
     case status(runID: String?, state: String, message: String?)
     case step(runID: String?, agentID: String?, agent: String?, app: String?, action: String?, label: String?, point: CGPoint?)
     case text(runID: String?, delta: String)
-    /// `code`: "no_model" when signed out with no usable model, "no_plan" when signed in without a trial or plan (src/agent/delegate.js noAgent).
+    /// `code`: "no_model" when signed out with no usable model, "no_plan" when signed in without a trial or plan, "no_agent" in MCP-only mode with no decider attached (src/agent/delegate.js noAgent).
     case final(runID: String?, ok: Bool, text: String, code: String? = nil)
 }
 
@@ -120,13 +120,15 @@ struct AgentClient {
         case "text", "delta":
             return .text(runID: run, delta: (o["delta"] ?? o["text"]) as? String ?? "")
         case "final", "done", "answer":
-            // code "no_model": signed out with no usable model; "no_plan": signed in without a trial or plan
-            // (src/agent/delegate.js noAgent). Both are shown in the UI language.
+            // code "no_model": signed out with no usable model; "no_plan": signed in without a trial or plan;
+            // "no_agent": MCP-only mode with no decider attached (src/agent/delegate.js noAgent). Shown in UI language.
             let code = o["code"] as? String
             let text = code == "no_model"
                 ? String(ui: "No model is set up yet. Sign in under Settings › Account to use the free hosted model, or add a model under Settings › Model.")
                 : code == "no_plan"
                 ? String(ui: "Your account has no active plan, so the hosted model is off. Choose a plan under Settings › Account, or add a model under Settings › Model.")
+                : code == "no_agent"
+                ? String(ui: "No agent is connected to the command bar. Connect one over MCP (for Claude Code: openskydive claude), or switch to Auto or Built-in planner in the Agent menu.")
                 : (o["text"] ?? o["answer"]) as? String ?? ""
             return .final(runID: run, ok: o["ok"] as? Bool ?? true, text: text, code: code)
         default:
