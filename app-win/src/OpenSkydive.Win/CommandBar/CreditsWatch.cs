@@ -1,0 +1,115 @@
+using Microsoft.UI.Dispatching;
+using OpenSkydive.Win.Settings;
+using OpenSkydive.Win.Shell;
+
+namespace OpenSkydive.CommandBar;
+
+/// <summary>
+/// The credits left on the account's plan, for the strip under the command bar (CreditsStrip), as the macOS
+/// CreditsWatch.swift. Below half of the plan's credits the strip offers a top-up (the same plan bought again adds its
+/// credits to what is left, docs/account.md "Plans") and the plans dialog. The service re-reads the account from the
+/// server only when asked, so this asks: when the bar opens (at most once a minute) and every 5 minutes.
+/// </summary>
+public static class CreditsWatch
+{
+    /// <summary>The strip shows below this share of the plan's credits.</summary>
+    public const double Threshold = 0.5;
+    /// <summary>The strip and the gap above it (40 DIP capsule, 8 DIP gap).</summary>
+    public const double RowHeight = 48;
+
+    static DispatcherQueue? dispatcher;
+    static DispatcherQueueTimer? timer;
+    static DateTime lastRefresh = DateTime.MinValue;
+    static List<AccountPlan> plans = [];
+
+    /// <summary>The share of the plan's credits left (0..1) while under the threshold and not hidden; null hides the strip.</summary>
+    public static double? Left { get; private set; }
+    public static AccountStatus Status { get; private set; } = AccountStatus.SignedOut;
+    public static bool Busy { get; private set; }
+    /// <summary>Opens Settings › Account with the plans dialog (ShellApp).</summary>
+    public static Action OpenPlans { get; set; } = () => { };
+    /// <summary>Raised on the UI thread when the strip's content changes.</summary>
+    public static event Action? Changed;
+
+    public static void Start(DispatcherQueue queue)
+    {
+        dispatcher = queue;
+        Poke(force: true);
+        if (timer is not null) return;
+        timer = queue.CreateTimer();
+        timer.Interval = TimeSpan.FromMinutes(5);
+        timer.Tick += (_, _) => Poke(force: true);
+        timer.Start();
+    }
+
+    /// <summary>The bar opened: re-read the account from the server unless that happened in the last minute.</summary>
+    public static async void Poke(bool force = false)
+    {
+        if (dispatcher is null || (!force && DateTime.UtcNow - lastRefresh < TimeSpan.FromMinutes(1))) return;
+        lastRefresh = DateTime.UtcNow;
+        try
+        {
+            var s = await AccountClient.Status();
+            Post(s);
+            if (s.SignedIn) Post(await AccountClient.Refresh());
+            if (plans.Count == 0 && Left is not null) { plans = await AccountClient.Plans(); Post(Status); }
+        }
+        catch { } // the service is starting or stopped: keep the last answer
+    }
+
+    static void Post(AccountStatus s)
+    {
+        if (dispatcher is { } q && !q.HasThreadAccess) q.TryEnqueue(() => Update(s));
+        else Update(s);
+    }
+
+    public static void Update(AccountStatus s)
+    {
+        Status = s;
+        Left = Share(s) is { } share && share < Threshold && !Dismissed(s, share) ? share : null;
+        Changed?.Invoke();
+    }
+
+    /// <summary>The share of the running plan's credits left, or null (signed out, no plan, no limit known).</summary>
+    public static double? Share(AccountStatus s) =>
+        s.SignedIn && s.Plan is not null && s.CreditsLimit is > 0 and var limit
+            ? Math.Clamp((limit - (s.CreditsUsed ?? 0)) / limit, 0, 1) : null;
+
+    /// <summary>Steps the strip comes back at after a dismiss: under half, a fifth, a twentieth, and used up.</summary>
+    public static int Band(double share) => share <= 0 ? 0 : share < 0.05 ? 5 : share < 0.2 ? 20 : 50;
+
+    static string Key(AccountStatus s, double share) => $"{s.PlanEndsAt ?? "-"}|{Band(share)}";
+    static bool Dismissed(AccountStatus s, double share) => AppPrefs.Shared.CreditsStripDismissed == Key(s, share);
+
+    public static void Dismiss()
+    {
+        if (Share(Status) is not { } share) return;
+        AppPrefs.Shared.CreditsStripDismissed = Key(Status, share);
+        AppPrefs.Shared.Save();
+        Left = null;
+        Changed?.Invoke();
+    }
+
+    /// <summary>The plan "Top up" buys: the running paid plan again, or Starter (the smallest) during the free trial.</summary>
+    public static string TopUpPlanId => Status.Plan is "starter" or "pro" or "max" ? Status.Plan : "starter";
+    public static AccountPlan? TopUpPlan => plans.FirstOrDefault(p => p.Id == TopUpPlanId);
+
+    /// <summary>Checkout for the top-up plan in the browser; the service watches the order and adds the credits once paid.</summary>
+    public static async void TopUp()
+    {
+        if (Busy) return;
+        Busy = true;
+        Changed?.Invoke();
+        try { AccountPane.Open(await AccountClient.CheckoutUrl(TopUpPlanId, AccountDialogs.Currency)); }
+        catch { OpenPlans(); }
+        finally { Busy = false; Changed?.Invoke(); }
+    }
+
+    /// <summary>A preview for captures (`--show credits`): 45% of a Pro plan left.</summary>
+    public static void Preview(double share = 0.45)
+    {
+        Status = AccountStatus.SignedOut with { SignedIn = true, Plan = "pro", CreditsUsed = 2690 * (1 - share), CreditsLimit = 2690 };
+        Left = share;
+        Changed?.Invoke();
+    }
+}

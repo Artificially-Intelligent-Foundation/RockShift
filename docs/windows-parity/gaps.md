@@ -205,3 +205,6 @@ which waits for the founder's decision.
 | # | Gap | Owner | Spec |
 |---|---|---|---|
 | R12-1 | Credits strip missing: below half of the plan's credits macOS shows a 40 pt capsule under the status row (ring, "45% of credits left", "Plans", a filled "Top up" capsule, ×) and the panel grows by 48 pt; Windows shows nothing. Reference: `--show credits` | WIN·命令栏 | docs/account.md "Credits strip", `CreditsStrip.swift` |
+
+R12-1 closed (2026-12-19): `CreditsWatch.cs` and `CreditsStrip.cs` draw the strip; `--show credits` captured on the ROG
+in en-US, zh-Hans and zh-Hant, and `--show credits-live` shows nothing for a signed-out account.

@@ -26,6 +26,11 @@ reports whether the app is usable. Keep this true: do not make the executor depe
 
 ## Rules
 
+- Platform parity (founder 2026-12-19): a feature driven by the account or the service (credits, plans, notices,
+  hosted models, Mars Voice, anything read from `/account` or the server) ships on macOS (`app/`) and Windows
+  (`app-win/`) in the same change, built and checked on both (the Windows build and captures on the ROG). Do not ship
+  it Mac-only with a gap entry; a gap entry is only for a platform limit, named with its evidence.
+
 - An agent setting up OpenSkydive for a user, or asked to show or reproduce the README demos (the pelican in
   Notes, five cursors in Excel or 剪映), follows `docs/reproduce-demos.md` step by step; keep it true when a
   demo's steps, prompts or measurements change.

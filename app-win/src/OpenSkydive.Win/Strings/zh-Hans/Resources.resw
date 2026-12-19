@@ -572,4 +572,13 @@
   <data name="Agent_NotReady" xml:space="preserve"><value>Windows 运行环境尚未就绪，请先检查权限与助手状态，避免浪费积分。</value></data>
   <data name="Onb_VoiceNoMicDetail" xml:space="preserve"><value>在上方输入一个任务，或点左侧示例旁的“试跑”。未点击前不会执行任何操作。</value></data>
   <data name="Onb_VoiceTypePlaceholder" xml:space="preserve"><value>输入一个任务，例如打开计算器…</value></data>
+  <data name="Credits_Plans" xml:space="preserve"><value>套餐</value></data>
+  <data name="Credits_TopUp" xml:space="preserve"><value>充值</value></data>
+  <data name="Credits_PlansTip" xml:space="preserve"><value>查看所有套餐及各自增加的积分</value></data>
+  <data name="Credits_HideTip" xml:space="preserve"><value>先隐藏，积分更少时再提醒</value></data>
+  <data name="Credits_TopUpTipPlain" xml:space="preserve"><value>在浏览器中购买更多积分</value></data>
+  <data name="Credits_TopUpTip" xml:space="preserve"><value>购买 {0}（{1}）：在剩余积分上再增加 {2} 积分</value></data>
+  <data name="Credits_UsedUp" xml:space="preserve"><value>积分已用完 · 托管模型已暂停</value></data>
+  <data name="Credits_TrialLeft" xml:space="preserve"><value>免费试用积分剩余 {0}%</value></data>
+  <data name="Credits_Left" xml:space="preserve"><value>积分剩余 {0}%</value></data>
 </root>

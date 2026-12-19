@@ -35,6 +35,8 @@ public sealed partial class HudView : Grid
     readonly DropdownMorph agentMorph;
     Button? agentPill;
     readonly StackPanel taskRows;
+    /// <summary>The credits strip (CreditsStrip), under the status row while CreditsWatch.Left is set.</summary>
+    readonly Grid creditsSlot = new() { Width = 560, Visibility = Visibility.Collapsed };
     readonly Action onOpenSettings;
     readonly Action onLayoutChanged;
     bool updatingText;
@@ -231,6 +233,7 @@ public sealed partial class HudView : Grid
         agentMorph = new DropdownMorph(agentMenuCard, agentMenuCard.Rows, statusLayer, agentBlob, () => agentPill, room => Room("agent", room));
         voiceMorph = new DropdownMorph(voiceCard, voiceCard.Rows, statusLayer, voiceBlob, () => voicePill, room => Room("voice", room));
         rootStack.Children.Add(statusLayer);
+        rootStack.Children.Add(creditsSlot);
         rootStack.Children.Add(taskRows);
         Children.Add(rootStack);
 
@@ -241,7 +244,16 @@ public sealed partial class HudView : Grid
             voiceGlow.UpdateLevel(model.Levels[^1]);
         };
         board.Changed += () => { RefreshTasks(); onLayoutChanged(); };
+        CreditsWatch.Changed += () => DispatcherQueue.TryEnqueue(() => { RefreshCredits(); onLayoutChanged(); });
+        RefreshCredits();
         Refresh();
+    }
+
+    void RefreshCredits()
+    {
+        creditsSlot.Children.Clear();
+        if (CreditsWatch.Left is { } left) creditsSlot.Children.Add(CreditsStrip.Build(left));
+        creditsSlot.Visibility = CreditsWatch.Left is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public bool FocusInput() => inputBox.Focus(FocusState.Programmatic);

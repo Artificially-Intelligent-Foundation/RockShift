@@ -123,6 +123,7 @@ public sealed partial class HudWindow : IDisposable
         var fg = HudWin32.GetForegroundWindow();
         if (fg != 0 && fg != hwnd) previousForeground = fg;
 
+        CreditsWatch.Poke();
         HudWin32.SetNoActivate(hwnd, !takeKey);
         PositionAndResize();
         var (flightW, flightH) = TargetPixelSize();
@@ -263,7 +264,8 @@ public sealed partial class HudWindow : IDisposable
     (int W, int H) TargetPixelSize()
     {
         var dpi = Math.Max(96u, HudWin32.GetDpiForWindow(hwnd));
-        var dipH = BaseHeight + (Model.Expanded ? ExpandedExtra : 0) + board.HeightForItems();
+        var dipH = BaseHeight + (Model.Expanded ? ExpandedExtra : 0) + board.HeightForItems()
+            + (CreditsWatch.Left is null ? 0 : CreditsWatch.RowHeight);
         return ((int)Math.Ceiling(BaseWidth * scale * dpi / 96.0), (int)Math.Ceiling(dipH * scale * dpi / 96.0));
     }
 

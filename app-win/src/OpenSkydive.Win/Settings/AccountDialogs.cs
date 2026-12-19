@@ -14,9 +14,9 @@ namespace OpenSkydive.Win.Settings;
 internal static class AccountDialogs
 {
     /// <summary>Prices in yuan for a PC set to mainland China, else in US dollars.</summary>
-    static string Currency => RegionInfo.CurrentRegion.TwoLetterISORegionName == "CN" ? "CNY" : "USD";
+    internal static string Currency => RegionInfo.CurrentRegion.TwoLetterISORegionName == "CN" ? "CNY" : "USD";
 
-    static string Price(AccountPlan p) =>
+    internal static string Price(AccountPlan p) =>
         Currency == "CNY" && p.Cny is { } cny ? "¥" + Trim(cny) : "$" + Trim(p.Usd);
 
     /// <summary>A credit amount as the user reads it: whole, grouped, rounded down.</summary>

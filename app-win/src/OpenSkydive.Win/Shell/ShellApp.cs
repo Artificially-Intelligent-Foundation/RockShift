@@ -81,6 +81,8 @@ public sealed class ShellApp : IDisposable
         Supervisor.StateChanged += () => _dispatcher.TryEnqueue(() => _tray?.UpdateTooltip(Supervisor.Summary));
         Supervisor.Start();
         MarsVoice.Start(_dispatcher);
+        OpenSkydive.CommandBar.CreditsWatch.OpenPlans = () => _dispatcher.TryEnqueue(() => ShowSurface("plans", []));
+        if (!scripted) OpenSkydive.CommandBar.CreditsWatch.Start(_dispatcher);
         if (!scripted) NoticeWindow.StartPolling(_dispatcher, ShowSupport);
         _updates.OnPrepareQuit = () =>
         {
@@ -169,6 +171,9 @@ public sealed class ShellApp : IDisposable
             case "support":
                 ShowSupport();
                 break;
+            case "plans":
+                ShowSurface("plans", []);
+                break;
             case "bar":
             case "hud":
                 if (!CommandBar.IsVisible) CommandBar.Show(takeFocus: false);
@@ -210,6 +215,14 @@ public sealed class ShellApp : IDisposable
             case "plans":
                 OpenSkydive.Win.Settings.AccountPane.OpenPlansOnLoad = true;
                 ShowSettings(SettingsPanes.Parse("account"), "");
+                break;
+            case "credits":
+                CommandBar.Show(takeFocus: false);
+                OpenSkydive.CommandBar.CreditsWatch.Preview();
+                break;
+            case "credits-live":
+                OpenSkydive.CommandBar.CreditsWatch.Start(_dispatcher);
+                CommandBar.Show(takeFocus: false);
                 break;
             case "notice":
                 _ = NoticeWindow.CheckOnce(ShowSupport);

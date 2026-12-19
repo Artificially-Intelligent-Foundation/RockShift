@@ -572,4 +572,13 @@
   <data name="Agent_NotReady" xml:space="preserve"><value>Windows 執行環境尚未就緒，請先檢查權限與助手狀態，避免浪費點數。</value></data>
   <data name="Onb_VoiceNoMicDetail" xml:space="preserve"><value>在上方輸入一個任務，或按左側範例旁的「試跑」。未點擊前不會執行任何操作。</value></data>
   <data name="Onb_VoiceTypePlaceholder" xml:space="preserve"><value>輸入一個任務，例如打開小算盤⋯</value></data>
+  <data name="Credits_Plans" xml:space="preserve"><value>方案</value></data>
+  <data name="Credits_TopUp" xml:space="preserve"><value>儲值</value></data>
+  <data name="Credits_PlansTip" xml:space="preserve"><value>查看所有方案及各自增加的點數</value></data>
+  <data name="Credits_HideTip" xml:space="preserve"><value>先隱藏，點數更少時再提醒</value></data>
+  <data name="Credits_TopUpTipPlain" xml:space="preserve"><value>在瀏覽器中購買更多點數</value></data>
+  <data name="Credits_TopUpTip" xml:space="preserve"><value>購買 {0}（{1}）：在剩餘點數上再增加 {2} 點</value></data>
+  <data name="Credits_UsedUp" xml:space="preserve"><value>點數已用完 · 託管模型已暫停</value></data>
+  <data name="Credits_TrialLeft" xml:space="preserve"><value>免費試用點數剩餘 {0}%</value></data>
+  <data name="Credits_Left" xml:space="preserve"><value>點數剩餘 {0}%</value></data>
 </root>

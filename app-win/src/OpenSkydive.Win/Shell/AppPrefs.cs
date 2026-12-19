@@ -40,6 +40,8 @@ public sealed class AppPrefs
     public bool MarsVoiceOffered { get; set; }
     /// <summary>The last account answer (MarsVoice), so a take right after launch already uses Mars Voice.</summary>
     public bool MarsVoiceAvailable { get; set; }
+    /// <summary>The credits strip was hidden for this plan period and step (CreditsWatch): "&lt;plan_ends_at&gt;|&lt;band&gt;".</summary>
+    public string CreditsStripDismissed { get; set; } = "";
 
     public int ServicePort
     {
