@@ -86,6 +86,17 @@ static class HudGlass
         registered.Add((new WeakReference<FrameworkElement>(element), radius));
     }
 
+    /// <summary>Replaces live liquid-glass fills with the blur-backdrop tint after a runtime fallback.</summary>
+    public static void RefreshFallback()
+    {
+        foreach (var (weak, _) in registered)
+        {
+            if (!weak.TryGetTarget(out var el)) continue;
+            if (el is Panel p && p.Background is WinUI.Composition.Hlsl.LiquidGlassBrush) p.Background = TintBrush();
+            else if (el is Ellipse e && e.Fill is WinUI.Composition.Hlsl.LiquidGlassBrush) e.Fill = TintBrush();
+        }
+    }
+
     /// <summary>The registered shapes that are on screen under <paramref name="root"/>, in window pixels.</summary>
     public static List<(Rect Rect, float Radius)> Shapes(UIElement root, double rasterScale)
     {

@@ -51,14 +51,20 @@ sealed class MagnifierSource : IDisposable
     static readonly WndProc hostProc = DefWindowProc;
     static bool ready;
     static readonly List<nint> excluded = [];
+    static int excludedVersion;
 
     readonly DesktopFeed.Target target;
     readonly CanvasDevice device;
+    readonly DispatcherQueue queue;
+    readonly Action<string> onFailed;
     readonly nint host, mag;
     readonly DispatcherQueueTimer tick;
+    DispatcherQueueTimer? frameWatchdog;
     Direct3D11CaptureFramePool? pool;
     GraphicsCaptureSession? session;
     (int X, int Y, int W, int H) placed;
+    int lastExcludedVersion = -1;
+    bool disposed;
 
     public static bool TryInitialize()
     {
@@ -73,41 +79,99 @@ sealed class MagnifierSource : IDisposable
         return ready = true;
     }
 
-    public MagnifierSource(DesktopFeed.Target target, CanvasDevice device, DispatcherQueue queue)
+    public MagnifierSource(DesktopFeed.Target target, CanvasDevice device, DispatcherQueue queue, Action<string> onFailed)
     {
         this.target = target;
         this.device = device;
+        this.queue = queue;
+        this.onFailed = onFailed;
         // Layered, click-through, no taskbar button, never activated.
         host = CreateWindowEx(0x00080000 | 0x00000020 | 0x00000080 | 0x08000000, HostClass, "OpenSkydive Glass Backdrop",
             0x80000000, 0, 0, 1, 1, 0, 0, GetModuleHandle(null), 0);
         SetLayeredWindowAttributes(host, 0, 255, 2);
         mag = CreateWindowEx(0, "Magnifier", "OpenSkydiveGlassMagnifier", 0x40000000 | 0x10000000, 0, 0, 1, 1, host, 0, GetModuleHandle(null), 0);
         // The bar and every magnifier window (its own included) stay out of what the magnifiers draw.
-        lock (excluded) { excluded.Add(target.Hwnd); excluded.Add(host); }
+        lock (excluded) { excluded.Add(target.Hwnd); excluded.Add(host); excludedVersion++; }
         tick = queue.CreateTimer();
-        tick.Interval = TimeSpan.FromMilliseconds(16);
+        tick.Interval = TimeSpan.FromMilliseconds(33);
         tick.Tick += (_, _) => Follow();
     }
 
     /// <summary>Runs while the bar window is shown, stops (and hides the magnifier window) while it is hidden.</summary>
     public void SetActive(bool active)
     {
-        if (active == tick.IsRunning) return;
-        if (active) { Follow(); tick.Start(); StartCapture(); }
-        else { tick.Stop(); ShowWindow(host, 0); StopCapture(); placed = default; }
+        if (disposed || active == tick.IsRunning) return;
+        if (active)
+        {
+            try
+            {
+                Follow();
+                if (disposed) return;
+                StartCapture();
+                tick.Start();
+                StartFrameWatchdog();
+            }
+            catch (Exception ex)
+            {
+                Fail($"capture start failed: {ex.Message}");
+            }
+        }
+        else
+        {
+            tick.Stop();
+            StopFrameWatchdog();
+            ShowWindow(host, 0);
+            StopCapture();
+            placed = default;
+        }
+    }
+
+    void StartFrameWatchdog()
+    {
+        if (target.Frames > 0) return;
+        StopFrameWatchdog();
+        frameWatchdog = queue.CreateTimer();
+        frameWatchdog.Interval = TimeSpan.FromMilliseconds(1000);
+        frameWatchdog.IsRepeating = false;
+        frameWatchdog.Tick += (_, _) =>
+        {
+            if (!disposed && tick.IsRunning && target.Frames == 0)
+                Fail("no backdrop frames arrived");
+        };
+        frameWatchdog.Start();
+    }
+
+    void StopFrameWatchdog()
+    {
+        frameWatchdog?.Stop();
+        frameWatchdog = null;
+    }
+
+    void Fail(string reason)
+    {
+        if (disposed) return;
+        Dispose();
+        onFailed(reason);
     }
 
     void Follow()
     {
-        if (!IsWindowVisible(target.Hwnd)) return;
+        if (disposed || !IsWindowVisible(target.Hwnd)) return;
         var p = new POINT();
         ClientToScreen(target.Hwnd, ref p);
         GetClientRect(target.Hwnd, out var rc);
         int w = rc.R - rc.L, h = rc.B - rc.T;
         if (w <= 0 || h <= 0) return;
-        nint[] list;
-        lock (excluded) list = [.. excluded];
-        MagSetWindowFilterList(mag, 0, list.Length, list); // MW_FILTERMODE_EXCLUDE
+        nint[]? list = null;
+        lock (excluded)
+        {
+            if (lastExcludedVersion != excludedVersion)
+            {
+                list = [.. excluded];
+                lastExcludedVersion = excludedVersion;
+            }
+        }
+        if (list is not null) MagSetWindowFilterList(mag, 0, list.Length, list); // MW_FILTERMODE_EXCLUDE
         if (placed != (p.X, p.Y, w, h))
         {
             placed = (p.X, p.Y, w, h);
@@ -115,7 +179,11 @@ sealed class MagnifierSource : IDisposable
             SetWindowPos(host, target.Hwnd, p.X, p.Y, w, h, 0x0010 | 0x0040);
             SetWindowPos(mag, 0, 0, 0, w, h, 0x0010 | 0x0004);
         }
-        MagSetWindowSource(mag, new RECT { L = p.X, T = p.Y, R = p.X + w, B = p.Y + h });
+        if (!MagSetWindowSource(mag, new RECT { L = p.X, T = p.Y, R = p.X + w, B = p.Y + h }))
+        {
+            Fail("MagSetWindowSource failed");
+            return;
+        }
         InvalidateRect(mag, 0, false);
     }
 
@@ -158,9 +226,12 @@ sealed class MagnifierSource : IDisposable
 
     public void Dispose()
     {
+        if (disposed) return;
+        disposed = true;
         tick.Stop();
+        StopFrameWatchdog();
         StopCapture();
-        lock (excluded) { excluded.Remove(target.Hwnd); excluded.Remove(host); }
+        lock (excluded) { excluded.Remove(target.Hwnd); excluded.Remove(host); excludedVersion++; }
         DestroyWindow(host);
     }
 }

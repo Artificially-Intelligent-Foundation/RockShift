@@ -37,7 +37,7 @@ static class DesktopFeed
         var surface = graphics.CreateDrawingSurface(new Size(1, 1),
             Microsoft.Graphics.DirectX.DirectXPixelFormat.B8G8R8A8UIntNormalized, Microsoft.Graphics.DirectX.DirectXAlphaMode.Premultiplied);
         var target = new Target(hwnd, surface);
-        target.Source = new MagnifierSource(target, device, queue);
+        target.Source = new MagnifierSource(target, device, queue, reason => LiquidGlass.Disable(reason));
         lock (gate) targets.Add(target);
         if (timer is null)
         {
@@ -50,14 +50,31 @@ static class DesktopFeed
         return target;
     }
 
+    public static void Unsubscribe(Target target)
+    {
+        lock (gate)
+        {
+            targets.Remove(target);
+            target.Source?.Dispose();
+            target.Source = null;
+            if (targets.Count == 0) { timer?.Stop(); timer = null; }
+        }
+    }
+
     /// <summary>Runs the magnifier of each visible window and stops the others (within 250 ms of a hide).</summary>
     public static void Reconcile()
     {
-        lock (gate)
-            foreach (var t in targets)
+        Target[] snapshot;
+        lock (gate) snapshot = [.. targets];
+        foreach (var t in snapshot)
+        {
+            try { t.Source?.SetActive(IsWindowVisible(t.Hwnd)); }
+            catch (Exception e)
             {
-                try { t.Source?.SetActive(IsWindowVisible(t.Hwnd)); }
-                catch (Exception e) { LiquidGlass.Trace($"backdrop capture refused: {e.Message}"); t.Source = null; }
+                t.Source?.Dispose();
+                t.Source = null;
+                LiquidGlass.Disable($"backdrop capture refused: {e.Message}");
             }
+        }
     }
 }

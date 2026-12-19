@@ -50,6 +50,21 @@ sealed class HudBackdrop : SystemBackdrop
     {
         if (!LiquidGlass.Enabled) return;
         liquid = new LiquidLayer(window, hwnd);
+        var queue = window.DispatcherQueue;
+        void OnDisabled()
+        {
+            LiquidGlass.Disabled -= OnDisabled;
+            queue.TryEnqueue(() =>
+            {
+                if (liquid is null) return;
+                var old = liquid;
+                liquid = null;
+                old.Revert(window, this);
+                HudGlass.RefreshFallback();
+                Rebuild();
+            });
+        }
+        LiquidGlass.Disabled += OnDisabled;
     }
 
     protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
@@ -111,7 +126,13 @@ sealed class HudBackdrop : SystemBackdrop
     /// <summary>Shows the blurred desktop inside these rounded rectangles (window pixels) of a window of this size.</summary>
     public void SetShapes(IReadOnlyList<(Rect Rect, float Radius)> next, Vector2 windowPixels, double rasterScale = 1)
     {
-        if (liquid is not null) { liquid.SetShapes(next, rasterScale); return; }
+        if (liquid is not null)
+        {
+            shapes = next;
+            size = windowPixels;
+            liquid.SetShapes(next, rasterScale);
+            return;
+        }
         if (windowPixels == size && next.SequenceEqual(shapes)) return;
         shapes = next;
         size = windowPixels;

@@ -16,6 +16,15 @@ static class LiquidGlass
     static bool? enabled;
 
     public static bool Enabled => enabled ??= Trace(Probe());
+    public static event Action? Disabled;
+
+    public static void Disable(string reason)
+    {
+        if (enabled == false) return;
+        enabled = false;
+        Trace($"disabled: {reason}");
+        Disabled?.Invoke();
+    }
 
     static bool Trace(bool on) { Trace($"enabled={on}"); return on; }
 
@@ -32,7 +41,11 @@ static class LiquidGlass
             // Without IsBorderRequired (Windows 10 before 20348) a yellow capture border would frame the screen.
             if (!Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", "IsBorderRequired"))
                 return false;
-            _ = GraphicsCaptureAccess.RequestAccessAsync(GraphicsCaptureAccessKind.Borderless);
+            _ = GraphicsCaptureAccess.RequestAccessAsync(GraphicsCaptureAccessKind.Borderless).AsTask().ContinueWith(t =>
+            {
+                if (t.IsFaulted || t.Result != Windows.Security.Authorization.AppCapabilityAccess.AppCapabilityAccessStatus.Allowed)
+                    Disable($"borderless={(t.IsFaulted ? t.Exception?.GetBaseException().Message : t.Result.ToString())}");
+            });
             return true;
         }
         catch { return false; }

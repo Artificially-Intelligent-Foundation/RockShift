@@ -22,6 +22,7 @@ sealed class GlassBlob
     public readonly Canvas Host = new() { IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
     readonly ShapeVisual visual;
     readonly CompositionSpriteShape shape;
+    readonly CompositionColorBrush fillBrush;
     readonly CompositionLinearGradientBrush rim;
     readonly Compositor compositor;
 
@@ -31,7 +32,8 @@ sealed class GlassBlob
         visual = compositor.CreateShapeVisual();
         visual.Offset = new Vector3(-Pad, -Pad, 0);
         shape = compositor.CreateSpriteShape();
-        shape.FillBrush = compositor.CreateColorBrush(LiquidGlass.Enabled ? LiquidGlass.BlobTint : HudGlass.Tint);
+        fillBrush = compositor.CreateColorBrush(LiquidGlass.Enabled ? LiquidGlass.BlobTint : HudGlass.Tint);
+        shape.FillBrush = fillBrush;
         rim = compositor.CreateLinearGradientBrush();
         rim.MappingMode = CompositionMappingMode.Absolute;
         // The same stops as HudGlass.RimBrush: light at the top, faint down the sides, light again at the bottom.
@@ -51,6 +53,7 @@ sealed class GlassBlob
     /// <summary>Draws capsule ∪ neck ∪ card. <paramref name="neck"/> 0…1 is how wide the neck still is at its waist.</summary>
     public void Show(Rect capsule, Rect card, float cardRadius, float neck)
     {
+        fillBrush.Color = LiquidGlass.Enabled ? LiquidGlass.BlobTint : HudGlass.Tint;
         var device = CanvasDevice.GetSharedDevice();
         var p = new Vector2(Pad, Pad);
         var cap = CanvasGeometry.CreateRoundedRectangle(device, (float)capsule.X + Pad, (float)capsule.Y + Pad,

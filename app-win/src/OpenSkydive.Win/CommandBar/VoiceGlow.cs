@@ -29,6 +29,7 @@ public sealed partial class VoiceGlow : Grid
     readonly Stopwatch clock = Stopwatch.StartNew();
     CanvasBitmap? bitmap;
     double inputLevel;
+    double lastRenderTime;
     bool reducedMotion;
     bool hooked;
 
@@ -80,7 +81,10 @@ public sealed partial class VoiceGlow : Grid
             SetAnimating(false);
             return;
         }
-        engine.Step(clock.Elapsed.TotalSeconds, inputLevel, reducedMotion, frame);
+        var now = clock.Elapsed.TotalSeconds;
+        if (now - lastRenderTime < 1.0 / 30.0) return;
+        lastRenderTime = now;
+        engine.Step(now, inputLevel, reducedMotion, frame);
         if (frame.Presence > 0.002) canvas.Invalidate();
     }
 

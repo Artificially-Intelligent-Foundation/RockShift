@@ -92,7 +92,9 @@ public sealed class WindowsSpeechAsr : IDisposable
             recognizer.ContinuousRecognitionSession.Completed += (_, args) =>
             {
                 if (stopped) return;
-                if (args.Status is SpeechRecognitionResultStatus.Success or SpeechRecognitionResultStatus.TimeoutExceeded)
+                if (args.Status is SpeechRecognitionResultStatus.Success
+                    or SpeechRecognitionResultStatus.TimeoutExceeded
+                    or SpeechRecognitionResultStatus.UserCanceled)
                     onFinished();
                 else
                     onError($"Windows speech ended: {args.Status}");

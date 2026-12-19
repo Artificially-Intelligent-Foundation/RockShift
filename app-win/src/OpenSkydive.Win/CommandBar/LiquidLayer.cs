@@ -28,6 +28,8 @@ sealed class LiquidLayer
     [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(nint hwnd, ref MARGINS m);
 
     readonly nint hwnd;
+    readonly UIElement content;
+    readonly DesktopFeed.Target target;
     readonly SpriteVisual sprite;
     readonly Canvas host = new() { IsHitTestVisible = false };
     string regionKey = "";
@@ -35,7 +37,7 @@ sealed class LiquidLayer
     public LiquidLayer(Window window, nint hwnd)
     {
         this.hwnd = hwnd;
-        var content = (UIElement)window.Content;
+        content = (UIElement)window.Content;
         var grid = new Grid();
         window.Content = grid;
         grid.Children.Add(host);
@@ -46,13 +48,29 @@ sealed class LiquidLayer
         DwmExtendFrameIntoClientArea(hwnd, ref none);
 
         var compositor = ElementCompositionPreview.GetElementVisual(host).Compositor;
-        var target = DesktopFeed.Subscribe(hwnd, compositor, window.DispatcherQueue);
+        target = DesktopFeed.Subscribe(hwnd, compositor, window.DispatcherQueue);
         var feed = compositor.CreateSurfaceBrush(target.Surface);
         feed.Stretch = CompositionStretch.Fill;
         sprite = compositor.CreateSpriteVisual();
         sprite.Brush = feed;
         sprite.RelativeSizeAdjustment = Vector2.One;
         ElementCompositionPreview.SetElementChildVisual(host, sprite);
+    }
+
+    /// <summary>Tears down the opaque desktop-copy layer and restores the transparent DWM frame and blur backdrop.</summary>
+    public void Revert(Window window, Microsoft.UI.Xaml.Media.SystemBackdrop fallbackBackdrop)
+    {
+        DesktopFeed.Unsubscribe(target);
+        SetWindowRgn(hwnd, 0, true);
+        var full = new MARGINS { L = -1, R = -1, T = -1, B = -1 };
+        DwmExtendFrameIntoClientArea(hwnd, ref full);
+        if (window.Content is Grid g)
+        {
+            g.Children.Remove(content);
+            g.Children.Remove(host);
+        }
+        window.Content = content;
+        window.SystemBackdrop = fallbackBackdrop;
     }
 
     /// <summary>Cuts the window to these rounded rectangles (window pixels), grown by the reach.</summary>
