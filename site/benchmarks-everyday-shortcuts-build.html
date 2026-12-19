@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Build a shortcut · OpenSkydive vs Skydive vs Freefall</title>
+  <meta name="description" content="Build a shortcut: &quot;Create a shortcut named 'Say Hello' that shows the text Hello.&quot; given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive FAIL 76.2 s, Skydive (ChatGPT app) PASS 22.5 s, Freefall FAIL 180.2 s.">
+  <link rel="canonical" href="https://openskydive.bot/benchmarks-everyday-shortcuts-build.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks-everyday-shortcuts-build.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks-everyday-shortcuts-build.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks-everyday-shortcuts-build.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks-everyday-shortcuts-build.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <script>
+    // Language: a visitor who never picked one in the menu (localStorage 'lang', set by nav.js) goes from this English
+    // page to the Chinese one the browser prefers: zh-TW, zh-HK, zh-MO or zh-Hant to zh-TW, any other zh to zh-CN.
+    // A menu choice always wins; zh-CN/ and zh-TW/ pages never redirect, and crawlers stay on each URL (README).
+    try {
+      const pick = localStorage.getItem('lang') || (/bot|crawl|spider|slurp|facebookexternalhit|preview/i.test(navigator.userAgent) ? 'en'
+        : (navigator.languages || [navigator.language]).map((l) => (/^zh\b.*-(tw|hk|mo|hant)\b/i.test(l) ? 'zh-TW' : /^zh\b/i.test(l) ? 'zh-CN' : /^en\b/i.test(l) ? 'en' : '')).find(Boolean));
+      const alt = pick && pick !== 'en' && document.querySelector('link[rel="alternate"][hreflang="' + pick + '"]');
+      if (alt) { document.documentElement.style.visibility = 'hidden'; location.replace(new URL(alt.href).pathname + location.search + location.hash); }
+    } catch (e) {}
+  </script>
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive everyday-tasks benchmark: OpenSkydive vs Skydive (ChatGPT app) vs Freefall on 10 recorded macOS tasks · shortcuts-build","description":"Build a shortcut: \"Create a shortcut named 'Say Hello' that shows the text Hello.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive FAIL 76.2 s, Skydive (ChatGPT app) PASS 22.5 s, Freefall FAIL 180.2 s.","url":"https://openskydive.bot/benchmarks-everyday-shortcuts-build.html","inLanguage":"en","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-19","isAccessibleForFree":true,"measurementTechnique":"Independent readback of app state after each recorded take (accessibility, files, AppleScript); one take per tool and task, 180 s cap","variableMeasured":["pass (independent readback)","seconds from the end of the instruction to the first passing readback"],"distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/everyday.json"},{"@type":"DataDownload","encodingFormat":"text/markdown","contentUrl":"https://openskydive.bot/benchmarks/everyday.md"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Build a shortcut · OpenSkydive / Skydive / Freefall","description":"One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-a5ce15e2.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-a5ce15e2.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/shortcuts-build-a5ce15e2.jpg","uploadDate":"2026-12-19","inLanguage":"en"}</script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="./"><img src="assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="./#how">How it works</a>
+        <a href="./#start">Get started</a>
+        <a href="wiki.html">Wiki</a>
+        <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+        <a href="context-hub.html">Context hub</a>
+        <a href="pricing.html">Pricing</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="Language: English" title="Language: English"><span class="lang-code">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/benchmarks-everyday-shortcuts-build.html" hreflang="en" lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh-CN/benchmarks-everyday-shortcuts-build.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/benchmarks-everyday-shortcuts-build.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">Console</a>
+      </div>
+    </div>
+  </header>
+
+
+  <main id="top">
+    <section class="wrap">
+      <p class="eyebrow"><a href="/benchmarks-everyday.html">Benchmarks · everyday tasks on video</a></p>
+      <h1>Build a shortcut</h1>
+      <p class="lede" id="result-summary">OpenSkydive FAIL 76.2 s, Skydive (ChatGPT app) PASS 22.5 s, Freefall FAIL 180.2 s.</p>
+      <h2 style="margin-top: 56px" id="instruction">Instruction (verbatim, the same for all three tools)</h2>
+      <p><code>Create a shortcut named 'Say Hello' that shows the text Hello.</code></p>
+      <h2 style="margin-top: 56px" id="readback">What the readback checks</h2>
+      <p>The Shortcuts database holds &quot;Say Hello&quot; with a show action and the text Hello.</p>
+      <h2 style="margin-top: 56px" id="results">Result</h2>
+      <div style="overflow-x: auto"><table class="chart-table" style="min-width: 900px"><thead><tr><th>Tool</th><th>Result</th><th>Time</th><th>Round</th><th>Version</th><th>Model</th><th>How the instruction was given</th><th>What happened</th></tr></thead><tbody>
+          <tr><th>OpenSkydive</th><td><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span></td><td style="white-space: nowrap">76.2 s</td><td>4</td><td>0.1.15</td><td>Mars-2.0 Flare (low)</td><td style="text-align: left">instruction sent to its built-in planner</td><td style="text-align: left">Created a shortcut but could not open its title and Text fields: bringing the Shortcuts editor's text panel forward failed, so no 'Say Hello' shortcut was saved.</td></tr>
+          <tr><th>Skydive (ChatGPT app)</th><td><b style="white-space: nowrap">✓ PASS</b></td><td style="white-space: nowrap">22.5 s</td><td>1</td><td>26.1214.1002552 (ChatGPT 26.1212.42035)</td><td>sd-fast (Default)</td><td style="text-align: left">spoken into its voice input (synthetic voice) (spoken in 5.5 s)</td><td style="text-align: left">Readback: &quot;Say Hello&quot; shows Hello (is.workflow.actions.alert)</td></tr>
+          <tr><th>Freefall</th><td><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span></td><td style="white-space: nowrap">180.2 s</td><td>4</td><td>0.3.0</td><td>Gemini gemini-3.8-flash</td><td style="text-align: left">typed into its command box<br><span class="note">Freefall confirmations: off; 4 step(s) would have asked a person</span></td><td style="text-align: left">Made a shortcut named 'Say Hello' but without a show action with the text Hello.</td></tr>
+      </tbody></table></div>
+      <h2 style="margin-top: 56px" id="video">Videos</h2>
+      <figure style="margin: 24px 0">
+        <video src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-a5ce15e2.mp4" poster="/assets/bench/everyday/shortcuts-build-a5ce15e2.jpg" controls muted playsinline preload="none" style="display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; border: 1px solid var(--line)"></video>
+        <figcaption class="note">One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip:<a href="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-a5ce15e2.mp4">shortcuts-build-a5ce15e2.mp4</a></figcaption>
+      </figure>
+      <h2 style="margin-top: 56px" id="history">OpenSkydive in each round</h2>
+      <div style="overflow-x: auto"><table class="chart-table"><thead><tr><th>Round</th><th>Result</th><th>Time</th></tr></thead><tbody>
+          <tr><th>Round 1</th><td><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span></td><td>14.6 s</td></tr>
+          <tr><th>Round 2</th><td><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span></td><td>41.5 s</td></tr>
+          <tr><th>Round 3</th><td><b style="white-space: nowrap">✓ PASS</b></td><td>74.0 s</td></tr>
+          <tr><th>Round 4</th><td><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span></td><td>76.2 s</td></tr>
+      </tbody></table></div>
+      <p style="margin-top: 40px"><a href="/benchmarks-everyday-quicktime-scrub.html">← Previous task: Find the red frame in QuickTime</a> · <a href="/benchmarks-everyday-rename-files.html">Next task: Rename five photos →</a></p>
+      <p><a href="/benchmarks-everyday.html">All 10 tasks</a> · <a href="/benchmarks/everyday.json">everyday.json</a> · <a href="/benchmarks/everyday.md">everyday.md</a> · <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare-video">bench/compare-video</a></p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
+      connected to OpenAI or any tool named on this page; their names identify the software measured only.</p>
+  </footer>
+  <script src="theme.js"></script>
+  <script src="analytics.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

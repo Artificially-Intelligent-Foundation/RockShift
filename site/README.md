@@ -23,6 +23,8 @@ Taiwan wording), as separate static HTML so crawlers and AI search read each lan
 | Context hub | `context-hub.html` | `zh-CN/context-hub.html` | `zh-TW/context-hub.html` |
 | Benchmarks | `benchmarks.html` | `zh-CN/benchmarks.html` | `zh-TW/benchmarks.html` |
 | Live video benchmark | `benchmarks-live-video.html` | `zh-CN/benchmarks-live-video.html` | `zh-TW/benchmarks-live-video.html` |
+| Ten everyday tasks on video (overview) | `benchmarks-everyday.html` | `zh-CN/benchmarks-everyday.html` | `zh-TW/benchmarks-everyday.html` |
+| One page per everyday task | `benchmarks-everyday-<task>.html` (10) | `zh-CN/…` | `zh-TW/…` |
 | Pricing | `pricing.html` | `zh-CN/pricing.html` | `zh-TW/pricing.html` |
 
 - A new page ships in all three languages at once, with the same file name in each folder. Chinese wording follows
@@ -53,6 +55,9 @@ Taiwan wording), as separate static HTML so crawlers and AI search read each lan
   `bench/site-strings.js`. It keeps each benchmarks page's head and footer and rewrites only the description, the
   Dataset JSON-LD and `<main>`.
 - `sitemap.xml` lists every language version with `xhtml:link` alternates; `llms.txt` lists the Chinese pages.
+- `bench/site-everyday.js` writes the everyday-tasks overview, its ten task pages in every language, `benchmarks/everyday.json`
+  and `benchmarks/everyday.md`, and rewrites the blocks between `everyday:start` and `everyday:end` in `sitemap.xml` and
+  `llms.txt`. Never edit those files' numbers by hand: rerun the generator (`bench/compare-video/README.md` "Public cut").
 
 ## Preview
 
@@ -106,6 +111,8 @@ in both themes.
 | `assets/demo/demo-notes-pelican.jpg` | frame at 20.5 s of its MP4 (drawing finished) |
 | `assets/demo/demo-background-calculator.jpg` | last frame of its MP4 |
 | `assets/demo/live-video-calculator.mp4`, `live-video-dark-mode.mp4` and their `.jpg` | the live-video benchmark's side-by-side clips (`bench/compare-video/compose.js` under `COMPARE_SET=brains`, one earlier single run of each planner on 2026-12-18), 1920 wide, `h264_videotoolbox`, faststart; poster = last frame. A record of one real run, so one take only: no dark variant. Pages written by `node bench/site-live.js` |
+| `assets/bench/everyday/<task>-<hash>.jpg` | posters of the everyday-tasks videos: the last frame of each public clip, written by `node bench/site-everyday.js <summary.json> --clips <dir>` |
+| Everyday-tasks videos (not in `site/`) | the public side-by-side clips (`bench/compare-video/compose.js --privacy … --height 720 --codec h264 --bitrate 1600k`: OCR privacy blur plus a whole-take blur over OpenSkydive's voice bar, not sped up), about 25–40 MB each, so they are not in this repository. They live in `gs://mars-crm-public-media/openskydive-media/compare-20261217/<task>-<hash>.mp4` (served as `https://storage.googleapis.com/mars-crm-public-media/openskydive-media/…`, `Content-Type: video/mp4`, `Cache-Control: public, max-age=86400`). That prefix is outside `openskydive-site/`, which the site deploy rsyncs with `--delete-unmatched-destination-objects`, so a deploy never removes them. A changed take gives a clip a new name (`<hash>`: the first 8 hex of the SHA-1 of its takes' tools and start times), so a new round uploads new files and never overwrites: `--upload` on the generator copies a clip only when its object is not there yet. One real run per tool, one take: no dark variant |
 | `assets/clients/*` | each client's own mark, shown beside its name on the client wall (36 px, rounded by `style.css`). PNGs are the macOS app icons of WorkBuddy, Doubao, Grok Bot and Cindy (icon area cropped, 96 px) and Hermes Agent (`assets/icon-master.svg` in its repository, 96 px); SVGs are the published marks of Claude, DeepSeek, OpenCode, Oh My Pi and OpenClaw, set on a square tile. A new verified client gets its icon here too |
 
 ## Deploy

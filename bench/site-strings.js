@@ -35,6 +35,8 @@ export const LOCALES = {
     liveTitle: "Live video vs screenshots",
     rerun: "Rerun it",
     liveLink: "<a href=\"/benchmarks-live-video.html\">Live video vs screenshots: Gemini Live, Claude and DeepSeek driving OpenSkydive</a>, the same tasks through three planners that see the screen differently.",
+    everydayTitle: "Ten everyday Mac tasks on video",
+    everydayLink: "<a href=\"/benchmarks-everyday.html\">Ten everyday Mac tasks: OpenSkydive, Skydive and Freefall on video</a>: the same instruction, one recorded take per tool per task, an independent readback decides each; one comparison page and video per task, and the results as JSON.",
     rerunText: (repo) => `Your scoreboard is written to <code>~/openskydive-bench/scoreboard.json</code> in the same shape as
         <a href="/benchmarks/scoreboard.json">ours</a>. What each column means, what every tool needs, the extended
         eleven-task suite and the known limits: <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>.
@@ -75,6 +77,8 @@ export const LOCALES = {
     liveTitle: "实时视频 vs 截图",
     rerun: "自己复现",
     liveLink: "<a href=\"/zh-CN/benchmarks-live-video.html\">实时视频 vs 截图：Gemini Live、Claude 和 DeepSeek 驱动 OpenSkydive</a>，三个看屏幕方式不同的规划模型执行同样的任务。",
+    everydayTitle: "十项日常 Mac 任务录像对比",
+    everydayLink: "<a href=\"/zh-CN/benchmarks-everyday.html\">十项日常 Mac 任务：OpenSkydive、Skydive 与 Freefall 录像对比</a>：每个工具每项任务录一次，由独立读回判定；每项任务一页对比和视频，结果另有 JSON。",
     rerunText: (repo) => `结果会写到 <code>~/openskydive-bench/scoreboard.json</code>，格式和<a href="/benchmarks/scoreboard.json">我们的</a>相同。每一列的含义、每种工具的依赖、扩展的 11 项任务和已知限制见
         <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始数据：<a href="${repo}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，写一个后端并在 <a href="${repo}/blob/main/bench/compare/backends.js">backends.js</a> 里注册，再把结果发给我们。`,
   },
@@ -111,6 +115,8 @@ export const LOCALES = {
     liveTitle: "即時影片 vs 螢幕截圖",
     rerun: "自己重現",
     liveLink: "<a href=\"/zh-TW/benchmarks-live-video.html\">即時影片 vs 螢幕截圖：Gemini Live、Claude 與 DeepSeek 驅動 OpenSkydive</a>，三個看螢幕方式不同的規劃模型執行相同的任務。",
+    everydayTitle: "十項日常 Mac 任務錄影對比",
+    everydayLink: "<a href=\"/zh-TW/benchmarks-everyday.html\">十項日常 Mac 任務：OpenSkydive、Skydive 與 Freefall 錄影對比</a>：每個工具每項任務錄一次，由獨立讀回判定；每項任務一頁對比與影片，結果另有 JSON。",
     rerunText: (repo) => `結果會寫到 <code>~/openskydive-bench/scoreboard.json</code>，格式和<a href="/benchmarks/scoreboard.json">我們的</a>相同。每一欄的意義、每種工具的需求、延伸的 11 項任務和已知限制見
         <a href="${repo}/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>（英文）。原始資料：<a href="${repo}/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>。想加入你自己的工具，寫一個後端並在 <a href="${repo}/blob/main/bench/compare/backends.js">backends.js</a> 裡註冊，再把結果傳給我們。`,
   },

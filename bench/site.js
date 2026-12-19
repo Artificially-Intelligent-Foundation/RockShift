@@ -85,6 +85,8 @@ ${fig}
       <p class="note">${L.bold}${machine}</p>${agentsSection(agents, L)}
       <h2 style="margin-top: 56px" id="live-video">${L.liveTitle ?? "Live video"}</h2>
       <p>${L.liveLink}</p>
+      <h2 style="margin-top: 56px" id="everyday">${L.everydayTitle}</h2>
+      <p>${L.everydayLink}</p>
       <h2 style="margin-top: 56px">${L.rerun}</h2>
       <pre><code>git clone ${REPO} &amp;&amp; cd OpenSkydive &amp;&amp; npm install
 npm run bench -- --results ~/openskydive-bench</code></pre>

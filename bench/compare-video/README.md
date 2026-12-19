@@ -116,22 +116,29 @@ is kept in the rows as `harness_error` and left out of every statistic. `node be
 
 ## Public cut (openskydive.bot)
 
-The site page `benchmarks-everyday.html` shows the current round with every kept take on video. The private
+The site page `benchmarks-everyday.html` (overview) and `benchmarks-everyday-<task>.html` (one per task) show the
+current round with every kept take on video. The private
 side-by-side clips can show what the recording masks missed (a home path in a browser address bar, a
 bookmarks bar, an account chip), so the public videos are cut again with a privacy pass:
 
 ```sh
 # 1. find personal text in every kept take (Vision OCR at full size, every 0.5 s) -> boxes and times
 node bench/compare-video/privacy.js <first round dir> <current round dir> --out <dir>/public-blur.json
-# 2. side-by-side clips and the reel, blurred where those boxes show, H.264 for every browser
-node bench/compare-video/compose.js --reel --out <current round dir> --base <first round dir> \
-  --privacy <dir>/public-blur.json --dest <public dir> --height 1080 --codec h264 --bitrate 4M
+# 2. one side-by-side clip per task, blurred where those boxes show (and OpenSkydive's voice bar, PUBLIC_BLUR), H.264;
+#    the site uses 720p at 1.6 Mbit/s (about 25-40 MB a clip)
+for t in dark-mode game-2048 html-page pages-letter keynote-chart quicktime-scrub shortcuts-build rename-files pdf-to-sheet reminder; do
+  node bench/compare-video/compose.js $t --out <current round dir> --base <first round dir> --label "osd=Round <n>" \
+    --privacy <dir>/public-blur.json --dest <public dir> --height 720 --codec h264 --bitrate 1600k
+done
 # 3. raw takes: each kept take whole, blurred the same way
 node bench/compare-video/export-raw.js --out <current round dir> --base <first round dir> \
   --privacy <dir>/public-blur.json --dest <public dir>/raw
-# 4. summary and pages (all three languages, bench/results/everyday.json, site/benchmarks/everyday.json)
+# 4. summary, posters, upload and pages (overview + ten task pages in three languages, everyday.json and .md,
+#    the sitemap and llms.txt blocks); --upload copies each clip to the media bucket under a new name only
 node bench/compare-video/summary.js --base <first round dir> --round 1=<dir> --round 2=<dir> ... --out <dir>/summary.json
-node bench/site-everyday.js <dir>/summary.json --media <URL of the public dir>
+node bench/site-everyday.js <dir>/summary.json --clips <public dir> --upload
+# 5. after the push has deployed: every number on the pages against the JSON, as an agent without JavaScript reads it
+node bench/site-everyday-check.js https://openskydive.bot
 ```
 
 `privacy.js`'s pattern (`PRIVATE`) covers home paths, the account name, e-mail addresses, the browser's account

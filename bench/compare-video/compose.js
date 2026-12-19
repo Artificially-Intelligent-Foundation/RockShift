@@ -44,6 +44,9 @@ const composedDir = (out) => flag("--dest") ?? join(out, "composed");
 const encFor = (h264) => [...(h264 ? ["-c:v", "h264_videotoolbox"] : ["-c:v", "hevc_videotoolbox", "-tag:v", "hvc1"]),
   "-b:v", flag("--bitrate") ?? (HEIGHT && HEIGHT <= 1080 ? "10M" : "24M"), "-pix_fmt", "nv12", "-r", String(FPS)];
 const ENC = encFor(H264);
+// With --height the 3840x2160 composite is only an intermediate: keep it at master quality so --bitrate
+// applies once, to the scaled file.
+const MASTER = HEIGHT ? ["-c:v", "hevc_videotoolbox", "-tag:v", "hvc1", "-b:v", "40M", "-pix_fmt", "nv12", "-r", String(FPS)] : ENC;
 // --label osd=第二轮 (repeatable): {tool: text}.
 const LABELS = Object.fromEntries(args.flatMap((a, i) => (a === "--label" && args[i + 1]?.includes("=") ? [args[i + 1].split(/=(.*)/s).slice(0, 2)] : [])));
 const LABEL_BG = "#f5a524";
@@ -71,6 +74,9 @@ export const BLUR = {
   // mask misses rows (round 2, 2026-12-18).
   "rename-files": [{ x: 20, y: 240, w: 160, h: 1090 }],
 };
+// Public cut only (--privacy): areas blurred for a whole take of one tool. OpenSkydive's voice bar and HUD at the top
+// of the region can show words dictated at the Mac for other apps (round 3, 2026-12-18).
+export const PUBLIC_BLUR = { osd: [{ x: 30, y: 36, w: 700, h: 160 }] };
 const REGION_W = 800;
 
 const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
@@ -166,7 +172,7 @@ export async function composeScenario(out, id, rows) {
       const w = Math.max(8, Math.min(Math.round(r.w * k / 2) * 2, PANE_W - x)), h = Math.max(8, Math.min(Math.round(r.h * k / 2) * 2, PANE_H - y));
       return `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:c=white:t=fill${on}`;
     };
-    const areas = [...(BLUR[id] ?? []).map((r) => area(r)), ...(PRIVACY[t.row.file] ?? []).map((r) =>
+    const areas = [...[...(BLUR[id] ?? []), ...(flag("--privacy") ? PUBLIC_BLUR[t.id] ?? [] : [])].map((r) => area(r)), ...(PRIVACY[t.row.file] ?? []).map((r) =>
       area(r, `:enable='between(t,${(r.from_s - start).toFixed(2)},${(r.to_s - start).toFixed(2)})'`))];
     const blurs = areas.length ? `split=3[m${i}][b${i}][k${i}];[k${i}]format=gray,lut=y=0,${areas.join(",")}[a${i}];`
       + `[b${i}]boxblur=24:2:12:2[bb${i}];[bb${i}][a${i}]alphamerge[ba${i}];[m${i}][ba${i}]overlay=format=yuv420,` : "";
@@ -192,7 +198,7 @@ export async function composeScenario(out, id, rows) {
   const file = join(dir, `${id}.mp4`);
   const big = join(tmp, "full.mp4");
   await run("ffmpeg", ["-hide_banner", "-loglevel", "error", ...inputs, "-filter_complex", chains.join(";"), "-map", "[out]",
-    "-t", total.toFixed(3), ...ENC, "-movflags", "+faststart", "-y", big], { timeout: 1800000 });
+    "-t", total.toFixed(3), ...MASTER, "-movflags", "+faststart", "-y", big], { timeout: 1800000 });
   await finish(big, file);
   rmSync(tmp, { recursive: true, force: true });
   return { file, total, tools: tools.map((t) => ({ tool: t.id, result: t.out.label })) };

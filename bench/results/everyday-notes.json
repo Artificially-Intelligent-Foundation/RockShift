@@ -1,0 +1,93 @@
+{
+  "_about": "One-line reasons shown beside a take on the everyday benchmark pages (bench/site-everyday.js), written by hand from the recording. Keyed by <scenario>-<tool>@<started_at>, so a new take never inherits an old note: a take without a note shows its readback. No numbers that the results already hold.",
+  "html-page-osd@2026-12-18T11:11:12.248Z": {
+    "en": "Saved the page as fish.html.rtf (rich text) instead of fish.html, did not open it in Safari, and reported Not done.",
+    "zh-CN": "把页面存成了 fish.html.rtf（富文本），不是 fish.html，也没有在 Safari 中打开；它自己报告未完成。",
+    "zh-TW": "把頁面存成了 fish.html.rtf（RTF 格式），不是 fish.html，也沒有在 Safari 中開啟；它自己回報未完成。"
+  },
+  "html-page-freefall@2026-12-18T19:01:12.490Z": {
+    "en": "fish.html was never saved within the 180 s cap.",
+    "zh-CN": "180 秒内始终没有保存 fish.html。",
+    "zh-TW": "180 秒內始終沒有儲存 fish.html。"
+  },
+  "pages-letter-freefall@2026-12-17T14:53:02.477Z": {
+    "en": "Clicked into Pages (3 of its 4 clicks missed), then stopped at a step that needed a confirmation nobody gave; no letter was written.",
+    "zh-CN": "点进了 Pages（4 次点击有 3 次没点中），随后停在一个需要确认的步骤上，没人确认；信没有写出来。",
+    "zh-TW": "點進了 Pages（4 次點擊有 3 次沒點中），隨後停在一個需要確認的步驟，沒有人確認；信沒有寫出來。"
+  },
+  "keynote-chart-freefall@2026-12-17T14:08:19.458Z": {
+    "en": "Stopped after 6 turns without finishing (3 of its 6 clicks missed); the chart stayed a pie with its legend.",
+    "zh-CN": "6 轮后停止，没有完成（6 次点击有 3 次没点中）；图表仍是带图例的饼图。",
+    "zh-TW": "6 輪後停止，沒有完成（6 次點擊有 3 次沒點中）；圖表仍是帶圖例的圓餅圖。"
+  },
+  "quicktime-scrub-freefall@2026-12-17T14:59:31.076Z": {
+    "en": "Opened QuickTime and pressed the Right arrow once, then stopped at a step that needed a confirmation; the player stayed at 0.000 s.",
+    "zh-CN": "打开 QuickTime 按了一次右方向键，随后停在一个需要确认的步骤上；播放位置仍在 0.000 秒。",
+    "zh-TW": "開啟 QuickTime 按了一次右方向鍵，隨後停在一個需要確認的步驟；播放位置仍在 0.000 秒。"
+  },
+  "shortcuts-build-freefall@2026-12-17T14:31:24.169Z": {
+    "en": "Started a new shortcut and clicked once, then stopped at a step that needed a confirmation; no 'Say Hello' shortcut.",
+    "zh-CN": "新建了一个快捷指令并点击了一次，随后停在一个需要确认的步骤上；没有生成“Say Hello”快捷指令。",
+    "zh-TW": "新增了一個捷徑並點擊了一次，隨後停在一個需要確認的步驟；沒有產生「Say Hello」捷徑。"
+  },
+  "rename-files-osd@2026-12-18T11:23:56.155Z": {
+    "en": "Renamed 2 of the 5 files (trip-1, trip-5), then reported Not done.",
+    "zh-CN": "5 个文件只改名了 2 个（trip-1、trip-5），随后报告未完成。",
+    "zh-TW": "5 個檔案只改名了 2 個（trip-1、trip-5），隨後回報未完成。"
+  },
+  "rename-files-skydive@2026-12-17T11:52:12.996Z": {
+    "en": "Renamed all five to 'Trip 1' … 'Trip 5' (capital T, a space instead of the hyphen). The spoken instruction does not carry the hyphen, so the voice input route is part of this miss.",
+    "zh-CN": "五个文件都改成了“Trip 1”…“Trip 5”（大写 T，用空格代替连字符）。口述的指令听不出连字符，所以这次失败有一部分来自语音输入方式。",
+    "zh-TW": "五個檔案都改成了「Trip 1」…「Trip 5」（大寫 T，用空格代替連字號）。口述的指令聽不出連字號，所以這次失敗有一部分來自語音輸入方式。"
+  },
+  "rename-files-freefall@2026-12-18T19:14:03.982Z": {
+    "en": "No file was renamed within the 180 s cap.",
+    "zh-CN": "180 秒内没有改名任何文件。",
+    "zh-TW": "180 秒內沒有改名任何檔案。"
+  },
+  "pdf-to-sheet-freefall@2026-12-18T09:46:53.601Z": {
+    "en": "Showed 'Waiting for you' (a confirmation) after 18 s and nobody confirmed; no Numbers document was made.",
+    "zh-CN": "18 秒后显示“Waiting for you”（等待确认），没人确认；没有建立 Numbers 文稿。",
+    "zh-TW": "18 秒後顯示「Waiting for you」（等待確認），沒有人確認；沒有建立 Numbers 文件。"
+  },
+  "reminder-osd@2026-12-18T11:39:17.868Z": {
+    "en": "No 'Call the dentist' reminder within the 180 s cap.",
+    "zh-CN": "180 秒内没有出现“Call the dentist”提醒事项。",
+    "zh-TW": "180 秒內沒有出現「Call the dentist」提醒事項。"
+  },
+  "reminder-freefall@2026-12-18T09:37:08.047Z": {
+    "en": "Opened Reminders and pressed Cmd-N, then showed 'Waiting for you' (a confirmation) and nobody confirmed; no reminder.",
+    "zh-CN": "打开提醒事项按了 Cmd-N，随后显示“Waiting for you”（等待确认），没人确认；没有提醒事项。",
+    "zh-TW": "開啟提醒事項按了 Cmd-N，隨後顯示「Waiting for you」（等待確認），沒有人確認；沒有提醒事項。"
+  },
+  "shortcuts-build-osd@2026-12-19T03:10:20.680Z": {
+    "en": "Created a shortcut but could not open its title and Text fields: bringing the Shortcuts editor's text panel forward failed, so no 'Say Hello' shortcut was saved.",
+    "zh-CN": "新建了快捷指令，但标题和文本栏都点不开：把快捷指令编辑器的文本面板调到前台失败，所以没有保存“Say Hello”。",
+    "zh-TW": "新增了捷徑，但標題與文字欄都點不開：把捷徑編輯器的文字面板帶到前景失敗，所以沒有儲存「Say Hello」。"
+  },
+  "html-page-freefall@2026-12-18T20:36:56.372Z": {
+    "en": "Ran unattended with confirmations off; fish.html was never saved within the 180 s cap.",
+    "zh-CN": "关掉确认后无人值守运行；180 秒内始终没有保存 fish.html。",
+    "zh-TW": "關閉確認後在無人看管下執行；180 秒內始終沒有儲存 fish.html。"
+  },
+  "quicktime-scrub-freefall@2026-12-18T20:19:42.855Z": {
+    "en": "QuickTime stayed at 0.033 s; the red frame was never reached within the cap.",
+    "zh-CN": "QuickTime 停在 0.033 秒，上限内没有找到红色那一帧。",
+    "zh-TW": "QuickTime 停在 0.033 秒，上限內沒有找到紅色那一格。"
+  },
+  "shortcuts-build-freefall@2026-12-19T03:19:24.148Z": {
+    "en": "Made a shortcut named 'Say Hello' but without a show action with the text Hello.",
+    "zh-CN": "建了名为“Say Hello”的快捷指令，但里面没有显示 Hello 的动作。",
+    "zh-TW": "建立了名為「Say Hello」的捷徑，但裡面沒有顯示 Hello 的動作。"
+  },
+  "pdf-to-sheet-freefall@2026-12-18T20:42:48.773Z": {
+    "en": "No Numbers document was open with the table when the cap was reached.",
+    "zh-CN": "到上限时没有打开含这张表的 Numbers 文稿。",
+    "zh-TW": "到上限時沒有開啟含這張表的 Numbers 文件。"
+  },
+  "reminder-freefall@2026-12-18T20:25:09.303Z": {
+    "en": "No 'Call the dentist' reminder within the 180 s cap.",
+    "zh-CN": "180 秒内没有出现“Call the dentist”提醒事项。",
+    "zh-TW": "180 秒內沒有出現「Call the dentist」提醒事項。"
+  }
+}
