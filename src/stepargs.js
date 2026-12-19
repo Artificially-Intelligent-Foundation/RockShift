@@ -9,6 +9,7 @@
 // then an exact name (title or description), then a string of digits as the index itself. A name
 // that fits several lines, or none, fails the step with the candidates, never a guess.
 import { parseAxLine } from "./executor/axframe.js";
+import { parseCaptureToken, assertCaptureFresh } from "./capture-token.js";
 
 // A draw step's polylines: at least one line of two or more [x, y] points, at most 8000 points.
 export function penLines(v) {
@@ -56,13 +57,25 @@ export function findElement(dump, target) {
   throw new Error(`no element "${want}" in the app's tree: give the number that starts the element's line (its index), its exact ID or name, or [x, y]`);
 }
 
-// Per plan: (target) => the target the executor takes. Numbers and [x, y] pass unchanged; a string
-// is found in the app's tree, read once (x.ax) when the first string target is met. The helper
-// keeps the indices of its last read, so the read and the click agree.
-export function elementTargets(x, app) {
+// Per plan: (target) => the target the executor takes. Numbers and [x, y] pass unchanged; a
+// snapshot-scoped token ("c7:17") validates against the app's current capture_id without re-dumping
+// the tree; any other string is found in the app's tree, read once (x.ax) when first met.
+export function elementTargets(x, app, expectedCaptureId = null) {
   let dump = null;
   return async (target) => {
+    if (typeof target === "number") {
+      if (expectedCaptureId) assertCaptureFresh(expectedCaptureId, x.lastCaptureId?.(app), target);
+      return target;
+    }
     if (typeof target !== "string") return target;
+    const tok = parseCaptureToken(target);
+    if (tok) {
+      if (expectedCaptureId && expectedCaptureId !== tok.captureId) {
+        throw new Error(`capture_id "${expectedCaptureId}" conflicts with token "${target}"`);
+      }
+      assertCaptureFresh(tok.captureId, x.lastCaptureId?.(app), target);
+      return x.supportsTokens ? target.trim() : tok.index;
+    }
     if (dump === null) {
       if (!x.ax) throw new Error(`element target "${target}": this executor cannot read the app's tree; give the element's index or [x, y]`);
       dump = await x.ax(app);

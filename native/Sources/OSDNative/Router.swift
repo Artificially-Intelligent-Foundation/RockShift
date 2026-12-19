@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 import Foundation
+import OSDNativeSupport
 
 final class Router {
     private let axStore = AXStore()
@@ -44,10 +45,6 @@ final class Router {
                 "session": SessionProbe.current()?.reason ?? "active",
             ]
         case "reset":
-            // Element indices stay valid across requests (a client observes in one request and
-            // clicks in the next) until the next ax of the app replaces them; dead apps are dropped.
-            // With `app`, only that app's request ended: other apps' requests may still be running.
-            // A menu the request left open would block its app (MenuGuard): close it.
             axStore.prune { NSRunningApplication(processIdentifier: $0) != nil }
             if let q = req["app"] as? String, !q.isEmpty {
                 if let app = AppResolver.findRunning(q) {
@@ -62,12 +59,9 @@ final class Router {
             await ShareIndicator.shared.clear()
             return [:]
         case "pid":
-            // The running process an app name stands for, without launching it (0 when not running):
-            // clients key their per-app request lanes on it, so "Calculator" and its bundle id share one.
             guard let q = req["app"] as? String, !q.isEmpty else { throw NativeError.invalidArgs("missing app") }
             return ["pid": Int(AppResolver.findRunning(q)?.pid ?? 0)]
         case "quit":
-            // Never launches the app (no requireApp): quitting one that is not running does nothing.
             guard let q = req["app"] as? String, !q.isEmpty else { throw NativeError.invalidArgs("missing app") }
             let out = try await AppQuit.quit(q, timeoutMs: intVal(req["timeout_ms"]) ?? 5000)
             if let pid = out["pid"] as? Int, out["state"] as? String == "quit" {
@@ -77,8 +71,8 @@ final class Router {
             return out
         case "ax":
             let app = try await requireApp(req)
-            let text = try AXTree.dump(app: app, store: axStore)
-            return ["text": text]
+            let snap = try AXTree.dump(app: app, store: axStore)
+            return ["text": snap.text, "capture_id": snap.captureId]
         case "frame":
             guard CGPreflightScreenCaptureAccess() else { throw NativeError.permission("screen-recording") }
             let app = try await requireApp(req)
@@ -114,7 +108,7 @@ final class Router {
             ]
         case "element":
             let app = try await requireApp(req)
-            if let idx = intVal(req["index"]) {
+            if let idx = try resolveIndex(req["index"], pid: app.pid, reqCaptureId: req["capture_id"] as? String) {
                 let pt = try AXActions.centre(pid: app.pid, index: idx, store: axStore)
                 return ["x": pt.x, "y": pt.y, "label": pt.label]
             }
@@ -131,7 +125,7 @@ final class Router {
             let mods = req["modifiers"] as? [String]
             noteClick(pid: app.pid)
             return try gestures.with(app.pid) { () throws -> [String: Any] in
-                if let idx = intVal(req["target"]) {
+                if let idx = try resolveIndex(req["target"], pid: app.pid, reqCaptureId: req["capture_id"] as? String) {
                     // A pop-up or menu button: its menu is read, or the option chosen, in this click.
                     if button == "left", count == 1, let r = try AXActions.choose(pid: app.pid, index: idx, option: req["option"] as? String, store: axStore) { return r }
                     if try AXActions.clickElement(pid: app.pid, index: idx, button: button, count: count, store: axStore) {
@@ -165,7 +159,7 @@ final class Router {
             let direction = (req["direction"] as? String) ?? "down"
             let pages = doubleVal(req["pages"]) ?? 1.0
             return try gestures.with(app.pid) { () throws -> [String: Any] in
-                if let idx = intVal(req["target"]) {
+                if let idx = try resolveIndex(req["target"], pid: app.pid, reqCaptureId: req["capture_id"] as? String) {
                     if try AXActions.scrollElement(pid: app.pid, index: idx, direction: direction, pages: pages, store: axStore) {
                         return [:]
                     }
@@ -259,6 +253,21 @@ final class Router {
             "height": Double(w.frame.height),
             "id": Int(w.id),
         ]
+    }
+
+    private func resolveIndex(_ raw: Any?, pid: pid_t, reqCaptureId: String?) throws -> Int? {
+        if let s = raw as? String, let tok = CaptureToken.parse(s) {
+            if let reqCaptureId, reqCaptureId != tok.captureId {
+                throw NativeError.invalidArgs("capture_id \(reqCaptureId) conflicts with token \(s)")
+            }
+            try axStore.verifyCapture(pid: pid, expected: tok.captureId)
+            return tok.index
+        }
+        if let idx = intVal(raw) {
+            if let reqCaptureId { try axStore.verifyCapture(pid: pid, expected: reqCaptureId) }
+            return idx
+        }
+        return nil
     }
 
     private func intVal(_ v: Any?) -> Int? {

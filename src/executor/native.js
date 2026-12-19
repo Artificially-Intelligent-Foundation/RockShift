@@ -33,7 +33,8 @@ export class NativeExecutor {
     this.windows = new Map(); // app -> window of the last frame captured ({x, y, width, height, id})
     this.cdp = deps.cdp !== undefined ? deps.cdp : (platform.name === "win32" ? new CdpBridge(log) : null);
     this.names = deps.names ?? new AppNames();
-    this.dumps = new Map(); // app -> last AX dump, whose indices the helper still holds
+    this.dumps = new Map(); this.captureIds = new Map(); // app -> last AX dump; last capture_id
+    this.supportsTokens = true;
     this.scaleDown = deps.scaleDown ?? scaleDown;
     // Both helpers answer requests on different apps at once (per-process gesture locks inside).
     this.concurrent = deps.concurrent ?? true;
@@ -97,6 +98,7 @@ export class NativeExecutor {
       this.quits.remember(app, r.name);
       this.pids.delete(String(app));
       this.dumps.delete(app);
+      this.captureIds.delete(app);
     }
     return { ...r, waited_ms: timeoutMs };
   }
@@ -119,10 +121,12 @@ export class NativeExecutor {
   }
 
   async ax(app, full = true) {
-    const text = (await this.op("ax", { app, full })).text;
-    this.dumps.set(app, text); // the helper's element indices follow this snapshot until the next one
-    return text;
+    const r = await this.op("ax", { app, full });
+    this.dumps.set(app, r.text);
+    if (r.capture_id) this.captureIds.set(app, r.capture_id);
+    return r.text;
   }
+  lastCaptureId(app) { return this.captureIds.get(app) ?? null; }
 
   // maxWidth caps the frame's width; the frame's size stays the space coordinate input is read in.
   async frame(app, { maxWidth } = {}) { return (await this.capture(app, false, maxWidth)).png; }
@@ -168,9 +172,9 @@ export class NativeExecutor {
   }
 
   async click(app, target, opts = {}) {
-    const { button, count, holdMs, modifiers } = opts;
+    const { button, count, holdMs, modifiers, captureId } = opts;
     if (await this.viaCdp("click", { app, target, button, count, modifiers })) return "ok";
-    const send = async () => { const r = await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...(opts.option != null && { option: opts.option }), ...this.measured(app, target) }); return clickNote(r, target); };
+    const send = async () => { const r = await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...(opts.option != null && { option: opts.option }), ...(captureId && { capture_id: captureId }), ...this.measured(app, target) }); return clickNote(r, target); };
     return this.canvasClick ? this.canvasClick(this, app, target, opts, send) : send();
   }
 
@@ -185,7 +189,7 @@ export class NativeExecutor {
     return String(n);
   }
 
-  async scroll(app, target, direction = "down", pages = 1) { if (await this.viaCdp("scroll", { app, target, direction, pages })) return "ok"; await this.op("scroll", { app, target, direction, pages, ...this.measured(app, target) }); return "ok"; }
+  async scroll(app, target, direction = "down", pages = 1, { captureId } = {}) { if (await this.viaCdp("scroll", { app, target, direction, pages })) return "ok"; await this.op("scroll", { app, target, direction, pages, ...(captureId && { capture_id: captureId }), ...this.measured(app, target) }); return "ok"; }
 
   // Main window in global screen points, or null (same shape as window.js).
   async windowFrame(app) {

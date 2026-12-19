@@ -6,18 +6,45 @@ final class AXStore {
     private let lock = NSLock()
     private var byPID: [pid_t: [Int: AXUIElement]] = [:]
     private var labelsByPID: [pid_t: [Int: String]] = [:] // the value a text element showed when dumped
+    private var captureByPID: [pid_t: String] = [:]
+    private var nextCaptureSeq: UInt64 = 0
 
-    func set(pid: pid_t, elements: [Int: AXUIElement], labels: [Int: String] = [:]) {
-        lock.withLock { byPID[pid] = elements; labelsByPID[pid] = labels }
+    @discardableResult
+    func set(pid: pid_t, elements: [Int: AXUIElement], labels: [Int: String] = [:]) -> String {
+        lock.withLock {
+            nextCaptureSeq += 1
+            let cid = "c\(nextCaptureSeq)"
+            byPID[pid] = elements
+            labelsByPID[pid] = labels
+            captureByPID[pid] = cid
+            return cid
+        }
+    }
+    func captureId(pid: pid_t) -> String? { lock.withLock { captureByPID[pid] } }
+    func verifyCapture(pid: pid_t, expected: String) throws {
+        let cur = captureId(pid: pid)
+        guard cur == expected else {
+            throw NativeError.notFound("stale capture_id \(expected) (current is \(cur ?? "none")); observe again")
+        }
     }
     func label(pid: pid_t, index: Int) -> String? { lock.withLock { labelsByPID[pid]?[index] } }
     func element(pid: pid_t, index: Int) -> AXUIElement? { lock.withLock { byPID[pid]?[index] } }
     func allElements(pid: pid_t) -> [Int: AXUIElement] { lock.withLock { byPID[pid] ?? [:] } }
     func pids() -> [pid_t] { lock.withLock { Array(byPID.keys) } }
-    func prune(keep: (pid_t) -> Bool) { lock.withLock { byPID = byPID.filter { keep($0.key) }; labelsByPID = labelsByPID.filter { keep($0.key) } } }
+    func prune(keep: (pid_t) -> Bool) {
+        lock.withLock {
+            byPID = byPID.filter { keep($0.key) }
+            labelsByPID = labelsByPID.filter { keep($0.key) }
+            captureByPID = captureByPID.filter { keep($0.key) }
+        }
+    }
     func clear(pid: pid_t? = nil) {
         lock.withLock {
-            if let pid { byPID.removeValue(forKey: pid); labelsByPID.removeValue(forKey: pid) } else { byPID.removeAll(); labelsByPID.removeAll() }
+            if let pid {
+                byPID.removeValue(forKey: pid); labelsByPID.removeValue(forKey: pid); captureByPID.removeValue(forKey: pid)
+            } else {
+                byPID.removeAll(); labelsByPID.removeAll(); captureByPID.removeAll()
+            }
         }
     }
 }
@@ -54,7 +81,7 @@ enum AXTree {
     ] as CFArray
 
     /// Snapshot the main window and menu bar of `app` in the contract's AX text format.
-    static func dump(app: ResolvedApp, store: AXStore) throws -> String {
+    static func dump(app: ResolvedApp, store: AXStore) throws -> (text: String, captureId: String) {
         guard AXIsProcessTrusted() else { throw NativeError.permission("accessibility") }
         AXHelpers.enableManualAccessibilityIfNeeded(pid: app.pid)
         let appEl = AXUIElementCreateApplication(app.pid)
@@ -89,8 +116,8 @@ enum AXTree {
             }
         }
 
-        store.set(pid: app.pid, elements: map, labels: labels)
-        return lines.joined(separator: "\n")
+        let captureId = store.set(pid: app.pid, elements: map, labels: labels)
+        return (lines.joined(separator: "\n"), captureId)
     }
 
     private static func fetchProps(_ el: AXUIElement) -> NodeProps {

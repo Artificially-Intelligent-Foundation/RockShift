@@ -140,7 +140,7 @@ export class Engine {
       if (step.hold_ms != null && !(Number.isFinite(step.hold_ms) && step.hold_ms >= 0 && step.hold_ms <= 5000)) throw new Error("hold_ms must be 0-5000");
       if (step.option != null && (typeof step.option !== "string" || Array.isArray(t))) throw new Error("option takes the title of a menu item, with an element index of a pop-up or menu button");
       if (step.count != null && ![1, 2].includes(step.count)) throw new Error("count must be 1 or 2");
-      const opts = { ...(step.count === 2 && { count: 2 }), ...(step.hold_ms != null && { holdMs: step.hold_ms }), ...(modifiersOf(step) && { modifiers: modifiersOf(step) }), ...(step.option != null && { option: step.option }) };
+      const opts = { ...(step.count === 2 && { count: 2 }), ...(step.hold_ms != null && { holdMs: step.hold_ms }), ...(modifiersOf(step) && { modifiers: modifiersOf(step) }), ...(step.option != null && { option: step.option }), ...(hooks.captureId && { captureId: hooks.captureId }) };
       const r = await this.x.click(app, t, Object.keys(opts).length ? opts : undefined);
       return typeof r === "string" && r.startsWith("clicked; ") ? r : "clicked";
     }
@@ -254,7 +254,7 @@ export class Engine {
     let baseline = null;
     let failed = null;
     let pre = [];
-    const target = elementTargets(this.x, app); // string click and scroll targets, read once per plan
+    const target = elementTargets(this.x, app, args.capture_id ?? null);
     // WeChat takes input only in the foreground (frontplan.js); other steps refuse the plan before any runs.
     const refused = keyboardRefusal(app, all, { front: this.front || canFront(this.x), window: args.window });
     if (!refused && !this.front && canFront(this.x) && needsFront(app, all)) return frontPlan(this, args, hooks);
@@ -272,7 +272,7 @@ export class Engine {
         } else {
           if (needHash) baseline = await this.x.hash(app);
           if (static_layout && "locate_click" in step && pre.length === 0) pre = await this.prelocate(app, all, i, hooks.signal);
-          note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, { ...hooks, maxWidth: max_width, target });
+          note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, { ...hooks, maxWidth: max_width, target, captureId: args.capture_id ?? null });
         }
         const ar = resultForStep(step, note, step.wait ? null : this.x.takeLastAction?.(app));
         events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note, ...ar });
@@ -293,6 +293,7 @@ export class Engine {
     const t2 = Date.now();
     const image = !aborted && !gone && (screenshot || failed) ? await this.x.frame(app, max_width ? { maxWidth: max_width } : undefined).catch(() => null) : null;
     const timing = { steps_ms: t1 - t0, state_ms: t2 - t1, image_ms: Date.now() - t2 };
-    return { ok: !failed, effect: summarizeEffects(events), failed, total_ms: Date.now() - t0, timing, events, state, image };
+    const captureId = this.x.lastCaptureId?.(app) ?? null;
+    return { ok: !failed, effect: summarizeEffects(events), ...(captureId && { capture_id: captureId }), failed, total_ms: Date.now() - t0, timing, events, state, image };
   }
 }

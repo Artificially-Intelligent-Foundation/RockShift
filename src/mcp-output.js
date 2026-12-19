@@ -11,6 +11,7 @@ export const OBSERVE_OUTPUT_SCHEMA = {
   properties: {
     ok: { type: "boolean" },
     app: { type: "string" },
+    capture_id: { type: "string" },
     text: { type: "string" },
     screenshot: {
       type: "object",
@@ -29,6 +30,8 @@ export const ACT_OUTPUT_SCHEMA = {
   required: ["ok"],
   properties: {
     ok: { type: "boolean" },
+    effect: { type: "string" },
+    capture_id: { type: "string" },
     app: { type: "string" },
     failed: {
       type: ["object", "null"],
@@ -57,6 +60,10 @@ export const ACT_OUTPUT_SCHEMA = {
           step: { type: "string" },
           ms: { type: "number" },
           note: { type: "string" },
+          effect: { type: "string" },
+          route: { type: "string" },
+          evidence: { type: "string" },
+          hint: { type: "string" },
         },
       },
     },
@@ -82,10 +89,11 @@ function actCompactText(app, rest) {
   return `act on ${app} failed${at}: ${reason} (details in structuredContent).`;
 }
 
-export function formatObserveResult({ app, text, png, shot, mode = "compatible", extras = [] }) {
+export function formatObserveResult({ app, text, png, shot, capture_id, mode = "compatible", extras = [] }) {
   const structuredContent = {
     ok: true,
     ...(typeof app === "string" && { app }),
+    ...(capture_id && { capture_id }),
     text,
     ...(png && { screenshot: shot ? { width: shot.width, height: shot.height, mime_type: shot.mime } : {} }),
   };

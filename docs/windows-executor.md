@@ -101,7 +101,7 @@ Same table as `docs/native-executor.md`, with these Windows meanings:
 
 | op | Windows behaviour |
 |---|---|
-| `ax` | UIA tree of the app's main window (control view, `CacheRequest` of the properties below), plus its menu bar when one exists |
+| `ax` | UIA tree of the app's main window (control view, `CacheRequest` of the properties below), plus its menu bar when one exists; may include monotonic `capture_id` (`c1`, `c2`, …) for snapshot-scoped element tokens `"<capture_id>:<index>"` on `click`, `scroll`, and `element` |
 | `frame` | One window: `Windows.Graphics.Capture` single frame (`CreateForWindow`, `IsBorderRequired = false` where the OS allows), fallback `PrintWindow(PW_RENDERFULLCONTENT)`. `width`/`height` in pixels, `scale` = window DPI / 96, `window` = `{x, y, width, height, id}` with `id` the HWND as a number. No capture session outlives the call. `blank: true` when the window shows nothing below its title bar (with the display asleep a freshly started UWP or WinUI app, such as Paint, shows only its title bar); `PrintWindow` is tried first and kept when it shows something |
 | `frame` + `ocr` | `Windows.Media.Ocr` over the frame, languages in order zh-Hans, zh-Hant, en-US among those installed; same `{text, x, y, width, height, confidence}` shape (`confidence` is 1 when the engine gives none) |
 | `hash` | Cheap change detector of the same window (downscaled pixel hash or UIA structure hash) |

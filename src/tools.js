@@ -72,6 +72,7 @@ export const TOOLS = [
         app: APP, steps: { type: "array", items: { type: "object" } }, until: COND,
         window: { type: "string", description: "WeChat only: the exact title of the window to send to (observe lists them). A chat opened as its own window is titled with the chat's name, so this aims text and keys at that chat even when WeChat blocks screenshots; such a plan takes only type, key and wait" },
         timeout_ms: { type: "number" }, screenshot: { type: "boolean" }, static_layout: { type: "boolean" }, state: STATE, max_width: MAX_WIDTH,
+        capture_id: { type: "string", description: "Optional capture_id from observe; indexed steps (or \"<capture_id>:<index>\" tokens) fail fast if a newer snapshot replaced it" },
       },
     },
     outputSchema: ACT_OUTPUT_SCHEMA,
@@ -184,11 +185,11 @@ export class Runtime {
       const mode = this.cfg.mcpOutputMode ?? "compatible";
       const result = await this.run(async () => {
         if (name === "observe") {
-          const { ax, text, png } = await observeApp(this.engine.x, args);
+          const { ax, text, png, capture_id } = await observeApp(this.engine.x, args);
           if (args.app && ax) this.latest.set(args.app, ax);
           used({ ok: true });
           const extras = png ? [sizeNote(png), image(png)] : [];
-          return formatObserveResult({ app: args.app, text, png, shot: png ? imageSize(png) : null, mode, extras });
+          return formatObserveResult({ app: args.app, text, png, shot: png ? imageSize(png) : null, capture_id, mode, extras });
         }
         if (name === "act") {
           const effective = hooks.onStep || !this.onStep ? hooks : {

@@ -114,5 +114,5 @@ export async function observeApp(x, { app, screenshot = false, ocr, max_width } 
   if (wins) parts.push(wins);
   const png = screenshot ? (shot ? shot.png : await x.frame(app, max_width ? { maxWidth: max_width } : undefined)) : null;
   if (png && x.lastBlank?.(app)) parts.push(BLANK);
-  return { ax, text: parts.join("\n\n"), png };
+  return { ax, text: parts.join("\n\n"), png, capture_id: x.lastCaptureId?.(app) ?? null };
 }
