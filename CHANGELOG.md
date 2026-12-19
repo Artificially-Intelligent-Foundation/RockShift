@@ -3,6 +3,19 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.17](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.17) - 2026-12-19
+
+### Fixed
+
+- **Windows push-to-talk speech recognition (#31):** Holding Left Ctrl (or your configured voice key) to speak in the Windows command bar now flushes and sends your spoken command on key release even when no partial transcript appeared yet, and enabling Listen on Open no longer overrides push-to-talk.
+- **Bounded token usage on large-context models (#30):** Multi-run command-bar threads on large-context hosted or bring-your-own-key models now keep working memory within a fixed budget, pruning stale screenshots and superseded app states instead of letting per-turn token and credit consumption grow unbounded.
+- **Localized command-bar "no agent" message (#29):** When using MCP-agent-only mode without a connected command-bar agent, macOS and Windows now show a localized, platform-appropriate message guiding you to connect an agent or switch to Auto / Built-in planner.
+- **Connected MCP clients shown immediately (#28):** MCP clients (such as WorkBuddy) now appear in Settings › Connected Agents with a Connected badge as soon as they connect, without waiting for their first tool call.
+
+### Improvements
+
+- **More reliable background text fields and inline controls on macOS:** Inline parameter tokens and toolbar or single-line text fields in SwiftUI and Catalyst apps (such as Shortcuts) now accept clicks and commit typed text on Return reliably in the background.
+
 ## [v0.1.16](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.16) - 2026-12-19
 
 ### Fixed
