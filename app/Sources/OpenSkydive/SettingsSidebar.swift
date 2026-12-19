@@ -13,19 +13,20 @@ struct SettingsSidebar: View {
         List(selection: Binding(get: { selection }, set: { if let p = $0, !p.isAction { selection = p } })) {
             if query.isEmpty {
                 // Not a tagged row: a second selectable row for Service would highlight with it.
-                Section { Button { selection = .service } label: { appRow }.buttonStyle(.plain) }
+                Button { selection = .service } label: { appRow }.buttonStyle(.plain)
             }
-            ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
-                Section {
-                    ForEach(group) { pane in
-                        if pane.isAction {
-                            // Not a tagged row: Contact Support opens the support window at once, and the
-                            // selection stays on the page that was open.
-                            Button { SupportWindow.shared.show() } label: { row(pane).contentShape(Rectangle()) }
-                                .buttonStyle(.plain)
-                        } else {
-                            row(pane).tag(pane)
-                        }
+            // One list with an empty row between the meaning groups, as in System Settings: a section per
+            // group would add the sidebar's own section spacing, wider still.
+            ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+                if index > 0 || query.isEmpty { groupGap }
+                ForEach(group) { pane in
+                    if pane.isAction {
+                        // Not a tagged row: Contact Support opens the support window at once, and the
+                        // selection stays on the page that was open.
+                        Button { SupportWindow.shared.show() } label: { row(pane).contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                    } else {
+                        row(pane).tag(pane)
                     }
                 }
             }
@@ -34,6 +35,12 @@ struct SettingsSidebar: View {
             }
         }
         .listStyle(.sidebar)
+    }
+
+    /// An empty, unselectable row. The sidebar keeps every row at its minimum row height (about 28 pt; neither
+    /// defaultMinListRowHeight nor sidebarRowSize lowers it), so the gap is one blank row.
+    private var groupGap: some View {
+        Color.clear.frame(height: 1).selectionDisabled().accessibilityHidden(true)
     }
 
     /// Signed out, an account-only pane stays selectable (its page asks the user to sign in) but is dimmed and locked.

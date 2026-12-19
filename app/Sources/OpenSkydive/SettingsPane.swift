@@ -13,8 +13,8 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     /// as Mars CRM's 联系我们 does, and the selected page stays.
     var isAction: Bool { self == .support }
 
-    /// Sidebar groups, separated by a gap as in System Settings.
-    static let groups: [[SettingsPane]] = [[.account], [.general, .shortcuts, .voice], [.skills, .memory], [.model, .agents, .service], [.permissions], [.support]]
+    /// Sidebar groups by meaning, one tone each, separated by a gap as in System Settings.
+    static let groups: [[SettingsPane]] = [[.account], [.general, .shortcuts], [.voice, .skills, .memory, .model], [.agents, .service], [.permissions], [.support]]
 
     /// `--settings-tab <pane>` picks the first pane (for scripted screenshots); unknown names open General.
     static var initial: SettingsPane {
@@ -96,20 +96,26 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         return q.isEmpty || title.lowercased().contains(q) || keywords.contains { $0.contains(q) }
     }
 
-    /// Tile gradient, top then bottom.
-    var tint: (top: Color, bottom: Color) {
+    /// What a pane means; its tile wears that meaning's tone, never a per-row hue. The roles follow Mars CRM's
+    /// settings roles: account and security blue, preferences gray, AI capabilities purple, links and help green.
+    enum Tone { case blue, gray, purple, green }
+
+    var tone: Tone {
         switch self {
-        case .account: return (Self.hex(0x7FB2FF), Self.hex(0x3D5BD9))
-        case .general: return (Self.hex(0xA3A3AA), Self.hex(0x6B6B73))
-        case .shortcuts: return (Self.hex(0x8187F5), Self.hex(0x4D54D9))
-        case .voice: return (Self.hex(0xFF7070), Self.hex(0xE3304A))
-        case .skills: return (Self.hex(0xFFD45C), Self.hex(0xF29D0B))
-        case .memory: return (Self.hex(0xFF8FC7), Self.hex(0xD9407F))
-        case .model: return (Self.hex(0xC98BFF), Self.hex(0x8A44E6))
-        case .agents: return (Self.hex(0x3DD9A6), Self.hex(0x0F9E7A))
-        case .service: return (Self.hex(0x5AAEFF), Self.hex(0x1D6CE6))
-        case .permissions: return (Self.hex(0xFFB547), Self.hex(0xF07316))
-        case .support: return (Self.hex(0x6EE08A), Self.hex(0x1FA34F))
+        case .account, .permissions: return .blue
+        case .general, .shortcuts: return .gray
+        case .voice, .skills, .memory, .model: return .purple
+        case .agents, .service, .support: return .green
+        }
+    }
+
+    /// Tile gradient, top then bottom: the Mars Apple-style tile stops for the pane's tone.
+    var tint: (top: Color, bottom: Color) {
+        switch tone {
+        case .blue: return (Self.hex(0x1AB0FF), Self.hex(0x0091FF))
+        case .gray: return (Self.hex(0xB3B2B8), Self.hex(0x9A9AA0))
+        case .purple: return (Self.hex(0xC978FA), Self.hex(0xAE4BEC))
+        case .green: return (Self.hex(0x4ED867), Self.hex(0x2DBE4E))
         }
     }
 

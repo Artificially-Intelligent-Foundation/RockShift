@@ -97,14 +97,17 @@ Status line copy (`serviceLine`, `SettingsSidebar.swift:52-60`):
 
 ### 2.2 Pane rows (groups)
 
-Groups (`SettingsPane.groups`, a gap between groups as in System Settings):
+Groups (`SettingsPane.groups`, by meaning, one tone each, a gap between groups as in System Settings; the
+sidebar draws the gap as an empty unselectable row before each group in one list (the sidebar's minimum row height, about 28 pt); a section per group would add the sidebar's still wider section spacing):
 
-| Group | Panes in order | Source |
-|---|---|---|
-| 1 | Account | `SettingsPane.swift:9` |
-| 2 | General, Shortcuts, Voice | `SettingsPane.swift:9` |
-| 3 | Model, Connected Agents, Service | `SettingsPane.swift:9` |
-| 4 | Permissions | `SettingsPane.swift:9` |
+| Group | Tone | Panes in order (macOS) | Windows | Source |
+|---|---|---|---|---|
+| 1 | blue (account) | Account | Account | `SettingsPane.swift:17` |
+| 2 | gray (preferences) | General, Shortcuts | General, Shortcuts | `SettingsPane.swift:17` |
+| 3 | purple (AI) | Voice, Skills, Memory, Model | Voice, Model | `SettingsPane.swift:17` |
+| 4 | green (connections) | Connected Agents, Service | Connected Agents, Service | `SettingsPane.swift:17` |
+| 5 | blue (security) | Permissions | Requirements | `SettingsPane.swift:17` |
+| 6 | green (help) | Contact Support | Contact Support | `SettingsPane.swift:17` |
 
 | Property | Value | Source |
 |---|---|---|
@@ -145,18 +148,17 @@ Shared construction (`SettingsIcons.swift`):
 | Holes | drawn with blend mode `destinationOut` (tile shows through) | `SettingsIcons.swift:32` |
 | Accessibility | hidden | `SettingsIcons.swift:26` |
 
-Tile colours (top to bottom gradient, `SettingsPane.swift:73-85`):
+Tile colours (top to bottom gradient): each pane wears its tone (`SettingsPane.tone`), and each tone the Mars
+Apple-style tile stops (Mars CRM `AppleTint`, web `--mars-tile-*`), following Mars CRM's settings roles
+(`SettingsRole`: account and security blue, preferences gray, AI purple, binding and help green). Red stays
+for danger and errors only.
 
-| Pane | Top | Bottom | Source |
+| Tone | Top | Bottom | Panes |
 |---|---|---|---|
-| Account | #7FB2FF | #3D5BD9 | `SettingsPane.swift:76` |
-| General | #A3A3AA | #6B6B73 | `SettingsPane.swift:77` |
-| Shortcuts | #8187F5 | #4D54D9 | `SettingsPane.swift:78` |
-| Voice | #FF7070 | #E3304A | `SettingsPane.swift:79` |
-| Model | #C98BFF | #8A44E6 | `SettingsPane.swift:80` |
-| Connected Agents | #3DD9A6 | #0F9E7A | `SettingsPane.swift:81` |
-| Service | #5AAEFF | #1D6CE6 | `SettingsPane.swift:82` |
-| Permissions | #FFB547 | #F07316 | `SettingsPane.swift:83` |
+| blue | #1AB0FF | #0091FF | Account, Permissions (Windows: Requirements) |
+| gray | #B3B2B8 | #9A9AA0 | General, Shortcuts |
+| purple | #C978FA | #AE4BEC | Voice, Skills, Memory, Model |
+| green | #4ED867 | #2DBE4E | Connected Agents, Service, Contact Support |
 
 Glyphs (unit square coordinates, all white unless marked "cut"):
 
