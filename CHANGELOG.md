@@ -3,6 +3,17 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.25](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.25) - 2026-12-19
+
+### Fixed
+
+- **Windows command bar glass fallback (#34):** When Windows denies borderless capture or returns no glass backdrop frames, the command bar, output float, and run badge now fall back cleanly to transparent blurred glass instead of showing opaque white boxes.
+- **No spurious error when canceling voice input (#34):** Stopping or canceling voice dictation on Windows now finishes cleanly without leaving a raw `UserCanceled` error banner on screen, and starting a new voice take clears any previous error state.
+
+### Improvements
+
+- **Lower UI lag during Windows voice listening (#34):** Reduced UI-thread layout and backdrop refresh overhead while listening so the Windows command bar stays smooth and responsive.
+
 ## [v0.1.24](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.24) - 2026-12-19
 
 ### What's new
