@@ -1,11 +1,6 @@
-// OpenSkydive's own executor: the native helper (native/ on macOS, native-win/ on Windows), reached
-// over a Unix socket or a named pipe with JSON lines (docs/native-executor.md, docs/windows-executor.md).
-// Same methods as OpenSkydiveExecutor, so the engine, the agent and the HUD do not know which backend
-// runs. The helper captures one app window and acts on it in the background; it never takes focus
-// or moves the pointer, and answers `needs-focus: ...` or `permission: ...` instead. Every request ends with reset().
-// Both helpers serve overlapping requests (the Windows one since native-win 0.2.0), so the Runtime
-// runs requests on different apps at once (`concurrent`), keyed by the app's process (`laneKey`), and
-// each one resets only its app.
+// OpenSkydive's native executor: talks to the macOS (native/) or Windows (native-win/) helper over
+// JSON lines (docs/native-executor.md, docs/windows-executor.md). Same methods as OpenSkydiveExecutor.
+// Both helpers serve overlapping requests per app (`concurrent`), keyed by process (`laneKey`).
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
@@ -17,9 +12,10 @@ import { scaleDown } from "./native/scale.js";
 import { Quits, notRunning } from "./native/quits.js";
 import { replaceStale } from "./native/fresh.js";
 import { platform } from "../platform/index.js";
+import { actionResult, fromHelperReply } from "../action-result.js";
 
 const READS = new Set(["ax", "frame", "hash", "window", "element"]);
-// Ops that never launch the app, so a recently quit app may take them.
+const ACTIONS = new Set(["click", "type", "key", "drag", "scroll"]);
 const NO_LAUNCH = new Set(["pid", "reset", "quit"]);
 const PID_TTL_MS = 10000;
 
@@ -45,7 +41,7 @@ export class NativeExecutor {
     // Both helpers quit an app (the Windows one closes its windows with WM_CLOSE).
     this.canQuit = deps.canQuit ?? true;
     this.quits = deps.quits ?? new Quits();
-    this.found = new Map(); // app name -> Start menu AUMID or path (Windows)
+    this.found = new Map(); this.lastActions = new Map(); // app -> Start menu id; last ActionResult
     this.findApp = deps.findApp ?? platform.findApp ?? null;
     this.client = deps.client ?? new NativeClient({
       path: socket,
@@ -69,7 +65,9 @@ export class NativeExecutor {
     const name = args.app;
     if (name) args = { ...args, app: this.found.get(name) ?? (await this.names.resolve(name)) };
     try {
-      return await this.client.call(op, args, { timeoutMs });
+      const r = await this.client.call(op, args, { timeoutMs });
+      if (name && ACTIONS.has(op)) this.lastActions.set(name, fromHelperReply(op, r));
+      return r;
     } catch (e) {
       // Windows: an app named as people say it ("剪映") is found in the Start menu, then asked again.
       if (this.findApp && name && !NO_LAUNCH.has(op) && /no running app or program named/.test(e.message)) return this.startMenu(op, args, name, timeoutMs, e);
@@ -103,10 +101,7 @@ export class NativeExecutor {
     return { ...r, waited_ms: timeoutMs };
   }
 
-  // The Start menu entry of `name` (looked up again when the image remembered for it is not
-  // running), launched by its path or AUMID; later calls name the running image, since a launcher's
-  // path would start it again. A launcher that starts an elevated updater first answers
-  // "permission: elevated" for a moment: the image is asked again once it has settled.
+  // Start menu lookup for `name` (Windows); retries once if an elevated updater settles first.
   async startMenu(op, args, name, timeoutMs, err) {
     this.found.delete(name);
     const id = await this.findApp(name);
@@ -158,16 +153,19 @@ export class NativeExecutor {
 
   async hash(app) { return String((await this.op("hash", { app })).hash); }
 
-  // Pixels mean the window of the last frame the model saw: coordinate input names that window and
-  // the frame's size, so the helper never maps them onto another window of the app (a note opened
-  // in its own window while the main window sits behind).
+  // Pixels refer to the last captured window so coordinate input never lands on a different window.
   measured(app, point) {
     const w = Array.isArray(point) ? this.windows.get(app) : null;
     const size = this.lastSize(app);
     return w?.id && size ? { window: w.id, size } : {};
   }
 
-  async viaCdp(op, args) { return this.cdp ? this.cdp.tryOp(op, args, { scale: this.scales.get(args.app) }) : null; }
+  takeLastAction(app) { const r = this.lastActions.get(app) ?? null; this.lastActions.delete(app); return r; }
+  async viaCdp(op, args) {
+    const ok = this.cdp ? await this.cdp.tryOp(op, args, { scale: this.scales.get(args.app) }) : null;
+    if (ok && args.app) this.lastActions.set(args.app, actionResult({ effect: "unverifiable", route: "cdp" }));
+    return ok;
+  }
 
   async click(app, target, opts = {}) {
     const { button, count, holdMs, modifiers } = opts;
@@ -213,10 +211,7 @@ export class NativeExecutor {
     }
   }
 
-  // Label of the element whose label is `text` or starts with it (one value, such as a timecode,
-  // read without dumping the tree), or null. A helper before prefix matching finds only exact
-  // labels: then the line of the last AX dump that carries `text` gives the element's index, and
-  // the helper reads that element's live label.
+  // Read an element's live label by exact or prefix match, falling back to the last AX dump's index.
   async elementLabel(app, text) {
     try {
       const r = await this.op("element", { app, want: { text } }, 3000);

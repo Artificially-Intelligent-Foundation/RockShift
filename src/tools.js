@@ -72,7 +72,7 @@ export const TOOLS = [
       "static_layout: true grounds consecutive locate_click steps in parallel on one frame. " +
       "WeChat logs the account out after background input, so a WeChat plan runs in the foreground: WeChat comes to the front, then the previous front app, the pointer and the clipboard come back. " +
       "It takes only {click: [x, y]}, {locate_click}, {type} (pasted, so Chinese works), {key} and {wait}; any other step refuses the whole plan. Send only what the user asked to send, to the chat they named: give window (that chat's own window title, from observe) so the keys go there, or check the chat title on a screenshot first. " +
-      "Returns per-step timings, the AX tree after the plan (see state), and a screenshot when asked or on failure. " +
+      "Returns per-step timings and ActionResult fields (effect: confirmed|partial|unverifiable|suspected_noop|refused, optional route, evidence, hint), a plan-level effect, the AX tree after the plan (see state), and a screenshot when asked or on failure. " +
       "Guides: GET /guides/act/agent.md (also /guides/jianying/agent.md, /guides/sheet/agent.md, /guides/draw/agent.md, /guides/shift/agent.md; index: GET /guides).",
     inputSchema: {
       type: "object", required: ["app", "steps"],

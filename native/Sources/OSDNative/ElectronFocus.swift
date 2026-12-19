@@ -49,7 +49,7 @@ enum ElectronFocus {
                 }
             }
         }
-        return ["focusTaken": true, "focusMs": ms]
+        return ["route": "brief-focus", "effect": "confirmed", "evidence": "ax readback matched", "focusTaken": true, "focusMs": ms]
     }
 
     static func keyWithBriefFocus(app: ResolvedApp, spec: String) throws -> [String: Any] {
@@ -60,7 +60,7 @@ enum ElectronFocus {
             }
             usleep(120_000)
         }
-        return ["focusTaken": true, "focusMs": ms]
+        return ["route": "brief-focus", "effect": "unverifiable", "hint": "keys have no readback; verify with a wait or observe", "focusTaken": true, "focusMs": ms]
     }
 
     private static func pasteWithSavedClipboard(pid: pid_t, text: String) throws {

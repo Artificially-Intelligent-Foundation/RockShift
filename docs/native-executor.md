@@ -80,6 +80,22 @@ explicitly passes `route: "public"`. No other app class takes focus.
 available) and `public` for others; `route: "public"` forces the public `CGEventPostToPid` / `ElectronFocus` path;
 `route: "skylight"` requests SkyLight for any target.
 
+## ActionResult contract
+
+Action ops (`click`, `type`, `key`, `drag`, `scroll`) may include structured `ActionResult` fields in their JSON
+reply, and `act` attaches the normalized fields to every step event in `events` plus a rolled-up `effect` on the
+plan reply (`src/action-result.js`):
+
+| Field | Values / meaning |
+|---|---|
+| `effect` | `confirmed` (readback or wait proved the change), `partial` (interrupted or partial landing; never resend blindly), `unverifiable` (events posted without readback), `suspected_noop` (target covered or postcondition unchanged), `refused` (needs-focus, permission, screen-locked, high-risk, or policy refusal) |
+| `route` | Optional delivery path used: `skylight`, `public`, `ax`, `ax-scroll`, `cdp`, `brief-focus`, `front-mouse`, `excel-script`, `closed-loop`, `vision`, `wait`, `quit` |
+| `evidence` | Optional short observation (e.g. `ax readback matched`, `chose "2D Bar"`, `covered: ...`) |
+| `hint` | Optional recovery guidance when `effect !== "confirmed"` |
+
+Older helpers that omit `effect` are normalized by `NativeExecutor` from legacy fields (`verified`, `focusTaken`,
+`covered`, `chose`, `items`).
+
 ## Activity indicator
 
 While the helper works on an app, macOS marks that app's window with its window-sharing indicator: a purple pill

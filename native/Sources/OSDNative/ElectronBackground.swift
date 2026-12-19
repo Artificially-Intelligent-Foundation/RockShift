@@ -23,7 +23,7 @@ enum ElectronBackground {
         let after = wait(el, before: before, wanted: text, timeoutMs: 900)
         switch PartialLanding.evaluate(before: before, after: after, wanted: text) {
         case .complete:
-            return ["route": "skylight", "focusTaken": false, "verified": true, "ms": ms(since: t0)]
+            return ["route": "skylight", "effect": "confirmed", "evidence": "ax readback matched", "focusTaken": false, "verified": true, "ms": ms(since: t0)]
         case .unchanged:
             return nil
         case .corrupted, .sendSuffix:
@@ -40,7 +40,7 @@ enum ElectronBackground {
             try KeyInput.press(pid: app.pid, spec: spec)
             usleep(60_000)
         }) else { return nil }
-        return ["route": "skylight", "focusTaken": false, "verified": false, "ms": ms(since: t0)]
+        return ["route": "skylight", "effect": "unverifiable", "hint": "keys have no readback; verify with a wait or observe", "focusTaken": false, "verified": false, "ms": ms(since: t0)]
     }
 
     private static func withActivation(pid: pid_t, windowID: CGWindowID, body: () throws -> Void) throws -> Bool {

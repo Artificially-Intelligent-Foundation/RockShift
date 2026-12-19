@@ -17,6 +17,7 @@ import { elementTargets, modifiersOf, penLines } from "./stepargs.js";
 import { smoothLines } from "./smooth.js";
 import { canvasOf, fitLines } from "./canvas.js";
 import { pressKey } from "./keyrepeat.js";
+import { resultForStep, resultForError, summarizeEffects } from "./action-result.js";
 
 export { penLines };
 
@@ -259,7 +260,7 @@ export class Engine {
     if (!refused && !this.front && canFront(this.x) && needsFront(app, all)) return frontPlan(this, args, hooks);
     if (refused) {
       failed = { ...refused, step: brief(all[refused.i]), aborted: false };
-      events.push({ i: refused.i, step: q(all[refused.i]).slice(0, 120), ms: 0, note: `REFUSED: ${refused.error}` });
+      events.push({ i: refused.i, step: q(all[refused.i]).slice(0, 120), ms: 0, note: `REFUSED: ${refused.error}`, ...resultForError(refused.error, { refused: true }) });
     }
     for (const [i, step] of (refused ? [] : all.entries())) {
       const s0 = Date.now();
@@ -273,26 +274,25 @@ export class Engine {
           if (static_layout && "locate_click" in step && pre.length === 0) pre = await this.prelocate(app, all, i, hooks.signal);
           note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, { ...hooks, maxWidth: max_width, target });
         }
-        events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note });
+        const ar = resultForStep(step, note, step.wait ? null : this.x.takeLastAction?.(app));
+        events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note, ...ar });
       } catch (e) {
-        // The error comes first and a drawing step is summarised: its points would bury the reason.
-        failed = { i, error: e.message, step: brief(step), aborted: !!hooks.signal?.aborted };
-        events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note: `FAILED: ${e.message}` });
+        const abortedStep = !!hooks.signal?.aborted;
+        failed = { i, error: e.message, step: brief(step), aborted: abortedStep };
+        events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note: `FAILED: ${e.message}`, ...resultForError(e, { aborted: abortedStep }) });
         break;
       }
     }
     const aborted = !!hooks.signal?.aborted;
     const t1 = Date.now();
-    // An AX wait that just held already read the tree: its dump is the state after the plan.
     const last = all.at(-1);
     const fresh = !failed && last?.wait && ("ax_contains" in last.wait || "ax_absent" in last.wait) ? (this.lastDumps.get(app) ?? null) : null;
-    // A quit app has no state to read, and reading it would start it again.
     const gone = !failed && all.some((s) => isQuitStep(s, this.x)) && this.x.quits?.since(app) != null;
     this.lastDumps.delete(app);
     const state = aborted ? "" : gone ? `${app} is no longer running` : await stateFor(this.x, app, stateMode, fresh);
     const t2 = Date.now();
     const image = !aborted && !gone && (screenshot || failed) ? await this.x.frame(app, max_width ? { maxWidth: max_width } : undefined).catch(() => null) : null;
     const timing = { steps_ms: t1 - t0, state_ms: t2 - t1, image_ms: Date.now() - t2 };
-    return { ok: !failed, failed, total_ms: Date.now() - t0, timing, events, state, image };
+    return { ok: !failed, effect: summarizeEffects(events), failed, total_ms: Date.now() - t0, timing, events, state, image };
   }
 }

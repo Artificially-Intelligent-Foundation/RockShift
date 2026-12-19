@@ -118,6 +118,11 @@ Same table as `docs/native-executor.md`, with these Windows meanings:
 `modifiers` on `click` / `drag` (`cmd`, `shift`, `alt`, `ctrl`) map as for `key`. The Device Hub `cmd` default of
 macOS does not apply on Windows.
 
+Action replies (`click`, `type`, `key`, `drag`, `scroll`) share the `ActionResult` contract defined in
+`docs/native-executor.md` (`effect`: `confirmed` | `partial` | `unverifiable` | `suspected_noop` | `refused`,
+plus optional `route` such as `posted-msg`, `msaa`, `cdp`, `brief-focus`, `evidence`, and `hint`). Replies that
+only include legacy fields (`covered`, `focusTaken`, `verified`) are normalized automatically by `NativeExecutor`.
+
 Every op leaves the foreground window, the keyboard focus and the cursor position exactly as they were. Never
 `SetForegroundWindow`, `SetCursorPos`, `SendInput` or UIA `SetFocus` on another app's window: anything that needs them
 fails with `needs-focus: <why>` instead. The only exceptions are a launch that takes the foreground anyway, the
