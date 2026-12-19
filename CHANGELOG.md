@@ -3,6 +3,17 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.24](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.24) - 2026-12-19
+
+### What's new
+
+- **One switch for each macOS permission.** OpenSkydive no longer needs a separate "OpenSkydiveNative" entry in System Settings. Turn on OpenSkydive under Accessibility and Screen Recording and everything works. If you allowed OpenSkydive before but tasks still failed with a permission error, update and they will work; an old OpenSkydiveNative entry can stay or be removed.
+- The voice and agent buttons on the command bar show just an icon and a name.
+- Mars-2.0 Flare and Mars Voice cards show the Mars logo; a closed dropdown no longer slips under the settings button.
+- The credits strip shows at most once a day, with a clearer Top up button.
+- When a task stops partway, the agent says where to pick up, in your language.
+- Windows: the command bar's glass shows the desktop behind it more clearly and stays visible in screenshots.
+
 ## [v0.1.23](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.23) - 2026-12-19
 
 ### What's New
