@@ -3,6 +3,16 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.20](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.20) - 2026-12-19
+
+### Fixed
+
+- **Windows updates no longer come back after "Update & Restart":** clicking it now checks for a newer release first, so an "Update Ready" notice that has been waiting for hours installs the latest version, not an outdated one. While the update installs (up to a minute), opening OpenSkydive again no longer starts a second copy that offers the same update; the installer reopens the new version when it is done.
+
+### Improvements
+
+- Windows: the in-app updater now keeps an installer log (`%LOCALAPPDATA%\OpenSkydive\updates\setup.log`) to help troubleshoot updates.
+
 ## [v0.1.19](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.19) - 2026-12-19
 
 ### Fixed
