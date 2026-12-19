@@ -3,6 +3,23 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.16](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.16) - 2026-12-19
+
+### Fixed
+
+- **Starts on every Mac (#27):** On some Macs the app stayed at "Looking for the service…" and sign-in failed with "Could not connect to the server." OpenSkydive now starts its background service by itself whatever the state of your home folder, settings file or network port, with no setup needed. While it starts, the Account page waits and explains in plain words instead of showing an error.
+- **Spoken feedback (#26):** Optional spoken feedback on macOS and Windows.
+- **Live video (#25):** Hosted live video (Mars-Live 1.0); live planners act before they answer.
+
+### Improvements
+
+- Voice can go straight to the running agent through Gemini Live.
+- Opening an app by name opens the app itself, not a hidden helper with the same name.
+- Clicking a cell in a list row selects that row.
+- Opening a file that is still being saved waits briefly instead of failing.
+- The voice key offers Left and Right Option/Alt; Windows honors the picked key.
+- On Windows the agent cursor matches the macOS companion.
+
 ## [v0.1.15](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.15) - 2026-12-18
 
 ### Fixes
