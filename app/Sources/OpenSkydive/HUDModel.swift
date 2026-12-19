@@ -136,6 +136,7 @@ final class HUDModel: ObservableObject {
     /// Starts a new task on the next message; the current thread's history is left behind, and so
     /// is any text left in the field (an earlier, unsent instruction): a new task starts empty.
     func newTask() {
+        SpeechOutput.shared.stop()
         startFresh = true
         lastRunID = nil
         text = ""
@@ -147,6 +148,7 @@ final class HUDModel: ObservableObject {
     /// (the thread is kept; a queued instruction is dropped). Never closes a running task.
     func dismissOutput() {
         guard phase != .running && phase != .idle else { return }
+        SpeechOutput.shared.stop()
         queued.removeAll()
         offersSignIn = false
         offersPermissions = false
@@ -157,6 +159,7 @@ final class HUDModel: ObservableObject {
     }
 
     func begin(_ line: String) {
+        SpeechOutput.shared.stop()
         // A run this one replaces (a new task while running) must not finish it with its late events.
         if let runID { ended.insert(runID) }
         pending.removeAll()
@@ -219,6 +222,7 @@ final class HUDModel: ObservableObject {
     }
 
     func stop() {
+        SpeechOutput.shared.stop()
         if isListening { endVoice(send: false); return }
         stopRun()
     }
@@ -232,6 +236,7 @@ final class HUDModel: ObservableObject {
 
     /// Ends the bar's run; voice mode, if on, is left as it is.
     func stopRun() {
+        SpeechOutput.shared.stop()
         guard phase == .running else { return }
         let id = runID
         Task { await client.stop(id) }
@@ -332,6 +337,9 @@ final class HUDModel: ObservableObject {
         note(activity)
         onRunEnded?(activeAgentID)
         activeAgentID = nil
+        if settings.speakReplies, pending.isEmpty {
+            SpeechOutput.shared.speak(activity, preferredLanguage: settings.speechLanguage)
+        }
         // Corrections typed before the run's id arrived, for a run that ended that fast.
         guard !pending.isEmpty else { return }
         let rest = pending

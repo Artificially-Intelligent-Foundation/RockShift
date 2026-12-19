@@ -75,6 +75,8 @@ public sealed partial class HudModel
         RunEnded?.Invoke(activeAgentId);
         activeAgentId = null;
         Notify();
+        if (AppPrefs.Shared.SpeakReplies && pendingSteers.Count == 0)
+            SpeechOutput.Shared.Speak(Activity, AppPrefs.Shared.SpeechLanguage, AppPrefs.Shared.Language);
         if (pendingSteers.Count > 0)
         {
             var rest = string.Join("\n", pendingSteers);

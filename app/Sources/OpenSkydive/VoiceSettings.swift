@@ -20,6 +20,7 @@ struct VoiceSettingsSection: View {
         }
         Section("Voice") {
             Toggle("Start listening when the command bar opens", isOn: $settings.listenOnOpen)
+            Toggle("Speak replies aloud", isOn: $settings.speakReplies)
             VocabularyRow(settings: settings)
             Toggle("Rewrite what I say before sending", isOn: $settings.voiceRewrite)
             Text("The agent's model fixes misheard words against the vocabulary, adds punctuation and drops filler words, in the same call that checks a take is meant for the agent.")

@@ -303,6 +303,7 @@
 "Access Token saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing." = "Access Token 已存入鑰匙圈。語音使用豆包串流語音辨識 2.0，具二次校正和語意順滑。";
 "Key saved in the Keychain. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing." = "金鑰已存入鑰匙圈。語音使用豆包串流語音辨識 2.0，具二次校正和語意順滑。";
 "Vocabulary" = "詞庫";
+"Speak replies aloud" = "語音播報回覆";
 "Rewrite what I say before sending" = "傳送前改寫我說的話";
 
 /* Support */

@@ -22,6 +22,7 @@ enum SettingsLink {
             case ("showInDock", let on?): settings.showInDock = on
             case ("listenOnOpen", let on?): settings.listenOnOpen = on
             case ("voiceRewrite", let on?): settings.voiceRewrite = on
+            case ("speakReplies", let on?): settings.speakReplies = on
             case ("speechLanguage", _): settings.speechLanguage = value
             default: return reject(url)
             }

@@ -117,6 +117,7 @@ public sealed partial class HudModel : IDisposable
 
     public void NewTask()
     {
+        SpeechOutput.Shared.Stop();
         StartFresh = true;
         LastRunId = null;
         Text = "";
@@ -134,6 +135,7 @@ public sealed partial class HudModel : IDisposable
     public void DismissOutput()
     {
         if (Phase is HudPhase.Running or HudPhase.Idle) return;
+        SpeechOutput.Shared.Stop();
         queued.Clear();
         OffersSignIn = false;
         OffersSetup = false;
@@ -146,6 +148,7 @@ public sealed partial class HudModel : IDisposable
 
     public void Stop()
     {
+        SpeechOutput.Shared.Stop();
         if (IsListening) { EndVoice(send: false); return; }
         if (Phase != HudPhase.Running) return;
         var id = runId;
@@ -170,6 +173,7 @@ public sealed partial class HudModel : IDisposable
 
     void Begin(string line)
     {
+        SpeechOutput.Shared.Stop();
         if (runId is not null) endedRuns.Add(runId);
         pendingSteers.Clear();
         OffersSignIn = false;
@@ -243,6 +247,7 @@ public sealed partial class HudModel : IDisposable
 
     public void Dispose()
     {
+        SpeechOutput.Shared.Stop();
         cts.Cancel();
         pollTimer?.Stop();
         voice.Dispose();

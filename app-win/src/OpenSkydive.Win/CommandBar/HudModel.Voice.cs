@@ -19,6 +19,7 @@ public sealed partial class HudModel
     public void StartVoice(bool continuous)
     {
         if (IsListening) return;
+        SpeechOutput.Shared.Stop();
         voiceContinuous = continuous;
         voiceChecksIntent = continuous;
         quickEmptyTakes = 0;

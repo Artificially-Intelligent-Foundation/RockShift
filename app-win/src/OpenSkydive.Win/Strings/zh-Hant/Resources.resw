@@ -82,6 +82,7 @@
   <data name="Shortcuts_Hint" xml:space="preserve"><value>按一下快速鍵，然後按下新的組合鍵（Esc 取消）。在任何地方單獨輕按左側 Ctrl，即可打開命令列並開始說話，再按一次傳送。也可以按住左側 Ctrl 說話，放開即傳送。任務執行時，輕按一下即可停止任務，並打開命令列重新輸入。在命令列中按 Esc 先停止聆聽，再按停止任務。</value></data>
   <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>回復預設快速鍵</value></data>
   <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows 語音辨識</value></data>
+  <data name="Voice_SpeakReplies" xml:space="preserve"><value>語音播報回覆</value></data>
   <data name="Voice_Rewrite" xml:space="preserve"><value>傳送前改寫我說的話</value></data>
   <data name="Voice_RewriteDetail" xml:space="preserve"><value>修正聽錯的詞、補上標點並去除贅詞。</value></data>
   <data name="Voice_Vocabulary" xml:space="preserve"><value>詞彙表</value></data>

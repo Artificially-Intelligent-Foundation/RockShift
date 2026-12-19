@@ -44,6 +44,7 @@ extension HUDModel {
     /// `continuous` false is push-to-talk (a voice-key hold): one take, sent without the intent check.
     func startVoice(continuous: Bool) {
         guard !isListening else { return }
+        SpeechOutput.shared.stop()
         voice.continuous = continuous
         voice.checksIntent = continuous
         voice.quickEmptyTakes = 0

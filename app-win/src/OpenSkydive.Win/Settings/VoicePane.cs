@@ -148,6 +148,7 @@ internal sealed partial class VoicePane
         var section = new StackPanel { Spacing = 4 };
         section.Children.Add(WindowChrome.MakeSectionLabel(Loc.T("Voice_SectionVoice")));
         var listen = WindowChrome.MakeMacSwitch(prefs.ListenOnOpen, on => { prefs.ListenOnOpen = on; prefs.Save(); });
+        var speak = WindowChrome.MakeMacSwitch(prefs.SpeakReplies, on => { prefs.SpeakReplies = on; if (!on) OpenSkydive.CommandBar.SpeechOutput.Shared.Stop(); prefs.Save(); });
         var rewrite = WindowChrome.MakeMacSwitch(prefs.VoiceRewrite, on => { prefs.VoiceRewrite = on; prefs.Save(); });
         var vocab = new StackPanel { Spacing = 6 };
         vocab.Children.Add(new TextBlock { Text = Loc.T("Voice_Vocabulary"), FontSize = 13, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) });
@@ -156,6 +157,7 @@ internal sealed partial class VoicePane
         vocab.Children.Add(box);
         section.Children.Add(WindowChrome.MakeGroupedCard([
             WindowChrome.MakeLabeledRow(Loc.T("Voice_ListenOnOpen"), listen),
+            WindowChrome.MakeLabeledRow(Loc.T("Voice_SpeakReplies"), speak),
             vocab,
             WindowChrome.MakeLabeledRow(Loc.T("Voice_Rewrite"), rewrite),
         ]));

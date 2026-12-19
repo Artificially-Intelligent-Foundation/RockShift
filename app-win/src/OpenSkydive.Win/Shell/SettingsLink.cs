@@ -40,6 +40,7 @@ public static class SettingsLink
                     break;
                 case "listenOnOpen" when flag is bool on: prefs.ListenOnOpen = on; break;
                 case "voiceRewrite" when flag is bool on: prefs.VoiceRewrite = on; break;
+                case "speakReplies" when flag is bool on: prefs.SpeakReplies = on; break;
                 case "speechLanguage": prefs.SpeechLanguage = value; break;
                 default: return Reject(uri);
             }

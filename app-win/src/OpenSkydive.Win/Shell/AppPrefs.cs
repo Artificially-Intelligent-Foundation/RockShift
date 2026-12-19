@@ -33,6 +33,8 @@ public sealed class AppPrefs
     public string DoubaoAppId { get; set; } = "";
     public string Vocabulary { get; set; } = "";
     public bool VoiceRewrite { get; set; } = true;
+    /// <summary>Speak command bar replies aloud using the system speech synthesizer.</summary>
+    public bool SpeakReplies { get; set; }
     public bool AutoDownloadUpdates { get; set; } = true;
     /// <summary>Mars Voice was picked once for this PC (MarsVoice): a later pick of the user's stands.</summary>
     public bool MarsVoiceOffered { get; set; }
