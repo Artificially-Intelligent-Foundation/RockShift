@@ -20,6 +20,10 @@ function run(argv) {
   const stem = raw.replace(/\\/+$/, '').split('/').pop().replace(/\\.app$/i, '').toLowerCase();
   const ws = $.NSWorkspace.sharedWorkspace;
   const all = ws.runningApplications;
+  // A view service or agent can share an app's name (Shortcuts' ShortcutsViewService is "Shortcuts" too
+  // and runs while its editor shows a token): a regular app wins, any other match only when none is.
+  let other = '';
+  const hit = (a, bid) => { if (Number(a.activationPolicy) === 0) return bid; if (!other) other = bid; return ''; };
   for (let i = 0; i < all.count; i++) {
     const a = all.objectAtIndex(i);
     const bid = str(a.bundleIdentifier);
@@ -27,7 +31,7 @@ function run(argv) {
     const loc = str(a.localizedName).toLowerCase();
     const path = a.bundleURL && !a.bundleURL.isNil() ? str(a.bundleURL.path) : '';
     const base = path ? path.replace(/\\/+$/, '').split('/').pop().replace(/\\.app$/i, '').toLowerCase() : '';
-    if (bid.toLowerCase() === want || loc === want || loc === stem || (path && path.toLowerCase() === want) || (base && base === stem)) return bid;
+    if (bid.toLowerCase() === want || loc === want || loc === stem || (path && path.toLowerCase() === want) || (base && base === stem)) { if (hit(a, bid)) return bid; continue; }
     if (path) {
       const b = $.NSBundle.bundleWithPath($(path));
       if (b && !b.isNil()) {
@@ -35,7 +39,7 @@ function run(argv) {
           if (!dict || dict.isNil()) continue;
           for (const key of ['CFBundleName', 'CFBundleDisplayName']) {
             const v = str(dict.objectForKey($(key))).toLowerCase();
-            if (v && (v === want || v === stem)) return bid;
+            if (v && (v === want || v === stem) && hit(a, bid)) return bid;
           }
         }
       }
@@ -50,7 +54,7 @@ function run(argv) {
     const bid = bundleIdAt(p);
     if (bid) return bid;
   }
-  return '';
+  return other;
 }`;
 
 export function isBundleId(app) {
