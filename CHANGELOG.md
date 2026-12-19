@@ -3,6 +3,25 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.22](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.22) - 2026-12-19
+
+### What's New
+
+- Windows now shows the credits strip under the command bar when less than half of your credits are left, with Top up and Plans.
+
+### Changes
+
+- native,engine: add snapshot-scoped element tokens and capture_id
+- mcp: add progressive tool discovery for app-specific and host capabilities
+- service, mcp: add optional per-client tokens with per-app grants and stable denial errors
+- native: add background wheel scroll via SkyLight path
+- mcp: add structuredContent, outputSchema, and compatible/compact output modes
+- engine: add ActionResult contract across engine, tools and protocol docs
+- settings: sidebar tiles coloured by meaning, groups split by a gap
+- service: add per-capability agent markdown guides at GET /guides/:id/agent.md
+- docs: refresh README front page, sync zh-CN/zh-TW, and add translation coverage test
+- native: make SkyLight the default input route for Electron targets
+
 ## [v0.1.21](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.21) - 2026-12-19
 
 ### What's New
