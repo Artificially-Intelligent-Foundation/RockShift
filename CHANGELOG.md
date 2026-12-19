@@ -3,6 +3,12 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.18](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.18) - 2026-12-19
+
+### Fixed
+
+- **Windows elevated & Administrator sessions (#32):** Windows users running on built-in Administrator accounts, with UAC disabled, or in an elevated session are no longer blocked during onboarding or preflight checks. Low-integrity, system, and non-interactive sessions remain blocked.
+
 ## [v0.1.17](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.17) - 2026-12-19
 
 ### Fixed
