@@ -7,9 +7,6 @@ import Foundation
 /// or changing the frontmost app / key window.
 @objc(OSDPointerDriver)
 final class PointerDriver: NSObject, BackgroundPointer {
-    private let cacheLock = NSLock()
-    private var electronCache: [pid_t: Bool] = [:]
-
     required override init() {
         super.init()
     }
@@ -31,10 +28,10 @@ final class PointerDriver: NSObject, BackgroundPointer {
             frameSize: frameSize
         )
 
-        // Electron/Chromium ignores synthetic background NSEvents; prefer bounded AX-tree actions.
-        if isElectronApp(pid: pid) {
-            // `route: "skylight"`: the Chromium click recipe first, so it is measured on its own.
-            if InputRoute.skylight, button == "left",
+        // Electron/Chromium ignores synthetic background NSEvents; SkyLight is the default route
+        // when available, falling back to bounded AX-tree actions when unavailable or `route: "public"`.
+        if AppResolver.isElectron(pid: pid) {
+            if InputRoute.useSkyLight(for: pid), button == "left",
                ChromiumClick.click(pid: pid, windowID: windowID, global: resolved.global, local: resolved.localTopLeft, count: count) {
                 return
             }
@@ -130,21 +127,5 @@ final class PointerDriver: NSObject, BackgroundPointer {
         throw NativeError.needsFocus(
             "background scroll requires an accessible AXScrollArea/scrollbar (CGEventPostToPid drops scrollWheel on macOS 27)"
         )
-    }
-
-    private func isElectronApp(pid: pid_t) -> Bool {
-        if let cached = cacheLock.withLock({ electronCache[pid] }) {
-            return cached
-        }
-        var detected = false
-        if let app = NSRunningApplication(processIdentifier: pid), let bundleURL = app.bundleURL {
-            let electronFw = bundleURL.appendingPathComponent("Contents/Frameworks/Electron Framework.framework")
-            detected = FileManager.default.fileExists(atPath: electronFw.path)
-        }
-        cacheLock.withLock {
-            if electronCache.count > 64 { electronCache.removeAll() }
-            electronCache[pid] = detected
-        }
-        return detected
     }
 }

@@ -1,0 +1,570 @@
+{
+ "at": "2026-12-19T09:09:12.251Z",
+ "reps": 3,
+ "rows": [
+  {
+   "name": "obsidian-click",
+   "route": "public",
+   "pass": true,
+   "ms": 50,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-type",
+   "route": "public",
+   "pass": true,
+   "ms": 422,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-key-clear",
+   "route": "public",
+   "pass": false,
+   "ms": 906,
+   "focusTaken": true,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences",
+    "md.obsidian",
+    "com.apple.systempreferences",
+    "md.obsidian",
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": true,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-click",
+   "route": "skylight",
+   "pass": true,
+   "ms": 206,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-type",
+   "route": "skylight",
+   "pass": true,
+   "ms": 697,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": true,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-key-clear",
+   "route": "skylight",
+   "pass": true,
+   "ms": 635,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-click",
+   "route": "public",
+   "pass": true,
+   "ms": 66,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-type",
+   "route": "public",
+   "pass": true,
+   "ms": 426,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-key-clear",
+   "route": "public",
+   "pass": true,
+   "ms": 1376,
+   "focusTaken": true,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences",
+    "md.obsidian",
+    "com.apple.systempreferences",
+    "md.obsidian",
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": true,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-click",
+   "route": "skylight",
+   "pass": true,
+   "ms": 219,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-type",
+   "route": "skylight",
+   "pass": true,
+   "ms": 698,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": true,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-key-clear",
+   "route": "skylight",
+   "pass": true,
+   "ms": 962,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-click",
+   "route": "public",
+   "pass": true,
+   "ms": 72,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-type",
+   "route": "public",
+   "pass": true,
+   "ms": 439,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-key-clear",
+   "route": "public",
+   "pass": true,
+   "ms": 853,
+   "focusTaken": true,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences",
+    "md.obsidian",
+    "com.apple.systempreferences",
+    "md.obsidian",
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": true,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-click",
+   "route": "skylight",
+   "pass": true,
+   "ms": 201,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-type",
+   "route": "skylight",
+   "pass": true,
+   "ms": 710,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": true,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "obsidian-key-clear",
+   "route": "skylight",
+   "pass": true,
+   "ms": 639,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-click",
+   "route": "public",
+   "pass": true,
+   "ms": 50,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-type",
+   "route": "public",
+   "pass": true,
+   "ms": 425,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-key-clear",
+   "route": "public",
+   "pass": false,
+   "ms": 715,
+   "focusTaken": true,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences",
+    "com.hnc.Discord",
+    "com.apple.systempreferences",
+    "com.hnc.Discord",
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": true,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-click",
+   "route": "skylight",
+   "pass": true,
+   "ms": 208,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-type",
+   "route": "skylight",
+   "pass": true,
+   "ms": 509,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": true,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-key-clear",
+   "route": "skylight",
+   "pass": false,
+   "ms": 605,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-click",
+   "route": "public",
+   "pass": true,
+   "ms": 47,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-type",
+   "route": "public",
+   "pass": true,
+   "ms": 430,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-key-clear",
+   "route": "public",
+   "pass": false,
+   "ms": 944,
+   "focusTaken": true,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences",
+    "com.hnc.Discord",
+    "com.apple.systempreferences",
+    "com.hnc.Discord",
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": true,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-click",
+   "route": "skylight",
+   "pass": true,
+   "ms": 224,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-type",
+   "route": "skylight",
+   "pass": true,
+   "ms": 520,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": true,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-key-clear",
+   "route": "skylight",
+   "pass": false,
+   "ms": 622,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-click",
+   "route": "public",
+   "pass": true,
+   "ms": 38,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-type",
+   "route": "public",
+   "pass": true,
+   "ms": 454,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-key-clear",
+   "route": "public",
+   "pass": false,
+   "ms": 827,
+   "focusTaken": true,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences",
+    "com.hnc.Discord",
+    "com.apple.systempreferences",
+    "com.hnc.Discord",
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": true,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-click",
+   "route": "skylight",
+   "pass": true,
+   "ms": 315,
+   "focusTaken": false,
+   "routeUsed": null,
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-type",
+   "route": "skylight",
+   "pass": true,
+   "ms": 489,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": true,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  },
+  {
+   "name": "discord-key-clear",
+   "route": "skylight",
+   "pass": false,
+   "ms": 612,
+   "focusTaken": false,
+   "routeUsed": "skylight",
+   "verified": null,
+   "frontsDuring": [
+    "com.apple.systempreferences"
+   ],
+   "frontToTarget": false,
+   "pointerMoved": false,
+   "userFocusChanged": false
+  }
+ ]
+}

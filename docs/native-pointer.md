@@ -66,7 +66,7 @@ Verification uses independent `SCScreenshotManager` before/after pixel diff (`px
 Implemented behind `BackgroundPointer` (`@objc(OSDPointerDriver) final class PointerDriver`):
 
 1. **Left / right / double click**:
-   - **Electron apps** (detected via `Electron Framework.framework` in the bundle): try bounded **AX-tree geometry hit-test** (`AXPress` / `AXShowMenu`) first; fall back to `nsevent-win` only if no matching AX action exists at the coordinate.
+   - **Electron apps** (detected via `Electron Framework.framework`, `Chromium Embedded Framework.framework`, `electron.icns`, or a Chromium renderer child process): default to the **SkyLight route** (`ChromiumClick`) for left clicks when available (unless `route: "public"` is requested); fall back to bounded **AX-tree geometry hit-test** (`AXPress` / `AXShowMenu`), then `nsevent-win`.
    - **AppKit / SwiftUI / Mac Catalyst**: use **`nsevent-win`** (`NSEvent.mouseEvent` + `windowNumber` + screen-height-compensated `windowLocation` → `CGEventPostToPid`) as primary so both AX controls and custom/coordinate-only targets work, with `ax-tree` fallback if event creation fails.
 2. **Drag**:
    - Uses **`nsevent-win`** interpolated `leftMouseDown` → `leftMouseDragged` (with `mouseEventDeltaX`/`Y`) → `leftMouseUp`. Never moves the real pointer or steals focus. (Canvas/PencilKit surfaces that reject inactive drag require foreground input.)
@@ -74,14 +74,15 @@ Implemented behind `BackgroundPointer` (`@objc(OSDPointerDriver) final class Poi
    - Uses bounded **AX-tree `AXScrollArea`** (`AXScroll*ByPage` actions or `AXVerticalScrollBar`/`AXHorizontalScrollBar` `AXValue` adjustment).
    - If the target window has no accessible `AXScrollArea`/scrollbar at the point, throws `needs-focus: background scroll requires an accessible scroll area (CGEventPostToPid drops scrollWheel on macOS 27)` rather than silently succeeding.
 
-## SkyLight route (`route: "skylight"`)
+## SkyLight route (`route: "skylight"`, default for Electron)
 
-A second delivery route, chosen per request with `route: "skylight"` on `click`, `type` and `key`
-(the default stays `public`, above). It follows the technique of trycua's MIT-licensed Cua Driver
+Default delivery route for Electron targets on macOS when `SkyLight.available` (founder decision 2026-12-19);
+pass `route: "public"` on `click`, `type` or `key` to force the public `CGEventPostToPid` / `ElectronFocus` path,
+or `route: "skylight"` to request it for any target. It follows the technique of trycua's MIT-licensed Cua Driver
 (NOTICE.md), written in Swift here: `Pointer/SkyLight.swift`, `Pointer/ChromiumClick.swift`,
-`ElectronBackground.swift`. All symbols are resolved with `dlsym`; when one is missing the request
-falls back to the public route. Measured present on macOS 27.2.1: `SLEventPostToPid`,
-`SLEventSetAuthenticationMessage` (with `+[SLSEventAuthenticationMessage messageWithEventRecord:pid:version:]`),
+`ElectronBackground.swift`. All symbols are resolved with `dlsym`; when one is missing or nothing lands, the
+request falls back to the public route (and `ElectronFocus` brief focus for Electron editors). Measured present on
+macOS 27.2.1: `SLEventPostToPid`, `SLEventSetAuthenticationMessage` (with `+[SLSEventAuthenticationMessage messageWithEventRecord:pid:version:]`),
 `CGEventSetWindowLocation`, `SLPSPostEventRecordTo`, `SLSGetWindowOwner`, `SLSGetConnectionPSN`.
 
 - **Post path.** `SLEventPostToPid` instead of `CGEventPostToPid`; keyboard events carry an
@@ -120,3 +121,16 @@ On every row of both routes the pointer did not move and the front app's AX focu
 were the same before and after. The skylight route costs about 150 ms more per Electron click (the
 activated record waits 50 ms, the primer 100 ms). In an earlier diagnostic run without the make-key
 records, Monaco took no text (it fell back to the brief focus).
+
+Additional real Electron apps measured 2026-12-19 with `bench/skylight/apps.js` (`bench/skylight/apps-results.json`, 3 reps):
+
+| App & Task | public | skylight |
+|---|---|---|
+| Obsidian (CodeMirror 6): click editor | 3/3, 63 ms | 3/3, 209 ms, no switch |
+| Obsidian: type CJK, emoji, two lines (disk readback) | 3/3, 429 ms | 3/3, 702 ms, `verified: true`, no switch |
+| Obsidian: `super+a` + `Backspace` clear | 2/3, 1045 ms, **front switched 3/3** | **3/3**, 745 ms, no switch |
+| Discord (Quick Switcher search): click field | 3/3, 45 ms | 3/3, 249 ms, no switch |
+| Discord: type CJK + emoji (AX readback) | 3/3, 436 ms | 3/3, 506 ms, `verified: true`, no switch |
+| Discord: `super+a` + `Backspace` clear | 0/3, 829 ms, **front switched 3/3** | 0/3, 613 ms, no switch |
+
+Note: Discord's Phoenix launcher keeps `Electron Framework.framework` inside `~/Library/Application Support/discord/app-*/Discord.app`, not the outer `/Applications/Discord.app` stub; `AppResolver.isElectron(pid:)` now also checks `executableURL`'s `.app` bundle, `Contents/Resources/electron.icns`, and `Helper (Renderer).app` child processes.

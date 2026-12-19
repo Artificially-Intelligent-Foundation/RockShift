@@ -34,17 +34,58 @@ enum AppResolver {
             return cached
         }
         var detected = false
-        if let app = NSRunningApplication(processIdentifier: pid), let url = app.bundleURL {
-            let electronFw = url.appendingPathComponent("Contents/Frameworks/Electron Framework.framework")
-            let chromiumFw = url.appendingPathComponent("Contents/Frameworks/Chromium Embedded Framework.framework")
-            detected = FileManager.default.fileExists(atPath: electronFw.path)
-                || FileManager.default.fileExists(atPath: chromiumFw.path)
+        if let app = NSRunningApplication(processIdentifier: pid) {
+            var roots: [URL] = []
+            if let url = app.bundleURL { roots.append(url) }
+            // Stub-launched Electron apps (e.g. Discord Phoenix) keep Electron Framework.framework
+            // inside the versioned bundle that owns executableURL, not the outer /Applications stub.
+            if let exe = app.executableURL {
+                var cur = exe.deletingLastPathComponent()
+                while cur.path != "/" {
+                    if cur.pathExtension == "app" {
+                        if !roots.contains(cur) { roots.append(cur) }
+                        break
+                    }
+                    cur = cur.deletingLastPathComponent()
+                }
+            }
+            for url in roots {
+                let electronFw = url.appendingPathComponent("Contents/Frameworks/Electron Framework.framework")
+                let chromiumFw = url.appendingPathComponent("Contents/Frameworks/Chromium Embedded Framework.framework")
+                let electronIcon = url.appendingPathComponent("Contents/Resources/electron.icns")
+                if FileManager.default.fileExists(atPath: electronFw.path)
+                    || FileManager.default.fileExists(atPath: chromiumFw.path)
+                    || FileManager.default.fileExists(atPath: electronIcon.path) {
+                    detected = true
+                    break
+                }
+            }
+            if !detected {
+                detected = hasChromiumRendererChild(pid: pid)
+            }
         }
         electronLock.withLock {
             if electronCache.count > 64 { electronCache.removeAll() }
             electronCache[pid] = detected
         }
         return detected
+    }
+
+    private static func hasChromiumRendererChild(pid: pid_t) -> Bool {
+        var childPids = [pid_t](repeating: 0, count: 64)
+        let bytes = proc_listchildpids(pid, &childPids, Int32(childPids.count * MemoryLayout<pid_t>.stride))
+        let count = Int(bytes) / MemoryLayout<pid_t>.stride
+        guard count > 0 else { return false }
+        var pathBuf = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        for i in 0..<min(count, childPids.count) {
+            let len = proc_pidpath(childPids[i], &pathBuf, UInt32(pathBuf.count))
+            guard len > 0 else { continue }
+            let path = String(cString: pathBuf)
+            if path.contains("Helper (Renderer).app") || path.contains("Electron Framework") {
+                return true
+            }
+        }
+        return false
     }
 
     /// Resolve bundle id, localized app name or `.app` path to a running application.

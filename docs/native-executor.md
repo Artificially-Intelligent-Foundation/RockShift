@@ -68,16 +68,17 @@ app in the background (`NSWorkspace.openApplication`, `activates = false`) when 
 | `reset` | `app?` | | With `app`: that app's request ended; drop its window bindings and end its indicator 4 s later unless another request on it comes first (requests on other apps may still run). Without: drop window bindings and release anything held. The activity indicator (below) ends 4 s later unless another request comes first. Element indices stay valid until the next `ax` of the app replaces them (a client observes in one request and clicks in the next); apps that quit are dropped. Any menu the app still has open (a context menu from a right click, a pop-up button's menu, a menu bar menu) is closed with `AXCancel` first, so no request leaves the app blocked |
 
 Every op must leave the front app, the key window and the pointer position exactly as they were. Anything that
-would need focus fails with `error: "needs-focus: <why>"` instead of taking it, with one exception (founder
-2026-12-16): when `type` or `key` targets an inactive Electron web-area editor (such as Monaco in Cursor or
-VS Code) that rejects background input, the helper briefly activates the target app and raises its window,
-sends window-tagged key events, verifies readback, and immediately restores the previous front app and key
-window, replying with `focusTaken: true` and `focusMs` (target under 1 s). No other app class takes focus.
+would need focus fails with `error: "needs-focus: <why>"` instead of taking it. On macOS, Electron targets
+default to the private SkyLight route ([native-pointer.md](native-pointer.md#skylight-route-route-skylight-default-for-electron))
+when `SkyLight.available` (founder decision 2026-12-19): Electron editors receive text and keys in the background
+(`route: "skylight"`, `focusTaken: false`, `verified` true when AX read the text back), and Electron left clicks
+land on the exact point. The 2026-12-16 brief-focus exception (`ElectronFocus`, replying `focusTaken: true` and
+`focusMs`) stays only as the automatic fallback when SkyLight is unavailable or lands nothing, or when a request
+explicitly passes `route: "public"`. No other app class takes focus.
 
-`click`, `type` and `key` take an optional `route`: `public` (the default) or `skylight`, the private
-SkyLight route ([native-pointer.md](native-pointer.md#skylight-route-route-skylight)). With `skylight` an Electron editor
-gets text and keys without the brief focus above (reply `route: "skylight"`, `focusTaken: false`,
-`verified` true when AX read the text back), and an Electron left click lands on the exact point.
+`click`, `type` and `key` take an optional `route`: omitted defaults to `skylight` for Electron targets (when
+available) and `public` for others; `route: "public"` forces the public `CGEventPostToPid` / `ElectronFocus` path;
+`route: "skylight"` requests SkyLight for any target.
 
 ## Activity indicator
 

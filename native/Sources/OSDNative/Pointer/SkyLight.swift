@@ -3,12 +3,19 @@ import CoreGraphics
 import Foundation
 import ObjectiveC
 
-/// Which delivery route a request asked for (`route` on `click`, `type`, `key`): `public` (the
-/// default, CGEventPostToPid) or `skylight` (the private SkyLight route below). Per request, so a
-/// benchmark can alternate routes on one running helper.
+/// Which delivery route a request uses (`route` on `click`, `type`, `key`):
+/// - omitted (default): `skylight` for Electron targets when `SkyLight.available`, `public` for others;
+/// - `"public"`: forces the public `CGEventPostToPid` / `ElectronFocus` path;
+/// - `"skylight"`: requests the SkyLight route for any target when `SkyLight.available`.
 enum InputRoute {
     @TaskLocal static var requested: String?
-    static var skylight: Bool { requested == "skylight" && SkyLight.available }
+
+    static func useSkyLight(for pid: pid_t) -> Bool {
+        guard SkyLight.available else { return false }
+        if requested == "public" { return false }
+        if requested == "skylight" { return true }
+        return AppResolver.isElectron(pid: pid)
+    }
 }
 
 /// Private SkyLight route for background input, resolved once with dlsym; every entry point

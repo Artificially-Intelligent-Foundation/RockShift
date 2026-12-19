@@ -10,16 +10,16 @@ import OSDNativeSupport
 /// falls back to ElectronFocus's brief focus, and partial text is never resent.
 enum ElectronBackground {
     static func type(app: ResolvedApp, text: String) throws -> [String: Any]? {
-        guard InputRoute.skylight, let win = AppResolver.mainWindow(pid: app.pid) else { return nil }
+        guard InputRoute.useSkyLight(for: app.pid), let win = AppResolver.mainWindow(pid: app.pid) else { return nil }
         AXHelpers.enableManualAccessibilityIfNeeded(pid: app.pid)
         guard let el = TextInput.findEditableElement(pid: app.pid, isElectron: true) else { return nil }
         let before = AXHelpers.str(el, kAXValueAttribute)
         let t0 = Date()
-        try withActivation(pid: app.pid, windowID: win.id) {
+        guard try withActivation(pid: app.pid, windowID: win.id, body: {
             _ = AXUIElementSetAttributeValue(el, kAXFocusedAttribute as CFString, kCFBooleanTrue)
             usleep(15_000)
             try TextInput.sendWindowTaggedText(pid: app.pid, text: text, paceUs: 5_000)
-        }
+        }) else { return nil }
         let after = wait(el, before: before, wanted: text, timeoutMs: 900)
         switch PartialLanding.evaluate(before: before, after: after, wanted: text) {
         case .complete:
@@ -34,20 +34,21 @@ enum ElectronBackground {
 
     /// Keys carry no readback: the reply says the route was used, not that the key took effect.
     static func key(app: ResolvedApp, spec: String) throws -> [String: Any]? {
-        guard InputRoute.skylight, let win = AppResolver.mainWindow(pid: app.pid) else { return nil }
+        guard InputRoute.useSkyLight(for: app.pid), let win = AppResolver.mainWindow(pid: app.pid) else { return nil }
         let t0 = Date()
-        try withActivation(pid: app.pid, windowID: win.id) {
+        guard try withActivation(pid: app.pid, windowID: win.id, body: {
             try KeyInput.press(pid: app.pid, spec: spec)
             usleep(60_000)
-        }
+        }) else { return nil }
         return ["route": "skylight", "focusTaken": false, "verified": false, "ms": ms(since: t0)]
     }
 
-    private static func withActivation(pid: pid_t, windowID: CGWindowID, body: () throws -> Void) throws {
-        let activated = SkyLight.makeKey(pid: pid, windowID: windowID)
+    private static func withActivation(pid: pid_t, windowID: CGWindowID, body: () throws -> Void) throws -> Bool {
+        guard SkyLight.makeKey(pid: pid, windowID: windowID) else { return false }
         usleep(50_000)
-        defer { if activated { SkyLight.postActivation(pid: pid, windowID: windowID, active: false) } }
+        defer { SkyLight.postActivation(pid: pid, windowID: windowID, active: false) }
         try body()
+        return true
     }
 
     private static func wait(_ el: AXUIElement, before: String, wanted: String, timeoutMs: Int) -> String {

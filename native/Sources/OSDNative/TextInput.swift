@@ -18,8 +18,8 @@ enum TextInput {
         selectWholeName(pid: pid, text: text) // a whole file name typed over its selected stem (TextInput+List)
 
         let isElectron = AppResolver.isElectron(pid: pid)
-        // `route: "skylight"` types into Electron once, in ElectronBackground, which reads the text back.
-        if isElectron && InputRoute.skylight { throw NativeError.needsFocus("skylight route: ElectronBackground types") }
+        // On the SkyLight route (default for Electron), type once in ElectronBackground with AX readback.
+        if isElectron && InputRoute.useSkyLight(for: pid) { throw NativeError.needsFocus("skylight route: ElectronBackground types") }
         let editable = findEditableElement(pid: pid, isElectron: isElectron)
         if isElectron, let el = editable {
             _ = AXUIElementSetAttributeValue(el, kAXFocusedAttribute as CFString, kCFBooleanTrue)
