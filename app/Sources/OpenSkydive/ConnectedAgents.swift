@@ -31,12 +31,24 @@ enum ConnectedAgents {
         var builtInRuns: [String: Bool] = [:] // run id -> finished ok
         var builtIn = AgentUsage(client: String(ui: "OpenSkydive command bar (built-in agent)"))
         for line in text.split(separator: "\n") {
+            let s = String(line)
             let f = line.split(separator: " ", maxSplits: 6).map(String.init)
             // Built-in agent: "<time> <pid> agent <run id> <event> …"
             if f.count >= 5, f[2] == "agent" {
                 if builtInRuns[f[3]] == nil { builtInRuns[f[3]] = true }
                 if f[4] == "status", f.count >= 6, ["error", "stopped"].contains(f[5]) { builtInRuns[f[3]] = false }
                 builtIn.lastSeen = f[0]
+                continue
+            }
+            if f.count >= 5, f[2] == "mcp" {
+                let methods = f[3].split(separator: ",").map(String.init)
+                let isInit = methods.contains("initialize")
+                let isList = methods.contains("tools/list")
+                guard isInit || isList, let mcpClient = extractMcpClient(s, allowUnnamed: isInit) else { continue }
+                var u = byClient[mcpClient] ?? AgentUsage(client: mcpClient, lastCall: String(ui: "Connected"))
+                u.lastSeen = f[0]
+                if u.calls == 0 { u.lastCall = String(ui: "Connected") }
+                byClient[mcpClient] = u
                 continue
             }
             guard f.count >= 6, ["observe", "act"].contains(f[3]) else { continue }
@@ -56,6 +68,28 @@ enum ConnectedAgents {
             byClient[builtIn.client] = builtIn
         }
         return byClient.values.sorted { $0.lastSeen > $1.lastSeen }
+    }
+
+    private static let genericUaPrefixes = ["node", "undici", "curl", "python", "axios", "got", "fetch", "mozilla"]
+
+    private static func extractMcpClient(_ line: String, allowUnnamed: Bool) -> String? {
+        if let token = extractFieldToken(line, marker: " client=") {
+            let name = token.split(separator: "/", maxSplits: 1).first.map(String.init) ?? token
+            if !name.isEmpty, name.lowercased() != "openskydive" { return name }
+        }
+        if let ua = extractFieldToken(line, marker: " ua="), ua != "-" {
+            let low = ua.lowercased()
+            if !genericUaPrefixes.contains(where: { low.hasPrefix($0) }) { return ua }
+        }
+        return allowUnnamed ? String(ui: "Unnamed MCP client") : nil
+    }
+
+    private static func extractFieldToken(_ line: String, marker: String) -> String? {
+        guard let range = line.range(of: marker) else { return nil }
+        let tail = line[range.upperBound...]
+        let end = tail.firstIndex(where: { $0 == " " || $0 == "(" || $0 == "\r" }) ?? tail.endIndex
+        let token = String(tail[..<end])
+        return token.isEmpty ? nil : token
     }
 
     /// "2026-12-15T12:03:47.377Z" as a short local time.

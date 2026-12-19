@@ -98,7 +98,11 @@ struct AgentsSettings: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(a.unit == "runs" ? "\(a.calls) runs" : "\(a.calls) calls").monospacedDigit()
+                    if a.calls == 0 {
+                        Text("Connected").foregroundStyle(.green)
+                    } else {
+                        Text(a.unit == "runs" ? "\(a.calls) runs" : "\(a.calls) calls").monospacedDigit()
+                    }
                     if a.failures > 0 { Text("· \(a.failures) failed").foregroundStyle(.orange).monospacedDigit() }
                 }
             }

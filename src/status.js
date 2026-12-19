@@ -10,10 +10,11 @@ const LOOPBACK = /^https?:\/\/(127\.\d+\.\d+\.\d+|localhost|\[::1\])(:\d+)?(\/|$
 export const isLocal = (p) => !p.realtime && LOOPBACK.test(p.baseUrl ?? "");
 
 // Last client that sent an MCP initialize, from the body of an /mcp request.
-export function noteClient(state, body) {
+export function noteClient(state, body, resolved = null) {
   const msgs = Array.isArray(body) ? body : body ? [body] : [];
   const info = msgs.find((m) => m?.method === "initialize")?.params?.clientInfo;
-  if (info?.name) state.lastClient = { name: String(info.name).slice(0, 60), at: new Date().toISOString() };
+  const name = resolved && resolved !== "unknown" ? resolved : info?.name;
+  if (info?.name && name) state.lastClient = { name: String(name).slice(0, 60), at: new Date().toISOString() };
 }
 
 export function modelStatus(rt, state = {}, channel = null) {

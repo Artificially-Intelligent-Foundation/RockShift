@@ -67,6 +67,20 @@ public static class ConnectedAgentsStore
                 builtIn.LastSeen = f[0];
                 continue;
             }
+            if (f.Length >= 5 && f[2] == "mcp")
+            {
+                var methods = f[3].Split(',');
+                var isInit = methods.Contains("initialize");
+                var isList = methods.Contains("tools/list");
+                if (!isInit && !isList) continue;
+                var mcpClient = ExtractMcpClient(line, isInit);
+                if (mcpClient == null) continue;
+                if (!byClient.TryGetValue(mcpClient, out var mu))
+                    byClient[mcpClient] = mu = new AgentUsage { Client = mcpClient, LastCall = Loc.T("Agents_Connected") };
+                mu.LastSeen = f[0];
+                if (mu.Calls == 0) mu.LastCall = Loc.T("Agents_Connected");
+                continue;
+            }
             if (f.Length < 6 || (f[3] != "observe" && f[3] != "act")) continue;
             var client = f[2] == "unknown" ? Loc.T("Agents_Unnamed") : f[2];
             if (!byClient.TryGetValue(client, out var u))
@@ -87,6 +101,37 @@ public static class ConnectedAgentsStore
         }
 
         return byClient.Values.OrderByDescending(u => u.LastSeen, StringComparer.Ordinal).ToList();
+    }
+
+    static readonly string[] GenericUaPrefixes = ["node", "undici", "curl", "python", "axios", "got", "fetch", "mozilla"];
+
+    static string? ExtractMcpClient(string line, bool allowUnnamed)
+    {
+        var clientToken = ExtractFieldToken(line, " client=");
+        if (!string.IsNullOrEmpty(clientToken))
+        {
+            var slash = clientToken.IndexOf('/');
+            var name = slash > 0 ? clientToken[..slash] : clientToken;
+            if (!string.IsNullOrEmpty(name) && !name.Equals("openskydive", StringComparison.OrdinalIgnoreCase))
+                return name;
+        }
+        var uaToken = ExtractFieldToken(line, " ua=");
+        if (!string.IsNullOrEmpty(uaToken) && uaToken != "-")
+        {
+            var generic = GenericUaPrefixes.Any(p => uaToken.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+            if (!generic) return uaToken;
+        }
+        return allowUnnamed ? Loc.T("Agents_Unnamed") : null;
+    }
+
+    static string? ExtractFieldToken(string line, string marker)
+    {
+        var idx = line.IndexOf(marker, StringComparison.Ordinal);
+        if (idx < 0) return null;
+        var start = idx + marker.Length;
+        var end = start;
+        while (end < line.Length && line[end] != ' ' && line[end] != '(') end++;
+        return end > start ? line[start..end] : null;
     }
 
     public static string DisplayTime(string? iso)

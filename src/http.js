@@ -25,6 +25,13 @@ import { audioUpgrade } from "./agent/audio.js";
 import { doctorLines } from "./executor/native/doctor.js";
 
 const GENERIC_UA = /^(node|undici|curl|python|axios|got|fetch|mozilla)/i;
+const SELF_CLIENT = /^openskydive$/i;
+
+function uaToken(req) {
+  const ua = String(req.headers?.["user-agent"] ?? "").trim();
+  const token = ua.split(/[\s(]/)[0];
+  return token && !GENERIC_UA.test(token) ? token.slice(0, 60) : null;
+}
 
 // Recover the MCP client name for a stateless HTTP request: explicit header/query, the session id
 // issued on initialize, a non-generic User-Agent token, or the most recent initialize client.
@@ -34,7 +41,8 @@ export function resolveHttpClient(req, url, body, sessions, seen) {
   const header = req.headers["x-openskydive-client"] ?? url.searchParams.get("client");
   if (typeof header === "string" && header.trim()) return { client: header.trim().slice(0, 60), sessionId: null };
   if (initName) {
-    const client = String(initName).trim().slice(0, 60);
+    const raw = String(initName).trim().slice(0, 60);
+    const client = SELF_CLIENT.test(raw) ? (uaToken(req) ?? raw) : raw;
     const sid = randomUUID();
     sessions.set(sid, client);
     if (sessions.size > 200) sessions.delete(sessions.keys().next().value);
@@ -42,9 +50,8 @@ export function resolveHttpClient(req, url, body, sessions, seen) {
   }
   const sid = req.headers["mcp-session-id"];
   if (typeof sid === "string" && sessions.has(sid)) return { client: sessions.get(sid), sessionId: null };
-  const ua = String(req.headers["user-agent"] ?? "").trim();
-  const token = ua.split(/[\s(]/)[0];
-  if (token && !GENERIC_UA.test(token)) return { client: token.slice(0, 60), sessionId: null };
+  const token = uaToken(req);
+  if (token) return { client: token, sessionId: null };
   return { client: seen.lastClient?.name ?? "unknown", sessionId: null };
 }
 
@@ -114,8 +121,8 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       for await (const c of req) chunks.push(c);
       const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
       rt.log(mcpLine(req, body));
-      noteClient(seen, body);
       const { client, sessionId } = resolveHttpClient(req, url, body, sessions, seen);
+      noteClient(seen, body, client);
       if (sessionId) res.setHeader("mcp-session-id", sessionId);
       // The MCP session owns the element indices it read; without one, the client name does.
       const sid = req.headers["mcp-session-id"];
