@@ -158,16 +158,18 @@ export async function composeScenario(out, id, rows) {
     inputs.push("-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld", "-ss", start.toFixed(3), "-t", len.toFixed(3), "-i", t.row.file);
     const edge = (PRE + t.out.end).toFixed(3);
     const k = PANE_W / REGION_W;
-    const blurs = (BLUR[id] ?? []).map((r, j) => {
-      const [x, y, w, h] = [r.x, r.y, r.w, r.h].map((v) => Math.round(v * k / 2) * 2);
-      return `split[bk${i}${j}][bs${i}${j}];[bs${i}${j}]crop=${w}:${h}:${x}:${y},boxblur=12:2[bb${i}${j}];[bk${i}${j}][bb${i}${j}]overlay=${x}:${y}:format=yuv420,`;
-    }).join("") + (PRIVACY[t.row.file] ?? []).map((r, j) => {
-      const [x, y] = [r.x, r.y].map((v) => Math.round(v * k / 2) * 2);
+    // Blurred areas: one blurred copy of the pane shows through a mask with a drawbox per area (privacy
+    // boxes timed with enable), so the cost stays flat however many boxes a take has; a split/crop/overlay
+    // chain per box ran for hours on a take with 50+ boxes (html-page, 2026-12-19; as export-raw.js does).
+    const area = (r, on = "") => {
+      const x = Math.round(r.x * k / 2) * 2, y = Math.round(r.y * k / 2) * 2;
       const w = Math.max(8, Math.min(Math.round(r.w * k / 2) * 2, PANE_W - x)), h = Math.max(8, Math.min(Math.round(r.h * k / 2) * 2, PANE_H - y));
-      const lr = Math.max(1, Math.min(12, Math.floor(Math.min(w, h) / 2) - 1)), cr = Math.max(1, Math.floor(Math.min(w, h) / 4) - 1);
-      const on = `enable='between(t,${(r.from_s - start).toFixed(2)},${(r.to_s - start).toFixed(2)})'`;
-      return `split[pk${i}${j}][ps${i}${j}];[ps${i}${j}]crop=${w}:${h}:${x}:${y},boxblur=${lr}:2:${cr}:2[pb${i}${j}];[pk${i}${j}][pb${i}${j}]overlay=${x}:${y}:format=yuv420:${on},`;
-    }).join("");
+      return `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:c=white:t=fill${on}`;
+    };
+    const areas = [...(BLUR[id] ?? []).map((r) => area(r)), ...(PRIVACY[t.row.file] ?? []).map((r) =>
+      area(r, `:enable='between(t,${(r.from_s - start).toFixed(2)},${(r.to_s - start).toFixed(2)})'`))];
+    const blurs = areas.length ? `split=3[m${i}][b${i}][k${i}];[k${i}]format=gray,lut=y=0,${areas.join(",")}[a${i}];`
+      + `[b${i}]boxblur=24:2:12:2[bb${i}];[bb${i}][a${i}]alphamerge[ba${i}];[m${i}][ba${i}]overlay=format=yuv420,` : "";
     // blur_ranges (set by hand in results.json, recording seconds): the whole pane is blurred then,
     // e.g. a tool opened a file browser with personal file names.
     const hide = (t.row.blur_ranges ?? []).map((r) => `boxblur=40:4:enable='between(t,${(r.from_s - start).toFixed(2)},${(r.to_s - start).toFixed(2)})',`).join("");
