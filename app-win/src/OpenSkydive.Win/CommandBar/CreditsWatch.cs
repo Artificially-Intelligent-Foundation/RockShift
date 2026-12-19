@@ -8,7 +8,8 @@ namespace OpenSkydive.CommandBar;
 /// The credits left on the account's plan, for the strip under the command bar (CreditsStrip), as the macOS
 /// CreditsWatch.swift. Below half of the plan's credits the strip offers a top-up (the same plan bought again adds its
 /// credits to what is left, docs/account.md "Plans") and the plans dialog. The service re-reads the account from the
-/// server only when asked, so this asks: when the bar opens (at most once a minute) and every 5 minutes.
+/// server only when asked, so this asks: when the bar opens (at most once a minute) and every 5 minutes. Once the user
+/// has seen the strip (the bar closed while it showed), it rests for a day, except when credits run out.
 /// </summary>
 public static class CreditsWatch
 {
@@ -16,6 +17,8 @@ public static class CreditsWatch
     public const double Threshold = 0.5;
     /// <summary>The strip and the gap above it (40 DIP capsule, 8 DIP gap).</summary>
     public const double RowHeight = 48;
+    /// <summary>After the user has seen the strip once, it stays away this long (founder 2026-12-19: do not nag).</summary>
+    public static readonly TimeSpan Rest = TimeSpan.FromHours(24);
 
     static DispatcherQueue? dispatcher;
     static DispatcherQueueTimer? timer;
@@ -23,6 +26,7 @@ public static class CreditsWatch
     static List<AccountPlan> plans = [];
     static bool livePlans;
     static string[] cnyMethods = [];
+    static bool previewing;
 
     /// <summary>The share of the plan's credits left (0..1) while under the threshold and not hidden; null hides the strip.</summary>
     public static double? Left { get; private set; }
@@ -75,7 +79,21 @@ public static class CreditsWatch
     public static void Update(AccountStatus s)
     {
         Status = s;
-        Left = Share(s) is { } share && share < Threshold && !Dismissed(s, share) ? share : null;
+        Left = Share(s) is { } share && share < Threshold && !Dismissed(s, share) && !Resting(share) ? share : null;
+        Changed?.Invoke();
+    }
+
+    /// <summary>The strip was seen less than Rest ago; "used up" always shows, since hosted models then stop.</summary>
+    static bool Resting(double share) =>
+        share > 0 && AppPrefs.Shared.CreditsStripSeenAt is { } seen && DateTime.UtcNow - seen < Rest;
+
+    /// <summary>The bar closed: a strip that showed counts as seen and rests for a day (HudWindow.Hide).</summary>
+    public static void BarClosed()
+    {
+        if (Left is null || previewing) return;
+        AppPrefs.Shared.CreditsStripSeenAt = DateTime.UtcNow;
+        AppPrefs.Shared.Save();
+        Left = null;
         Changed?.Invoke();
     }
 
@@ -94,6 +112,7 @@ public static class CreditsWatch
     {
         if (Share(Status) is not { } share) return;
         AppPrefs.Shared.CreditsStripDismissed = Key(Status, share);
+        if (!previewing) AppPrefs.Shared.CreditsStripSeenAt = DateTime.UtcNow;
         AppPrefs.Shared.Save();
         Left = null;
         Changed?.Invoke();
@@ -120,6 +139,7 @@ public static class CreditsWatch
     {
         Status = AccountStatus.SignedOut with { SignedIn = true, Plan = "pro", CreditsUsed = 2690 * (1 - share), CreditsLimit = 2690 };
         Left = share;
+        previewing = true;
         Changed?.Invoke();
     }
 }

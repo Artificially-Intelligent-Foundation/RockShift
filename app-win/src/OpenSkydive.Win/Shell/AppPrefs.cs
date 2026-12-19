@@ -42,6 +42,8 @@ public sealed class AppPrefs
     public bool MarsVoiceAvailable { get; set; }
     /// <summary>The credits strip was hidden for this plan period and step (CreditsWatch): "&lt;plan_ends_at&gt;|&lt;band&gt;".</summary>
     public string CreditsStripDismissed { get; set; } = "";
+    /// <summary>When the user last saw the credits strip (CreditsWatch): it then rests for a day.</summary>
+    public DateTime? CreditsStripSeenAt { get; set; }
 
     public int ServicePort
     {

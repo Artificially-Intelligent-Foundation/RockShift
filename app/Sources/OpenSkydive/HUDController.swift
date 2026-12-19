@@ -202,6 +202,7 @@ final class HUDController {
     func hide() {
         flight.land(panel) { [panel, weak self] in
             panel.orderOut(nil)
+            CreditsWatch.shared.barClosed()
             DockTile.show(open: false)
             self?.badge.sync()
         }

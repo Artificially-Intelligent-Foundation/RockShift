@@ -223,7 +223,9 @@ after Skydive's limit strip): a ring and "45% of credits left" ("45% of free tri
 "Credits used up · hosted models paused" at zero), **Top up** and **Plans**. Top up opens checkout for the running paid
 plan again (its credits are added to what is left, see Plans), or Starter during the trial; Plans opens the plans sheet
 (also `openskydive://plans`). The × hides the strip until the next step down (under 20 %, under 5 %, used up) or the
-next purchase (a new `plan_ends_at`). The service re-reads the account from the server only on `POST /account/refresh`,
+next purchase (a new `plan_ends_at`). Once the user has seen the strip (the bar closed while it showed, or the × was clicked), it rests for
+24 hours whatever the share, so it does not nag; only "used up" comes back at once (founder 2026-12-19). Top up is a
+white capsule with dark text. The service re-reads the account from the server only on `POST /account/refresh`,
 so the app calls it when the bar opens (at most once a minute) and every 5 minutes while signed in. Signed out or with
 no plan, nothing shows. Capture: `--show credits` (a 45 % Pro preview) or `--show credits-live` (the signed-in account as it is). The Windows app shows the same strip
 (`CommandBar/CreditsWatch.cs`, `CreditsStrip.cs`, same launch options).

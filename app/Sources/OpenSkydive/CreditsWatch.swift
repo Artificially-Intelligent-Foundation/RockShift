@@ -2,6 +2,7 @@
 // plan's credits the strip offers a top-up (the same plan bought again adds its credits to what is left, docs/account.md
 // "Plans") and the plans sheet. The service re-reads the account from the server only when asked, so this asks:
 // when the bar opens (at most once a minute) and every 5 minutes. Signed out, or with no plan, nothing shows.
+// Once the user has seen the strip (the bar closed while it showed), it rests for a day, except when credits run out.
 import AppKit
 import Foundation
 
@@ -13,6 +14,9 @@ final class CreditsWatch: ObservableObject {
     /// The strip and the gap above it: Pill.height and Pill.gap (kept literal: nonisolated).
     nonisolated static let rowHeight: CGFloat = 48
     private static let dismissedKey = "creditsStripDismissed"
+    private static let seenKey = "creditsStripSeenAt"
+    /// After the user has seen the strip once, it stays away this long (founder 2026-12-19: do not nag).
+    nonisolated static let rest: TimeInterval = 24 * 3600
 
     /// The share of the plan's credits left (0...1) while it is under the threshold and not dismissed; nil hides the strip.
     @Published private(set) var left: Double?
@@ -26,6 +30,7 @@ final class CreditsWatch: ObservableObject {
     private var cnyMethods: [String] = []
     private var lastRefresh = Date.distantPast
     private var timer: Timer?
+    private var previewing = false
 
     func start(base: URL) {
         client = AccountClient(base: base)
@@ -51,7 +56,20 @@ final class CreditsWatch: ObservableObject {
     func update(_ s: AccountStatus) {
         status = s
         let share = Self.share(s)
-        left = share.flatMap { $0 < Self.threshold && !dismissed(s, $0) ? $0 : nil }
+        left = share.flatMap { $0 < Self.threshold && !dismissed(s, $0) && !resting($0) ? $0 : nil }
+    }
+
+    /// The strip was seen less than `rest` ago; "used up" always shows, since hosted models then stop.
+    private func resting(_ share: Double) -> Bool {
+        guard share > 0, let seen = UserDefaults.standard.object(forKey: Self.seenKey) as? Date else { return false }
+        return Date().timeIntervalSince(seen) < Self.rest
+    }
+
+    /// The bar closed (or the cross was clicked, dismiss): a strip that showed counts as seen and rests for a day (HUDController.hide).
+    func barClosed() {
+        guard left != nil, !previewing else { return }
+        UserDefaults.standard.set(Date(), forKey: Self.seenKey)
+        left = nil
     }
 
     /// The share of the running plan's credits left, or nil (signed out, no plan, no limit known).
@@ -74,6 +92,7 @@ final class CreditsWatch: ObservableObject {
     func dismiss() {
         guard let share = Self.share(status) else { return }
         UserDefaults.standard.set(key(status, share), forKey: Self.dismissedKey)
+        if !previewing { UserDefaults.standard.set(Date(), forKey: Self.seenKey) }
         left = nil
     }
 
@@ -110,5 +129,6 @@ final class CreditsWatch: ObservableObject {
         s.credits = AccountStatus.Credits(used: 2690 * (1 - share), limit: 2690)
         status = s
         left = share
+        previewing = true
     }
 }

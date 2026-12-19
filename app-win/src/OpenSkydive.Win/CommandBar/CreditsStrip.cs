@@ -42,7 +42,7 @@ public static class CreditsStrip
         var fill = new Border
         {
             Height = 28, Padding = new Thickness(14, 0, 14, 0), CornerRadius = new CornerRadius(14),
-            Background = new SolidColorBrush(Color.FromArgb(255, 0x8C, 0xC7, 0xFF)),
+            Background = new SolidColorBrush(Colors.White),
             Opacity = CreditsWatch.Busy ? 0.6 : 1,
             Child = new TextBlock
             {

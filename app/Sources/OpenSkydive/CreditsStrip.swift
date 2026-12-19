@@ -39,7 +39,7 @@ struct CreditsStrip: View {
                 .foregroundStyle(Color.black.opacity(0.85))
                 .padding(.horizontal, 14)
                 .frame(height: 28)
-                .background(Capsule().fill(Color(red: 0.55, green: 0.78, blue: 1.0)))
+                .background(Capsule().fill(Color.white))
                 .opacity(watch.busy ? 0.6 : 1)
         }
         .buttonStyle(.plain)

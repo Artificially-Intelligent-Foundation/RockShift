@@ -165,6 +165,7 @@ public sealed partial class HudWindow : IDisposable
             HudWin32.ShowWindow(hwnd, HudWin32.SW_HIDE);
             RestorePreviousForeground();
             runBadge.Sync();
+            CreditsWatch.BarClosed();
         });
     }
 
