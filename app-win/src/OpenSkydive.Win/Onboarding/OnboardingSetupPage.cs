@@ -98,8 +98,13 @@ internal static class OnboardingSetupPage
             OnboardingWindow.AddApprovalRow(rowsStack, "\uE7F8", Loc.T("Req_Session"), r.InteractiveSession,
                 r.InteractiveSession ? Loc.Format("Req_SessionOk", r.SessionId) : Loc.T("Req_SessionFail"),
                 Loc.T("Requirements_Recheck"), () => _ = RefreshAsync(), divider: true);
+            var integrityDetail = string.Equals(r.IntegrityLevel, "medium", StringComparison.OrdinalIgnoreCase)
+                ? Loc.T("Req_IntegrityOk")
+                : string.Equals(r.IntegrityLevel, "high", StringComparison.OrdinalIgnoreCase)
+                    ? Loc.T("Req_IntegrityElevated")
+                    : Loc.Format("Req_IntegrityWarn", r.IntegrityLevel);
             OnboardingWindow.AddApprovalRow(rowsStack, "\uE72E", Loc.T("Req_Integrity"), r.NormalIntegrity,
-                r.NormalIntegrity ? Loc.T("Req_IntegrityOk") : Loc.Format("Req_IntegrityWarn", r.IntegrityLevel),
+                integrityDetail,
                 Loc.T("Requirements_Recheck"), () => _ = RefreshAsync(), divider: true);
 
             if (r.VoiceReady)

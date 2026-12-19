@@ -130,6 +130,7 @@
   <data name="Req_SessionFail" xml:space="preserve"><value>非互動式工作階段（Session 0）；請從已登入的桌面啟動</value></data>
   <data name="Req_Integrity" xml:space="preserve"><value>標準完整性層級</value></data>
   <data name="Req_IntegrityOk" xml:space="preserve"><value>中完整性（未提權）</value></data>
+  <data name="Req_IntegrityElevated" xml:space="preserve"><value>高完整性（系統管理員權限，可正常使用）</value></data>
   <data name="Req_IntegrityWarn" xml:space="preserve"><value>目前完整性層級為 {0}；請以一般權限執行</value></data>
   <data name="Req_Antigravity" xml:space="preserve"><value>Antigravity CLI (agy.exe)</value></data>
   <data name="Req_AntigravityMissing" xml:space="preserve"><value>選用：安裝 agy 以啟用 Antigravity 命令列決策器</value></data>

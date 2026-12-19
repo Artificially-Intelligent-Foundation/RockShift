@@ -130,6 +130,7 @@
   <data name="Req_SessionFail" xml:space="preserve"><value>Non-interactive session (Session 0); launch from the signed-in desktop</value></data>
   <data name="Req_Integrity" xml:space="preserve"><value>Normal integrity level</value></data>
   <data name="Req_IntegrityOk" xml:space="preserve"><value>Medium integrity (not elevated)</value></data>
+  <data name="Req_IntegrityElevated" xml:space="preserve"><value>High integrity (elevated; ready to use)</value></data>
   <data name="Req_IntegrityWarn" xml:space="preserve"><value>Running at {0} integrity; run unelevated at medium integrity</value></data>
   <data name="Req_Antigravity" xml:space="preserve"><value>Antigravity CLI (agy.exe)</value></data>
   <data name="Req_AntigravityMissing" xml:space="preserve"><value>Optional: install agy to use Antigravity as the command bar decider</value></data>

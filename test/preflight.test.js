@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { AgentRun } from "../src/agent/loop.js";
+import { preflightFor } from "../src/agent/preflight.js";
 
 test("AgentRun preflight failure stops before calling the planner model", async () => {
   let brainCalled = 0;
@@ -55,4 +56,19 @@ test("AgentRun preflight success proceeds to planner turn", async () => {
   assert.equal(brainCalled, 1);
   assert.equal(result.ok, true);
   assert.equal(result.text, "Hello!");
+});
+
+test("preflightFor on win32 accepts medium and high integrity, rejects low, system and non-interactive", async () => {
+  const check = (health) => preflightFor({ engine: { x: { client: { call: async () => health } } } }, false, "win32")();
+  assert.deepEqual(await check({ interactive: true, integrity: "medium" }), { ok: true });
+  assert.deepEqual(await check({ interactive: true, integrity: "high" }), { ok: true });
+  const low = await check({ interactive: true, integrity: "low" });
+  assert.equal(low.ok, false);
+  assert.equal(low.code, "permission");
+  const sys = await check({ interactive: true, integrity: "system" });
+  assert.equal(sys.ok, false);
+  assert.equal(sys.code, "permission");
+  const nonInteractive = await check({ interactive: false, integrity: "medium" });
+  assert.equal(nonInteractive.ok, false);
+  assert.equal(nonInteractive.code, "permission");
 });

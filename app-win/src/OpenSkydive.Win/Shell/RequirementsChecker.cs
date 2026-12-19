@@ -56,7 +56,7 @@ public static class RequirementsChecker
             report.InteractiveSession = pipeHealth.Interactive;
             report.SessionId = pipeHealth.Session;
             report.IntegrityLevel = pipeHealth.Integrity ?? "unknown";
-            report.NormalIntegrity = string.Equals(report.IntegrityLevel, "medium", StringComparison.OrdinalIgnoreCase);
+            report.NormalIntegrity = IsUsableIntegrity(report.IntegrityLevel);
             return report;
         }
 
@@ -64,9 +64,17 @@ public static class RequirementsChecker
         report.SessionId = GetCurrentSessionId();
         report.InteractiveSession = report.SessionId > 0;
         report.IntegrityLevel = GetCurrentIntegrityLevel();
-        report.NormalIntegrity = report.IntegrityLevel == "medium";
+        report.NormalIntegrity = IsUsableIntegrity(report.IntegrityLevel);
         return report;
     }
+
+    /// <summary>
+    /// Medium (standard user) and high (built-in Administrator, UAC off, or elevated launch)
+    /// both work with openskydive-native.exe; only low/system/unknown block desktop control.
+    /// </summary>
+    public static bool IsUsableIntegrity(string? level) =>
+        string.Equals(level, "medium", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(level, "high", StringComparison.OrdinalIgnoreCase);
 
     public static string? FindHelper()
     {
