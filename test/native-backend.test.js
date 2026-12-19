@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { executorConfig } from "../src/config.js";
 import { createExecutor } from "../src/executor/native/backend.js";
 import { NativeExecutor } from "../src/executor/native.js";
@@ -8,7 +9,7 @@ import { findHelper, helperCandidates, launchHelper } from "../src/executor/nati
 import { doctorLines, screenLines, visionDoctorLine } from "../src/executor/native/doctor.js";
 import { Engine } from "../src/engine.js";
 import { fakeHelper, socketPath } from "./native-fake.js";
-import { darwin } from "../src/platform/darwin.js";
+import { darwin, helperExecutable } from "../src/platform/darwin.js";
 import { win32Platform } from "../src/platform/win32.js";
 
 test("executor config: chatgpt by default, native from the file or OPENSKYDIVE_EXECUTOR", () => {
@@ -31,18 +32,32 @@ test("createExecutor picks the backend", () => {
   assert.throws(() => createExecutor({ backend: "chatgpt" }, undefined, win), /not available on Windows; use the native backend/);
 });
 
-test("helper lookup: explicit path only, else bundled, /Applications, repo build; launched hidden", async () => {
+test("helper lookup: explicit path only, else bundled, /Applications, repo build; spawned directly", async () => {
   assert.deepEqual(helperCandidates("/E.app", darwin), ["/E.app"]);
   assert.equal(findHelper("/E.app", () => false, darwin), null);
   const list = helperCandidates(undefined, darwin);
   assert.deepEqual(list.slice(-3, -1), ["/Applications/OpenSkydive.app/Contents/Helpers/OpenSkydiveNative.app", "/Applications/OpenSkydiveNative.app"]);
   assert.match(list.at(-1), /native\/build\/OpenSkydiveNative\.app$/);
   assert.equal(findHelper(undefined, (p) => p === list.at(-1), darwin), list.at(-1));
-  const calls = [];
-  const os = { os: darwin };
-  await launchHelper("/H.app", (cmd, args, opts, cb) => { calls.push([cmd, ...args]); cb(null, "", ""); }, os);
-  assert.deepEqual(calls, [["/usr/bin/open", "-g", "-j", "-a", "/H.app"]]);
-  await assert.rejects(launchHelper("/H.app", (c, a, o, cb) => cb(new Error("x"), "", "LSOpen failed"), os), /could not launch \/H\.app: LSOpen failed/);
+  assert.equal(helperExecutable("/H/OpenSkydiveNative.app"), "/H/OpenSkydiveNative.app/Contents/MacOS/OSDNative");
+  assert.equal(helperExecutable("/H/OpenSkydiveNative.app/"), "/H/OpenSkydiveNative.app/Contents/MacOS/OSDNative");
+  assert.equal(helperExecutable("/H/OSDNative"), "/H/OSDNative");
+  const spawned = [];
+  const spawn = (exe, args, opts) => {
+    const c = new EventEmitter();
+    c.unref = () => spawned.at(-1).push("unref");
+    spawned.push([exe, args, opts]);
+    setImmediate(() => (exe.includes("missing") ? c.emit("error", new Error("ENOENT")) : c.emit("spawn")));
+    return c;
+  };
+  await launchHelper("/H.app", spawn, { os: darwin });
+  await launchHelper("/H.app", spawn, { socket: "/tmp/custom.sock", os: darwin });
+  const [[exe, args, opts, un], [, , opts2]] = spawned;
+  assert.deepEqual([exe, args, un], ["/H.app/Contents/MacOS/OSDNative", [], "unref"]);
+  assert.deepEqual([opts.detached, opts.stdio], [true, "ignore"]);
+  assert.equal(opts.env.OPENSKYDIVE_NATIVE_SOCK, undefined);
+  assert.equal(opts2.env.OPENSKYDIVE_NATIVE_SOCK, "/tmp/custom.sock");
+  await assert.rejects(launchHelper("/missing.app", spawn, { os: darwin }), /could not launch \/missing\.app: ENOENT/);
 });
 
 test("the plan engine runs on the native backend: click, type, wait for AX text", async () => {

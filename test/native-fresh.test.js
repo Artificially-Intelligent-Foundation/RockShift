@@ -65,12 +65,14 @@ test("engine: an app still up after the quit gets Escape and a second quit", asy
   assert.deepEqual(x.calls, [["quit", "Chromium"], ["key", "Chromium", "Escape"], ["quit", "Chromium"]]);
 });
 
-test("replaceStale stops a helper that predates the service with screenRecording=false", async () => {
+test("replaceStale stops a helper that predates the service with screenRecording=false or accessibility=false", async () => {
   const killed = [];
-  const stale = { call: async () => ({ pid: 52, screenRecording: false }) };
+  const staleScreen = { call: async () => ({ pid: 52, screenRecording: false, accessibility: true }) };
   const d = { path: () => "/A.app/Contents/MacOS/OSDNative", started: () => 1_000_000, modified: () => 900_000, serviceStarted: () => 1_010_000, kill: (p) => killed.push(p) };
-  assert.equal(await replaceStale(stale, () => {}, d), true);
-  assert.deepEqual(killed, [52]);
+  assert.equal(await replaceStale(staleScreen, () => {}, d), true);
+  const staleAx = { call: async () => ({ pid: 53, screenRecording: true, accessibility: false }) };
+  assert.equal(await replaceStale(staleAx, () => {}, d), true);
+  assert.deepEqual(killed, [52, 53]);
 });
 
 test("client: permission: screen-recording restarts the helper once and retries", async () => {

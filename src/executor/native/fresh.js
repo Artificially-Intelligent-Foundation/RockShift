@@ -24,10 +24,11 @@ export function freshDeps() {
 
 // Resolves true when the helper behind `client` was stale and has been asked to stop.
 export async function replaceStale(client, log = () => {}, deps = freshDeps()) {
-  let pid, screenRecording, file, started, modified;
+  let pid, accessibility, screenRecording, file, started, modified;
   try {
     const h = await client.call("health", {}, { timeoutMs: 5000, launch: false });
     pid = h.pid;
+    accessibility = h.accessibility;
     screenRecording = h.screenRecording;
     if (!Number.isInteger(pid) || pid <= 0) return false;
     file = deps.path(pid);
@@ -39,13 +40,13 @@ export async function replaceStale(client, log = () => {}, deps = freshDeps()) {
   }
   const binaryUpdated = started && modified && modified > started + SLACK_MS;
   const serviceStarted = deps.serviceStarted ? deps.serviceStarted() : 0;
-  // A helper started before this service (e.g. surviving macOS Quit & Reopen) with cached screenRecording=false
-  // must restart so it inherits a newly granted Screen Recording TCC permission.
-  const staleScreenGrant = screenRecording === false && started && serviceStarted > started + SLACK_MS;
-  if (!binaryUpdated && !staleScreenGrant) return false;
+  // A helper started before this service (e.g. surviving macOS Quit & Reopen or an older LaunchServices launch)
+  // with accessibility=false or cached screenRecording=false must restart so it inherits the app's TCC grants.
+  const staleGrant = (screenRecording === false || accessibility === false) && started && serviceStarted > started + SLACK_MS;
+  if (!binaryUpdated && !staleGrant) return false;
   const reason = binaryUpdated
     ? `started ${new Date(started).toISOString()} but ${file} changed ${new Date(modified).toISOString()}`
-    : `started before service with screenRecording=false`;
+    : `started before service with ${[accessibility === false && "accessibility=false", screenRecording === false && "screenRecording=false"].filter(Boolean).join(", ")}`;
   log(`native: helper pid ${pid} ${reason}; restarting it`);
   try { deps.kill(pid); } catch (e) { log(`native: could not stop stale helper ${pid}: ${e.message}`); return false; }
   return true;

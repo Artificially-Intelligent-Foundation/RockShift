@@ -172,25 +172,17 @@ if (( INSTALL )); then
   DEST=/Applications/OpenSkydive.app
   osascript -e 'quit app id "fun.brezza.openskydive.app"' 2>/dev/null || true
   pkill -x OpenSkydive 2>/dev/null || true
-  # The helper is a process of its own: replacing its bundle leaves the old build serving (and its
-  # older op set answering "unknown op") until it restarts. The service restarts a helper older than
-  # its executable (src/executor/native/fresh.js), but only on its first native request, and clients
-  # of the socket that are not the service never check. So stop the helper running from this copy now
-  # and start the new one once the copy is in place.
+  # Stop any helper running from this copy before replacing the bundle so the old build never keeps
+  # serving. Do not relaunch it via `open`: the app-hosted service spawns Contents/MacOS/OSDNative
+  # directly on demand so it inherits OpenSkydive.app as its TCC responsible process.
   HELPER="$DEST/Contents/Helpers/OpenSkydiveNative.app"
-  HELPER_RAN=0
   if pkill -TERM -f "^$HELPER/Contents/MacOS/OSDNative" 2>/dev/null; then
-    HELPER_RAN=1
     for _ in {1..50}; do pgrep -f "^$HELPER/Contents/MacOS/OSDNative" >/dev/null || break; sleep 0.1; done
   fi
   rm -rf "$DEST"
   ditto "$OUT" "$DEST"
   codesign --verify --deep --strict "$DEST"
   print "installed $DEST"
-  if (( HELPER_RAN )) && [[ -d "$HELPER" ]]; then
-    open -g -j "$HELPER"
-    print "restarted the native helper from the new build"
-  fi
   OUT=$DEST
 fi
 

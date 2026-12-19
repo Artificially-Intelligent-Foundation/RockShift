@@ -1,7 +1,7 @@
 // macOS side of the service: where config and state live, how the native helper app is found and
 // started, how apps are reopened in the background, and the host tools other modules shell out to.
 // Paths are POSIX on purpose, so Windows test runs exercise exactly what a Mac does.
-import { execFile, execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawn as nodeSpawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { posix } from "node:path";
@@ -34,14 +34,28 @@ function helperCandidates(explicit, serviceRoot) {
   return list;
 }
 
-// The helper is its own responsible process for TCC, so it is started through LaunchServices in
-// the background (`open -g -j -a`), never spawned as the service's child; resolves when `open` returns.
-function launchHelper(path, _opts = {}, run = execFile) {
+// Executable inside an OpenSkydiveNative.app bundle, or the path itself when it already points to a binary.
+export function helperExecutable(path) {
+  const p = String(path).replace(/\/+$/, "");
+  return p.endsWith(".app") ? join(p, "Contents/MacOS/OSDNative") : p;
+}
+
+// Spawn the helper's executable directly instead of through LaunchServices (`open`): as a child
+// of the app-hosted service it inherits OpenSkydive.app as its TCC responsible process, so one
+// Accessibility and one Screen Recording grant cover both the app and the helper. Detached and
+// unref'd so it survives a service restart (`openskydive restart`); quit and update stop it via
+// ServiceSupervisor.stopNestedHelper / UpdateInstaller.
+function launchHelper(path, { socket } = {}, spawnFn = nodeSpawn) {
+  const exe = helperExecutable(path);
   return new Promise((ok, fail) => {
-    run("/usr/bin/open", ["-g", "-j", "-a", path], { timeout: 10000 }, (err, _out, stderr) => {
-      if (err) fail(new Error(`could not launch ${path}: ${(stderr || err.message).toString().trim()}`));
-      else ok();
-    });
+    const defaultSock = join(home(), ".local/state/openskydive/native.sock");
+    const extra = socket && socket !== defaultSock ? { OPENSKYDIVE_NATIVE_SOCK: socket } : {};
+    let child;
+    try {
+      child = spawnFn(exe, [], { detached: true, stdio: "ignore", env: { ...process.env, ...extra } });
+    } catch (e) { fail(new Error(`could not launch ${path}: ${e.message}`)); return; }
+    child.once("error", (e) => fail(new Error(`could not launch ${path}: ${e.message}`)));
+    child.once("spawn", () => { child.unref(); ok(); });
   });
 }
 

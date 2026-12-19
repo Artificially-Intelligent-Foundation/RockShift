@@ -24,7 +24,7 @@ export async function permissionGap(client, os = platform) {
   const health = () => client.call("health", {}, { timeoutMs: HEALTH_MS });
   let h;
   try { h = await health(); } catch { return null; }
-  if (h?.screenRecording === false && typeof client.restartForScreenGrant === "function") {
+  if ((h?.screenRecording === false || h?.accessibility === false) && typeof client.restartForScreenGrant === "function") {
     try {
       if (await client.restartForScreenGrant(await client.open({ launch: true }))) h = await health();
     } catch { /* keep the first answer */ }

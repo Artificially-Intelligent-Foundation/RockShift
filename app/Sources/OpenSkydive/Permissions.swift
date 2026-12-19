@@ -105,8 +105,9 @@ final class PermissionStatus: ObservableObject {
 
     func refresh() {
         let now = Dictionary(uniqueKeysWithValues: Permission.allCases.map { ($0, $0.granted) })
-        if granted[.screen] == false && now[.screen] == true {
-            // A helper started before Screen Recording was granted caches false until restarted.
+        if (granted[.screen] == false && now[.screen] == true)
+            || (granted[.accessibility] == false && now[.accessibility] == true) {
+            // A helper started before a grant (or by an older LaunchServices launch) restarts to pick it up.
             ServiceSupervisor.stopNestedHelper()
         }
         if now != granted { granted = now }

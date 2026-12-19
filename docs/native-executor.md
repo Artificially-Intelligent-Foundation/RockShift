@@ -19,13 +19,22 @@ tabs with `session-send`.
 
 ## Process and permissions
 
-1. `OpenSkydiveNative.app` is an LSUIElement app bundle, signed with the Developer ID identity `app/build.sh`
-   already uses, so its Accessibility and Screen Recording grants survive rebuilds.
-2. The service starts it through LaunchServices (`open -g -j -a`), so it is its own responsible process for TCC,
-   never the service's Node. One instance per user; a second launch exits.
+1. `OpenSkydiveNative.app` is an LSUIElement helper bundle nested at
+   `OpenSkydive.app/Contents/Helpers/OpenSkydiveNative.app` and signed with the same Developer ID identity
+   `app/build.sh` uses.
+2. The service spawns its executable (`Contents/MacOS/OSDNative`) directly, detached and unref'd — never
+   through LaunchServices (`open`). When the service is hosted by `OpenSkydive.app`, the helper inherits
+   `OpenSkydive.app` (`fun.brezza.openskydive.app`) as its TCC responsible process, so the user grants one
+   Accessibility row and one Screen Recording row (`OpenSkydive`) and never sees an `OpenSkydiveNative` row.
+   One instance per user (`flock` on `native.lock`); a second launch exits. Detached spawn lets the helper
+   survive a service restart (`openskydive restart`), while `OpenSkydive.app` stops it on quit, relaunch,
+   permission grant flip and self-update (`ServiceSupervisor.stopNestedHelper`, `UpdateInstaller`).
    On each new connection the service asks `health` for the helper's pid; a helper process that started before
-   its own executable last changed (the app was updated or rebuilt under it) is stopped with SIGTERM and launched
-   again, so it never keeps an older op set (`src/executor/native/fresh.js`).
+   its own executable last changed (the app was updated or rebuilt under it), or before this service with
+   missing grants, is stopped with SIGTERM and launched again (`src/executor/native/fresh.js`).
+   When the service runs outside `OpenSkydive.app` (development CLI `node bin/openskydive.js serve`), the
+   spawned helper inherits the launching terminal's TCC grants; running `OpenSkydiveNative.app` standalone
+   via `native/build.sh --open` launches it as its own process.
 3. It listens on the Unix socket `~/.local/state/openskydive/native.sock` (0600). Requests and replies are JSON
    lines: `{"id": n, "op": "...", ...}` → `{"id": n, "ok": true, ...}` or `{"id": n, "ok": false, "error": "..."}`.
 4. Requests on one connection run at the same time; replies come back as each finishes, matched by `id`.

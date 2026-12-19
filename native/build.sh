@@ -4,7 +4,8 @@
 #   native/build.sh [--identity "<codesign identity>" | --adhoc] [--install] [--open]
 #
 # Output: native/build/OpenSkydiveNative.app. Uses the first "Developer ID Application" identity
-# when none is given, so TCC Accessibility and Screen Recording grants persist across rebuilds.
+# when none is given. Inside OpenSkydive.app the service spawns Contents/MacOS/OSDNative directly
+# so it inherits OpenSkydive.app's TCC grants; Developer ID signing also keeps grants on standalone runs.
 set -euo pipefail
 
 NATIVE_DIR=${0:A:h}
@@ -62,6 +63,6 @@ if (( INSTALL )); then
   OUT=$DEST
 fi
 
-# 5. Launch through LaunchServices in background so it is its own TCC responsible process.
+# 5. Optional standalone launch via LaunchServices (for running OpenSkydiveNative.app without OpenSkydive.app).
 (( OPEN )) && open -g -j -a "$OUT"
 exit 0

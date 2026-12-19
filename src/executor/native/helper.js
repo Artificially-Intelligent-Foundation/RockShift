@@ -1,6 +1,7 @@
 // Where the native helper lives and how it starts, per platform (src/platform/): on macOS the
-// OpenSkydiveNative.app bundle, started through LaunchServices; on Windows openskydive-native.exe,
-// spawned detached and hidden (docs/windows-executor.md). Discovery order is in the platform module.
+// OSDNative executable inside OpenSkydiveNative.app, spawned directly so it inherits OpenSkydive.app
+// as its TCC responsible process; on Windows openskydive-native.exe, spawned detached and hidden
+// (docs/windows-executor.md). Discovery order is in the platform module.
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
