@@ -22,10 +22,10 @@ export const GIFT_NOTICE = {
 
 const b64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-export function fakeAccountServer({ plan = "pro", credits = { used: 10, limit: 1000 }, notices = [] } = {}) {
+export function fakeAccountServer({ plan = "pro", credits = { used: 10, limit: 1000 }, notices = [], cnyMethods } = {}) {
   const codes = new Map(); // code -> {challenge, redirect}
   const tokens = new Set();
-  const state = { notes: [], logs: [], checkouts: [], skills: [], plan, credits, notices, seen: [], orders: new Map() }; // orders: order_no -> {plan, status}
+  const state = { notes: [], logs: [], checkouts: [], skills: [], plan, credits, notices, seen: [], orders: new Map(), cnyMethods }; // orders: order_no -> {plan, status}
   const account = () => ({
     user_id: "u-test", email: "test@example.com", plan: state.plan, plan_ends_at: state.plan ? "2027-01-16T00:00:00Z" : null,
     credits: state.credits,
@@ -64,7 +64,7 @@ export function fakeAccountServer({ plan = "pro", credits = { used: 10, limit: 1
       tokens.add(t);
       return json(res, 200, { token: t, account: account() });
     }
-    if (p === "/api/openskydive/plans") return json(res, 200, { plans: PLANS });
+    if (p === "/api/openskydive/plans") return json(res, 200, { plans: PLANS, ...(state.cnyMethods ? { cny_methods: state.cnyMethods } : {}) });
     if (!authed) return json(res, 401, { error: "unauthorized" });
     if (p === "/api/openskydive/device/token" && req.method === "DELETE") { tokens.delete(token); return json(res, 200, { ok: true }); }
     if (p === "/api/openskydive/me") return json(res, 200, { account: account() });
@@ -72,7 +72,7 @@ export function fakeAccountServer({ plan = "pro", credits = { used: 10, limit: 1
       state.checkouts.push(body);
       const orderNo = `OSD${state.checkouts.length}`;
       state.orders.set(orderNo, { plan: body.plan, status: "pending" });
-      return json(res, 200, { url: `${server.base}/pay/${body.plan}`, order_no: orderNo });
+      return json(res, 200, { url: `${server.base}/pay/${body.plan}`, order_no: orderNo, ...(body.method ? { method: body.method } : {}) });
     }
     if (p.startsWith("/api/openskydive/orders/")) {
       const o = state.orders.get(decodeURIComponent(p.split("/").pop()));
@@ -112,10 +112,12 @@ export function fakeAccountServer({ plan = "pro", credits = { used: 10, limit: 1
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
   const plan = arg("--plan") ?? "pro";
+  const cnyMethodsArg = arg("--cny-methods");
   const s = await fakeAccountServer({
     plan: plan === "none" ? null : plan,
     credits: { used: Number(arg("--used") ?? 10), limit: Number(arg("--limit") ?? 1000) },
     notices: process.argv.includes("--notice") ? [GIFT_NOTICE] : [],
+    cnyMethods: cnyMethodsArg ? cnyMethodsArg.split(",").filter(Boolean) : undefined,
   }).start(Number(process.argv[2]?.startsWith("--") ? 18791 : process.argv[2] ?? 18791));
   console.log(`fake account server on ${s.base}`);
 }

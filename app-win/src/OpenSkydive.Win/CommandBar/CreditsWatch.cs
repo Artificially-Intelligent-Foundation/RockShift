@@ -21,6 +21,8 @@ public static class CreditsWatch
     static DispatcherQueueTimer? timer;
     static DateTime lastRefresh = DateTime.MinValue;
     static List<AccountPlan> plans = [];
+    static bool livePlans;
+    static string[] cnyMethods = [];
 
     /// <summary>The share of the plan's credits left (0..1) while under the threshold and not hidden; null hides the strip.</summary>
     public static double? Left { get; private set; }
@@ -52,7 +54,14 @@ public static class CreditsWatch
             var s = await AccountClient.Status();
             Post(s);
             if (s.SignedIn) Post(await AccountClient.Refresh());
-            if (plans.Count == 0 && Left is not null) { plans = await AccountClient.Plans(); Post(Status); }
+            if (plans.Count == 0 && Left is not null)
+            {
+                var r = await AccountClient.Plans();
+                plans = r.Plans;
+                livePlans = r.Live;
+                cnyMethods = r.CnyMethods;
+                Post(Status);
+            }
         }
         catch { } // the service is starting or stopped: keep the last answer
     }
@@ -94,10 +103,11 @@ public static class CreditsWatch
     public static string TopUpPlanId => Status.Plan is "starter" or "pro" or "max" ? Status.Plan : "starter";
     public static AccountPlan? TopUpPlan => plans.FirstOrDefault(p => p.Id == TopUpPlanId);
 
-    /// <summary>Checkout for the top-up plan in the browser; the service watches the order and adds the credits once paid.</summary>
+    /// <summary>Checkout for the top-up plan in the browser; opens the plans dialog when CNY offers WeChat/Alipay.</summary>
     public static async void TopUp()
     {
         if (Busy) return;
+        if (AccountDialogs.Currency == "CNY" && livePlans && cnyMethods.Contains("wechat_pay")) { OpenPlans(); return; }
         Busy = true;
         Changed?.Invoke();
         try { AccountPane.Open(await AccountClient.CheckoutUrl(TopUpPlanId, AccountDialogs.Currency)); }

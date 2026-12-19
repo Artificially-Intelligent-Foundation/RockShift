@@ -14,7 +14,9 @@ namespace OpenSkydive.Win.Settings;
 internal static class AccountDialogs
 {
     /// <summary>Prices in yuan for a PC set to mainland China, else in US dollars.</summary>
-    internal static string Currency => RegionInfo.CurrentRegion.TwoLetterISORegionName == "CN" ? "CNY" : "USD";
+    internal static string Currency => Environment.GetEnvironmentVariable("OPENSKYDIVE_CURRENCY")?.ToUpperInvariant() is "CNY" or "USD"
+        ? Environment.GetEnvironmentVariable("OPENSKYDIVE_CURRENCY")!.ToUpperInvariant()
+        : RegionInfo.CurrentRegion.TwoLetterISORegionName == "CN" ? "CNY" : "USD";
 
     internal static string Price(AccountPlan p) =>
         Currency == "CNY" && p.Cny is { } cny ? "¥" + Trim(cny) : "$" + Trim(p.Usd);
@@ -56,9 +58,25 @@ internal static class AccountDialogs
         var dialog = Dialog(root, Loc.T("Account_ChoosePlan"), body, 480);
         dialogRef = dialog;
         var busy = false;
-        List<AccountPlan> plans;
-        try { plans = await AccountClient.Plans(); }
-        catch (Exception e) { plans = []; errorText.Text = e.Message; }
+        AccountPlansResult plansResult;
+        try { plansResult = await AccountClient.Plans(); }
+        catch (Exception e) { plansResult = new([], false, []); errorText.Text = e.Message; }
+        var plans = plansResult.Plans;
+        // Ask WeChat Pay / Alipay only when buying in CNY and the live server advertises wechat_pay.
+        var askCnyMethod = Currency == "CNY" && plansResult.Live && plansResult.CnyMethods.Contains("wechat_pay");
+        async Task Checkout(AccountPlan plan, string? method)
+        {
+            if (busy) return;
+            busy = true;
+            try
+            {
+                AccountPane.Open(await AccountClient.CheckoutUrl(plan.Id, Currency, method));
+                pane.SetError(null);
+                _ = pane.WatchPayment();
+            }
+            catch (Exception e) { errorText.Text = e.Message; }
+            busy = false;
+        }
         foreach (var (p, i) in plans.Select((p, i) => (p, i)))
         {
             cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -84,20 +102,14 @@ internal static class AccountDialogs
             var current = pane.Current.Plan == p.Id;
             // While the trial is the main choice, buying is the second one.
             var buy = new Button { Content = Loc.T(current ? "Account_CurrentPlan" : "Account_Buy"), IsEnabled = !current, Margin = new Thickness(0, 8, 0, 0) };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(buy, $"buy-{p.Id}");
             if (!trialFirst) buy.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
             buy.Click += async (_, _) =>
             {
                 if (busy) return;
                 if (!pane.Current.SignedIn) { dialog.Hide(); await pane.SignInFromPlans(); return; }
-                busy = true;
-                try
-                {
-                    AccountPane.Open(await AccountClient.CheckoutUrl(p.Id, Currency));
-                    pane.SetError(null);
-                    _ = pane.WatchPayment();
-                }
-                catch (Exception e) { errorText.Text = e.Message; }
-                busy = false;
+                if (askCnyMethod) { ShowPaymentFlyout(buy, p, m => _ = Checkout(p, m)); return; }
+                await Checkout(p, null);
             };
             card.Children.Add(buy);
             var tile = new Border
@@ -109,6 +121,28 @@ internal static class AccountDialogs
             cards.Children.Add(tile);
         }
         await dialog.ShowAsync();
+    }
+
+    static void ShowPaymentFlyout(FrameworkElement anchor, AccountPlan plan, Action<string> onPick)
+    {
+        var flyout = new Flyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Top };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 220, RequestedTheme = ElementTheme.Dark };
+        panel.Children.Add(new TextBlock
+        {
+            Text = Loc.T("Account_ChoosePaymentMethod"), FontSize = 14,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(WindowChrome.TextPrimary)
+        });
+        panel.Children.Add(WindowChrome.MakeCaption($"{plan.Name} · {Price(plan)} {Loc.T("Account_PerMonth")}", 12));
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var wechat = new Button { Content = Loc.T("Account_WeChatPay"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        wechat.Click += (_, _) => { flyout.Hide(); onPick("wechat_pay"); };
+        var alipay = new Button { Content = Loc.T("Account_Alipay") };
+        alipay.Click += (_, _) => { flyout.Hide(); onPick("alipay"); };
+        buttons.Children.Add(wechat);
+        buttons.Children.Add(alipay);
+        panel.Children.Add(buttons);
+        flyout.Content = panel;
+        flyout.ShowAt(anchor);
     }
 
     /// <summary>The trial box above the plans: a gift icon, the title and detail, and the main button.</summary>

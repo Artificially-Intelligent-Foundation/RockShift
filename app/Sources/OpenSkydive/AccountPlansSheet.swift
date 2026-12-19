@@ -6,7 +6,11 @@ import SwiftUI
 
 /// Prices in yuan for a Mac set to mainland China, else in US dollars.
 enum PlanCurrency {
-    static var code: String { Locale.current.region?.identifier == "CN" ? "CNY" : "USD" }
+    static var code: String {
+        if let override = ProcessInfo.processInfo.environment["OPENSKYDIVE_CURRENCY"]?.uppercased(),
+           override == "CNY" || override == "USD" { return override }
+        return Locale.current.region?.identifier == "CN" ? "CNY" : "USD"
+    }
 
     static func price(_ p: AccountPlan) -> String {
         if code == "CNY", let cny = p.cny { return "¥" + trim(cny) }
@@ -21,12 +25,20 @@ func creditCount(_ v: Double) -> String { Int(v.rounded(.down)).formatted(.numbe
 
 struct AccountPlansSheet: View {
     @ObservedObject var model: AccountModel
+    /// Optional plan id to open the payment-method sheet for once live plans load (scripted captures: `--show plans --pick-plan pro`).
+    var initialPickPlan: String? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var plans: [AccountPlan] = []
+    @State private var livePlans = false
+    @State private var cnyMethods: [String] = []
+    @State private var pickingPlan: AccountPlan?
     @State private var busy: String?
 
     /// Before sign-in, or while the trial still has credits: the trial is the main choice.
     private var trialFirst: Bool { !model.status.signedIn || model.status.trialCreditsLeft != nil }
+
+    /// Ask WeChat Pay / Alipay only when buying in CNY and the live server advertises wechat_pay.
+    private var askCnyMethod: Bool { PlanCurrency.code == "CNY" && livePlans && cnyMethods.contains("wechat_pay") }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -42,7 +54,37 @@ struct AccountPlansSheet: View {
         }
         .padding(24)
         .frame(width: 560)
-        .task { plans = (try? await model.client.plans()) ?? [] }
+        .task {
+            if let r = try? await model.client.plans() {
+                plans = r.plans
+                livePlans = r.live ?? false
+                cnyMethods = r.cnyMethods ?? []
+                if let pick = initialPickPlan, askCnyMethod, let match = plans.first(where: { $0.id == pick }) {
+                    pickingPlan = match
+                }
+            }
+        }
+        .sheet(item: $pickingPlan) { p in paymentMethodSheet(p) }
+    }
+
+    private func paymentMethodSheet(_ p: AccountPlan) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Choose a payment method").font(.headline)
+            Text(verbatim: "\(p.name) · \(PlanCurrency.price(p)) \(String(ui: "/ month"))")
+                .font(.callout).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Button("WeChat Pay") { pickingPlan = nil; checkout(p, method: "wechat_pay") }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                Button("Alipay") { pickingPlan = nil; checkout(p, method: "alipay") }
+                    .buttonStyle(.bordered).controlSize(.large)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { pickingPlan = nil }.keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 300)
     }
 
     /// The trial box: how to start it, or what is left of it. Nothing once it is used up or a plan was bought.
@@ -114,11 +156,16 @@ struct AccountPlansSheet: View {
 
     private func buy(_ p: AccountPlan) {
         guard model.status.signedIn else { Task { await model.signIn() }; return }
+        if askCnyMethod { pickingPlan = p; return }
+        checkout(p, method: nil)
+    }
+
+    private func checkout(_ p: AccountPlan, method: String?) {
         busy = p.id
         Task {
             defer { busy = nil }
             do {
-                NSWorkspace.shared.open(try await model.client.checkoutURL(plan: p.id, currency: PlanCurrency.code))
+                NSWorkspace.shared.open(try await model.client.checkoutURL(plan: p.id, currency: PlanCurrency.code, method: method))
                 model.error = nil
                 Task { await model.watchPayment() }
             } catch { model.error = error.localizedDescription }

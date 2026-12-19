@@ -454,6 +454,9 @@
   <data name="Account_PerMonth" xml:space="preserve"><value>/ month</value></data>
   <data name="Account_CurrentPlan" xml:space="preserve"><value>Current plan</value></data>
   <data name="Account_Buy" xml:space="preserve"><value>Buy</value></data>
+  <data name="Account_ChoosePaymentMethod" xml:space="preserve"><value>Choose a payment method</value></data>
+  <data name="Account_WeChatPay" xml:space="preserve"><value>WeChat Pay</value></data>
+  <data name="Account_Alipay" xml:space="preserve"><value>Alipay</value></data>
   <data name="Account_LogsIntro" xml:space="preserve"><value>These files go to OpenSkydive support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent.</value></data>
   <data name="Account_LogsNote" xml:space="preserve"><value>What happened? (optional)</value></data>
   <data name="Account_Send" xml:space="preserve"><value>Send</value></data>

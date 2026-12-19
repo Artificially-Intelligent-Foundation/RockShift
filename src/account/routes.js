@@ -3,7 +3,7 @@
 //   POST /account/login            {url} to open in the default browser
 //   GET  /account/callback         the browser's return from the website (no service token needed)
 //   POST /account/refresh | /account/logout | /account/hosted {enabled}  (use the plan's hosted model)
-//   GET  /account/plans            POST /account/checkout {plan, currency} -> {url}
+//   GET  /account/plans            POST /account/checkout {plan, currency, method?} -> {url}
 //   GET  /account/logs             files a log upload would send; POST /account/logs {note} -> {id}
 //   GET  /account/memory           POST /account/memory {enabled}; DELETE /account/memory/<id>
 //   GET  /account/skills           every skill without its text; GET /account/skills/<id> one with it (skill-index.js)
@@ -75,7 +75,10 @@ export async function accountRoute(req, res, url, { account, cloud }) {
     if (path === "/account/hosted" && m === "POST") return send(res, 200, account.setUseHosted(body.enabled));
     if (path === "/account/usage-log" && m === "POST") { account.usage?.setEnabled(body.enabled); return send(res, 200, account.status()); }
     if (path === "/account/plans" && m === "GET") return send(res, 200, await cloud.plans());
-    if (path === "/account/checkout" && m === "POST") return send(res, 200, await cloud.checkout(String(body.plan ?? ""), body.currency ?? "USD"));
+    if (path === "/account/checkout" && m === "POST") {
+      const method = typeof body.method === "string" && body.method ? body.method : undefined;
+      return send(res, 200, await cloud.checkout(String(body.plan ?? ""), body.currency ?? "USD", method));
+    }
     if (path === "/account/logs" && m === "GET") return send(res, 200, await cloud.preview());
     if (path === "/account/logs" && m === "POST") return send(res, 200, await cloud.uploadLogs({ note: body.note, client: body.client }));
     if (path === "/account/memory" && m === "GET") return send(res, 200, await cloud.listMemory());

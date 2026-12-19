@@ -1,6 +1,6 @@
 // Client for the service's optional account routes (src/account/routes.js, docs/account.md):
 //   GET /account, POST /account/login -> {url}, /account/refresh, /account/logout, /account/hosted {enabled}
-//   GET /account/plans, POST /account/checkout {plan, currency} -> {url}
+//   GET /account/plans, POST /account/checkout {plan, currency, method?} -> {url}
 //   GET /account/logs (files to send), POST /account/logs {note} -> {id}
 //   GET /account/memory, POST /account/memory {enabled}, DELETE /account/memory/<id>
 //   POST /account/usage-log {enabled} (docs/usage-log.md)
@@ -53,6 +53,12 @@ struct AccountPlan: Decodable, Identifiable, Equatable {
     let features: [String]?
 }
 
+struct AccountPlansResult: Decodable, Equatable {
+    let plans: [AccountPlan]
+    let live: Bool?
+    let cnyMethods: [String]?
+}
+
 struct AccountFile: Decodable, Identifiable { let name: String; let bytes: Int; var id: String { name } }
 struct MemoryNote: Decodable, Identifiable, Equatable { let id: String; let text: String; let createdAt: String? }
 
@@ -89,11 +95,13 @@ struct AccountClient {
         let body: [String: Any] = returnTo.map { ["return_to": $0] } ?? [:]
         return try url(await call("POST", "account/login", body) as Link)
     }
-    func checkoutURL(plan: String, currency: String) async throws -> URL {
-        try url(await call("POST", "account/checkout", ["plan": plan, "currency": currency]) as Link)
+    func checkoutURL(plan: String, currency: String, method: String? = nil) async throws -> URL {
+        var body: [String: Any] = ["plan": plan, "currency": currency]
+        if let method, !method.isEmpty { body["method"] = method }
+        return try url(await call("POST", "account/checkout", body) as Link)
     }
 
-    func plans() async throws -> [AccountPlan] { (try await call("GET", "account/plans") as Plans).plans }
+    func plans() async throws -> AccountPlansResult { try await call("GET", "account/plans") }
     func logFiles() async throws -> [AccountFile] { (try await call("GET", "account/logs") as Files).files }
     func sendLogs(note: String) async throws -> String {
         (try await call("POST", "account/logs", ["note": note, "client": "macOS app"], timeout: 90) as Ticket).id
@@ -107,7 +115,6 @@ struct AccountClient {
     }
 
     private struct Link: Decodable { let url: String }
-    private struct Plans: Decodable { let plans: [AccountPlan] }
     private struct Files: Decodable { let files: [AccountFile] }
     private struct Ticket: Decodable { let id: String }
     private struct Notes: Decodable { let notes: [MemoryNote] }

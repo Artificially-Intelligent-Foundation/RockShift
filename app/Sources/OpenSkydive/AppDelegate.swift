@@ -218,11 +218,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return w
     }
 
-    /// The plans sheet in a window of its own: the credits strip's "Plans", openskydive://plans, and scripted captures (`--show plans`).
+    /// The plans sheet in a window of its own: the credits strip's "Plans", openskydive://plans, and scripted captures (`--show plans [--pick-plan pro]`).
     func showPlans(activate: Bool = false) {
         let model = AccountModel(base: supervisor.baseURL)
         Task { await model.load() }
-        present(makeWindow(title: String(ui: "Choose a plan"), view: AccountPlansSheet(model: model), size: NSSize(width: 560, height: 520)), activate: activate)
+        let sheet = AccountPlansSheet(model: model, initialPickPlan: launchOption("--pick-plan"))
+        present(makeWindow(title: String(ui: "Choose a plan"), view: sheet, size: NSSize(width: 560, height: 520)), activate: activate)
     }
 
     /// User-initiated opens activate the app; scripted opens (launch options) only order front.

@@ -127,13 +127,20 @@ test("long-term memory: off by default, then 🔴 and ✅ lines once each, in th
   fake.close();
 });
 
-test("plans fall back to the built-in list when the server cannot be reached", async () => {
+test("plans keep cny_methods when live and fall back to the built-in list when unreachable", async () => {
   const { fake, cloud } = await setup();
-  assert.equal((await cloud.plans()).live, true);
+  const r0 = await cloud.plans();
+  assert.equal(r0.live, true);
+  assert.equal("cny_methods" in r0, false);
+  fake.state.cnyMethods = ["alipay", "wechat_pay"];
+  const r1 = await cloud.plans();
+  assert.equal(r1.live, true);
+  assert.deepEqual(r1.cny_methods, ["alipay", "wechat_pay"]);
   fake.close();
   cloud.account.api.base = "http://127.0.0.1:9";
   const r = await cloud.plans();
   assert.equal(r.live, false);
+  assert.equal("cny_methods" in r, false);
   assert.deepEqual(r.plans, FALLBACK_PLANS);
 });
 
@@ -158,6 +165,10 @@ test("routes: web pages are refused, support identity is 401 signed out, callbac
   assert.deepEqual(id, { app_id: "test-app", user_id: "u-test", token: "jwt.test" });
   const co = await (await fetch(`${base}/account/checkout`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"plan":"pro","currency":"CNY"}' })).json();
   assert.match(co.url, /\/pay\/pro$/);
+  assert.deepEqual(fake.state.checkouts[0], { plan: "pro", currency: "CNY" });
+  const coWx = await (await fetch(`${base}/account/checkout`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"plan":"pro","currency":"CNY","method":"wechat_pay"}' })).json();
+  assert.equal(coWx.method, "wechat_pay");
+  assert.deepEqual(fake.state.checkouts[1], { plan: "pro", currency: "CNY", method: "wechat_pay" });
   svc.close();
   fake.close();
 });

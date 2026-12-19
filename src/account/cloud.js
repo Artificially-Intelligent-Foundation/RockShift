@@ -38,13 +38,17 @@ export class Cloud {
   }
 
   async plans() {
-    try { return { plans: (await this.account.api.call("GET", "/api/openskydive/plans", { timeoutMs: 8000 })).plans, live: true }; }
-    catch { return { plans: FALLBACK_PLANS, live: false }; }
+    try {
+      const r = await this.account.api.call("GET", "/api/openskydive/plans", { timeoutMs: 8000 });
+      const cny_methods = Array.isArray(r.cny_methods) ? r.cny_methods.filter((m) => typeof m === "string") : undefined;
+      return { plans: r.plans, ...(cny_methods ? { cny_methods } : {}), live: true };
+    } catch { return { plans: FALLBACK_PLANS, live: false }; }
   }
 
-  // Opens Stripe Checkout and watches the order it made, so the plan switches on by itself once paid.
-  async checkout(plan, currency = "USD") {
-    const r = await this.account.api.call("POST", "/api/openskydive/checkout", { token: this.need(), body: { plan, currency } });
+  // Opens checkout in the browser and watches the order it made, so the plan switches on by itself once paid.
+  async checkout(plan, currency = "USD", method) {
+    const body = { plan, currency, ...(method ? { method } : {}) };
+    const r = await this.account.api.call("POST", "/api/openskydive/checkout", { token: this.need(), body });
     this.account.orders.watch(r.order_no, plan);
     return r;
   }

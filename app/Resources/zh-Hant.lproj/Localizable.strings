@@ -367,6 +367,9 @@
 "/ month" = "/ 月";
 "Current plan" = "目前方案";
 "Buy" = "購買";
+"Choose a payment method" = "選擇付款方式";
+"WeChat Pay" = "微信支付";
+"Alipay" = "支付寶";
 "Send logs to support" = "傳送記錄檔給客服";
 "These files go to OpenSkydive support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent." = "以下檔案會傳給 OpenSkydive 客服，用來排查問題。金鑰和權杖會先被移除；截圖和螢幕內容不會傳送。";
 "What happened? (optional)" = "發生了什麼事？（選填）";

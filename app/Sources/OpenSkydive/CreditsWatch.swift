@@ -22,6 +22,8 @@ final class CreditsWatch: ObservableObject {
     var openPlans: () -> Void = {}
     private var client: AccountClient?
     private var plans: [AccountPlan] = []
+    private var livePlans = false
+    private var cnyMethods: [String] = []
     private var lastRefresh = Date.distantPast
     private var timer: Timer?
 
@@ -81,13 +83,18 @@ final class CreditsWatch: ObservableObject {
 
     func loadPlans() async {
         guard plans.isEmpty, let client else { return }
-        plans = (try? await client.plans()) ?? []
+        if let r = try? await client.plans() {
+            plans = r.plans
+            livePlans = r.live ?? false
+            cnyMethods = r.cnyMethods ?? []
+        }
         objectWillChange.send()
     }
 
-    /// Checkout for the top-up plan in the browser; the service watches the order and adds the credits once paid.
+    /// Checkout for the top-up plan in the browser; opens the plans sheet when CNY offers a WeChat/Alipay choice.
     func topUp() {
         guard let client, !busy else { return }
+        if PlanCurrency.code == "CNY" && livePlans && cnyMethods.contains("wechat_pay") { openPlans(); return }
         busy = true
         Task {
             defer { busy = false }

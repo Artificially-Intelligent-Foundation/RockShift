@@ -38,6 +38,8 @@ public sealed record AccountStatus(
 
 public sealed record AccountPlan(string Id, string Name, double Usd, double? Cny, double? Credits, string[] Features);
 
+public sealed record AccountPlansResult(List<AccountPlan> Plans, bool Live, string[] CnyMethods);
+
 /// <summary>A one-time notice in the interface language: Traditional Chinese, Simplified Chinese or English, then any.</summary>
 public sealed record AccountNotice(string Id, string Title, string Body, string? Action)
 {
@@ -89,24 +91,33 @@ public static class AccountClient
     public static async Task<string> LoginUrl(string? returnTo = null) =>
         await StrCall("url", "POST", "account/login", string.IsNullOrEmpty(returnTo) ? new JsonObject() : new JsonObject { ["return_to"] = returnTo });
 
-    public static async Task<string> CheckoutUrl(string plan, string currency) =>
-        await StrCall("url", "POST", "account/checkout", new JsonObject { ["plan"] = plan, ["currency"] = currency });
+    public static async Task<string> CheckoutUrl(string plan, string currency, string? method = null)
+    {
+        var body = new JsonObject { ["plan"] = plan, ["currency"] = currency };
+        if (!string.IsNullOrEmpty(method)) body["method"] = method;
+        return await StrCall("url", "POST", "account/checkout", body);
+    }
 
-    public static async Task<List<AccountPlan>> Plans()
+    public static async Task<AccountPlansResult> Plans()
     {
         var list = new List<AccountPlan>();
         using var doc = await Call("GET", "account/plans");
-        if (!doc.RootElement.TryGetProperty("plans", out var plans) || plans.ValueKind != JsonValueKind.Array) return list;
-        foreach (var p in plans.EnumerateArray())
+        var live = doc.RootElement.TryGetProperty("live", out var l) && l.ValueKind == JsonValueKind.True;
+        var cnyMethods = doc.RootElement.TryGetProperty("cny_methods", out var cm) && cm.ValueKind == JsonValueKind.Array
+            ? cm.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToArray() : [];
+        if (doc.RootElement.TryGetProperty("plans", out var plans) && plans.ValueKind == JsonValueKind.Array)
         {
-            var features = p.TryGetProperty("features", out var f) && f.ValueKind == JsonValueKind.Array
-                ? f.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToArray() : [];
-            double? cny = p.TryGetProperty("cny", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetDouble() : null;
-            var usd = p.TryGetProperty("usd", out var u) && u.ValueKind == JsonValueKind.Number ? u.GetDouble() : 0;
-            double? credits = p.TryGetProperty("credits", out var cr) && cr.ValueKind == JsonValueKind.Number ? cr.GetDouble() : null;
-            list.Add(new(Str(p, "id"), Str(p, "name"), usd, cny, credits, features));
+            foreach (var p in plans.EnumerateArray())
+            {
+                var features = p.TryGetProperty("features", out var f) && f.ValueKind == JsonValueKind.Array
+                    ? f.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToArray() : [];
+                double? cny = p.TryGetProperty("cny", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetDouble() : null;
+                var usd = p.TryGetProperty("usd", out var u) && u.ValueKind == JsonValueKind.Number ? u.GetDouble() : 0;
+                double? credits = p.TryGetProperty("credits", out var cr) && cr.ValueKind == JsonValueKind.Number ? cr.GetDouble() : null;
+                list.Add(new(Str(p, "id"), Str(p, "name"), usd, cny, credits, features));
+            }
         }
-        return list;
+        return new(list, live, cnyMethods);
     }
 
     public static async Task<List<AccountFile>> LogFiles()

@@ -454,6 +454,9 @@
   <data name="Account_PerMonth" xml:space="preserve"><value>/ 月</value></data>
   <data name="Account_CurrentPlan" xml:space="preserve"><value>目前方案</value></data>
   <data name="Account_Buy" xml:space="preserve"><value>購買</value></data>
+  <data name="Account_ChoosePaymentMethod" xml:space="preserve"><value>選擇付款方式</value></data>
+  <data name="Account_WeChatPay" xml:space="preserve"><value>微信支付</value></data>
+  <data name="Account_Alipay" xml:space="preserve"><value>支付寶</value></data>
   <data name="Account_LogsIntro" xml:space="preserve"><value>以下檔案會傳給 OpenSkydive 客服，用來排查問題。金鑰和權杖會先被移除；截圖和螢幕內容不會傳送。</value></data>
   <data name="Account_LogsNote" xml:space="preserve"><value>發生了什麼事？（選填）</value></data>
   <data name="Account_Send" xml:space="preserve"><value>傳送</value></data>
