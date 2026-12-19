@@ -40,6 +40,16 @@ public sealed partial class GlassSurface : Grid
     public Color? Tint { get => tint; set { if (tint != value) { tint = value; Apply(); } } }
     public bool UseHostBackdrop { get => useHostBackdrop; set { if (useHostBackdrop != value) { useHostBackdrop = value; Apply(); } } }
 
+    /// <summary>
+    /// A XAML brush that draws the whole glass body (the command bar's refractive liquid glass) in place of the
+    /// Composition fill; the rim, sheen and shadow layers stay on top.
+    /// </summary>
+    public Brush? BodyBrush
+    {
+        get => backdropHost.Background;
+        set { backdropHost.Background = value; backdrop.IsVisible = value is null; }
+    }
+
     public bool Interactive
     {
         get => interactive;

@@ -39,6 +39,18 @@ sealed class HudBackdrop : SystemBackdrop
     ICompositionSupportsSystemBackdrop? target;
     IReadOnlyList<(Rect Rect, float Radius)> shapes = [];
     Vector2 size;
+    LiquidLayer? liquid;
+
+    /// <summary>
+    /// Switches this window to refractive liquid glass when <see cref="LiquidGlass.Enabled"/>: the window drops
+    /// this backdrop and its glass refracts a live copy of the desktop (<see cref="LiquidLayer"/>). Call after the
+    /// window has its content.
+    /// </summary>
+    public void UseLiquid(Window window, nint hwnd)
+    {
+        if (!LiquidGlass.Enabled) return;
+        liquid = new LiquidLayer(window, hwnd);
+    }
 
     protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
     {
@@ -97,8 +109,9 @@ sealed class HudBackdrop : SystemBackdrop
     }
 
     /// <summary>Shows the blurred desktop inside these rounded rectangles (window pixels) of a window of this size.</summary>
-    public void SetShapes(IReadOnlyList<(Rect Rect, float Radius)> next, Vector2 windowPixels)
+    public void SetShapes(IReadOnlyList<(Rect Rect, float Radius)> next, Vector2 windowPixels, double rasterScale = 1)
     {
+        if (liquid is not null) { liquid.SetShapes(next, rasterScale); return; }
         if (windowPixels == size && next.SequenceEqual(shapes)) return;
         shapes = next;
         size = windowPixels;

@@ -74,6 +74,7 @@ internal sealed class OutputFloat : IDisposable
         scaleHost = new Canvas { Background = new SolidColorBrush(Colors.Transparent) };
         scaleHost.Children.Add(contentHost);
         window.Content = scaleHost;
+        backdrop.UseLiquid(window, hwnd);
         scaleHost.LayoutUpdated += (_, _) => UpdateBackdropShapes();
 
         model.StateChanged += OnModelChanged;
@@ -261,7 +262,7 @@ internal sealed class OutputFloat : IDisposable
     void UpdateBackdropShapes()
     {
         if (!visible || scaleHost.XamlRoot is not { } root) return;
-        backdrop.SetShapes(HudGlass.Shapes(scaleHost, root.RasterizationScale), new System.Numerics.Vector2(placedW, placedH));
+        backdrop.SetShapes(HudGlass.Shapes(scaleHost, root.RasterizationScale), new System.Numerics.Vector2(placedW, placedH), root.RasterizationScale);
     }
 
     public void Dispose()

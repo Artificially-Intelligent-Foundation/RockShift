@@ -69,6 +69,7 @@ public sealed partial class HudWindow : IDisposable
         scaleHost.Children.Add(view);
         flight = SetUpFlight();
         window.Content = scaleHost;
+        backdrop.UseLiquid(window, hwnd);
         scaleHost.LayoutUpdated += (_, _) => UpdateBackdropShapes();
 
         var cli = Environment.GetCommandLineArgs();
@@ -222,7 +223,7 @@ public sealed partial class HudWindow : IDisposable
     {
         if (!visible || scaleHost.XamlRoot is not { } root) return;
         var (wPx, hPx) = TargetPixelSize();
-        backdrop.SetShapes(HudGlass.Shapes(scaleHost, root.RasterizationScale), new System.Numerics.Vector2(wPx, hPx));
+        backdrop.SetShapes(HudGlass.Shapes(scaleHost, root.RasterizationScale), new System.Numerics.Vector2(wPx, hPx), root.RasterizationScale);
     }
 
     void HandleEscape() { if (Model.IsBusy) Model.Stop(); else Hide(); }

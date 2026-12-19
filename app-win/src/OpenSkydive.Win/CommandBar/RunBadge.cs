@@ -121,6 +121,7 @@ internal sealed class RunBadge : IDisposable
         scaleHost = new Canvas { Background = new SolidColorBrush(Colors.Transparent) };
         scaleHost.Children.Add(root);
         window.Content = scaleHost;
+        backdrop.UseLiquid(window, hwnd);
         scaleHost.LayoutUpdated += (_, _) => UpdateBackdropShapes();
 
         model.StateChanged += OnModelChanged;
@@ -182,7 +183,7 @@ internal sealed class RunBadge : IDisposable
         if (!visible || scaleHost.XamlRoot is not { } root) return;
         var dpi = Math.Max(96u, HudWin32.GetDpiForWindow(hwnd));
         var (wPx, hPx) = TargetPixelSize(dpi);
-        backdrop.SetShapes(HudGlass.Shapes(scaleHost, root.RasterizationScale), new System.Numerics.Vector2(wPx, hPx));
+        backdrop.SetShapes(HudGlass.Shapes(scaleHost, root.RasterizationScale), new System.Numerics.Vector2(wPx, hPx), root.RasterizationScale);
     }
 
     static UIElement BuildMarkVisual()

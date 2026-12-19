@@ -31,7 +31,7 @@ sealed class GlassBlob
         visual = compositor.CreateShapeVisual();
         visual.Offset = new Vector3(-Pad, -Pad, 0);
         shape = compositor.CreateSpriteShape();
-        shape.FillBrush = compositor.CreateColorBrush(HudGlass.Tint);
+        shape.FillBrush = compositor.CreateColorBrush(LiquidGlass.Enabled ? LiquidGlass.BlobTint : HudGlass.Tint);
         rim = compositor.CreateLinearGradientBrush();
         rim.MappingMode = CompositionMappingMode.Absolute;
         // The same stops as HudGlass.RimBrush: light at the top, faint down the sides, light again at the bottom.

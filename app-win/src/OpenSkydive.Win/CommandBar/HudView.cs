@@ -77,6 +77,7 @@ public sealed partial class HudView : Grid
             CornerRadius = new CornerRadius(28),
             IsHitTestVisible = false,
         };
+        if (LiquidGlass.Enabled) { barGlass.BodyBrush = LiquidGlass.Dark(28); LiquidGlass.Bind(barGlass, barGlass.BodyBrush); }
         voiceGlow = new VoiceGlow { Visibility = Visibility.Collapsed };
 
         captionBlock = new TextBlock

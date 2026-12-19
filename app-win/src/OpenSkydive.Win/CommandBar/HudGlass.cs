@@ -22,6 +22,15 @@ static class HudGlass
 
     public static Brush TintBrush() => new SolidColorBrush(Tint);
 
+    /// <summary>The glass fill of a shape of this corner radius: refractive liquid glass, or the plain tint over the blur.</summary>
+    static Brush Fill(FrameworkElement element, double radius, bool bare)
+    {
+        if (!LiquidGlass.Enabled) return bare ? new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)) : TintBrush();
+        var brush = bare ? LiquidGlass.Frost(radius) : LiquidGlass.Dark(radius);
+        LiquidGlass.Bind(element, brush);
+        return brush;
+    }
+
     /// <summary>Dark-glass rim: a 1 DIP edge, light at the top and fading down the sides (Mars composer DarkEdge).</summary>
     public static Brush RimBrush()
     {
@@ -36,7 +45,7 @@ static class HudGlass
     /// <summary>Tints and rims a panel-shaped glass surface and registers it.</summary>
     public static void Dress(Panel host, double radius)
     {
-        host.Background = TintBrush();
+        host.Background = Fill(host, radius, bare: false);
         if (host is Grid grid) { grid.BorderBrush = RimBrush(); grid.BorderThickness = new Thickness(1); }
         else if (host is StackPanel stack) { stack.BorderBrush = RimBrush(); stack.BorderThickness = new Thickness(1); }
         Register(host, radius);
@@ -48,7 +57,7 @@ static class HudGlass
     /// </summary>
     public static void SetBare(Panel host, bool bare)
     {
-        host.Background = bare ? new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)) : TintBrush();
+        host.Background = Fill(host, RadiusOf(host), bare);
         var border = bare ? new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)) : RimBrush();
         if (host is Grid grid) grid.BorderBrush = border;
         else if (host is StackPanel stack) stack.BorderBrush = border;
@@ -57,10 +66,17 @@ static class HudGlass
     /// <summary>Tints and rims a disc (gear, close) and registers it.</summary>
     public static void Dress(Ellipse disc)
     {
-        disc.Fill = TintBrush();
+        disc.Fill = Fill(disc, disc.Width / 2, bare: false);
         disc.Stroke = RimBrush();
         disc.StrokeThickness = 1;
         Register(disc, disc.Width / 2);
+    }
+
+    static double RadiusOf(FrameworkElement element)
+    {
+        foreach (var (weak, radius) in registered)
+            if (weak.TryGetTarget(out var el) && ReferenceEquals(el, element)) return radius;
+        return 0;
     }
 
     /// <summary>Registers a glass shape whose look is drawn elsewhere (the capsule's GlassSurface).</summary>
