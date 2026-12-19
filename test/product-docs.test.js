@@ -52,4 +52,15 @@ describe("product_docs self-knowledge", () => {
     assert.ok(CHANNEL_TOOLS.some((t) => t.name === "product_docs"));
     assert.ok(instructions("darwin").includes("product_docs"));
   });
+
+  it("answers \"isn't it free?\" with the free local-model path and the plans", () => {
+    for (const q of ["这个产品不是免费的吗？", "這個產品不是免費的嗎？", "Is OpenSkydive free?", "怎么充值积分"]) {
+      assert.ok(wantsProductDocs([{ role: "user", content: q }]), q);
+      const [top] = searchProductDocs(q);
+      assert.equal(top?.heading, "Is OpenSkydive free? Plans, credits and top-ups", q);
+    }
+    const body = searchProductDocs("不是免费的吗")[0].body;
+    assert.ok(body.includes("Local models are free"));
+    assert.ok(body.includes("Top up"));
+  });
 });

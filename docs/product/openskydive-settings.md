@@ -1,6 +1,6 @@
 # OpenSkydive settings, permissions and troubleshooting
 
-<!-- updatedAt: 2026-12-17 -->
+<!-- updatedAt: 2026-12-19 -->
 
 ## Permissions and onboarding (macOS)
 <!-- keywords: 权限,權限,辅助功能,輔助使用,录屏,錄影,屏幕录制,螢幕錄製,麦克风,麥克風,引导,引導,拖拽,拖曳,无法操作,無法操作,开了权限,開了權限,permission,accessibility,screen recording,microphone,onboarding,grant -->
@@ -57,6 +57,29 @@ Settings (`openskydive://settings`) or by telling the command bar directly:
   or "follow system language". On macOS, interface language updates immediately without relaunching;
   on Windows, restart from the tray icon to apply a new language.
 - **Resize the command bar:** e.g. "把这个输入框变大/变小一点".
+
+## Is OpenSkydive free? Plans, credits and top-ups
+<!-- keywords: 免费,免費,收费,收費,付费,付費,要钱,要錢,不是免费,不是免費,价格,價格,多少钱,多少錢,套餐,方案,充值,儲值,额度,額度,积分,點數,试用,試用,本地模型,托管模型,託管模型,订阅,訂閱,free,is it free,price,pricing,cost,plan,plans,credits,top up,top-up,trial,hosted model,local model,subscription,quota,limit -->
+
+**Yes, OpenSkydive itself is free and open source (MIT).** You pay only if you choose OpenSkydive's
+hosted models. Everything else costs nothing and needs no account:
+- **Local models are free:** point Settings → Model at a model on your own computer (Qwen4, Ollama,
+  LM Studio, vLLM, llama.cpp) and the command bar runs entirely on it. Local voice models (Whisper,
+  SenseVoice, Parakeet) are free too.
+- **Your own agent is free:** connecting Claude Code, Codex, Antigravity or any MCP client is free on
+  every plan and uses no credits. So is your own API key for any OpenAI-compatible endpoint (you pay
+  that provider, not OpenSkydive).
+
+**What costs credits:** only the hosted Mars models (Mars-1.8 Ember, Mars-2.0 Flare, Mars-2.0 Blaze,
+Mars-Live) and Mars Voice, used through an optional MarsDataAI account. New accounts get **2,000 free
+credits for 30 days** (the free trial, no payment). Plans (Starter, Pro, Max) each grant credits for 30
+days, run 30 days and do not renew; buying again adds the new credits to what is left.
+
+**The credits strip:** when less than half of your plan's credits are left, a strip under the command
+bar says how much remains ("45% of credits left") with **Top up** (buys your plan again, or Starter
+during the trial, in the browser) and **Plans** (compare every plan). The × hides it until fewer credits
+are left. When credits run out, hosted models pause; switch Settings → Model to a local model or your own
+key to keep working for free, or top up. Settings → Account shows the plan, credits and end date.
 
 ## Platforms and safety defaults
 <!-- keywords: 平台,windows,win,macos,mac,linux,安全,浏览器,瀏覽器,终端,終端,密码,密碼,隐私,隱私,platform,safety,security,blocked,browser,terminal,password manager,localhost -->

@@ -1,0 +1,107 @@
+// The credits left on the account's plan, for the strip under the command bar (CreditsStrip). Below half of the
+// plan's credits the strip offers a top-up (the same plan bought again adds its credits to what is left, docs/account.md
+// "Plans") and the plans sheet. The service re-reads the account from the server only when asked, so this asks:
+// when the bar opens (at most once a minute) and every 5 minutes. Signed out, or with no plan, nothing shows.
+import AppKit
+import Foundation
+
+@MainActor
+final class CreditsWatch: ObservableObject {
+    static let shared = CreditsWatch()
+    /// The strip shows below this share of the plan's credits.
+    static let threshold = 0.5
+    /// The strip and the gap above it: Pill.height and Pill.gap (kept literal: nonisolated).
+    nonisolated static let rowHeight: CGFloat = 48
+    private static let dismissedKey = "creditsStripDismissed"
+
+    /// The share of the plan's credits left (0...1) while it is under the threshold and not dismissed; nil hides the strip.
+    @Published private(set) var left: Double?
+    @Published private(set) var status = AccountStatus()
+    @Published private(set) var busy = false
+    /// Opens the plans window (AppDelegate).
+    var openPlans: () -> Void = {}
+    private var client: AccountClient?
+    private var plans: [AccountPlan] = []
+    private var lastRefresh = Date.distantPast
+    private var timer: Timer?
+
+    func start(base: URL) {
+        client = AccountClient(base: base)
+        poke(force: true)
+        guard timer == nil else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in
+            Task { @MainActor in CreditsWatch.shared.poke(force: true) }
+        }
+    }
+
+    /// The bar opened: re-read the account from the server unless that happened in the last minute.
+    func poke(force: Bool = false) {
+        guard let client, force || Date().timeIntervalSince(lastRefresh) > 60 else { return }
+        lastRefresh = Date()
+        Task {
+            guard let s = try? await client.status() else { return }
+            update(s)
+            guard s.signedIn, let fresh = try? await client.refresh() else { return }
+            update(fresh)
+        }
+    }
+
+    func update(_ s: AccountStatus) {
+        status = s
+        let share = Self.share(s)
+        left = share.flatMap { $0 < Self.threshold && !dismissed(s, $0) ? $0 : nil }
+    }
+
+    /// The share of the running plan's credits left, or nil (signed out, no plan, no limit known).
+    nonisolated static func share(_ s: AccountStatus) -> Double? {
+        guard s.signedIn, s.plan != nil, let c = s.credits, let limit = c.limit, limit > 0 else { return nil }
+        return min(1, max(0, (limit - (c.used ?? 0)) / limit))
+    }
+
+    /// Steps the strip comes back at after a dismiss: under half, a fifth, a twentieth, and used up.
+    nonisolated static func band(_ share: Double) -> Int {
+        share <= 0 ? 0 : share < 0.05 ? 5 : share < 0.2 ? 20 : 50
+    }
+
+    /// One key per plan period and band: a purchase (a new end date) or a lower band shows the strip again.
+    private func key(_ s: AccountStatus, _ share: Double) -> String { "\(s.planEndsAt ?? "-")|\(Self.band(share))" }
+    private func dismissed(_ s: AccountStatus, _ share: Double) -> Bool {
+        UserDefaults.standard.string(forKey: Self.dismissedKey) == key(s, share)
+    }
+
+    func dismiss() {
+        guard let share = Self.share(status) else { return }
+        UserDefaults.standard.set(key(status, share), forKey: Self.dismissedKey)
+        left = nil
+    }
+
+    /// The plan "Top up" buys: the running paid plan again, or Starter (the smallest) during the free trial.
+    var topUpPlanId: String { ["starter", "pro", "max"].contains(status.plan ?? "") ? status.plan! : "starter" }
+    var topUpPlan: AccountPlan? { plans.first { $0.id == topUpPlanId } }
+
+    func loadPlans() async {
+        guard plans.isEmpty, let client else { return }
+        plans = (try? await client.plans()) ?? []
+        objectWillChange.send()
+    }
+
+    /// Checkout for the top-up plan in the browser; the service watches the order and adds the credits once paid.
+    func topUp() {
+        guard let client, !busy else { return }
+        busy = true
+        Task {
+            defer { busy = false }
+            do { NSWorkspace.shared.open(try await client.checkoutURL(plan: topUpPlanId, currency: PlanCurrency.code)) } catch { openPlans() }
+        }
+    }
+
+    /// A preview for captures (`--show credits`): 45% of a Pro plan left.
+    func preview(share: Double = 0.45) {
+        var s = AccountStatus()
+        s.signedIn = true
+        s.plan = "pro"
+        s.credits = AccountStatus.Credits(used: 2690 * (1 - share), limit: 2690)
+        status = s
+        left = share
+    }
+}

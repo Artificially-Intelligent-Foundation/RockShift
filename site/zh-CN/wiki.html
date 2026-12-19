@@ -44,6 +44,8 @@
         "@type": "FAQPage",
         "inLanguage": "zh-CN",
         "mainEntity": [
+          { "@type": "Question", "name": "OpenSkydive 不是免费的吗？为什么会显示积分？",
+            "acceptedAnswer": { "@type": "Answer", "text": "OpenSkydive 本身免费且开源。使用本地模型（Qwen4、Ollama、LM Studio、vLLM、llama.cpp）或你自己的模型 API 密钥运行，以及接入 Claude Code、Codex 等任意 MCP 智能体，在所有套餐下都免费，无需账号，也不消耗积分。积分只用于可选的 OpenSkydive 托管 Mars 模型和 Mars 语音。新账号赠送 2,000 积分，30 天内可用；之后可购买套餐（US$1.9 起）获得更多积分。积分剩余不到一半时，命令栏下方会出现提示条，显示剩余比例，并提供充值和套餐两个入口。积分用完后，把 设置 → 模型 切换到本地模型，即可继续免费使用。详见价格。" } },
           { "@type": "Question", "name": "我已经开启了所有权限，为什么还是看不到 OpenSkydive 的鼠标？",
             "acceptedAnswer": { "@type": "Answer", "text": "OpenSkydive 的虚拟鼠标不会在空闲时常驻显示，只有在任务实际执行操作步骤时才会出现，并在步骤完成后几秒自动淡出（同时不会移动你自己的系统鼠标）。在 macOS 上刚开启辅助功能或屏幕录制权限后，请完全退出并重新打开一次 OpenSkydive；如果是通过外部 MCP 客户端调用，也需保持 OpenSkydive 桌面应用处于运行状态。" } },
           { "@type": "Question", "name": "使用 OpenSkydive 需要安装 ChatGPT 或 Codex 吗？",
@@ -166,6 +168,8 @@
       <p class="eyebrow">常见排查问答</p>
       <h2>问与答</h2>
       <dl class="faq">
+        <dt>OpenSkydive 不是免费的吗？为什么会显示积分？</dt>
+        <dd>OpenSkydive 本身免费且开源。使用本地模型（Qwen4、Ollama、LM Studio、vLLM、llama.cpp）或你自己的模型 API 密钥运行，以及接入 Claude Code、Codex 等任意 MCP 智能体，在所有套餐下都免费，无需账号，也不消耗积分。积分只用于可选的 OpenSkydive 托管 Mars 模型和 Mars 语音。新账号赠送 2,000 积分，30 天内可用；之后可购买套餐（US$1.9 起）获得更多积分。积分剩余不到一半时，命令栏下方会出现提示条，显示剩余比例，并提供<strong>充值</strong>和<strong>套餐</strong>两个入口。积分用完后，把 设置 → 模型 切换到本地模型，即可继续免费使用。详见<a href="pricing.html">价格</a>。</dd>
         <dt>我已经开启了所有权限，为什么还是看不到 OpenSkydive 的鼠标？</dt>
         <dd>OpenSkydive 的虚拟鼠标不会在空闲时常驻显示，只有在任务实际执行操作步骤时才会出现，并在步骤完成后几秒自动淡出（同时不会移动你自己的系统鼠标）。在 macOS 上刚开启辅助功能或屏幕录制权限后，请完全退出并重新打开一次 OpenSkydive；如果是通过外部 MCP 客户端调用，也需保持 OpenSkydive 桌面应用处于运行状态。</dd>
         <dt>使用 OpenSkydive 需要安装 ChatGPT 或 Codex 吗？</dt>

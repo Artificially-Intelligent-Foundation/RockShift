@@ -10,6 +10,8 @@ struct HUDView: View {
     @ObservedObject var supervisor: ServiceSupervisor
     /// The other tasks acting on the Mac, one row each under the status row (TaskList).
     @ObservedObject var board: TaskBoard
+    /// The credits left on the plan, under the status row below half (CreditsStrip).
+    @ObservedObject var credits = CreditsWatch.shared
     /// Opens the Settings window (the gear capsule in the status row).
     var openSettings: () -> Void = {}
     @FocusState private var focused: Bool
@@ -18,6 +20,7 @@ struct HUDView: View {
         VStack(spacing: 8) {
             bar
             status
+            CreditsStrip(watch: credits)
             TaskList(board: board)
         }
         // Liquid Glass is drawn by the compositor, so the panel's own pixels under a glass capsule are
@@ -27,7 +30,7 @@ struct HUDView: View {
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { focused = true }
-        .onChange(of: model.focusRequest) { focused = true }
+        .onChange(of: model.focusRequest) { focused = true; credits.poke() }
     }
 
     private var bar: some View {

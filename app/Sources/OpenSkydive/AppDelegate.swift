@@ -27,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         MainMenu.install(target: self)
         supervisor.start()
         MarsVoice.shared.start()
+        CreditsWatch.shared.openPlans = { [weak self] in self?.showPlans(activate: true) }
+        if !scripted { CreditsWatch.shared.start(base: supervisor.baseURL) }
         // A scripted launch (a screenshot or check, maybe of a copy outside /Applications) leaves the login item alone.
         if !scripted { LoginItem.apply(); NoticeCenter.shared.start(base: supervisor.baseURL) }
         registerHotkeys()
@@ -87,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 showOnboarding(page: settings.onboardingDone ? 0 : settings.onboardingPage)
                 NotificationCenter.default.post(name: OnboardingAccountModel.returnedNotification, object: nil)
             case "support": SupportWindow.shared.show()
+            case "plans": showPlans(activate: true)
             case "whats-new": showWhatsNew()
             case "bar", "hud": if !hud.isVisible { hud.show(takeKey: false) } // an open bar keeps its focus
             case "scale":
@@ -119,6 +122,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "tasks": hud.show(takeKey: false); hud.model.previewTasks()
         case "account": SettingsView.request(.account); showSettings(activate: false)
         case "plans": showPlans()
+        case "credits": hud.show(takeKey: false); CreditsWatch.shared.preview()
+        case "credits-live": CreditsWatch.shared.start(base: supervisor.baseURL); hud.show(takeKey: false)
         case "notice": NoticeCenter.shared.start(base: supervisor.baseURL); Task { await NoticeCenter.shared.check(activate: false) }
         case "typing", "steer", "stopped", "finished", "output", "thinking", "nomodel", "permission": hud.show(takeKey: false); hud.model.preview(surface)
         case "companion": hud.companion.preview()
@@ -213,11 +218,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return w
     }
 
-    /// The plans sheet in a window of its own, for scripted captures (`--show plans`).
-    private func showPlans() {
+    /// The plans sheet in a window of its own: the credits strip's "Plans", openskydive://plans, and scripted captures (`--show plans`).
+    func showPlans(activate: Bool = false) {
         let model = AccountModel(base: supervisor.baseURL)
         Task { await model.load() }
-        present(makeWindow(title: String(ui: "Choose a plan"), view: AccountPlansSheet(model: model), size: NSSize(width: 560, height: 520)), activate: false)
+        present(makeWindow(title: String(ui: "Choose a plan"), view: AccountPlansSheet(model: model), size: NSSize(width: 560, height: 520)), activate: activate)
     }
 
     /// User-initiated opens activate the app; scripted opens (launch options) only order front.

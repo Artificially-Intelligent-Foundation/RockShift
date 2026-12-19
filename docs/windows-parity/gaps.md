@@ -199,3 +199,9 @@ coral, DeepSeek blue, Codex purple, WorkBuddy green, Grok rainbow, the second Cl
 No open gap. Every listed screen matches its macOS reference by eye in side-by-side captures. Not done: per-edge
 1 DIP overlay measurement, light-mode captures, motion recordings side by side, and the onboarding page 2 content,
 which waits for the founder's decision.
+
+## Round 12 (2026-12-19)
+
+| # | Gap | Owner | Spec |
+|---|---|---|---|
+| R12-1 | Credits strip missing: below half of the plan's credits macOS shows a 40 pt capsule under the status row (ring, "45% of credits left", "Plans", a filled "Top up" capsule, ×) and the panel grows by 48 pt; Windows shows nothing. Reference: `--show credits` | WIN·命令栏 | docs/account.md "Credits strip", `CreditsStrip.swift` |

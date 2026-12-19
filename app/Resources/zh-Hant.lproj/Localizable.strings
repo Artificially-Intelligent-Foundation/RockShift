@@ -777,3 +777,14 @@
 "No speech recognizer and no intent check: Gemini Live hears you and starts, corrects or stops the task itself, about a second after you stop talking. A Live video planner hears you directly while it works. Uses the Gemini API key from Settings > Model > Live video; your audio goes to Google while voice input is on." = "不經過語音辨識，也不做意圖判斷：Gemini Live 直接聽你說話，在你說完約一秒後自行開始、修正或停止任務。規劃器為即時影像時，它在執行中直接聽你說。使用「設定 > 模型 > 即時影像」中的 Gemini API 金鑰；語音輸入開啟期間，你的音訊會傳送給 Google。";
 
 "OpenSkydive is still starting up. Please try again in a moment." = "OpenSkydive 仍在啟動，請稍後再試。";
+
+/* Credits strip under the command bar (CreditsStrip.swift) */
+"Plans" = "方案";
+"Top up" = "儲值";
+"See every plan and what each adds" = "查看所有方案及各自增加的點數";
+"Hide until fewer credits are left" = "先隱藏，點數更少時再提醒";
+"Buy more credits in the browser" = "在瀏覽器中購買更多點數";
+"Buy %@ (%@): adds %@ credits to what you have left" = "購買 %1$@（%2$@）：在剩餘點數上再增加 %3$@ 點";
+"Credits used up · hosted models paused" = "點數已用完 · 託管模型已暫停";
+"%lld%% of free trial credits left" = "免費試用點數剩餘 %lld%%";
+"%lld%% of credits left" = "點數剩餘 %lld%%";

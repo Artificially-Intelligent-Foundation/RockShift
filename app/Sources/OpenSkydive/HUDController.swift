@@ -74,6 +74,7 @@ final class HUDController {
     static let menuSide: CGFloat = 170
     private var expandSub: AnyCancellable?
     private var boardSub: AnyCancellable?
+    private var creditsSub: AnyCancellable?
     private var scaleSub: AnyCancellable?
     /// Top-left corner the app last placed the bar at; a move away from it, outside a flight, is a user drag.
     private var placedTopLeft: NSPoint?
@@ -128,6 +129,9 @@ final class HUDController {
         }
         boardSub = board.$items.map(TaskBoard.height(for:)).removeDuplicates().sink { [weak self] rows in
             Task { @MainActor in self?.resize(rows: rows) }
+        }
+        creditsSub = CreditsWatch.shared.$left.map { $0 != nil }.removeDuplicates().sink { [weak self] shown in
+            Task { @MainActor in self?.resize(credits: shown) }
         }
         scaleSub = settings.$hudScale.removeDuplicates().sink { [weak self] s in
             Task { @MainActor in self?.resize(scale: s) }
@@ -274,17 +278,18 @@ final class HUDController {
         settings.hudScale = steps == 0 ? 1 : HUDScale.stepped(settings.hudScale, by: steps)
     }
 
-    /// The bar, its status row (taller while the Agent menu is open) and one row per other task, times the bar's scale.
-    private func panelSize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) -> NSSize {
+    /// The bar, its status row (taller while the Agent menu is open), the credits strip and one row per other task, times the bar's scale.
+    private func panelSize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil, credits: Bool? = nil) -> NSSize {
         let s = CGFloat(scale ?? settings.hudScale)
         let h = Self.size.height + ((expanded ?? model.expanded) ? Self.menuExtra : 0) + (rows ?? TaskBoard.height(for: board.items))
+            + ((credits ?? (CreditsWatch.shared.left != nil)) ? CreditsWatch.rowHeight : 0)
         let w = Self.size.width + ((expanded ?? model.expanded) && model.menuOpen ? 2 * Self.menuSide : 0)
         return NSSize(width: (w * s).rounded(), height: (h * s).rounded())
     }
 
     /// The top stays put; a new width (a new scale) keeps the bar's horizontal centre.
-    private func resize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) {
-        let size = panelSize(expanded: expanded, rows: rows, scale: scale)
+    private func resize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil, credits: Bool? = nil) {
+        let size = panelSize(expanded: expanded, rows: rows, scale: scale, credits: credits)
         contentScale.set(scale ?? settings.hudScale)
         var f = panel.frame
         guard abs(f.height - size.height) > 0.5 || abs(f.width - size.width) > 0.5 else { return }

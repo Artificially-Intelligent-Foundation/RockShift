@@ -215,6 +215,19 @@ the app's Account page and plans sheet and the website's pricing page say that n
 left and the end date, keeps "Keep using the free trial" as the main button and says what each plan adds ("Adds only 190
 credits to the 1,996 you have"). A plan is a one-time 30-day purchase: the app says it ends, never that it renews.
 
+### Credits strip
+
+When less than half of the running plan's credits are left (`credits.used` of `credits.limit`, trial included), the
+Mac command bar shows a strip under its status row (`CreditsStrip.swift`, `CreditsWatch.swift`; founder 2026-12-19,
+after Skydive's limit strip): a ring and "45% of credits left" ("45% of free trial credits left" during the trial,
+"Credits used up · hosted models paused" at zero), **Top up** and **Plans**. Top up opens checkout for the running paid
+plan again (its credits are added to what is left, see Plans), or Starter during the trial; Plans opens the plans sheet
+(also `openskydive://plans`). The × hides the strip until the next step down (under 20 %, under 5 %, used up) or the
+next purchase (a new `plan_ends_at`). The service re-reads the account from the server only on `POST /account/refresh`,
+so the app calls it when the bar opens (at most once a minute) and every 5 minutes while signed in. Signed out or with
+no plan, nothing shows. Capture: `--show credits` (a 45 % Pro preview) or `--show credits-live` (the signed-in account as it is). The Windows app does not show it yet
+(docs/windows-parity/gaps.md).
+
 ### Notices
 
 The server can hold a one-time message for one account (credits added, a question from support), written by an
