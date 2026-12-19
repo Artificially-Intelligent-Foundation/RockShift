@@ -3,6 +3,13 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.21](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.21) - 2026-12-19
+
+### What's New
+
+- **Credits strip (macOS):** When less than half of your plan's or free trial's credits are left, a strip under the command bar shows how much remains, with **Top up** (buy more credits in the browser) and **Plans** (compare every plan). The × hides it until fewer credits are left.
+- **"Is OpenSkydive free?" answered in the app and the Wiki:** Ask the command bar and it explains that OpenSkydive is free with a local model, your own key or any MCP agent; credits pay only for the optional hosted Mars models and Mars Voice.
+
 ## [v0.1.20](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.20) - 2026-12-19
 
 ### Fixed
