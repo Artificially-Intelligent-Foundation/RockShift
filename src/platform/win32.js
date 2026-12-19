@@ -32,6 +32,7 @@ export function win32Platform({ env = process.env, home = homedir(), user = safe
     name: "win32",
     configFile: (e = env) => e.OPENSKYDIVE_CONFIG || path.join(roaming, "OpenSkydive", "config.json"),
     stateDir,
+    tokensPath: () => path.join(stateDir(), "tokens.json"),
     defaultSocket: () => `\\\\.\\pipe\\openskydive-native-${user}`,
     approvalsPath: () => path.join(stateDir(), "approvals.json"),
     heldSeparator: ";",

@@ -15,7 +15,7 @@ function explicitClient(req) {
   return null;
 }
 
-export function mcpLine(req, body) {
+export function mcpLine(req, body, token = null) {
   const msgs = Array.isArray(body) ? body : body ? [body] : [];
   const methods = msgs.map((m) => (m.method === "tools/call" ? `tools/call:${m.params?.name}` : m.method ?? "response"));
   const info = msgs.find((m) => m.method === "initialize")?.params?.clientInfo;
@@ -23,6 +23,7 @@ export function mcpLine(req, body) {
   const client = explicit && (!info || SELF_CLIENT.test(String(info.name ?? "").trim()))
     ? ` client=${explicit}`
     : info ? ` client=${info.name}/${info.version ?? "?"}` : "";
+  const tok = token?.id ? ` token=${token.id}` : "";
   const ua = String(req.headers?.["user-agent"] ?? "-").slice(0, 60);
-  return `mcp ${methods.join(",") || req.method} from ${req.socket?.remoteAddress ?? "?"} ua=${ua}${client}`;
+  return `mcp ${methods.join(",") || req.method} from ${req.socket?.remoteAddress ?? "?"} ua=${ua}${client}${tok}`;
 }

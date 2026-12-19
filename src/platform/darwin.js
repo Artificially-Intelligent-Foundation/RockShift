@@ -130,6 +130,7 @@ export const darwin = {
   name: "darwin",
   configFile: (env = process.env) => env.OPENSKYDIVE_CONFIG || join(home(), ".config/openskydive/config.json"),
   stateDir,
+  tokensPath: () => join(stateDir(), "tokens.json"),
   defaultSocket: () => join(stateDir(), "native.sock"),
   // Approvals file of the Computer Use runtime the chatgpt backend drives.
   approvalsPath: () => join(home(),

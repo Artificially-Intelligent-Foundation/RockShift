@@ -24,6 +24,7 @@ import { listPatterns } from "./sheet.js";
 import { SHEET_STEPS } from "./sheetwrite.js";
 import { needsFront } from "./keyguard.js";
 import { OBSERVE_OUTPUT_SCHEMA, ACT_OUTPUT_SCHEMA, formatObserveResult, formatActResult, formatErrorResult } from "./mcp-output.js";
+import { checkAppGrant, appNotAllowedResult } from "./tokens.js";
 
 // The package's own version, so a release's version commit (package.json only) reaches /health and MCP.
 export const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -108,6 +109,7 @@ export class Runtime {
     this.owners = new Map(); // app key -> {owner, label} of the request that last read or changed it
     this.latest = new Map(); // app -> newest AX text, for naming element targets in MCP step events
     this.onStep = null; // optional sink wired by RunManager to publish direct MCP steps to /events
+    this.grantDeps = deps.grantDeps; // optional overrides for checkAppGrant (tests)
   }
 
   // Run one request in its app's lane and drop that app's bindings afterwards. Without an app,
@@ -166,8 +168,17 @@ export class Runtime {
   // to interrupt an act and to show its steps on the HUD.
   // hooks.owner (default the client's name) is the agent session that owns element indices it read;
   // hooks.queued (the MCP request's signal) drops the call while it waits for its lane.
-  async call(name, args = {}, client = "unknown", { owner, queued = null, ...hooks } = {}) {
+  async call(name, args = {}, client = "unknown", { owner, queued = null, grant = null, ...hooks } = {}) {
     const t0 = Date.now();
+    // Per-client token grant check runs before lane acquisition, desk locks or executor calls.
+    if (grant && (name === "observe" || name === "act")) {
+      const check = await checkAppGrant(grant, args?.app, this.grantDeps);
+      if (!check.allowed) {
+        this.log(`${client} ${name} ${args?.app} denied=${check.code} token=${grant.id}`);
+        this.usage?.action({ tool: name, app: args?.app, steps: args?.steps, ok: false, error: check.message, at: t0, ms: Date.now() - t0, client });
+        return appNotAllowedResult(check);
+      }
+    }
     args = this.keepWidth(name, args);
     const lane = laneOf(name, args);
     const label = `${client} ${name}${lane.app ? ` ${lane.app}` : ""}${lane.exclusive ? " (foreground)" : ""}`;
@@ -214,12 +225,12 @@ export class Runtime {
   // A fresh MCP Server bound to this runtime (one per stdio process or HTTP request).
   // `clientHint` carries the HTTP client name recovered from mcp-session-id, header or User-Agent;
   // `owner` the MCP session, so two tabs of one client keep their own element indices apart.
-  server(clientHint, owner) {
+  server(clientHint, owner, grant = null) {
     const s = new Server({ name: "openskydive", version: VERSION }, { capabilities: { tools: {} } });
     s.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
     s.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
       const client = s.getClientVersion()?.name ?? clientHint ?? "unknown";
-      return this.call(req.params.name, req.params.arguments, client, { owner: owner ?? undefined, queued: extra?.signal ?? null });
+      return this.call(req.params.name, req.params.arguments, client, { owner: owner ?? undefined, queued: extra?.signal ?? null, grant });
     });
     return s;
   }

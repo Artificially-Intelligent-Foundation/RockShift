@@ -24,6 +24,7 @@ import { voiceRoute, voiceUpgrade } from "./voice/routes.js";
 import { audioUpgrade } from "./agent/audio.js";
 import { doctorLines } from "./executor/native/doctor.js";
 import { guidesRoute } from "./guides.js";
+import { TokenStore, authenticateRequest, defaultTokensPath, httpErrorJson } from "./tokens.js";
 
 const GENERIC_UA = /^(node|undici|curl|python|axios|got|fetch|mozilla)/i;
 const SELF_CLIENT = /^openskydive$/i;
@@ -59,7 +60,23 @@ export function resolveHttpClient(req, url, body, sessions, seen) {
 // Exit status of a service whose port another program holds (ServiceSupervisor.swift portInUse).
 export const PORT_IN_USE = 98;
 
-export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
+// Enforce HTTP bearer auth and per-client token route scoping (docs/client-tokens.md).
+export function authorizeHttp(req, res, url, { masterToken = null, store = null } = {}) {
+  const auth = authenticateRequest(req, url, { masterToken, store });
+  if (!auth.ok) {
+    res.writeHead(auth.status, { "content-type": "application/json" });
+    res.end(httpErrorJson(auth.code, auth.message));
+    return null;
+  }
+  if (auth.kind === "client" && url.pathname !== "/mcp") {
+    res.writeHead(403, { "content-type": "application/json" });
+    res.end(httpErrorJson("token_scope_denied", "Client tokens may only access /mcp"));
+    return null;
+  }
+  return auth;
+}
+
+export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN, tokensFile = defaultTokensPath() } = {}) {
   const rt = new Runtime(undefined, { desk: "front" }); // foreground requests hold the host-wide desk (desk.js)
   // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
   rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
@@ -93,6 +110,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   const started = new Date().toISOString();
   const seen = {};
   const sessions = new Map();
+  const tokenStore = new TokenStore(tokensFile, (m) => rt.log(m));
 
   const http = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
@@ -106,7 +124,8 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       return;
     }
     if (url.pathname === "/account/callback" && req.method === "GET") return accountCallback(req, res, url, rt.account, rt.cloud);
-    if (token && req.headers.authorization !== `Bearer ${token}`) { res.writeHead(401).end(); return; }
+    const auth = authorizeHttp(req, res, url, { masterToken: token, store: tokenStore });
+    if (!auth) return;
     if (url.pathname === "/shutdown" && req.method === "POST") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ ok: true }));
@@ -123,13 +142,16 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       const chunks = [];
       for await (const c of req) chunks.push(c);
       const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
-      rt.log(mcpLine(req, body));
-      const { client, sessionId } = resolveHttpClient(req, url, body, sessions, seen);
+      rt.log(mcpLine(req, body, auth.token));
+      const resolved = resolveHttpClient(req, url, body, sessions, seen);
+      const client = auth.token && resolved.client === "unknown" ? auth.token.name : resolved.client;
+      const { sessionId } = resolved;
       noteClient(seen, body, client);
       if (sessionId) res.setHeader("mcp-session-id", sessionId);
-      // The MCP session owns the element indices it read; without one, the client name does.
+      // The MCP session owns the element indices it read; without one, the token or client name does.
       const sid = req.headers["mcp-session-id"];
-      const server = rt.server(client, typeof sid === "string" && sid ? `session:${sid}` : sessionId ? `session:${sessionId}` : null);
+      const owner = typeof sid === "string" && sid ? `session:${sid}` : sessionId ? `session:${sessionId}` : auth.token ? `token:${auth.token.id}:${client}` : null;
+      const server = rt.server(client, owner, auth.token);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => { transport.close(); server.close(); });
       await server.connect(transport);
@@ -143,8 +165,9 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
 
   http.on("upgrade", (req, socket) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
-    const auth = req.headers.authorization ?? (url.searchParams.get("token") ? `Bearer ${url.searchParams.get("token")}` : undefined);
-    if (token && auth !== `Bearer ${token}`) { socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
+    const auth = authenticateRequest(req, url, { masterToken: token, store: tokenStore, allowQueryToken: true });
+    if (!auth.ok) { socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
+    if (auth.kind === "client") { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
     const log = (m) => rt.log(m);
     if (!voiceUpgrade(req, socket, url, voice, log, rt.account) && !audioUpgrade(req, socket, url, runs, log)) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
   });
