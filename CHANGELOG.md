@@ -3,6 +3,12 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.28](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.28) - 2026-12-20
+
+### Fixed
+
+- Long tasks on Chinese, Japanese or Korean apps and web pages now stay compact: older screens are trimmed at the intended size instead of piling up, so each step uses fewer credits and responds faster. English pages work as before. (#37)
+
 ## [v0.1.27](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.27) - 2026-12-20
 
 ### What's new
