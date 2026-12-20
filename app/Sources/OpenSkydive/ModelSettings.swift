@@ -77,24 +77,43 @@ struct ModelSettings: View {
                     if !memoryNote.isEmpty { Text(memoryNote).font(.caption).foregroundStyle(.secondary) }
                 }
             }
-            Section {
-                HStack {
-                    Button("Save") { storeKey(); config.save() }.keyboardShortcut("s")
-                    Button("Save and restart service") {
-                        storeKey()
-                        config.save()
-                        supervisor.restartOwnedService()
-                    }
-                    .disabled(!supervisor.ownsService)
-                    Spacer()
-                    if let e = config.error { Text(e).foregroundStyle(.red).font(.caption) }
-                    else if config.savedAt != nil { Text("Saved").foregroundStyle(.secondary).font(.caption) }
-                }
-            } footer: {
+            Section {} footer: {
                 Text("Written to \(config.url.path). The service reads it when it starts. Only local-qwen4 has been measured; check a new model's coordinate convention before relying on it.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
+        // The Save row stays in view below the scrolling form, and an edit left unsaved is written when the page
+        // closes (another pane, or the app quits) instead of being dropped.
+        .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
+        .onDisappear(perform: saveIfEdited)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in saveIfEdited() }
+    }
+
+    private var edited: Bool { config.hasUnsavedChanges || !pastedKey.isEmpty || !liveKey.isEmpty }
+
+    private var saveBar: some View {
+        HStack {
+            Button("Save") { storeKey(); config.save() }.keyboardShortcut("s")
+            Button("Save and restart service") {
+                storeKey()
+                config.save()
+                supervisor.restartOwnedService()
+            }
+            .disabled(!supervisor.ownsService)
+            Spacer()
+            if let e = config.error { Text(e).foregroundStyle(.red).font(.caption) }
+            else if edited { Text("Unsaved changes").foregroundStyle(.orange).font(.caption) }
+            else if config.savedAt != nil { Text("Saved").foregroundStyle(.secondary).font(.caption) }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+
+    private func saveIfEdited() {
+        guard edited else { return }
+        storeKey()
+        config.save()
     }
 
     /// A pasted key goes to the Keychain under the provider being edited; the field then clears.

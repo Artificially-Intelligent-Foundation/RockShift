@@ -169,6 +169,7 @@
 "Reset memory…" = "重置記憶…";
 "Save and restart service" = "儲存並重新啟動服務";
 "Saved" = "已儲存";
+"Unsaved changes" = "有未儲存的變更";
 "Written to %@. The service reads it when it starts. Only local-qwen4 has been measured; check a new model's coordinate convention before relying on it." = "寫入 %@，服務啟動時讀取。目前只實測過 local-qwen4；使用新模型前請先確認它的座標慣例。";
 "Reset what OpenSkydive remembers?" = "要重置 OpenSkydive 記住的內容嗎？";
 "Learned preferences and past task notes are deleted. Settings stay." = "學到的偏好和過往任務記錄會被刪除，設定維持不變。";

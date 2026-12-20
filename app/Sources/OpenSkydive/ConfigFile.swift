@@ -50,6 +50,9 @@ final class ConfigFile: ObservableObject {
     @Published private(set) var error: String?
     private var root: [String: Any] = [:]
     private var unreadable = false
+    /// The edited fields as last read or written: Settings > Model compares against it to show unsaved changes
+    /// and to save them when the page closes, so an edit is never dropped silently.
+    private var stored: NSDictionary = [:]
 
     let url: URL = ConfigFile.defaultURL
 
@@ -82,6 +85,15 @@ final class ConfigFile: ObservableObject {
         speed = agent["speed"] as? String ?? "balanced"
         instructions = agent["instructions"] as? String ?? ""
         LiveVideo.load(into: self, agent: agent)
+        stored = snapshot()
+    }
+
+    /// True while a field differs from the file as last read or written.
+    var hasUnsavedChanges: Bool { !unreadable && !snapshot().isEqual(stored) }
+
+    private func snapshot() -> NSDictionary {
+        ["providers": providers.map(\.raw), "active": active, "decider": decider, "agentProvider": agentProvider,
+         "claudeModel": claudeModel, "speed": speed, "instructions": instructions, "liveOn": liveOn, "liveModel": liveModel]
     }
 
     func save() {
@@ -121,6 +133,7 @@ final class ConfigFile: ObservableObject {
             try data.write(to: url, options: .atomic)
             savedAt = Date()
             error = nil
+            stored = snapshot()
         } catch {
             self.error = String(ui: "Could not save: \(error.localizedDescription)")
         }
