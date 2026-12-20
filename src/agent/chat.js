@@ -31,6 +31,10 @@ export class ChatBrain {
     this.cool = new Map(); // provider name -> time it may be tried again
     this.calls = []; // receipt ids of the hosted calls this brain made (receipts.js)
     this.troubles = 0; // model calls that failed, were retried or moved on
+    // Ask for the usage chunk at the end of each stream (stream_options.include_usage); a server
+    // that refuses the field gets the request again without it, and is not asked again.
+    this.streamUsage = cfg.streamUsage !== false;
+    this.usage = emptyUsage(); // summed over every turn of this brain (one brain per run)
   }
 
   // The providers to try, in order: this one, then its fallbacks; one that failed lately goes last.
@@ -46,7 +50,7 @@ export class ChatBrain {
     return { model: c.model, ...base, max_tokens: this.maxTokens, ...(c.agentExtraBody ?? c.extraBody ?? {}) };
   }
 
-  // One model turn. Resolves { text, toolCalls, finishReason, ms, firstTokenMs }; rejects with
+  // One model turn. Resolves { text, toolCalls, finishReason, ms, firstTokenMs, usage }; rejects with
   // the signal's reason when aborted (steer or stop).
   async turn({ messages, tools, toolChoice, signal, onText, onThought, onToolCall, onRetry }) {
     const t0 = Date.now();
@@ -63,6 +67,7 @@ export class ChatBrain {
         const body = this.bodyFor(c, { messages, tools, stream: true });
         if (toolChoice !== undefined) body.tool_choice = toolChoice;
         else if (tools?.length && this.toolChoice !== undefined && body.tool_choice === undefined) body.tool_choice = this.toolChoice;
+        if (this.streamUsage && body.stream_options === undefined) body.stream_options = { include_usage: true };
         return body;
       };
       const res = await this.post(build, ctl.signal, onRetry);
@@ -70,9 +75,12 @@ export class ChatBrain {
       let text = "";
       let finishReason = null;
       let firstTokenMs = null;
+      let reported = null;
       for await (const data of sseData(res.body)) {
         if (data === "[DONE]") break;
-        const choice = JSON.parse(data).choices?.[0];
+        const chunk = JSON.parse(data);
+        if (chunk.usage) reported = chunk.usage; // the last chunk, often with no choices
+        const choice = chunk.choices?.[0];
         if (!choice) continue;
         const d = choice.delta ?? {};
         if (d.content || d.tool_calls || d.reasoning_content || d.reasoning) firstTokenMs ??= Date.now() - t0;
@@ -83,7 +91,9 @@ export class ChatBrain {
         if (choice.finish_reason) finishReason = choice.finish_reason;
       }
       acc.finish();
-      return { text: stripThought(text), toolCalls: acc.calls, finishReason, ms: Date.now() - t0, firstTokenMs };
+      const usage = { ...readUsage(reported), bytes: res.sentBytes ?? 0 };
+      addUsage(this.usage, usage);
+      return { text: stripThought(text), toolCalls: acc.calls, finishReason, ms: Date.now() - t0, firstTokenMs, usage };
     } catch (e) {
       if (signal?.aborted) throw signal.reason;
       this.troubles++;
@@ -147,9 +157,16 @@ ChatBrain.prototype.postTo = async function postTo(c, body, signal, onRetry, max
       await sleepFor(wait, signal);
       continue;
     }
-    if (res.ok) return res;
-    this.troubles++;
+    if (res.ok) { res.sentBytes = Buffer.byteLength(JSON.stringify(body)); return res; }
     const text = await res.text();
+    if (res.status === 400 && body.stream_options && /stream_options/.test(text)) {
+      if (self) this.streamUsage = false; // this server does not know the field: send without it from now on
+      body = { ...body };
+      delete body.stream_options;
+      attempt--;
+      continue;
+    }
+    this.troubles++;
     // failFast: the cloud model takes over a used-up quota at once (fallback.js), so it is not retried.
     if (!RETRY.has(res.status) || attempt >= maxRetries || (this.failFast && quotaGone(res.status, text))) throw Object.assign(new Error(`${c.name}: HTTP ${res.status} ${text.slice(0, 400)}`), { status: res.status, switches: switchesOn(res.status) });
     const wait = retryDelay(res.headers.get("retry-after"), text, attempt);
@@ -162,6 +179,29 @@ const sleepFor = (ms, signal) => new Promise((ok, fail) => {
   const t = setTimeout(ok, ms);
   signal.addEventListener("abort", () => { clearTimeout(t); fail(signal.reason); }, { once: true });
 });
+
+// Token use of one response, from the usage object of the OpenAI format and its common variants:
+// cached prompt tokens as prompt_tokens_details.cached_tokens (OpenAI, Gemini, Doubao) or
+// prompt_cache_hit_tokens (DeepSeek); reasoning as completion_tokens_details.reasoning_tokens.
+// A response without usage counts as one request with unknown tokens (reported 0).
+export function readUsage(u) {
+  const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+  return {
+    requests: 1, reported: u ? 1 : 0,
+    input: n(u?.prompt_tokens),
+    cached: n(u?.prompt_tokens_details?.cached_tokens ?? u?.prompt_cache_hit_tokens),
+    output: n(u?.completion_tokens),
+    reasoning: n(u?.completion_tokens_details?.reasoning_tokens),
+    image: n(u?.prompt_tokens_details?.image_tokens),
+  };
+}
+
+export const emptyUsage = () => ({ requests: 0, reported: 0, input: 0, cached: 0, output: 0, reasoning: 0, image: 0, bytes: 0 });
+
+export function addUsage(sum, u) {
+  for (const k of Object.keys(emptyUsage())) sum[k] = (sum[k] ?? 0) + (u?.[k] ?? 0);
+  return sum;
+}
 
 // "fetch failed" hides the reason in e.cause (undici): its code, else its message.
 export function netCause(e) {
@@ -221,12 +261,23 @@ export class ToolCallAccumulator {
     if (!c || this.emitted.has(i)) return;
     this.emitted.add(i);
     c.id ||= `call_${i}_${Date.now().toString(36)}`;
+    c.function.arguments = repairArgs(c.function.arguments);
     this.onComplete?.(c, i);
   }
 
   finish() {
     this.calls.forEach((_, i) => this.emit(i));
   }
+}
+
+// Doubao Seed models write a point as its own "x y" pair inside the x field ({"x": 169 18}),
+// with thinking on or off (Ark doubao-seed-2-1-pro-260915, 2026-12-20). Such arguments are not JSON;
+// read as {"x": 169, "y": 18} they are. Anything else that does not parse is left as it is.
+export function repairArgs(a) {
+  try { JSON.parse(a || "{}"); return a; } catch {}
+  const fixed = String(a).replace(/"(x|x1|x2)"\s*:\s*(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)(?=\s*[,}])/g,
+    (_, k, x, y) => `"${k}": ${x}, "${k.replace("x", "y")}": ${y}`);
+  try { JSON.parse(fixed); return fixed; } catch { return a; }
 }
 
 function complete(c) {

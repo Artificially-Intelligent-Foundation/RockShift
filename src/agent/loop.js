@@ -94,9 +94,12 @@ export class AgentRun {
     t.busy = false;
     t.lastActive = Date.now();
     const ms = Date.now() - this.stats.started;
-    this.result = { ok, text, state, ...(this.code && { code: this.code }), ...this.stats, ms };
+    // Token use of the run's model calls (planner, wrap-up, judge): a chat brain's counts its requests, a realtime one its turns.
+    const u = this.brain?.usage;
+    const usage = u?.turns || u?.requests ? { ...u } : null;
+    this.result = { ok, text, state, ...(this.code && { code: this.code }), ...this.stats, ms, ...(usage && { usage }) };
     this.endMessage = message; // classified into an error code by the usage log, never sent
-    const final = { type: "final", ok, text, ...(this.code && { code: this.code }), ...this.fallback?.final(), turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent, video_streamed: this.video.streamed }), ...(this.brain?.usage?.turns && { usage: { ...this.brain.usage } }) };
+    const final = { type: "final", ok, text, ...(this.code && { code: this.code }), ...this.fallback?.final(), turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent, video_streamed: this.video.streamed }), ...(usage && { usage }) };
     // A run that had trouble says what its failed calls cost, from the server's receipts (receipts.js).
     this.settled = runBilling(this, ok || state === "stopped").catch(() => null).then((billing) => { this.emit({ ...final, ...(billing && { billing }) }); this.status(state, message); });
     return this.result;
