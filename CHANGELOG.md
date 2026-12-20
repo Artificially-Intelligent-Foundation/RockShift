@@ -3,6 +3,15 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.33](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.33) - 2026-12-20
+
+### What's New
+
+- **Works right after install, no account needed.** The default model is now the hosted Mars-2.0 Flare, so a new install can do tasks at once. Without signing in you get free credits to try OpenSkydive; when they are used up, OpenSkydive asks you to sign in, and a new account gets the free trial: 2,000 credits for 30 days. macOS and Windows.
+- **Free credits on the credits strip.** While signed out, the strip under the command bar shows how many free credits are left, with a Sign in button.
+- **Your own model stays yours.** If you picked a local model or added your own API key, OpenSkydive keeps using it.
+- **Credits strip shows up sooner.** If the app opens before its service is ready, the strip keeps asking for a minute instead of staying empty.
+
 ## [v0.1.32](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.32) - 2026-12-20
 
 ### What's New
