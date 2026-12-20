@@ -135,6 +135,7 @@ test("a silent take never reaches Mars Voice, and an app that leaves without a c
     assert.equal(mars.seen.queries.length, 1);
     raw.end();
     for (let t = 0; t < 50 && !mars.seen.closed; t++) await new Promise((r) => setTimeout(r, 20));
+    assert.equal(mars.seen.stops, 1, "the server dictation gets stop, which the server answers at once");
     assert.equal(mars.seen.closed, 1, "the server dictation is closed, not left open without audio");
   } finally { svc.close(); mars.close(); }
 });

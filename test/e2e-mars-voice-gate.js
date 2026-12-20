@@ -7,6 +7,7 @@
 //   2. for a Chinese and an English command (`say`), at normal level and 18 dB quieter, 10 s of room tone, the
 //      command, 4 s of room tone, in real time: the first word must come back, and the bytes sent upstream must
 //      cover only the speech with its pre-roll and trailing silence, not the room tone around it.
+//   3. a take cancelled mid-speech (the app closes without "Done") must still end the server dictation within seconds.
 // The token is never printed; the temporary state dir is removed on exit. It waits its turn in the live-test queue.
 import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
@@ -110,6 +111,26 @@ for (const c of commands) {
     check(`${c.locale} ${label}: "${r.text}" starts with the first word`, c.first.test(r.text) && !r.error && r.eof);
     check(`${c.locale} ${label}: ${log.bursts.length} dictation(s), ${(bytes / 32000).toFixed(1)} s sent of ${(audio.length / 16000).toFixed(1)} s streamed (at most ${(limit / 32000).toFixed(1)} s)`, log.bursts.length >= 1 && bytes > 0 && bytes <= limit);
   }
+}
+// 3. The app leaves mid-speech without "Done" (a cancelled take): the server dictation gets "stop" and settles at once,
+// not after the 34.5 s a dictation closed without "stop" ran on (production, 2026-12-21).
+{
+  mark = takes(0).lines;
+  const ws = await connectWebSocket(`ws://127.0.0.1:${port}/voice/stream?model=mars&locale=zh-CN`);
+  const speech = say("Tingting", "打开计算器");
+  const audio = concat(room(1), speech);
+  for (let i = 0; i < Math.min(audio.length, 16000 * 2.5); i += 1600) {
+    ws.sendBinary(Buffer.from(audio.slice(i, i + 1600).buffer));
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
+  ws.close();
+  let settled;
+  for (let i = 0; i < 40 && !settled; i++) {
+    await new Promise((ok) => setTimeout(ok, 500));
+    try { settled = readFileSync(join(dir, "openskydive.log"), "utf8").split("\n").slice(mark).find((l) => /dictation settled/.test(l)); } catch { /* none yet */ }
+  }
+  const secs = Number(/settled ([\d.]+) s/.exec(settled ?? "")?.[1] ?? NaN);
+  check(`a take cancelled mid-speech: the server dictation settled ${secs} s after the take ended (stop, not a bare close)`, secs < 8);
 }
 console.log(failures ? `${failures} failed` : "all passed");
 done(failures ? 1 : 0);

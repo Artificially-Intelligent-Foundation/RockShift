@@ -65,6 +65,11 @@ export class SegmentMapper {
   }
 }
 
+// A dictation is always ended with "stop", never by closing its socket: measured against production on 2026-12-21,
+// a dictation closed after 1.5 s of audio got no answer at all, while "stop" got "done" in 2.6 s and one left open
+// without audio ended with transcription_failed after 34.5 s; the server keeps a closed dictation until then.
+const SETTLE_MS = 8000;
+
 /**
  * One dictation on the account server. Dials at once and queues audio until the socket is open. `onMessage` gets
  * the server's "text" and "done"; `onEnd({ code, status })` once: code null after "done", else why it ended.
@@ -76,9 +81,20 @@ function dial(account, query, onMessage, onEnd, log) {
   let ws = null, ended = false, stopped = false;
   const queue = [];
   const end = (code, refusal = false) => { if (!ended) { ended = true; onEnd({ code, refused: refusal }); } };
+  // Ends the dictation on the server: "stop", then the socket closes on "done" or after SETTLE_MS.
+  const settle = () => {
+    const at = Date.now();
+    ws.on("close", () => log(`voice: Mars Voice dictation settled ${((Date.now() - at) / 1000).toFixed(1)} s after the take ended`));
+    if (!stopped) { stopped = true; ws.send(JSON.stringify({ type: "stop" })); }
+    setTimeout(() => ws.close(), SETTLE_MS).unref?.();
+  };
   connectWebSocket(url, { headers: { authorization: `Bearer ${account.token}` } }).then((socket) => {
-    if (ended) { socket.close(); return; }
     ws = socket;
+    if (ended) {
+      ws.on("message", (text) => { if (typeof text === "string" && /"type":"(done|error)"/.test(text)) ws.close(); });
+      settle();
+      return;
+    }
     if (refused?.token === account.token) refused = null;
     ws.on("message", (text) => {
       if (typeof text !== "string") return;
@@ -106,7 +122,8 @@ function dial(account, query, onMessage, onEnd, log) {
       }
     },
     stop() { stopped = true; ws?.send(JSON.stringify({ type: "stop" })); },
-    close() { end("closed"); ws?.close(); },
+    /** The take is over: the dictation is stopped (not cut off) and nothing more is reported. */
+    close() { end("closed"); if (ws) settle(); },
   };
 }
 
