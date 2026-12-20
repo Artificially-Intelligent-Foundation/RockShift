@@ -12,6 +12,10 @@ namespace OpenSkydive.CommandBar;
 /// <summary>State-to-UI refresh helpers for <see cref="HudView"/>.</summary>
 public sealed partial class HudView
 {
+    /// <summary>What the capsules and task rows were last built from: Refresh runs on every partial voice result and
+    /// health poll, and rebuilding unchanged glass drops it from the blurred backdrop for a frame (black band, #36).</summary>
+    string? capsulesKey, tasksKey;
+
     public void Refresh()
     {
         typingStack.Visibility = model.IsListening ? Visibility.Collapsed : Visibility.Visible;
@@ -74,6 +78,11 @@ public sealed partial class HudView
 
     void RefreshIdleCapsules()
     {
+        var key = string.Join("\u001f", LocalVoiceModels.ModelId(AppPrefs.Shared.SpeechEngine) is not null,
+            VoiceMenuCard.Title(), voiceMenuOpen, agentMenuOpen, model.Health?.Ok, model.Health?.Model, model.Health?.Provider,
+            model.Health?.Models is { } km ? km.AgentGlyph + km.AgentLabel : null, Loc.T("Bar_Ready"));
+        if (key == capsulesKey) return;
+        capsulesKey = key;
         idleCapsules.Children.Clear();
         idleCapsules.ColumnDefinitions.Clear();
         idleCapsules.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -161,11 +170,15 @@ public sealed partial class HudView
 
     void RefreshTasks()
     {
-        taskRows.Children.Clear();
         var items = board.Items;
-        taskRows.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         var now = DateTime.UtcNow;
         var show = Math.Min(items.Count, TaskBoard.MaxRows);
+        var key = string.Join("\u001f", items.Take(show).Select(i => $"{i.Agent}|{i.Line}|{TaskElapsed(i, now)}"))
+            + "\u001f" + items.Count + Loc.T("Bar_Done");
+        if (key == tasksKey) return;
+        tasksKey = key;
+        taskRows.Children.Clear();
+        taskRows.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         for (var i = 0; i < show; i++)
             taskRows.Children.Add(MakeTaskRow(items[i], now));
         if (items.Count > TaskBoard.MaxRows)
@@ -175,8 +188,7 @@ public sealed partial class HudView
     static Grid MakeTaskRow(TaskBoard.Item item, DateTime now)
     {
         var active = item.IsActive(now);
-        var secs = Math.Max(1, (int)(now - item.Updated).TotalSeconds);
-        var elapsed = active ? (secs >= 60 ? $"{secs / 60}m {secs % 60}s" : $"{secs}s") : Loc.T("Bar_Done");
+        var elapsed = TaskElapsed(item, now);
 
         var host = new Grid
         {
@@ -231,6 +243,12 @@ public sealed partial class HudView
         host.Children.Add(line);
         host.Children.Add(time);
         return host;
+    }
+
+    static string TaskElapsed(TaskBoard.Item item, DateTime now)
+    {
+        var secs = Math.Max(1, (int)(now - item.Updated).TotalSeconds);
+        return item.IsActive(now) ? (secs >= 60 ? $"{secs / 60}m {secs % 60}s" : $"{secs}s") : Loc.T("Bar_Done");
     }
 
     static Grid MakePill(string glyph, string text, double maxWidth = 280) =>
