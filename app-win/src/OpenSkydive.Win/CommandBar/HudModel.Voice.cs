@@ -53,10 +53,10 @@ public sealed partial class HudModel
         voice.Start(
             serviceUrl,
             voiceContinuous,
-            onPartial: partial => { Text = partial; Notify(); },
+            onPartial: partial => { Text = Vocabulary.Correct(partial, AppPrefs.Shared.Vocabulary); Notify(); },
             onUtterance: utt =>
             {
-                var heard = utt.Trim();
+                var heard = Vocabulary.Correct(utt, AppPrefs.Shared.Vocabulary).Trim();
                 if (heard.Length == 0) return;
                 quickEmptyTakes = 0;
                 DeliverVoice(heard);
@@ -69,7 +69,7 @@ public sealed partial class HudModel
 
     void TakeEnded(string? final, string? error)
     {
-        var heard = (final ?? "").Trim();
+        var heard = Vocabulary.Correct(final ?? "", AppPrefs.Shared.Vocabulary).Trim();
         var age = (DateTime.UtcNow - takeStarted).TotalSeconds;
         quickEmptyTakes = heard.Length == 0 && age < 1.5 ? quickEmptyTakes + 1 : 0;
         if (heard.Length > 0) DeliverVoice(heard);
@@ -89,6 +89,7 @@ public sealed partial class HudModel
     {
         var checkIntent = voiceChecksIntent;
         var rewrite = AppPrefs.Shared.VoiceRewrite;
+        var vocabulary = Vocabulary.Terms(AppPrefs.Shared.Vocabulary);
         if (!checkIntent)
         {
             if (!rewrite) { Submit(heard); return; }
@@ -98,7 +99,7 @@ public sealed partial class HudModel
             deliveryChain = Task.Run(async () =>
             {
                 await prev;
-                var verdict = await client.IntentAsync(heard, rewrite: true, timeoutSeconds: 3);
+                var verdict = await client.IntentAsync(heard, rewrite: true, vocabulary: vocabulary, timeoutSeconds: 3);
                 dispatcher.TryEnqueue(() => Submit(verdict?.Text ?? heard));
             });
             return;
@@ -110,7 +111,7 @@ public sealed partial class HudModel
         deliveryChain = Task.Run(async () =>
         {
             await prevChain;
-            var verdict = await client.IntentAsync(heard, rewrite: rewrite);
+            var verdict = await client.IntentAsync(heard, rewrite: rewrite, vocabulary: vocabulary);
             dispatcher.TryEnqueue(() =>
             {
                 if (verdict is { Instruction: false })

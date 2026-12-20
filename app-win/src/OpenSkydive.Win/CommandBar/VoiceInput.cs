@@ -174,10 +174,7 @@ public sealed class VoiceInput : IDisposable
     }
 
     /// <summary>Vocabulary terms for Doubao's hotwords and Mars Voice's phrases: "heard =&gt; meant" contributes what is meant.</summary>
-    static string[] Hotwords(string vocabulary) =>
-        [.. vocabulary.Split([',', '\n', '，'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(w => w.Contains("=>") ? w[(w.IndexOf("=>") + 2)..].Trim() : w)
-            .Where(w => w.Length > 0).Distinct().Take(100)];
+    static string[] Hotwords(string vocabulary) => Vocabulary.Terms(vocabulary);
 
     void StartSilenceTimer()
     {
