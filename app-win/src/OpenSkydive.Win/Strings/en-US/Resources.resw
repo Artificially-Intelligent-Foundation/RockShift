@@ -479,15 +479,20 @@
   <data name="Bar_SignIn" xml:space="preserve"><value>Sign in</value></data>
   <data name="Bar_SignInOpen" xml:space="preserve"><value>Open Settings &gt; Account</value></data>
   <data name="Model_LiveSection" xml:space="preserve"><value>Live video</value></data>
-  <data name="Model_LiveSwitch" xml:space="preserve"><value>Live video (Gemini Live)</value></data>
+  <data name="Model_LiveSwitch" xml:space="preserve"><value>Turn on live video</value></data>
   <data name="Model_LiveKey" xml:space="preserve"><value>Gemini API key</value></data>
   <data name="Model_LiveModel" xml:space="preserve"><value>Live model</value></data>
   <data name="Model_LiveNeedsKey" xml:space="preserve"><value>Paste a Gemini API key to use live video.</value></data>
   <data name="Model_LiveNote" xml:space="preserve"><value>The built-in agent plans with Gemini Live and sees the window it works on as video, at most 1 frame per second. Google bills every frame to your key, signed in or not. Use Save and restart service to apply.</value></data>
-  <data name="Model_LiveSwitchHosted" xml:space="preserve"><value>Live video</value></data>
   <data name="Model_LiveCloud" xml:space="preserve"><value>Cloud</value></data>
   <data name="Model_LiveNeedsPlan" xml:space="preserve"><value>Sign in with a plan that includes Mars-Live to use it.</value></data>
   <data name="Model_LiveNoteHosted" xml:space="preserve"><value>The built-in agent plans with Mars-Live 1.0 and sees the window it works on as video, at most 1 frame per second. It uses your plan's credits; no API key is needed. Use Save and restart service to apply.</value></data>
+  <data name="Model_LiveService" xml:space="preserve"><value>Service</value></data>
+  <data name="Model_LiveServiceGemini" xml:space="preserve"><value>Gemini Live</value></data>
+  <data name="Model_LiveServiceDoubao" xml:space="preserve"><value>Doubao Seed-Realtime (Volcengine)</value></data>
+  <data name="Model_LiveKeyDoubao" xml:space="preserve"><value>Doubao speech API key</value></data>
+  <data name="Model_LiveNeedsKeyDoubao" xml:space="preserve"><value>Paste a Doubao speech API key to use live video.</value></data>
+  <data name="Model_LiveNoteDoubao" xml:space="preserve"><value>The built-in agent plans with Doubao Seed-Realtime and sees the window it works on as video, at most 2 frames per second. Volcengine bills vision and voice minutes to your key, signed in or not; its project needs Real-time audio and video calls turned on in the Doubao speech console. Use Save and restart service to apply.</value></data>
   <data name="Account_Ends" xml:space="preserve"><value>{0}, ends {1}</value></data>
   <data name="Account_TrialGift" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed.</value></data>
   <data name="Account_SignInTrial" xml:space="preserve"><value>Sign in and start free trial</value></data>

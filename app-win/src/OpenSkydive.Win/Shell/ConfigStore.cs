@@ -88,6 +88,8 @@ public sealed class ConfigStore
     /// <summary>Settings &gt; Model &gt; Live video (<see cref="LiveVideo"/>).</summary>
     public bool LiveOn { get; set; }
     public string LiveModel { get; set; } = LiveVideo.DefaultModel;
+    /// <summary>The picked live video service: the provider's "realtime" value, gemini-live or doubao.</summary>
+    public string LiveService { get; set; } = LiveVideo.Gemini.Kind;
     /// <summary>Live video was on when the file was read: turning it off then clears agent.realtime (a hand-set one stays).</summary>
     public bool LiveWasOn { get; set; }
     public string? Error { get; private set; }

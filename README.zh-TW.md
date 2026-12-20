@@ -77,6 +77,8 @@ agent 就會把它帶到前面（必要時先啟動），讓你看清每一步�
 
 在「設定 > 模型 > Live video」將 Gemini Live 模型設為內建 agent 的規劃器（使用你自己的 Gemini API 金鑰，詳見 [docs/built-in-agent.md](docs/built-in-agent.md)）後，OpenSkydive 會在整個執行期間將目標應用程式視窗即時串流至模型工作階段。macOS 輔助應用程式只維持一條該視窗的 ScreenCaptureKit 擷取串流，畫面變動時才送出影格，每秒最多一幀（Live API 上限），讓模型不必反覆要求截圖即可看見操作前後的變化。單一影格耗時約 25 ms（相較重新擷取約 100 ms），視窗靜止時不送出影格，執行結束隨即關閉串流。面對文字只出現在圖片中的畫面，開啟即時畫面後 agent 10 次讀對 9 次，未開啟時為 0 次。即時畫面需要 Live 模型；一般對話模型（含本機 Qwen4）仍按每次請求附帶截圖。
 
+豆包同樣可用：在「設定 > 模型 > Live video」的「服務」中選擇「豆包即時影音（火山引擎）」，並貼上所屬專案已開通「即時影音通話」的豆包語音 API 金鑰。每秒最多兩格，火山引擎按視覺與語音處理時長向你的金鑰計費。詳見 [docs/built-in-agent.md](docs/built-in-agent.md)。
+
 ### 多 agent 接入
 
 任何 MCP 用戶端都可以透過 HTTP（`http://127.0.0.1:18790/mcp`）或 stdio（`openskydive mcp`）接入。

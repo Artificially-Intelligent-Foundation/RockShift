@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { AgentRun } from "./loop.js";
 import { ChatBrain } from "./chat.js";
 import { RealtimeBrain } from "./realtime.js";
+import { DoubaoBrain } from "./doubao.js";
 import { agentSettings, livePlanner, saveAgentSettings, plannerConfig, systemPrompt, AgentMemory } from "./settings.js";
 import { Threads } from "./thread.js";
 import { limitsFor } from "./projection.js";
@@ -95,7 +96,7 @@ export class RunManager {
     if (this.brains.planner) return this.brains.planner(p);
     if (p.realtime) {
       if (!(settings.realtime ?? this.rt.cfg.agent?.realtime)) throw new Error(`provider "${p.name}" is a realtime brain; enable agent.realtime in the config first`);
-      return new RealtimeBrain(p);
+      return p.realtime === "doubao" ? new DoubaoBrain(p) : new RealtimeBrain(p);
     }
     return new ChatBrain(plannerConfig(p, settings));
   }

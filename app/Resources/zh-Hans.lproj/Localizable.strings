@@ -594,11 +594,15 @@
 
 /* Settings > Model > Live video (LiveVideo.swift) */
 "Live video" = "实时视频";
-"Live video (Gemini Live)" = "实时视频（Gemini Live）";
+"Turn on live video" = "开启实时视频";
 "Gemini API key" = "Gemini API 密钥";
 "Live model" = "实时模型";
 "Paste a Gemini API key to use live video." = "请粘贴 Gemini API 密钥后再使用实时视频。";
 "The built-in agent plans with Gemini Live and sees the window it works on as video, at most 1 frame per second. Google bills every frame to your key, signed in or not. Use Save and restart service to apply." = "内置智能体改用 Gemini Live 规划，并以视频方式看到它正在操作的窗口，每秒最多 1 帧。无论是否登录，Google 都按帧向你的密钥计费。点“保存并重启服务”后生效。";
+"Doubao Seed-Realtime (Volcengine)" = "豆包实时音视频（火山引擎）";
+"Doubao speech API key" = "豆包语音 API Key";
+"Paste a Doubao speech API key to use live video." = "请粘贴豆包语音 API Key 后再使用实时视频。";
+"The built-in agent plans with Doubao Seed-Realtime and sees the window it works on as video, at most 2 frames per second. Volcengine bills vision and voice minutes to your key, signed in or not; its project needs Real-time audio and video calls turned on in the Doubao speech console. Use Save and restart service to apply." = "内置智能体改用豆包实时音视频规划，并以视频方式看到它正在操作的窗口，每秒最多 2 帧。无论是否登录，火山引擎都按视觉和语音处理时长向你的密钥计费；密钥所在项目需要先在豆包语音控制台开通“实时音视频通话”。点“保存并重启服务”后生效。";
 
 /* Onboarding: five-page out-of-the-box flow (same copy as app-win Strings/zh-Hans Onb_*) */
 "30-day free trial · 2,000 credits · Mars Voice & Mars-2.0 Flare" = "30 天免费试用 · 2,000 积分 · Mars Voice + Mars-2.0 Flare";

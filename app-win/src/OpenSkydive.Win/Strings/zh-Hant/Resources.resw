@@ -479,15 +479,20 @@
   <data name="Bar_SignIn" xml:space="preserve"><value>登入</value></data>
   <data name="Bar_SignInOpen" xml:space="preserve"><value>開啟「設定 › 帳號」</value></data>
   <data name="Model_LiveSection" xml:space="preserve"><value>即時影像</value></data>
-  <data name="Model_LiveSwitch" xml:space="preserve"><value>即時影像（Gemini Live）</value></data>
+  <data name="Model_LiveSwitch" xml:space="preserve"><value>開啟即時影像</value></data>
   <data name="Model_LiveKey" xml:space="preserve"><value>Gemini API 金鑰</value></data>
   <data name="Model_LiveModel" xml:space="preserve"><value>即時模型</value></data>
   <data name="Model_LiveNeedsKey" xml:space="preserve"><value>請貼上 Gemini API 金鑰後再使用即時影像。</value></data>
   <data name="Model_LiveNote" xml:space="preserve"><value>內建代理程式改用 Gemini Live 規劃，並以影像方式看到它正在操作的視窗，每秒最多 1 格。無論是否登入，Google 都按格向你的金鑰計費。按「儲存並重新啟動服務」後生效。</value></data>
-  <data name="Model_LiveSwitchHosted" xml:space="preserve"><value>即時影像</value></data>
   <data name="Model_LiveCloud" xml:space="preserve"><value>雲端</value></data>
   <data name="Model_LiveNeedsPlan" xml:space="preserve"><value>登入並擁有包含 Mars-Live 的方案後才能使用。</value></data>
   <data name="Model_LiveNoteHosted" xml:space="preserve"><value>內建代理程式改用 Mars-Live 1.0 規劃，並以影像方式看到它正在操作的視窗，每秒最多 1 格。使用方案點數，無需 API 金鑰。按「儲存並重新啟動服務」後生效。</value></data>
+  <data name="Model_LiveService" xml:space="preserve"><value>服務</value></data>
+  <data name="Model_LiveServiceGemini" xml:space="preserve"><value>Gemini Live</value></data>
+  <data name="Model_LiveServiceDoubao" xml:space="preserve"><value>豆包即時影音（火山引擎）</value></data>
+  <data name="Model_LiveKeyDoubao" xml:space="preserve"><value>豆包語音 API 金鑰</value></data>
+  <data name="Model_LiveNeedsKeyDoubao" xml:space="preserve"><value>請貼上豆包語音 API 金鑰後再使用即時影像。</value></data>
+  <data name="Model_LiveNoteDoubao" xml:space="preserve"><value>內建代理程式改用豆包即時影音規劃，並以影像方式看到它正在操作的視窗，每秒最多 2 格。無論是否登入，火山引擎都按視覺與語音處理時長向你的金鑰計費；金鑰所屬專案需先在豆包語音主控台開通「即時影音通話」。按「儲存並重新啟動服務」後生效。</value></data>
   <data name="Account_Ends" xml:space="preserve"><value>{0}，{1} 到期</value></data>
   <data name="Account_TrialGift" xml:space="preserve"><value>新帳號贈送 2,000 點數，30 天內可用於託管模型，無需付款。</value></data>
   <data name="Account_SignInTrial" xml:space="preserve"><value>登入並開始免費試用</value></data>

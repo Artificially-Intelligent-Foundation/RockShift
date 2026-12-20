@@ -83,14 +83,32 @@ the built-in planner's provider. The run's `final` text says what changed, in th
   for example a Keychain lookup).
 - **Realtime brain (optional, off by default).** A provider with `"realtime": "gemini-live"` runs the
   same loop over a Gemini Live session (`src/agent/realtime.js`). It is enabled only with
-  `agent.realtime: true`. In the apps (macOS and Windows), Settings > Model > Live video does it: the switch
-  "Live video (Gemini Live)" writes `agent.realtime`, adds a `gemini-live` provider with the picked "Live model"
-  and makes it `agent.provider`; the "Gemini API key" is kept in the Keychain or Credential Manager and reaches
-  the service as `OPENSKYDIVE_KEY_GEMINI_LIVE` after "Save and restart service". Live video turned on this way
+  `agent.realtime: true`. In the apps (macOS and Windows), Settings > Model > Live video does it: "Turn on live
+  video" writes `agent.realtime`, "Service" picks Gemini Live or Doubao (below), and the app adds that service's
+  provider (`gemini-live` or `doubao-live`) with the picked "Live model" and makes it `agent.provider`; the pasted
+  key is kept in the Keychain or Credential Manager and reaches the service as `OPENSKYDIVE_KEY_GEMINI_LIVE` or
+  `OPENSKYDIVE_KEY_DOUBAO_LIVE` after "Save and restart service". Live video turned on this way
   wins over a signed-in account's hosted model (`livePlanner`, `src/agent/settings.js`): it runs on the user's
   own key. While Live is silent for 45 s during a turn the brain sends one nudge user turn, and a second
   silence fails the turn instead of waiting for the server to close the session; text said before an
   `interrupted` is dropped from the answer.
+- **Doubao realtime brain (optional).** A provider with `"realtime": "doubao"` (model `1.3.0.0`) runs the loop
+  over Volcengine Seed-Realtime 1.0, 豆包实时音视频通话 (`src/agent/doubao.js`), with the same live video. Its key is
+  a 豆包语音 console API Key (`X-Api-Key`) whose project has 实时音视频通话 turned on (billed per minute of vision
+  and of voice); without it the handshake answers `45000030 requested resource not granted`. Seed-Realtime
+  starts a reply only on speech: a user text item is kept as history but answers nothing, and
+  `response.create` is refused as an unknown event (measured 2026-12-20). So the run travels as text in the
+  session instructions (rebuilt with `session.update` when the user adds a message), and a short phrase in the
+  system voice ("请继续" or "Please continue", made once per process by `say` on macOS or System.Speech on Windows,
+  `src/agent/doubao-cue.js`; a provider's `"cue"` names a 16 kHz mono WAV instead) is spoken into the session to
+  start each reply. A reply still running (its voice plays for seconds after its text) is cancelled first, since a
+  cue spoken over it was not taken. Tool results go back as tool items and the model continues by itself; the
+  answer is the text of the reply (`response.output_text`), and its voice is ignored. Frames must be JPEG and at
+  most 2 a second (the gateway drops faster ones silently), so the brain refuses others. The final event's
+  `usage` carries `visionMs` and `audioMs`, the billed durations from `response.done`. Measured 2026-12-20 on
+  macOS through `POST /agent` (live video on): Calculator `128 × 46 − 389` answered 5499, read from the video,
+  in 3 of 3 runs (3 to 6 s, 2 to 4 turns); a code word shown only in a streamed frame was read and used in a tool
+  call 3 of 3 times.
 - **Live video (realtime brain only, on by default).** Once a run has read or acted on an app, the
   window of the newest such app streams into the Live session as video frames (`realtimeInput`, at most
   1 fps, the Live API's own limit; JPEG at most 1024 px wide; `src/agent/video.js`). The macOS helper holds a

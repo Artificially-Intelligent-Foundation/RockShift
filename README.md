@@ -100,6 +100,8 @@ instead of about 100 ms for a fresh capture, and a still window sends none. The 
 a picture whose text appears only in the image, the agent read it 9 times in 10 with live video and never
 without. Live video needs a Live model: chat models, local Qwen4 included, get a screenshot per request instead.
 
+Doubao works the same way: pick "Doubao Seed-Realtime (Volcengine)" under Service in Settings > Model > Live video and paste a 豆包语音 (Doubao speech) API Key whose project has 实时音视频通话 turned on. Frames go at most 2 a second; Volcengine bills vision and voice minutes to your key. See [docs/built-in-agent.md](docs/built-in-agent.md).
+
 ### Multi-agent access
 
 Any MCP client connects over HTTP (`http://127.0.0.1:18790/mcp`) or stdio (`openskydive mcp`).

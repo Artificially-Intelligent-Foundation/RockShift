@@ -121,6 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "failed": hud.show(takeKey: false); hud.model.previewFailed()
         case "tasks": hud.show(takeKey: false); hud.model.previewTasks()
         case "account": SettingsView.request(.account); showSettings(activate: false)
+        case "model": SettingsView.request(.model); showSettings(activate: false)
         case "plans": showPlans()
         case "credits": hud.show(takeKey: false); CreditsWatch.shared.preview()
         case "credits-live": CreditsWatch.shared.start(base: supervisor.baseURL); hud.show(takeKey: false)

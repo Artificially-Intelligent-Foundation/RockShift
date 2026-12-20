@@ -41,8 +41,10 @@ final class ConfigFile: ObservableObject {
     @Published var claudeModel = ""
     @Published var speed = "balanced"
     @Published var instructions = ""
-    /// Settings > Model > Live video: agent.realtime with a Gemini Live provider as agent.provider (LiveVideo.swift).
+    /// Settings > Model > Live video: agent.realtime with a realtime provider as agent.provider (LiveVideo.swift).
     @Published var liveOn = false
+    /// The picked live video service: the provider's "realtime" value, gemini-live or doubao, or mars-live (LiveVideo.hosted).
+    @Published var liveService = LiveVideo.gemini.kind
     @Published var liveModel = LiveVideo.defaultModel
     /// Live video was on when the file was read: turning it off then clears agent.realtime (a hand-set one stays).
     var liveWasOn = false
@@ -93,7 +95,7 @@ final class ConfigFile: ObservableObject {
 
     private func snapshot() -> NSDictionary {
         ["providers": providers.map(\.raw), "active": active, "decider": decider, "agentProvider": agentProvider,
-         "claudeModel": claudeModel, "speed": speed, "instructions": instructions, "liveOn": liveOn, "liveModel": liveModel]
+         "claudeModel": claudeModel, "speed": speed, "instructions": instructions, "liveOn": liveOn, "liveService": liveService, "liveModel": liveModel]
     }
 
     func save() {

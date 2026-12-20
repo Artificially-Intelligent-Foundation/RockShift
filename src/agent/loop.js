@@ -39,7 +39,7 @@ export class AgentRun {
     this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
     // A realtime session is stateful and indexes what it was sent: it gets the raw messages of
     // this run (append-only), with the thread's observations in its system prompt.
-    this.stateful = brain instanceof RealtimeBrain;
+    this.stateful = brain instanceof RealtimeBrain || brain?.stateful === true;
     this.emit = (e) => emit({ ...e, run_id: id, t: Date.now() });
     this.said = [instruction]; // the user's own words in this run (no context lines)
     this.inbox = [];
