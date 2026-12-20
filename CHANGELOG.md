@@ -3,6 +3,17 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.31](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.31) - 2026-12-20
+
+### What's New
+
+- **Messages fade by themselves.** A finished or failed result now disappears after 5 seconds (2–10 s in Settings > General); pointing at it keeps it on screen. Sign-in and setup prompts stay until you close them. (#44)
+
+### Fixed
+
+- Windows: voice input no longer stops at "Windows speech unavailable". When Windows speech recognition cannot start, the command bar switches to an installed X-ASR model or Mars Voice by itself; otherwise it says exactly what to turn on (microphone access, Online speech recognition, or the language's speech recognition) in your language, with a button that opens the right settings. With microphone access turned off it now tells you instead of listening to silence. (#50)
+- Windows: when speech falls back to the offline Windows recognizer, the bar says so and suggests X-ASR for better accuracy. (#50)
+
 ## [v0.1.30](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.30) - 2026-12-20
 
 ### New
