@@ -3,6 +3,17 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.29](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.29) - 2026-12-20
+
+### Fixed
+
+- **Windows voice vocabulary**: entries in Settings > Voice > "Speech recognition vocabulary" now work on Windows as they do on macOS. A "heard => meant" entry (also `->` or `→`) corrects what was heard with every speech engine, and your terms also guide the rewrite of what you said. (#40)
+
+### Improvements
+
+- **Faster answers with live-video models**: when a live-video model (Gemini Live, Doubao) already saw an app change in its video, OpenSkydive no longer asks it to look again before answering, so results arrive sooner.
+- **Doubao stays on task**: Doubao now acts on your newest request first and no longer answers with small talk instead of the result.
+
 ## [v0.1.28](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.28) - 2026-12-20
 
 ### Fixed
