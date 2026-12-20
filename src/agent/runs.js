@@ -272,7 +272,19 @@ export class RunManager {
     if (claude_effort !== undefined) patch.claudeEffort = claude_effort;
     if (reasoning !== undefined) patch.reasoning = { provider: provider ?? this.provider(undefined, agentSettings(this.rt)).name, level: reasoning };
     if (Object.keys(patch).length) saveAgentSettings(this.rt, patch);
+    if (provider !== undefined) this.followPick(String(provider).trim());
     return this.deciderInfo();
+  }
+
+  // A pick in the model menu wins over the hosted default (issue #48): picking one of the user's own
+  // providers turns "Use the hosted model" off, so plannerName stops overriding it; picking a hosted
+  // chat model turns it back on. The streaming model is picked through live video, so it changes nothing.
+  followPick(name) {
+    const account = this.rt.account;
+    const p = (this.rt.cfg.providers ?? []).find((x) => x.name === name);
+    if (!p || p.realtime || !account?.setUseHosted || !account.store?.load?.().token) return;
+    const hosted = isCloud(p.name);
+    if (hosted !== (account.hostedProvider() != null)) account.setUseHosted(hosted);
   }
 
   threadInfo() {

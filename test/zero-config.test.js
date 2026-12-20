@@ -50,6 +50,18 @@ test("a saved local planner pick does not override the hosted default", async ()
   assert.equal(runs.deciderInfo().provider, CLOUD_PROVIDER);
 });
 
+test("a pick in the model menu wins: own provider turns hosted off, a hosted model turns it back on (#48)", async () => {
+  const { rt, account, runs } = await signedIn();
+  assert.equal(runs.setDecider({ decider: "local", provider: "local-qwen4" }).provider, "local-qwen4");
+  assert.equal(account.status().use_hosted, false);
+  const hosted = rt.cfg.providers.find((p) => p.name === CLOUD_PROVIDER);
+  assert.ok(hosted, "the plan adds the hosted model to the providers");
+  assert.equal(runs.setDecider({ decider: "local", provider: CLOUD_PROVIDER }).provider, CLOUD_PROVIDER);
+  assert.equal(account.status().use_hosted, true);
+  runs.setDecider({ decider: "auto" });
+  assert.equal(account.status().use_hosted, true, "a pick without a provider leaves the switch alone");
+});
+
 test("signed in without a plan: the run says so (code no_plan), not 'connect an MCP agent'", async () => {
   const { rt, account, runs } = await signedIn({ plan: null });
   assert.equal(account.hostedGap(), "no_plan");
