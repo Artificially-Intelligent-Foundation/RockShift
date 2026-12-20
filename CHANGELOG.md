@@ -3,6 +3,12 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.26](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.26) - 2026-12-20
+
+### Fixed
+
+- **Settings > Model no longer loses your changes (#35):** The Save button now stays visible at the bottom of the Model page while you scroll, and an "Unsaved changes" label appears as soon as you edit a field. If you switch to another settings page, close Settings or quit the app before saving, your edit (including a pasted API key) is saved for you instead of being discarded.
+
 ## [v0.1.25](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.25) - 2026-12-19
 
 ### Fixed
