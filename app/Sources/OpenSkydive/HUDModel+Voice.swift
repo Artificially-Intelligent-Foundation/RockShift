@@ -55,10 +55,15 @@ extension HUDModel {
 
     /// Ends voice mode. `send` delivers the take in progress (stop button, voice key); Esc discards it.
     func endVoice(send: Bool) {
+        let pushToTalk = !voice.continuous
         voice.continuous = false
         guard isListening else { return }
-        // A take that has heard nothing yet is dropped: finishing it only earns a "no audio" error.
-        if send, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { voice.speech.finishNow(); return }
+        // A take that has heard nothing yet is dropped: finishing it only earns a "no audio" error. A push-to-talk
+        // take on Mars Voice is finished anyway: its text comes after the speech (the service opens the dictation
+        // when it hears speech), and a take without speech ends there with no text and no error.
+        var marsHold = false
+        if pushToTalk, case .mars = engine { marsHold = true }
+        if send, marsHold || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { voice.speech.finishNow(); return }
         voice.speech.stop()
         isListening = false
     }

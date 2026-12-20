@@ -24,6 +24,11 @@ public sealed class VoiceInput : IDisposable
     string latest = "";
     DateTime lastChange = DateTime.UtcNow;
     DateTime lastActivity = DateTime.UtcNow;
+    /// <summary>UTC ticks of the last microphone chunk for Doubao, Mars Voice and local models; 0 when none is
+    /// watched (Windows speech, a scripted take). A take whose microphone sends nothing for 3 s (a headset unplugged,
+    /// a device winmm stopped serving) ends with an error, which closes its socket instead of leaving it open with
+    /// no audio; voice mode then starts the next take on a fresh capture.</summary>
+    long lastPcm;
     bool streamingUtterances;
     bool finishing;
     int generation;
@@ -92,6 +97,7 @@ public sealed class VoiceInput : IDisposable
         lastChange = lastActivity = DateTime.UtcNow;
         var take = ++generation;
         Trouble = SpeechTrouble.None;
+        Interlocked.Exchange(ref lastPcm, 0);
         var scripted = Environment.GetEnvironmentVariable("OPENSKYDIVE_VOICE_FILE");
         var (kind, arg, creds) = Resolve(AppPrefs.Shared);
 
@@ -126,6 +132,11 @@ public sealed class VoiceInput : IDisposable
                     err => OnMain(() => End(err)), query, mars ? Loc.T("Voice_MarsName") : null);
                 feed = pcm => localAsr?.AppendPcm(pcm);
             }
+            // The microphone watchdog: armed now, so a capture that never delivers is caught too.
+            var watched = string.IsNullOrEmpty(scripted);
+            if (watched) Interlocked.Exchange(ref lastPcm, DateTime.UtcNow.Ticks);
+            var inner = feed;
+            feed = pcm => { if (watched) Interlocked.Exchange(ref lastPcm, DateTime.UtcNow.Ticks); inner(pcm); };
             var micErr = mic.Start(feed, lvl => OnMain(() => onLevel(lvl)), scripted);
             if (micErr is not null) { Trouble = SpeechTrouble.NoMic; End(SpeechTroubles.Guide(SpeechTrouble.NoMic, "", micErr)); return; }
             StartSilenceTimer();
@@ -231,7 +242,10 @@ public sealed class VoiceInput : IDisposable
         silenceTimer.Tick += (_, _) =>
         {
             var now = DateTime.UtcNow;
-            if (string.IsNullOrEmpty(latest) && (now - lastActivity).TotalSeconds > 45)
+            var pcm = Interlocked.Read(ref lastPcm);
+            if (pcm != 0 && (now - new DateTime(pcm, DateTimeKind.Utc)).TotalSeconds > 3)
+                End(Loc.T("Voice_MicStopped"));
+            else if (string.IsNullOrEmpty(latest) && (now - lastActivity).TotalSeconds > 45)
                 FinishNow();
             else if (!streamingUtterances && !string.IsNullOrEmpty(latest) && (now - lastChange).TotalSeconds > 1.6)
                 FinishNow();
@@ -264,6 +278,7 @@ public sealed class VoiceInput : IDisposable
 
     void End(string? error)
     {
+        Interlocked.Exchange(ref lastPcm, 0);
         finishing = false;
         silenceTimer?.Stop(); silenceTimer = null;
         finalTimer?.Stop(); finalTimer = null;

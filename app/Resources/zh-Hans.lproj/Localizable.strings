@@ -264,6 +264,7 @@
 /* Voice */
 "Allow Microphone and Speech Recognition in Settings to talk to OpenSkydive" = "请在“设置”中允许麦克风和语音识别，才能和 OpenSkydive 说话";
 "Speech recognition is unavailable" = "语音识别不可用";
+"The microphone stopped sending audio" = "麦克风停止了声音输入";
 "Microphone could not start: %@" = "麦克风无法启动：%@";
 "No microphone is available on this Mac" = "此 Mac 上没有可用的麦克风";
 "Doubao voice needs an App ID and Access Token in Settings" = "豆包语音需要在“设置”中填写 App ID 和 Access Token";

@@ -347,6 +347,7 @@
   <data name="Voice_Automatic" xml:space="preserve"><value>Automatic (follow the input method)</value></data>
   <data name="Voice_Local" xml:space="preserve"><value>Local</value></data>
   <data name="Voice_ListeningLocal" xml:space="preserve"><value>Listening · {0} · on this computer</value></data>
+  <data name="Voice_MicStopped" xml:space="preserve"><value>The microphone stopped sending audio</value></data>
   <data name="Voice_LocalError" xml:space="preserve"><value>Local voice model: {0}</value></data>
   <data name="Voice_ServiceTooOld" xml:space="preserve"><value>The running service has no local voice models yet. Restart it in Settings &gt; Service.</value></data>
   <data name="Voice_ServiceRefused" xml:space="preserve"><value>The service refused the request</value></data>

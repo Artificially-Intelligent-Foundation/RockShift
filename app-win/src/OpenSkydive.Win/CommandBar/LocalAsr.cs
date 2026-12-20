@@ -178,17 +178,27 @@ public sealed class LocalAsr : IDisposable
             fromService ? OpenSkydive.Win.Shell.Loc.Runtime(message) : message));
     }
 
+    /// <summary>Ends the stream with a close frame, so the service ends a Mars Voice dictation at once; the socket is
+    /// cut off if the close does not complete within a second. Abort alone sends only FIN.</summary>
     public void Cancel()
     {
+        if (finished && over && cts.IsCancellationRequested) return;
         finished = true;
         over = true;
-        cts.Cancel();
-        try { ws.Abort(); } catch { }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+                if (ws.State is WebSocketState.Open or WebSocketState.CloseReceived)
+                    await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", limit.Token);
+            }
+            catch { }
+            cts.Cancel();
+            try { ws.Abort(); } catch { }
+            ws.Dispose();
+        });
     }
 
-    public void Dispose()
-    {
-        Cancel();
-        ws.Dispose();
-    }
+    public void Dispose() => Cancel();
 }

@@ -347,6 +347,7 @@
   <data name="Voice_Automatic" xml:space="preserve"><value>自動（跟隨輸入方式）</value></data>
   <data name="Voice_Local" xml:space="preserve"><value>本機</value></data>
   <data name="Voice_ListeningLocal" xml:space="preserve"><value>聆聽中 · {0} · 本機</value></data>
+  <data name="Voice_MicStopped" xml:space="preserve"><value>麥克風停止了聲音輸入</value></data>
   <data name="Voice_LocalError" xml:space="preserve"><value>本機語音模型：{0}</value></data>
   <data name="Voice_ServiceTooOld" xml:space="preserve"><value>正在執行的服務還不支援本機語音模型。請在「設定 &gt; 服務」中重新啟動服務。</value></data>
   <data name="Voice_ServiceRefused" xml:space="preserve"><value>服務拒絕了這個請求</value></data>
