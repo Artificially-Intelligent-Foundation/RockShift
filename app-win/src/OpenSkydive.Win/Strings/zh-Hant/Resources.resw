@@ -264,8 +264,17 @@
   <data name="Voice_ListeningDoubao" xml:space="preserve"><value>聆聽中 · 豆包（火山引擎）</value></data>
   <data name="Voice_ListeningIn" xml:space="preserve"><value>正在以{0}聆聽 · 在這台 PC 上</value></data>
   <data name="Voice_FallbackWindows" xml:space="preserve"><value>{0} 未就緒 · 改用 Windows 語音以{1}聆聽</value></data>
-  <data name="Voice_Unavailable" xml:space="preserve"><value>語音辨識無法使用（{0}）</value></data>
-  <data name="Voice_OnlineSpeechOff" xml:space="preserve"><value>Windows 語音辨識需要「線上語音辨識」：請在 設定 › 隱私權與安全性 › 語音 中開啟</value></data>
+  <data name="Voice_MicDenied" xml:space="preserve"><value>OpenSkydive 無法使用麥克風：請開啟 Windows 設定 › 隱私權與安全性 › 麥克風，開啟「麥克風存取」和「讓桌面應用程式存取您的麥克風」</value></data>
+  <data name="Voice_NoMic" xml:space="preserve"><value>找不到麥克風：請連接或啟用麥克風，然後在 Windows 設定 › 系統 › 音效 › 輸入 中選擇它</value></data>
+  <data name="Voice_OnlineSpeechOffLocal" xml:space="preserve"><value>Windows 語音辨識需要「線上語音辨識」：請在 設定 › 隱私權與安全性 › 語音 中開啟；或在 OpenSkydive 設定 › 語音 下載 X-ASR，離線也能使用</value></data>
+  <data name="Voice_NoRecognizer" xml:space="preserve"><value>這台電腦的 Windows 沒有{0}語音辨識：請在 OpenSkydive 設定 › 語音 下載 X-ASR 本機模型（離線可用，不需安裝系統元件）；或在 Windows 設定 › 時間與語言 › 語言與地區 中為{0}安裝「語音辨識」</value></data>
+  <data name="Voice_WindowsFallbackLocal" xml:space="preserve"><value>Windows 語音無法使用 · 改用 {0} 聆聽</value></data>
+  <data name="Voice_WindowsFallbackMars" xml:space="preserve"><value>Windows 語音無法使用 · 改用 Mars Voice 聆聽</value></data>
+  <data name="Voice_ListeningOffline" xml:space="preserve"><value>正在以{0}離線聆聽 · 辨識不準可在 設定 › 語音 下載 X-ASR</value></data>
+  <data name="Voice_FixMicAccess" xml:space="preserve"><value>麥克風設定</value></data>
+  <data name="Voice_FixSound" xml:space="preserve"><value>音效設定</value></data>
+  <data name="Voice_FixSpeech" xml:space="preserve"><value>語音設定</value></data>
+  <data name="Voice_FixModel" xml:space="preserve"><value>下載 X-ASR</value></data>
   <data name="Voice_DoubaoNeedsKeys" xml:space="preserve"><value>豆包語音需要在「設定」中填寫 App ID 和 Access Token</value></data>
   <data name="Shortcuts_Press" xml:space="preserve"><value>請按下快速鍵…</value></data>
   <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} 已被其他 App 佔用，請換一個快速鍵。</value></data>

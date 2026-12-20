@@ -29,6 +29,26 @@ public sealed class CommandBarHost : ICommandBarHost, IDisposable
     public void StopRun() => hud.Model.Stop();
     public void ApplyScale(double scale) => hud.SetScale(scale);
 
+    /// <summary>
+    /// <c>--show voice</c>: opens the bar and starts one push-to-talk take once the service answers and the local model
+    /// list is read (at most 30 s), so a scripted check sees the engine a real take picks.
+    /// </summary>
+    public void ShowVoiceTake()
+    {
+        hud.Show(takeKey: false);
+        var timer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        var started = DateTime.UtcNow;
+        timer.Interval = TimeSpan.FromMilliseconds(500);
+        timer.Tick += (_, _) =>
+        {
+            var ready = hud.Model.Health is { Ok: true } && LocalVoiceModels.Shared.List is not null;
+            if (!ready && DateTime.UtcNow - started < TimeSpan.FromSeconds(30)) { if (hud.Model.Health is { Ok: true }) LocalVoiceModels.Shared.Refresh(); return; }
+            timer.Stop();
+            hud.Model.StartVoice(continuous: false);
+        };
+        timer.Start();
+    }
+
     public void ShowPreview(string surface)
     {
         var key = surface.Trim().ToLowerInvariant();

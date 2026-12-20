@@ -239,6 +239,9 @@ public sealed class ShellApp : IDisposable
             case "hud":
                 CommandBar.Show(takeFocus: false);
                 break;
+            case "voice":
+                CommandBar.ShowVoiceTake();
+                break;
             default:
                 CommandBar.ShowPreview(surface);
                 break;

@@ -264,8 +264,17 @@
   <data name="Voice_ListeningDoubao" xml:space="preserve"><value>Listening · Doubao (Volcengine)</value></data>
   <data name="Voice_ListeningIn" xml:space="preserve"><value>Listening in {0} · on this PC</value></data>
   <data name="Voice_FallbackWindows" xml:space="preserve"><value>{0} isn't ready · listening in {1} with Windows speech</value></data>
-  <data name="Voice_Unavailable" xml:space="preserve"><value>Speech recognition is unavailable ({0})</value></data>
-  <data name="Voice_OnlineSpeechOff" xml:space="preserve"><value>Windows speech needs Online speech recognition: turn it on in Settings › Privacy &amp; security › Speech</value></data>
+  <data name="Voice_MicDenied" xml:space="preserve"><value>OpenSkydive cannot use the microphone: in Windows Settings › Privacy &amp; security › Microphone, turn on Microphone access and Let desktop apps access your microphone</value></data>
+  <data name="Voice_NoMic" xml:space="preserve"><value>No microphone found: connect or enable a microphone, then pick it in Windows Settings › System › Sound › Input</value></data>
+  <data name="Voice_OnlineSpeechOffLocal" xml:space="preserve"><value>Windows speech needs Online speech recognition: turn it on in Settings › Privacy &amp; security › Speech, or download X-ASR in OpenSkydive Settings › Voice to work offline</value></data>
+  <data name="Voice_NoRecognizer" xml:space="preserve"><value>Windows has no speech recognition for {0}: download the X-ASR local model in OpenSkydive Settings › Voice (offline, nothing else to install), or add Speech recognition for {0} in Windows Settings › Time &amp; language › Language &amp; region</value></data>
+  <data name="Voice_WindowsFallbackLocal" xml:space="preserve"><value>Windows speech is unavailable · listening with {0}</value></data>
+  <data name="Voice_WindowsFallbackMars" xml:space="preserve"><value>Windows speech is unavailable · listening with Mars Voice</value></data>
+  <data name="Voice_ListeningOffline" xml:space="preserve"><value>Listening offline in {0} · for better accuracy, download X-ASR in Settings › Voice</value></data>
+  <data name="Voice_FixMicAccess" xml:space="preserve"><value>Microphone settings</value></data>
+  <data name="Voice_FixSound" xml:space="preserve"><value>Sound settings</value></data>
+  <data name="Voice_FixSpeech" xml:space="preserve"><value>Speech settings</value></data>
+  <data name="Voice_FixModel" xml:space="preserve"><value>Get X-ASR</value></data>
   <data name="Voice_DoubaoNeedsKeys" xml:space="preserve"><value>Doubao voice needs an App ID and Access Token in Settings</value></data>
   <data name="Shortcuts_Press" xml:space="preserve"><value>Press a shortcut…</value></data>
   <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} is taken by another app. Pick another shortcut.</value></data>

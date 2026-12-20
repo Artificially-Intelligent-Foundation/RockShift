@@ -57,7 +57,7 @@ public sealed partial class HudWindow : IDisposable
         outputFloat = new OutputFloat(Model, BarFramePx);
         view = new HudView(Model, board, onOpenSettings ?? (() => { }), ResizeForContent);
         Model.OpenAccount = () => { VoiceMenuCard.RequestAccountPane(); onOpenSettings?.Invoke(); };
-        Model.OpenSetup = onOpenSetup;
+        Model.OpenSetup = onOpenSetup; Model.OpenSettings = onOpenSettings;
         view.DragStarted += BeginWindowDrag;
         view.ScaleRequested += StepScale;
         view.EscapeRequested += HandleEscape;

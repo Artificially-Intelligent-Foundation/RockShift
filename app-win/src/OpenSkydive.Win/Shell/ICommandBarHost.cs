@@ -14,6 +14,8 @@ public interface ICommandBarHost
     void StopRun();
     void ApplyScale(double scale);
     void ShowPreview(string surface);
+    /// <summary>Opens the bar and starts one voice take (<c>--show voice</c>).</summary>
+    void ShowVoiceTake();
 }
 
 internal sealed class NoOpCommandBarHost : ICommandBarHost
@@ -26,4 +28,5 @@ internal sealed class NoOpCommandBarHost : ICommandBarHost
     public void StopRun() { }
     public void ApplyScale(double scale) { }
     public void ShowPreview(string surface) { }
+    public void ShowVoiceTake() { }
 }

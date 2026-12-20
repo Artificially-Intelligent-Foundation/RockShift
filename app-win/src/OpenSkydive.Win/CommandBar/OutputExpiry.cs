@@ -63,7 +63,7 @@ internal sealed class OutputExpiry
     /// <summary>The output waits on the user and must not go by itself.</summary>
     bool Held =>
         model.Phase is not (HudPhase.Finished or HudPhase.Failed) // queued waits for the service
-        || model.OffersSignIn || model.OffersSetup || model.OutputOpen
+        || model.OffersSignIn || model.OffersSetup || model.VoiceFix != SpeechTrouble.None || model.OutputOpen
         || HudWin32.GetForegroundWindow() == hwnd;
 
     bool Hovered()

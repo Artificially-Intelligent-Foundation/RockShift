@@ -19,7 +19,7 @@ public sealed partial class HudModel
     public void StartVoice(bool continuous)
     {
         if (IsListening) return;
-        if (Phase == HudPhase.Failed) { Phase = HudPhase.Idle; Activity = ""; }
+        if (Phase == HudPhase.Failed) { Phase = HudPhase.Idle; Activity = ""; VoiceFix = SpeechTrouble.None; }
         SpeechOutput.Shared.Stop();
         voiceContinuous = continuous;
         voiceChecksIntent = continuous;
@@ -132,6 +132,20 @@ public sealed partial class HudModel
     {
         if (Phase != HudPhase.Running) Phase = HudPhase.Failed;
         Activity = message;
+        VoiceFix = voice.Trouble;
+    }
+
+    /// <summary>The failed take has a setting to change: the output card offers to open it and stays until closed.</summary>
+    public SpeechTrouble VoiceFix { get; private set; }
+
+    /// <summary>Opens Settings &gt; Voice (HudWindow).</summary>
+    public Action? OpenSettings { get; set; }
+
+    /// <summary>Opens where <see cref="VoiceFix"/> is fixed: Windows privacy or sound settings, or Settings &gt; Voice for X-ASR.</summary>
+    public void FixVoice()
+    {
+        if (VoiceFix == SpeechTrouble.NoRecognizer) { VoiceMenuCard.RequestVoicePane(); OpenSettings?.Invoke(); }
+        else SpeechTroubles.OpenWindowsSettings(VoiceFix);
     }
 
     void PushLevel(double level)

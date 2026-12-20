@@ -69,6 +69,13 @@ public sealed partial class HudModel : IDisposable
         this.serviceUrl = serviceUrl;
         client = new AgentClient(serviceUrl);
         voice = new VoiceInput(dispatcher);
+        // Windows speech may fall back to another engine after Start returned: show what this take really uses.
+        voice.EngineLabelChanged += () =>
+        {
+            if (!IsListening || voice.ActiveEngineLabel.Length == 0) return;
+            ListeningStatus = voice.ActiveEngineLabel;
+            Notify();
+        };
 
         pollTimer = dispatcher.CreateTimer();
         pollTimer.Interval = TimeSpan.FromSeconds(4);
@@ -140,6 +147,7 @@ public sealed partial class HudModel : IDisposable
         queued.Clear();
         OffersSignIn = false;
         OffersSetup = false;
+        VoiceFix = SpeechTrouble.None;
         Phase = HudPhase.Idle;
         Activity = "";
         CloseMenus();
@@ -179,6 +187,7 @@ public sealed partial class HudModel : IDisposable
         pendingSteers.Clear();
         OffersSignIn = false;
         OffersSetup = false;
+        VoiceFix = SpeechTrouble.None;
         Phase = HudPhase.Running;
         runId = null;
         Activity = line;
