@@ -30,7 +30,7 @@ public sealed class ServiceHealth
 /// Probes 127.0.0.1:&lt;port&gt;/health; if no external service answers, hosts node bin/openskydive.js serve
 /// with exponential back-off and stops the owned process on quit.
 /// </summary>
-public sealed class ServiceSupervisor : IDisposable
+public sealed partial class ServiceSupervisor : IDisposable
 {
     private readonly HttpClient _http = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromMilliseconds(1500) };
     private readonly CancellationTokenSource _cts = new();
@@ -229,6 +229,7 @@ public sealed class ServiceSupervisor : IDisposable
         if (_cts.IsCancellationRequested) return;
         AppendLog(Path.Combine(AppPrefs.StateDir, "service-host.log"), $"[{DateTime.Now:O}] exited: code {code}");
         SetState(ServiceMode.Down, Loc.Format("Service_Exited", code));
+        if (code == PortInUse && MoveToFreePort()) return;
         var delay = code == 0 ? 0.3 : _restartDelaySec;
         if (code != 0) _restartDelaySec = Math.Min(_restartDelaySec * 2, 60.0);
         _ = Task.Run(async () =>

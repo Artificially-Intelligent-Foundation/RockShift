@@ -79,6 +79,12 @@ public sealed class ShellApp : IDisposable
         InstallTray();
 
         Supervisor.StateChanged += () => _dispatcher.TryEnqueue(() => _tray?.UpdateTooltip(Supervisor.Summary));
+        // Another program held the service port and the supervisor picked a free one: reopen on the new port.
+        Supervisor.PortMoved += () => _dispatcher.TryEnqueue(() =>
+        {
+            try { ServiceSupervisor.ScheduleRelaunch(); } catch (Exception ex) { CrashLog.Note($"relaunch failed: {ex.Message}"); }
+            Quit();
+        });
         Supervisor.Start();
         MarsVoice.Start(_dispatcher);
         OpenSkydive.CommandBar.CreditsWatch.OpenPlans = () => _dispatcher.TryEnqueue(() => ShowSurface("plans", []));
