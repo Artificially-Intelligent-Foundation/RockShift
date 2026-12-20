@@ -51,7 +51,7 @@ export class AgentRun {
     this.appsUsed = new Set(); // apps it acted on, for the usage log
     this.shots = new Shots({ norm: brain.convention === "norm1000yx" }); // screenshots as the model sees them, and its pixels mapped back (shots.js)
     // No answer before a look at what changed; a live planner also not before acting in the app it opened (verify.js).
-    this.verifier = new Verifier({ enabled: verify, actFirst: brain instanceof RealtimeBrain });
+    this.verifier = new Verifier({ enabled: verify, actFirst: this.stateful });
   }
 
   // Start once `after` (the previous run on this thread) has settled: the log is touched by one
@@ -180,7 +180,7 @@ export class AgentRun {
         t.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." }, { kind: "nudge", run: this.id });
         continue;
       }
-      const back = !results.length && r.text ? await this.verifier.review(this.tools(), judgeOf(this, signal), r.text) : null;
+      const back = !results.length && r.text ? await this.verifier.review(this.tools(), judgeOf(this, signal), r.text, this.video?.seenAt) : null;
       if (back?.push) { t.push({ role: "user", content: back.push }, { kind: "verify", run: this.id }); this.status("planning", "verifying"); continue; }
       if (back?.end) return this.finish(false, back.end, "error", "not verified");
       if (!results.length) return this.finish(!!r.text, r.text || "The model gave no answer.");

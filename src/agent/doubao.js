@@ -30,7 +30,7 @@ const RESULT_CHARS = 4000;
 const FRAME_GAP_MS = 500;
 
 export const CUE_NOTE = "The user's messages and the run so far are written above as text. A short spoken phrase " +
-  "such as \"请继续\" or \"Please continue\" is only the signal to act on the newest user message: never reply to " +
+  "such as \"请继续\" or \"Please continue\" is only the signal to act on the newest user message (\"Act on this now\"): never reply to " +
   "that phrase itself and never ask what to do. Call the next tool, or, when the task is done, give the final " +
   "answer: state the result itself (what you did, the value or text the app shows) in one or two sentences, in the " +
   "language of the user's message, and never end with a question to the user.";
@@ -77,7 +77,10 @@ export class DoubaoBrain {
     const system = messages.find((m) => m.role === "system")?.content ?? "";
     let past = messages.filter((m) => m.role !== "system").map(line).join("\n");
     if (past.length > HISTORY_CHARS) past = `…${past.slice(-HISTORY_CHARS)}`;
-    return [system, this.video && VIDEO_NOTE, `## The run so far\n${past}`, CUE_NOTE].filter(Boolean).join("\n\n");
+    // The newest user message again, on its own: as one line of the history, a check sent back after an answer
+    // ("do it in the app first") was answered with small talk instead of the work (2026-12-20).
+    const last = messages.at(-1)?.role === "user" ? textOf(messages.at(-1).content) : "";
+    return [system, this.video && VIDEO_NOTE, `## The run so far\n${past}`, last && `## Act on this now\n${last}`, CUE_NOTE].filter(Boolean).join("\n\n");
   }
 
   session(messages, tools) {

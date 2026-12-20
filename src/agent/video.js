@@ -21,6 +21,7 @@ export class VideoPump {
     this.intervalMs = Math.max(250, Math.round(1000 / Math.min(fps, 4)));
     this.app = null;
     this.apps = new Set();
+    this.seenAt = new Map(); // lowercased app -> when its newest frame went into the session (verify.js sawLive)
     this.last = null;
     this.busy = false;
     this.sent = 0;
@@ -69,7 +70,7 @@ export class VideoPump {
       // A stream numbers its frames; a single-shot capture (seq 0 or none) is compared by content.
       const key = seq ? `#${seq}` : data;
       if (!data || key === this.last) return;
-      if (this.send(data, mime)) { this.last = key; this.seq = seq || null; this.sent++; this.streamed += seq ? 1 : 0; }
+      if (this.send(data, mime)) { this.last = key; this.seq = seq || null; this.sent++; this.streamed += seq ? 1 : 0; this.seenAt.set(app.toLowerCase(), Date.now()); }
     } catch (e) {
       // A window that closed or an app that quit stops the frames until the run touches an app again.
       if (this.failed++ === 0) this.log(`video: frame of ${app} failed: ${e.message}`);

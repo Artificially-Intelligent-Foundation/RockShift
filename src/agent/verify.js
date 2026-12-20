@@ -53,6 +53,7 @@ export class Verifier {
     this.acted = false; // any app was changed in this run
     this.actAsked = false;
     this.unchecked = new Map(); // lowercased app -> the name the model used
+    this.changedAt = new Map(); // lowercased app -> when the run last changed it
     this.asks = 0;
     this.changed = false; // anything changed since the last verdict
     this.verdicts = 0;
@@ -64,7 +65,9 @@ export class Verifier {
 
   // After an answer: {push: message} to send the run back, {end: text} to end it as not done, or
   // null to let the answer stand. judge: judgeOf(run), or null.
-  async review(tools, judge, answer = "") {
+  // seenAt: VideoPump.seenAt of a live planner's run, or undefined.
+  async review(tools, judge, answer = "", seenAt) {
+    this.sawLive(seenAt);
     if (this.enabled && !this.looked && !this.blockAsked && BLOCKED.test(answer) && tools.some((t) => t.function?.name === "observe")) {
       this.blockAsked = true;
       return { push: LOOK_FIRST };
@@ -102,7 +105,7 @@ export class Verifier {
       if ((OPENS.has(name) || CHECKS.has(name)) && ok(r.text)) this.opened.set(key, app);
       if (CHANGES.has(name)) this.acted = true;
       // An action's result is the state after it, so the app counts as changed before that state is kept.
-      if (CHANGES.has(name)) { this.unchecked.set(key, app); this.changed = true; this.mark(key, app); }
+      if (CHANGES.has(name)) { this.unchecked.set(key, app); this.changedAt.set(key, Date.now()); this.changed = true; this.mark(key, app); }
       if (r.state || r.image) this.see(key, app, { state: r.state, image: r.image });
       if (CHANGES.has(name)) continue;
       if (CHECKS.has(name) && ok(r.text)) { this.unchecked.delete(key); this.looked = true; }
@@ -121,6 +124,16 @@ export class Verifier {
     const s = this.states.get(key) ?? { app, before: null, now: null, changed: false };
     s.changed = true;
     this.states.set(key, s);
+  }
+
+  // A live planner sees the app it works on as video (video.js): a frame that went into its session after the
+  // run's last change of an app is a look at the result, so it is not sent back to observe that app. Without
+  // this a Doubao run that read 5499 off the streamed Calculator was asked to observe, and its second answer
+  // dropped the result (2026-12-20).
+  sawLive(seenAt) {
+    for (const key of [...this.unchecked.keys()]) {
+      if ((seenAt?.get(key) ?? 0) > (this.changedAt.get(key) ?? Infinity)) { this.unchecked.delete(key); this.looked = true; }
+    }
   }
 
   // The message that sends the model back to check, or null when its answer may stand.
