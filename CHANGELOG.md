@@ -3,6 +3,16 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.27](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.27) - 2026-12-20
+
+### What's new
+
+- **Doubao Seed-Realtime for live video.** Settings > Model > Live video now has a Service picker. Besides Gemini Live, you can choose Doubao Seed-Realtime: enter your Volcengine key, and the built-in agent watches the screen in real time, speaks a short cue when it starts a reply and calls tools while it watches. Available on macOS and Windows, with the settings translated into Simplified and Traditional Chinese.
+
+### Fixes
+
+- **Windows: no more flickering black band in the command bar.** The status capsules (model, voice and task rows) were rebuilt on every voice update and health check, which briefly showed a black band through the capsule. They are now redrawn only when what they show changes.
+
 ## [v0.1.26](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.26) - 2026-12-20
 
 ### Fixed
