@@ -36,9 +36,17 @@ export function tag(m, v) {
   return m;
 }
 
-// Rough token estimate: 3.5 characters per token, about 1000 tokens per image.
+// CJK ideographs, kana, Hangul and full-width forms: about one token per character.
+const WIDE = /[\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF\u{20000}-\u{3FFFF}]/gu;
+
+// Rough token estimate: 3.5 characters per token for other text, one per wide character, about
+// 1000 tokens per image. Counting Chinese at 3.5 characters undercounted a Chinese page about
+// 3x, so its requests never reached pruneHigh and grew past 35k tokens a turn (issue #37).
 export function tokens(m) {
-  if (typeof m === "string") return Math.ceil(m.length / 3.5);
+  if (typeof m === "string") {
+    const wide = m.match(WIDE)?.length ?? 0;
+    return Math.ceil((m.length - wide) / 3.5 + wide);
+  }
   let n = 4;
   if (typeof m.content === "string") n += tokens(m.content);
   else for (const c of m.content ?? []) n += c.type === "text" ? tokens(c.text) : IMAGE_TOKENS;
