@@ -3,6 +3,17 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.30](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.30) - 2026-12-20
+
+### New
+
+- **Relays and custom APIs.** Settings > Model now lets you add any OpenAI- or Anthropic-format API endpoint (a relay or your own server), test the connection, and switch to it in one click. Keys are stored in a private file, never in your config or logs. Connected agents can add and switch providers for you over MCP. (#39)
+
+### Fixed
+
+- Choosing a model in the command bar menu now sticks: your own provider is no longer replaced by the hosted default. (#48)
+- Windows: when another program already uses OpenSkydive's port, the app moves to a free port and restarts on its own instead of stopping. (#47)
+
 ## [v0.1.29](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.29) - 2026-12-20
 
 ### Fixed
