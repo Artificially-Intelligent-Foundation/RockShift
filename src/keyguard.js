@@ -36,7 +36,7 @@ export const isInputStep = (step) => step && typeof step === "object" && !("wait
 export function frontStep(step, { window } = {}) {
   if (!isInputStep(step)) return true;
   // A key step may carry repeat (pressed that many times, one by one, on this route too).
-  const keys = Object.keys(step).filter((k) => k !== "timeout_ms" && !(k === "repeat" && "key" in step));
+  const keys = Object.keys(step).filter((k) => k !== "timeout_ms" && !(k === "repeat" && "key" in step) && !(k === "to" && "type" in step));
   if (window) return keys.length === 1 && ("type" in step || "key" in step);
   if ("click" in step) return Array.isArray(step.click) && keys.length === 1;
   return keys.length === 1 && ["type", "key", "locate_click"].includes(keys[0]);

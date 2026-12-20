@@ -13,11 +13,11 @@ enum ElectronFocus {
     static func typeWithBriefFocus(app: ResolvedApp, text: String) throws -> [String: Any] {
         if let r = try ElectronBackground.type(app: app, text: text) { return r }
         AXHelpers.enableManualAccessibilityIfNeeded(pid: app.pid)
-        let preEditable = TextInput.findEditableElement(pid: app.pid, isElectron: true)
+        let preEditable = try TextInput.findEditableElement(pid: app.pid, isElectron: true)
         let before = preEditable.map { AXHelpers.str($0, kAXValueAttribute) } ?? ""
 
         let ms = try withBriefFocus(app: app) {
-            let editable = preEditable ?? TextInput.findEditableElement(pid: app.pid, isElectron: true)
+            let editable = try preEditable ?? TextInput.findEditableElement(pid: app.pid, isElectron: true)
             if let el = editable {
                 _ = AXUIElementSetAttributeValue(el, kAXFocusedAttribute as CFString, kCFBooleanTrue)
                 usleep(15_000)
@@ -25,7 +25,7 @@ enum ElectronFocus {
             // Primary: atomic paste via saved/restored NSPasteboard + window-tagged Cmd-V (~60 ms).
             try pasteWithSavedClipboard(pid: app.pid, text: text)
 
-            guard let el = editable ?? TextInput.findEditableElement(pid: app.pid, isElectron: true) else {
+            guard let el = try editable ?? TextInput.findEditableElement(pid: app.pid, isElectron: true) else {
                 throw NativeError.needsFocus("no accessible editable element in Electron app")
             }
             let afterPaste = waitForChange(el, before: before, wanted: text, timeoutMs: 220)

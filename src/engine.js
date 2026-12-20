@@ -18,9 +18,9 @@ import { smoothLines } from "./smooth.js";
 import { canvasOf, fitLines } from "./canvas.js";
 import { pressKey } from "./keyrepeat.js";
 import { resultForStep, resultForError, summarizeEffects } from "./action-result.js";
+import { checkChatTyping } from "./chatguard.js";
 
 export { penLines };
-
 const q = (v) => JSON.stringify(v);
 const DREW_NOTHING = (app, n) => `posted ${n} stroke segment(s) with the real mouse, but nothing changed in ${app}'s window: no drawing tool was active. Choose the pen first and check it on a screenshot; when the drawing or markup button is not in the toolbar, the window is too narrow for it: open the toolbar's overflow pop-up at its right end, or use the app's menu bar`;
 // Warm executor kernel overhead is ~3-13 ms/call; 12 code points per chunk keeps overhead
@@ -145,7 +145,7 @@ export class Engine {
       const r = await this.x.click(app, t, Object.keys(opts).length ? opts : undefined);
       return typeof r === "string" && r.startsWith("clicked; ") ? r : "clicked";
     }
-    if ("type" in step) { await on("type", null, null, step.type); checkAbort(sig); return this.typeText(app, step.type, sig); }
+    if ("type" in step) { await on("type", null, null, step.type); checkAbort(sig); await checkChatTyping(this, app, step, sig); return this.typeText(app, step.type, sig); }
     if ("key" in step) { await on("key", null, null, step.key); checkAbort(sig); return pressKey(this.x, app, step.key, step.repeat ?? 1, sig); }
     if ("scroll" in step) {
       const { direction, pages } = step.scroll;
