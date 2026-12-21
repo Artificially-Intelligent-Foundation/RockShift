@@ -58,7 +58,13 @@ public sealed partial class HudModel
         voice.Start(
             serviceUrl,
             voiceContinuous,
-            onPartial: partial => { Text = Vocabulary.Correct(partial, AppPrefs.Shared.Vocabulary); Early.Heard(Text); Notify(); },
+            onPartial: partial =>
+            {
+                Text = Vocabulary.Correct(partial, AppPrefs.Shared.Vocabulary);
+                SpeechOutput.Shared.BargeIn(partial); // the user talks over spoken feedback: it stops at once
+                Early.Heard(Text); // the service leaves out its own voice (early.js)
+                Notify();
+            },
             onUtterance: utt =>
             {
                 var heard = Vocabulary.Correct(utt, AppPrefs.Shared.Vocabulary).Trim();
@@ -95,18 +101,21 @@ public sealed partial class HudModel
         var checkIntent = voiceChecksIntent;
         var rewrite = AppPrefs.Shared.VoiceRewrite;
         var vocabulary = Vocabulary.Terms(AppPrefs.Shared.Vocabulary);
+        var spoken = SpeechOutput.Shared.RecentLines;
+        SpeechOutput.Shared.BargeIn(heard); // engines without partial results interrupt when the words arrive whole
         var settled = Early.Settle(heard);
         if (!checkIntent)
         {
-            if (rewrite) { ListeningStatus = Loc.Format("Voice_Rewriting", heard); Notify(); }
+            if (!rewrite) { DeliverPushToTalk(heard, settled); return; }
+            ListeningStatus = Loc.Format("Voice_Rewriting", heard);
+            Notify();
             var prev = deliveryChain;
             deliveryChain = Task.Run(async () =>
             {
                 await prev;
                 await settled();
-                if (!rewrite) { dispatcher.TryEnqueue(() => Submit(heard)); return; }
                 var verdict = await client.IntentAsync(heard, rewrite: true, vocabulary: vocabulary, timeoutSeconds: 3);
-                dispatcher.TryEnqueue(() => Submit(verdict?.Text ?? heard));
+                dispatcher.TryEnqueue(() => { if (verdict?.Feedback is bool on) SetVoiceFeedback(on); else Submit(verdict?.Text ?? heard); });
             });
             return;
         }
@@ -118,9 +127,10 @@ public sealed partial class HudModel
         {
             await prevChain;
             await settled();
-            var verdict = await client.IntentAsync(heard, rewrite: rewrite, vocabulary: vocabulary);
+            var verdict = await client.IntentAsync(heard, rewrite: rewrite, vocabulary: vocabulary, spoken: spoken);
             dispatcher.TryEnqueue(() =>
             {
+                if (verdict?.Feedback is bool on) { SetVoiceFeedback(on); return; }
                 if (verdict is { Instruction: false })
                 {
                     ListeningStatus = Loc.Format("Voice_NotForMe", heard);

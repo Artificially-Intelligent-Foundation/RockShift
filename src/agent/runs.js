@@ -29,6 +29,7 @@ import { Reach } from "./reach.js";
 import { EarlyActions } from "./early.js";
 import { preflightFor } from "./preflight.js";
 import { plannerName, needsSignIn, HOSTED_DEFAULT_MODEL } from "./planner-pick.js";
+import { Narrator, briefAnswer } from "./narrate.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
@@ -54,16 +55,24 @@ export class RunManager {
     this.early = new EarlyActions(rt); // "open X" started while the user still speaks (early.js)
     if (!brains.planner && rt?.cfg?.providers) this.plannerUsable(agentSettings(rt));
     if (rt && !rt.onStep) rt.onStep = (ev) => this.publish(ev);
+    this.voiced = []; // [{at, text}]: lines the apps were told to speak lately (speak events, final.spoken)
+    this.narrator = new Narrator((ev) => this.publish(ev), { instructionOf: (id) => this.runs.get(id)?.instruction }); // spoken feedback
   }
 
   publish(e) {
-    const ev = { seq: ++this.seq, ...e };
+    const ev = { seq: ++this.seq, ...e, ...(e.type === "final" && typeof e.text === "string" && { spoken: briefAnswer(e.text) }) };
     this.events.push(ev);
+    const line = ev.type === "speak" ? ev.text : ev.type === "final" ? ev.spoken : null;
+    if (typeof line === "string" && line.trim()) { this.voiced.push({ at: Date.now(), text: line }); this.voiced.splice(0, this.voiced.length - 6); }
     if (this.events.length > KEEP_EVENTS) this.events.splice(0, this.events.length - KEEP_EVENTS);
     for (const s of this.subs) s(ev);
+    this.narrator?.observe(ev);
     if (e.source === "mcp") this.rt.log?.(`mcp-step ${e.agent ?? "unknown"} ${e.action ?? "step"}`);
     else this.rt.log?.(`agent ${e.run_id} ${e.type}${e.state ? ` ${e.state}` : ""}${e.name ? ` ${e.name}` : ""}`);
   }
+
+  /** What the apps may be saying aloud now: lines published in the last `ms` (voicecmd.js isEcho). */
+  voicedLately(ms = 15_000) { const since = Date.now() - ms; return this.voiced.filter((v) => v.at >= since).map((v) => v.text); }
 
   // Events after seq `after` (all kept events when undefined), then live ones until unsubscribed.
   subscribe(fn, after) {

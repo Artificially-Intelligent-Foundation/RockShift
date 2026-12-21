@@ -91,6 +91,7 @@ public sealed partial class HudModel : IDisposable
         var instruction = (said ?? Text).Trim();
         if (instruction.Length == 0) return;
         if (said is null) Text = "";
+        NoteTurn(voice: said is not null);
         if (RecallReply(instruction, spoken: said is not null)) return;
         switch (Mode)
         {
