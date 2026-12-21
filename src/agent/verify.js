@@ -13,8 +13,13 @@
 // times); still NOT DONE, the run ends as not done with that reason instead of the model's claim.
 // An answer after NOT DONE that changed nothing is judged again (or ends the run as not done): the
 // planner repeating its claim never overrules a verdict.
+// A request to change something that ends with nothing changed is checked too (idle.js): asked to
+// delete duplicate photos, runs answered "no obvious duplicates" over a library holding two identical
+// pictures, and one answered so without opening Photos at all (2026-12-21). Such an answer is sent
+// back to look first, then to look at a screenshot, and then gets a verdict on that screenshot.
 import { highRiskText } from "../executor/highrisk.js";
 import { judgeMessages, parseVerdict } from "./judge.js";
+import { IdleCheck } from "./idle.js";
 import { webStuck, WEB_PUSH, LOOK_AGAIN } from "./webcheck.js";
 
 const CHANGES = new Set(["click", "type_text", "press_key", "scroll", "draw"]);
@@ -52,10 +57,12 @@ export const judgeOf = (run, signal) => (run.judge && !run.stateful ? { brain: r
 
 export class Verifier {
   // actFirst: send an answer back once when the run opened an app but acted in none (live planners, loop.js).
+  // said: the user's words of this run (AgentRun.said, kept current by steers), as a function.
   constructor({ enabled = true, actFirst = false, said = () => [] } = {}) {
     this.enabled = enabled;
     this.said = said; // the user's words of the run (webcheck.js)
     this.actFirst = actFirst;
+    this.idle = new IdleCheck(said);
     this.opened = new Map(); // lowercased app -> the name the model used: apps opened or observed (OPENS, CHECKS)
     this.acted = false; // any app was changed in this run
     this.launched = null; // the app the last open_app started in the background, until it is brought up or quit (front.js)
@@ -96,7 +103,9 @@ export class Verifier {
     if (stuck?.fresh) { if (!this.freshAsked && tools.some((t) => t.function?.name === "observe")) { this.freshAsked = true; return { push: LOOK_AGAIN(stuck.fresh) }; } }
     else if (stuck && !this.webAsked) { this.webAsked = true; return { push: WEB_PUSH(stuck.en) }; }
     else if (stuck) return { end: notDone(notDone("", said).startsWith("未") ? stuck.zh : stuck.en, said) }; // the user's language
-    if (!this.enabled || !judge?.brain || (!this.changed && !this.rejected)) return null;
+    const idle = this.enabled && !this.acted && !this.rejected ? this.idle.review(this, tools, judge) : null;
+    if (idle?.push) return idle;
+    if (!this.enabled || !judge?.brain || (!this.changed && !this.rejected && !idle?.judge)) return null;
     if (this.verdicts >= MAX_VERDICTS) return this.rejected ? { end: notDone(this.rejected, judge.said) } : null;
     this.verdicts++;
     this.changed = false;
