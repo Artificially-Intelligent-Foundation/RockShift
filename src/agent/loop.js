@@ -25,6 +25,7 @@ import { observeApp } from "../screentext.js";
 import { laneOf } from "../tools.js";
 import { canvasNote } from "../canvas.js";
 import { runBilling, retryStatus } from "./receipts.js";
+import { showOpened } from "./front.js";
 
 const KEEP = { reset: false };
 // The built-in agent is one owner of the element indices it reads (tools.js Runtime.run).
@@ -148,9 +149,7 @@ export class AgentRun {
       // apps overlap. A call outside the app lanes (open_app) waits for all before it, and all after wait for it.
       let barrier = Promise.resolve();
       const onApp = new Map(); // app -> its last call this turn
-      let r = null;
-      let err = null;
-      let thinking = false;
+      let r = null, err = null, thinking = false;
       try {
         await this.video?.flush();
         r = await this.brain.turn({
@@ -190,7 +189,7 @@ export class AgentRun {
       const back = !results.length && r.text ? await this.verifier.review(this.tools(), judgeOf(this, signal), r.text, this.video?.seenAt) : null;
       if (back?.push) { t.push({ role: "user", content: back.push }, { kind: "verify", run: this.id }); this.status("planning", "verifying"); continue; }
       if (back?.end) return this.finish(false, back.end, "error", "not verified");
-      if (!results.length) return this.finish(!!r.text, r.text || "The model gave no answer.");
+      if (!results.length) { if (r.text) await showOpened(this); return this.finish(!!r.text, r.text || "The model gave no answer."); } // "open X" only: X comes up (#59)
     }
   }
 
