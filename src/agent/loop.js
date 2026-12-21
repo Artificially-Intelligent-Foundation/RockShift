@@ -19,7 +19,7 @@ import { videoFor } from "./video.js";
 import { Thread, withContext } from "./thread.js";
 import { limitsFor, shrinkOn413 } from "./projection.js";
 import { Shots, quotesPixels } from "./shots.js";
-import { Verifier, highRiskStop, judgeOf } from "./verify.js";
+import { Verifier, highRiskStop, judgeOf, notDoneClaim } from "./verify.js";
 import { record } from "./record.js";
 import { Budget, wrapUp } from "./budget.js";
 import { observeApp } from "../screentext.js";
@@ -45,7 +45,7 @@ export class AgentRun {
   // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
   constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", only = null, gate = null, verify = true, screen = null, judge = false, preflight = null, fallback = null }) {
     // fallback: moves the run to the cloud model when the picked planner fails (fallback.js).
-    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent, only, gate, screen, judge, preflight, fallback });
+    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent, only, gate, screen, judge, preflight, fallback }); if (brain) brain.task = id; // hosted calls name their task (refund.js)
     this.thread = thread ?? new Thread();
     this.threadId = this.thread.id;
     this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
@@ -102,7 +102,7 @@ export class AgentRun {
     this.endMessage = message; // classified into an error code by the usage log, never sent
     const final = { type: "final", ok, text, ...(this.code && { code: this.code }), ...this.fallback?.final(), turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent, video_streamed: this.video.streamed }), ...(usage && { usage }) };
     // A run that had trouble says what its failed calls cost, from the server's receipts (receipts.js).
-    this.settled = runBilling(this, ok || state === "stopped").catch(() => null).then((billing) => { this.emit({ ...final, ...(billing && { billing }) }); this.status(state, message); });
+    this.settled = runBilling(this, ok || state === "stopped", { refund: !String(message ?? "").startsWith("paused") }).catch(() => null).then((billing) => { this.emit({ ...final, ...(billing && { billing }) }); this.status(state, message); });
     return this.result;
   }
 
@@ -189,7 +189,7 @@ export class AgentRun {
       const back = !results.length && r.text ? await this.verifier.review(this.tools(), judgeOf(this, signal), r.text, this.video?.seenAt) : null;
       if (back?.push) { t.push({ role: "user", content: back.push }, { kind: "verify", run: this.id }); this.status("planning", "verifying"); continue; }
       if (back?.end) return this.finish(false, back.end, "error", "not verified");
-      if (!results.length) { if (r.text) await showOpened(this); return this.finish(!!r.text, r.text || "The model gave no answer."); } // "open X" only: X comes up (#59)
+      if (!results.length) { if (r.text) await showOpened(this); const own = notDoneClaim(r.text, [this.instruction]); return own ? this.finish(false, own, "error", "said not done") : this.finish(!!r.text, r.text || "The model gave no answer."); } // #59; a "NOT DONE:" answer ends unfinished
     }
   }
 
