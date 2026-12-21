@@ -3,6 +3,16 @@
 What's new in each OpenSkydive release, newest first. Downloads and checksums are on
 [GitHub Releases](https://github.com/Mars-CRM-Agent/OpenSkydive/releases) and https://openskydive.bot.
 
+## [v0.1.34](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.34) - 2026-12-21
+
+### Fixed
+
+- Asking OpenSkydive to just open an app ("open Calculator") now brings that app to the front instead of starting it hidden behind your current window. Requests that work inside an app still run in the background as before. (#59)
+
+### Changes
+
+- The page you return to after signing in to your OpenSkydive account now shows the same animated scene as the app's welcome screen.
+
 ## [v0.1.33](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/tag/v0.1.33) - 2026-12-20
 
 ### What's New
