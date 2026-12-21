@@ -56,7 +56,7 @@ public sealed partial class HudWindow : IDisposable
         Model = new HudModel(window.DispatcherQueue, serviceUrl);
         companion = new CursorCompanion(window.DispatcherQueue);
         runBadge = new RunBadge(Model, () => Show(takeKey: true), () => visible, BarFramePx);
-        outputFloat = new OutputFloat(Model, BarFramePx);
+        outputFloat = new OutputFloat(Model, BarFramePx, () => visible);
         view = new HudView(Model, board, onOpenSettings ?? (() => { }), ResizeForContent);
         Model.OpenAccount = () => { VoiceMenuCard.RequestAccountPane(); onOpenSettings?.Invoke(); };
         Model.OpenSetup = onOpenSetup; Model.OpenSettings = onOpenSettings;
@@ -144,6 +144,7 @@ public sealed partial class HudWindow : IDisposable
         MarkShown();
         flight.Launch(placedX, placedY, flightW, flightH);
         runBadge.Sync();
+        outputFloat.BarChanged();
         var cli = Environment.GetCommandLineArgs();
         if (cli.Any(a => a.Equals("--agent-menu-open", StringComparison.OrdinalIgnoreCase)))
             view.SetAgentMenuOpen(true);
@@ -163,6 +164,7 @@ public sealed partial class HudWindow : IDisposable
             HudWin32.ShowWindow(hwnd, HudWin32.SW_HIDE);
             RestorePreviousForeground();
             runBadge.Sync();
+            outputFloat.BarChanged();
             CreditsWatch.BarClosed();
         });
     }
