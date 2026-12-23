@@ -1,0 +1,12 @@
+{
+  "name": "rockshift",
+  "version": "0.1.35",
+  "description": "Desktop computer use with configurable models and action review.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "rockshift": "bin/openskydive.js", "openskydive": "bin/openskydive.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node test/run.js", "check:readme": "node --test test/readme-i18n.test.js", "bench": "node bench/public.js", "serve": "node bin/openskydive.js serve", "doctor": "node bin/openskydive.js doctor" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.2" },
+  "files": ["bin", "src", "skills", "docs/product", "README.md", "LICENSE", "NOTICE.md"]
+}

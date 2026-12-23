@@ -1,0 +1,332 @@
+import { setTimeout as waitForCursor } from "node:timers/promises";
+import { CODEX_BUNDLE, withApprovedCodexInput } from "../executor/highrisk.js";
+// One agent run: plan with a streaming brain, execute each tool call as soon as it is complete,
+// feed results back, repeat until the model answers without a tool call. Interrupts:
+//   steer(text)  aborts the model stream and the running step, then replans with the new message
+//   stop()       aborts and ends the run
+// A run works on a thread (thread.js): its messages join the thread's append-only log, and each
+// request is a projection of that log (projection.js). Every action goes through Runtime.run,
+// so runs and MCP clients share its per-app lanes (lanes.js): the tool calls of one turn on
+// different apps run at the same time, those on one app in order, and the turn ends with one
+// reset per app it touched.
+import { resizeBar, wantsResize } from "./bar.js";
+import { changeSettings, wantsAppSettings } from "./appsettings.js";
+import { lookupProductDocs } from "./product-docs.js";
+import { SYSTEM_PROMPT, laneApp, notOpened, toPlan, openApp, openWeb, openSettings, toolsFor, wantsDraw, wantsFront, wantsQuit, wantsSettings } from "./tools.js";
+import { resolveStep } from "../step.js";
+import { stepNote } from "../action-result.js";
+import { DEFAULT_CONTEXT_TOKENS } from "../config.js";
+import { RealtimeBrain } from "./realtime.js";
+import { videoFor } from "./video.js";
+import { Thread, withContext } from "./thread.js";
+import { limitsFor, shrinkOn413 } from "./projection.js";
+import { Shots, FAST_SHOT_WIDTH, quotesPixels } from "./shots.js";
+import { Verifier, highRiskStop, judgeOf, notDoneClaim } from "./verify.js";
+import { record } from "./record.js";
+import { Budget, wrapUp } from "./budget.js";
+import { observeApp } from "../screentext.js";
+import { laneOf } from "../tools.js";
+import { canvasNote } from "../canvas.js";
+import { retryStatus } from "./receipts.js";
+import { showOpened } from "./front.js";
+
+const KEEP = { reset: false };
+// The built-in agent is one owner of the element indices it reads (tools.js Runtime.run).
+const OWNER = "openskydive:agent";
+const STOPPED = "(Stopped by the user before finishing.)";
+// Tools the user must have asked for in words: [asked(messages), the refusal otherwise].
+const GUARDS = {
+  activate_app: [wantsFront, "the user did not ask to bring an app to the front; operate it in the background"],
+  open_settings: [wantsSettings, "the user did not ask for settings"],
+  quit_app: [wantsQuit, "the user did not ask to close or quit an app"],
+  resize_bar: [wantsResize, "the user did not ask to resize the command bar"],
+  change_settings: [wantsAppSettings, "the user did not ask to change OpenSkydive's settings"],
+};
+
+export class AgentRun {
+  // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
+  constructor({ id, instruction, brain, rt, emit, maxTurns = Infinity, fast = false, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", only = null, gate = null, cursorArrival = null, reviewCodex = null, verify = true, screen = null, judge = false, preflight = null, fallback = null }) {
+    // fallback: moves the run to the cloud model when the picked planner fails (fallback.js).
+    Object.assign(this, { id, instruction, brain, rt, maxTurns, fast, system, context, canDraw, drawing, agent, only, gate, cursorArrival, reviewCodex, screen, judge, preflight, fallback }); if (brain) brain.task = id; // hosted calls name their task (refund.js)
+    this.thread = thread ?? new Thread();
+    this.threadId = this.thread.id;
+    this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
+    // A realtime session is stateful and indexes what it was sent: it gets the raw messages of
+    // this run (append-only), with the thread's observations in its system prompt.
+    this.stateful = brain instanceof RealtimeBrain || brain?.stateful === true;
+    this.emit = (e) => emit({ ...e, run_id: id, t: Date.now() });
+    this.said = [instruction]; // the user's own words in this run (no context lines)
+    this.inbox = [];
+    this.stopped = false;
+    this.ctl = null;
+    this.seen = new Map(); // app -> last AX state shown to the model
+    this.latest = new Map(); // app -> newest AX state read, for naming element targets
+    this.stats = { turns: 0, tool_calls: 0, model_ms: 0, started: Date.now() };
+    this.appsUsed = new Set(); // apps it acted on, for the usage log
+    this.shots = new Shots({ norm: brain.convention === "norm1000yx", ...(fast && { maxWidth: FAST_SHOT_WIDTH, quality: 60 }) }); // screenshots as the model sees them, and its pixels mapped back (shots.js)
+    // No answer before a look at what changed; a live planner also not before acting in the app it opened (verify.js).
+    this.verifier = new Verifier({ enabled: verify, actFirst: this.stateful, said: () => this.said });
+  }
+
+  // Start once `after` (the previous run on this thread) has settled: the log is touched by one
+  // run at a time.
+  start(after) {
+    this.done = (async () => { if (after) await after.catch(() => {}); return this.loop(); })()
+      // A hosted live session refused for its plan (realtime.js closeError) ends like any task without a plan.
+      .catch((e) => { if (e.code === "no_plan" || e.code === "free_used") this.code = e.code; return this.finish(false, e.code === "free_used" ? e.message : `Error: ${e.message}`, "error", e.message); })
+      .then(async (r) => { await this.settled; return r; }); // the final event, with the server's receipts, is out
+    return this.done;
+  }
+
+  steer(text, context) {
+    this.said.push(text);
+    this.inbox.push(withContext(text, context));
+    this.emit({ type: "status", state: "planning", message: "steered" });
+    this.ctl?.abort(new Error("steered"));
+  }
+
+  stop() { this.stopped = true; this.ctl?.abort(new Error("stopped")); }
+  status(state, message) { this.emit({ type: "status", state, ...(message && { message }) }); }
+
+  finish(ok, text, state = ok ? "done" : "error", message) {
+    if (this.result) return this.result;
+    if (this.video) { this.stats.video_frames = this.video.sent; this.video.stop().catch(() => {}); }
+    this.brain.close?.(); // a realtime brain holds a session per run
+    const t = this.thread;
+    if (this.runStart !== undefined) t.push({ role: "assistant", content: state === "stopped" ? STOPPED : text }, { kind: "answer", run: this.id });
+    t.busy = false;
+    t.lastActive = Date.now();
+    const ms = Date.now() - this.stats.started;
+    // Token use of the run's model calls (planner, wrap-up, judge): a chat brain's counts its requests, a realtime one its turns.
+    const u = this.brain?.usage;
+    const usage = u?.turns || u?.requests ? { ...u } : null;
+    this.result = { ok, text, state, ...(this.code && { code: this.code }), ...this.stats, ms, ...(usage && { usage }) };
+    this.endMessage = message; // classified into an error code by the usage log, never sent
+    const final = { type: "final", ok, text, ...(this.code && { code: this.code }), ...this.fallback?.final(), turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent, video_streamed: this.video.streamed }), ...(usage && { usage }) };
+    this.settled = Promise.resolve().then(() => { this.emit(final); this.status(state, message); });
+    return this.result;
+  }
+
+  // Drop what a finished run no longer needs; its messages live on in the thread.
+  release() { this.seen.clear(); this.latest.clear(); this.inbox = []; this.thread = null; }
+
+  // The request for this turn.
+  view() {
+    const t = this.thread;
+    if (this.stateful) return [{ role: "system", content: this.system + t.memoryBlock() }, ...t.log.slice(this.runStart)];
+    t.prune(this.system, this.limits);
+    return t.project(this.system);
+  }
+
+  async loop() {
+    const t = this.thread;
+    t.busy = true;
+    t.lastActive = Date.now();
+    t.activate();
+    this.runStart = t.log.length;
+    if (this.preflight) {
+      const c = await this.preflight().catch((e) => ({ ok: false, code: "not_ready", message: e.message }));
+      if (c?.ok === false) { this.code = c.code ?? "not_ready"; return this.finish(false, c.message || "OpenSkydive is not ready yet.", "error", c.message); }
+    }
+    this.video = videoFor(this.brain, this.rt); // live frames of the app being worked on (video.js)
+    const seen = this.screen ? await this.screen().catch(() => "") : "";
+    t.push({ role: "user", content: (seen ? `${seen}\n` : "") + withContext(this.instruction, this.context) }, { kind: "instruction", run: this.id });
+    this.status("planning");
+    const budget = new Budget(this.maxTurns);
+    for (let turn = 1; ; turn++) {
+      if (this.stopped) return this.finish(false, "Stopped.", "stopped");
+      if (this.inbox.length) budget.reset();
+      while (this.inbox.length) t.push({ role: "user", content: this.inbox.shift() }, { kind: "steer", run: this.id });
+      if (budget.stalled() || !budget.take()) {
+        const end = await this.pause(budget);
+        if (end) return end;
+        continue; // steered while wrapping up: the steer starts a fresh budget
+      }
+      this.ctl = new AbortController();
+      const signal = this.ctl.signal;
+      if (turn > 1) this.status("planning");
+      const execs = [];
+      // Calls on one app run in order (a steer cancels the ones still waiting); calls on different
+      // apps overlap. A call outside the app lanes (open_app) waits for all before it, and all after wait for it.
+      let barrier = Promise.resolve();
+      const onApp = new Map(); // app -> its last call this turn
+      let r = null, err = null, thinking = false;
+      try {
+        await this.video?.flush();
+        r = await this.brain.turn({
+          messages: this.view(), tools: this.tools(), signal,
+          onThought: () => { if (!thinking) { thinking = true; this.status("thinking"); } },
+          onText: (delta) => this.emit({ type: "text", delta }),
+          onRetry: (r) => this.status(...retryStatus(r)),
+          onToolCall: (call) => {
+            const app = laneApp(call)?.toLowerCase();
+            const prior = app ? onApp.get(app) : null;
+            const after = app ? Promise.all([barrier, prior]) : Promise.all(execs);
+            const slot = execs.length; // the turn's second call on gets its own cursor
+            const p = after.then(([, previous]) => {
+              if (app && previous && (previous.blockedByWait || (previous.call?.function?.name === "wait_for" && !previous.text?.startsWith("ok:")))) {
+                if (call.function.name === "observe") return this.exec(call, signal, slot).then((result) => ({ ...result, blockedByWait: true }));
+                return { call, app, text: "cancelled: the preceding wait condition was not met; observe before acting", blockedByWait: true };
+              }
+              return this.exec(call, signal, slot);
+            });
+            execs.push(p);
+            if (app) onApp.set(app, p);
+            else barrier = p;
+          },
+        });
+      } catch (e) { err = e; }
+      const results = await Promise.all(execs);
+      // One reset per app the turn touched, each in its lane (a runtime without lanes resets once).
+      if (results.length) await (this.rt.endTurn ? this.rt.endTurn(results.map((x) => x.app)) : this.rt.run(async () => {}));
+      this.stats.turns++; this.stats.tool_calls += results.length;
+      if (r) this.stats.model_ms += r.ms;
+      this.emit({ type: "turn", n: turn, ms: r?.ms ?? null, first_token_ms: r?.firstTokenMs ?? null, tool_calls: results.map((x) => x.call.function.name), interrupted: signal.aborted });
+      if (results.length) record(t, r?.text ?? "", results, this.seen, this.id);
+      if (err && !signal.aborted) { if (shrinkOn413(err, t, this.rt.log) || this.fallback?.take(err, this)) continue; throw err; }
+      if (signal.aborted) continue;
+      budget.settle(results);
+      this.verifier.note(results);
+      const risky = highRiskStop(results, this.said); if (risky) return this.finish(false, risky, "error", "high-risk app"); // never driven: say why
+      if (!results.length && !r.text && !this.nudged) {
+        // An empty reply is neither an action nor an answer: ask once more.
+        this.nudged = true;
+        t.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." }, { kind: "nudge", run: this.id });
+        continue;
+      }
+      const back = !results.length && r.text ? await this.verifier.review(this.tools(), judgeOf(this, signal), r.text, this.video?.seenAt) : null;
+      if (back?.push) { t.push({ role: "user", content: back.push }, { kind: "verify", run: this.id }); this.status("planning", "verifying"); continue; }
+      if (back?.end) return this.finish(false, back.end, "error", "not verified");
+      if (!results.length) { if (r.text) await showOpened(this); const own = notDoneClaim(r.text, [this.instruction]); return own ? this.finish(false, own, "error", "said not done") : this.finish(!!r.text, r.text || "The model gave no answer."); } // #59; a "NOT DONE:" answer ends unfinished
+    }
+  }
+
+  // The budget ran out: one more request, without acting, for a progress report the user can
+  // continue from. Returns the result, or null when a steer arrived meanwhile.
+  async pause(budget) {
+    const why = budget.reason();
+    this.status("planning", "wrapping up");
+    this.ctl = new AbortController();
+    const signal = this.ctl.signal;
+    let text = "";
+    try {
+      const r = await this.brain.turn({
+        messages: [...this.view(), wrapUp(why)], tools: this.tools(), toolChoice: "none", signal,
+        onText: (delta) => this.emit({ type: "text", delta }), onToolCall: () => {},
+      });
+      this.stats.turns++;
+      this.stats.model_ms += r.ms ?? 0;
+      text = (r.text ?? "").trim();
+    } catch (e) {
+      if (!signal.aborted) this.rt.log?.(`agent: wrap-up failed: ${e.message}`);
+    }
+    if (this.stopped) return this.finish(false, "Stopped.", "stopped");
+    if (this.inbox.length) return null;
+    return this.finish(false, text || `Paused: ${why}. Reply "continue" to resume.`, "error", `paused: ${why}`);
+  }
+
+  saidMessages() { return this.said.map((content) => ({ role: "user", content })); }
+
+  tools() {
+    const all = toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing, canQuit: !!this.rt.engine?.x?.canQuit });
+    return this.shots.tools(this.only ? all.filter((t) => this.only.has(t.function.name)) : all);
+  }
+
+  // Run one tool call; never throws (errors go back to the model as the tool result).
+  async exec(call, signal, slot = 0) {
+    const name = call.function.name;
+    if (signal.aborted) return { call, text: "cancelled: the user interrupted before this ran" };
+    let args;
+    try { args = this.shots.toFrame(name, JSON.parse(call.function.arguments || "{}")); } catch { return { call, text: "error: arguments are not valid JSON" }; }
+    if (name === "drag" && !this.shots.sizes.has(String(args.app ?? "").toLowerCase())) return { call, text: "error: observe this app with screenshot true before dragging" };
+    const guard = GUARDS[name];
+    const p = guard && !guard[0](this.saidMessages()) ? { error: guard[1] } : toPlan(name, args, { fast: this.fast });
+    const codex = this.reviewCodex && p.plan && ["click", "drag", "type_text", "press_key", "scroll"].includes(name)
+      && ["codex", CODEX_BUNDLE].includes(String(p.plan.app).trim().toLowerCase());
+    const denied = p.error ? null : await this.gate?.(name === "select_menu" ? "click" : name, name === "select_menu" ? { app: args.app, description: args.item, approval_summary: args.approval_summary } : args, signal);
+    if (codex) p.plan.app = CODEX_BUNDLE;
+    if (signal.aborted) return { call, text: "cancelled: the user interrupted before this ran" };
+    this.emit({ type: "tool", name, args, state: "started" });
+    this.status("acting", name);
+    const t0 = Date.now();
+    let out;
+    try {
+      if (p.error || denied) out = { text: `error: ${p.error || denied}` };
+      else if (p.annotation) { this.emit({ type: "annotation", ...p.annotation }); out = { text: "ok: annotation updated" }; }
+      else if (p.menu) {
+        const result = await this.rt.run(() => this.rt.engine.x.op("menu_select", p.menu), { ...KEEP, app: p.menu.app, owner: OWNER, label: `OpenSkydive menu ${p.menu.app}` });
+        out = { app: p.menu.app, text: `ok: selected ${result.chosen}` };
+      }
+      else if (p.web) out = { app: p.open, text: await this.rt.run(() => openWeb(p.open, p.web, { x: this.rt.engine?.x }), { ...KEEP, exclusive: true, label: `OpenSkydive open_app ${p.open} ${p.web.url} (foreground)` }) }; // weblink.js
+      else if (p.open) {
+        // The front is one for the whole host: bringing an app up waits for any drawing and runs alone.
+        const opened = await this.rt.run(() => openApp(p.open, { front: p.front, file: p.file }), { ...KEEP, ...(p.front ? { exclusive: true } : { app: p.open }), label: `OpenSkydive ${name} ${p.open}` });
+        // Opened by name after its bundle id was unknown (darwin.js openApp): say which name to use.
+        const as = typeof opened === "string" && opened !== p.open ? `${opened} (no installed app has the id ${p.open}; call it "${opened}" from now on)` : p.open;
+        const appName = typeof opened === "string" ? opened : p.open;
+        if (p.file) await new Promise((r) => setTimeout(r, 300));
+        const read = await this.rt.engine?.x?.ax?.(appName).catch((e) => ({ missing: notOpened(appName, e) })), state = typeof read === "string" ? read : null; // #21
+        out = read?.missing ? { text: read.missing } : { ...(state && { app: appName, state }), text: p.file ? `ok: opened ${p.file} in ${as} (in the background)` : (p.front ? `ok: ${as} is now the front app` : `ok: ${as} is running in the background`) };
+      }
+      else if (p.settings) {
+        await this.rt.run(() => openSettings(), { ...KEEP, exclusive: true, label: "OpenSkydive open_settings" });
+        out = { text: "ok: OpenSkydive Settings is open in front of the user" };
+      }
+      else if (p.bar) out = { text: await resizeBar(p.bar) };
+      else if (p.appSettings) out = { text: await changeSettings(p.appSettings) };
+      else if (p.productDocs) out = { text: lookupProductDocs(p.productDocs) };
+      else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), { ...KEEP, app: p.observe.app, owner: OWNER, label: `OpenSkydive observe ${p.observe.app}` });
+      else out = await this.rt.run(() => {
+        const perform = () => this.plan(p.plan, signal, slot);
+        return codex ? withApprovedCodexInput(perform) : perform();
+      }, { ...KEEP, ...laneOf("act", p.plan), owner: OWNER, label: `OpenSkydive ${name} ${p.plan.app}` });
+    } catch (e) {
+      out = { text: `error: ${e.message}` };
+    }
+    if (name === "wait_for" && out.failed?.error?.startsWith("condition ") && out.failed.error.includes(" not met in ")) {
+      out.text = `pending: ${out.failed.error}. Observe the current screen before deciding what to do next.`;
+    }
+    if (out.state) this.latest.set(out.app, out.state);
+    const ok = !out.text.startsWith("error") && !out.text.startsWith("failed");
+    if (ok && out.app) this.video?.watch(out.app);
+    const tool = p.observe ? "observe" : p.open ? "open_app" : p.plan ? "act" : null;
+    if (tool) {
+      const app = p.observe?.app ?? p.plan?.app ?? p.open;
+      this.appsUsed.add(app);
+      this.rt.usage?.action({ tool, app, steps: p.plan?.steps, ok, failed: out.failed, error: ok ? null : out.text, at: t0, ms: Date.now() - t0, client: "agent" });
+    }
+    this.emit({ type: "tool", name, state: ok ? "done" : "failed", ms: Date.now() - t0, note: out.text.slice(0, 300) });
+    return { call, ...out };
+  }
+
+  async observe({ app, screenshot }) {
+    const { text, png } = await observeApp(this.rt.engine.x, { app, screenshot });
+    const image = await this.shots.fit(app, png, { keepSize: quotesPixels(text) });
+    // A picture to draw: where the canvas is, in the pixels of the screenshot the planner sees (canvas.js).
+    const canvas = png && this.canDraw && (this.drawing || wantsDraw(this.saidMessages())) ? canvasNote(png, this.shots.scaleOf(app)) : "";
+    return { app, text: `ok: state of ${app} follows`, state: canvas ? `${text}\n\n${canvas}` : text, image };
+  }
+
+  async plan(plan, signal, slot = 0) {
+    const res = await this.rt.engine.plan(plan, { signal, onStep: (s) => this.onStep(s, slot, signal) });
+    const notes = res.events.map(stepNote).join("; ");
+    const text = res.ok ? `ok: ${notes} (${res.total_ms} ms)` : `failed: ${res.failed.error}`;
+    return { app: plan.app, text, state: res.state, image: await this.shots.fit(plan.app, res.image), failed: res.failed };
+  }
+
+  // Step event for the HUD, with the target in global screen points and the planner's agent name.
+  // Calls after the first in a turn may run at the same time, so each shows its own cursor.
+  async onStep(step, slot = 0, signal) {
+    const ev = await resolveStep(this.rt.engine.x, this.latest.get(step.app), step);
+    const click = !!ev.point && step.action === "click";
+    const arrival = click ? this.cursorArrival?.wait(this.id, signal) : null;
+    this.emit({ ...ev, ...(arrival && { cursor_id: arrival.id }), agent: slot ? `${this.agent} ${slot + 1}` : this.agent, agent_id: `planner:${this.agent}${slot ? `#${slot + 1}` : ""}` });
+    // Give the visible marker time to reach a resolved click target before the input executes.
+    if (arrival) await arrival.done;
+    else if (click) {
+      await waitForCursor(520, undefined, { signal }).catch((error) => {
+        if (error.name !== "AbortError") throw error;
+      });
+    }
+  }
+}

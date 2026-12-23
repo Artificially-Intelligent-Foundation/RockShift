@@ -1,0 +1,151 @@
+// HTTP routes of the built-in agent, for the HUD:
+//   POST /agent        {instruction, provider?, max_turns?, context?, thread?} -> {run_id, thread_id}
+//                      thread "continue" (default) joins the current thread unless it has been idle
+//                      for 15 min; "new" starts one. A run in progress is stopped first.
+//   POST /agent/steer  {run_id?, text, context?}            -> {run_id, thread_id}  (a finished run
+//                      continues: the text starts a new run on the same thread)
+//   POST /agent/stop   {run_id?}                            -> {run_id, stopped}
+//   POST /agent/intent {text, rewrite?, vocabulary?}        -> {instruction, reason, by, text?}  (is a
+//                      voice take meant for the agent? with rewrite, also the take cleaned up; never starts a run)
+//                      spoken?: [what the app said aloud lately]: a take that is its echo is left out (by "echo");
+//                      "别说话了"-style commands answer {by: "command", voice_feedback} (voicecmd.js);
+//                      commands_only: only that check, no model (push-to-talk)
+//   GET  /events speak events {type: "speak", run_id, kind, text, lang} and final.spoken: narrate.js
+//   POST /agent/early  {take, text, drop?}                 -> {app}  (a voice take's text so far: an "open X" at its head
+//                      is started now, before the take ends; drop takes the action back: early.js); a text that is
+//                      the apps' own spoken feedback of the last 15 s is left out ({app: null, echo: true})
+//   POST /agent/memory/reset {}                             -> {reset: true}  (clears agent-memory.json,
+//                      the thread and its observations)
+//   GET  /agent/thread  -> {thread_id, observations, current_task, raw_messages (count), observed_until, ...}
+//   context: what the HUD saw when the user started speaking or typing, every field optional:
+//     {pointer: {x, y}, app, app_name, window_title, element: {role, label, value}} (screen points,
+//     top-left origin on the main display); rendered as one line before the user's words.
+//   POST /agent/task   {instruction, apps, max_turns?, max_seconds?, approve?, approval_seconds?} -> {run_id}
+//                      a task from another app (tasks.js, docs/agent-task.md): 409 while any run is in progress
+//   GET  /agent/task?run_id=  -> {run_id, state, text, turns, pending: [approval], steps}
+//   POST /agent/task/approve {run_id, approval_id, allow, reason?} -> {run_id, approval_id, allow}
+//   WS   /agent/audio  raw microphone audio (PCM16, 16 kHz) straight to the executing agent: audio.js
+//   GET  /events       SSE; each `data:` line is one JSON event with `type` and `run_id`.
+//                      Replays kept events after Last-Event-ID (or ?after=); without one, replays the
+//                      events of ?run_id= or of the run in progress, so a HUD that subscribes just
+//                      after POST /agent misses nothing. Then streams live, with a ping every 15 s.
+// A run that would plan on a hosted model while the macOS helper lacks Accessibility or Screen Recording is
+// refused before any model call: 409 {error, code: "permission", missing: [...]} (permgate.js).
+// These endpoints drive the desktop, so browsers are refused: any request with an Origin header,
+// and POSTs that are not application/json (no CORS-simple form posts).
+
+import { assertCanRun } from "./permgate.js";
+import { agentSettings } from "./settings.js";
+import { isEcho, preVerdict } from "./voicecmd.js";
+
+const json = (res, code, v) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(v)); };
+
+async function readJson(req) {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const s = Buffer.concat(chunks).toString("utf8");
+  return s ? JSON.parse(s) : {};
+}
+
+export async function agentRoute(req, res, url, runs) {
+  if (req.headers.origin) return json(res, 403, { error: "browser requests are not accepted" });
+  if (req.method === "GET" && url.pathname === "/events") return events(req, res, url, runs);
+  if (req.method === "GET" && url.pathname === "/agent/thread") return json(res, 200, runs.threadInfo());
+  if (req.method === "GET" && url.pathname === "/agent/decider") return json(res, 200, runs.deciderInfo());
+  if (req.method === "GET" && url.pathname === "/agent/approvals") return json(res, 200, { pending: runs.approvals.list(url.searchParams.get("run_id")) });
+  if (req.method === "GET" && url.pathname === "/agent/task") {
+    const task = runs.tasks.read(url.searchParams.get("run_id"));
+    return task ? json(res, 200, task) : json(res, 404, { error: "no such task" });
+  }
+  if (req.method !== "POST") return json(res, 405, { error: "method not allowed" });
+  if (!/^application\/json\b/i.test(req.headers["content-type"] ?? "")) return json(res, 415, { error: "content-type must be application/json" });
+  let body;
+  try { body = await readJson(req); } catch { return json(res, 400, { error: "body is not JSON" }); }
+  try {
+    if (url.pathname === "/agent") {
+      if (body.thread !== undefined && body.thread !== "continue" && body.thread !== "new") throw new Error('thread must be "continue" or "new"');
+      await assertCanRun(runs, body.provider);
+      const run = runs.start(body.instruction, { provider: body.provider, maxTurns: body.max_turns, context: body.context, thread: body.thread });
+      return json(res, 200, { run_id: run.id, thread_id: run.threadId });
+    }
+    if (url.pathname === "/agent/task") {
+      const client = String(req.headers["x-openskydive-client"] ?? "").trim().slice(0, 60) || "another app";
+      await assertCanRun(runs);
+      const run = runs.tasks.start(body, client);
+      return json(res, 200, { run_id: run.id });
+    }
+    if (url.pathname === "/agent/cursor-arrived") {
+      const arrived = runs.cursorArrival?.arrive(body.run_id, body.cursor_id) ?? false;
+      return json(res, arrived ? 200 : 404, { arrived });
+    }
+    if (url.pathname === "/agent/approve") {
+      const done = runs.approvals.answer(body);
+      return done ? json(res, 200, done) : json(res, 404, { error: "no such approval" });
+    }
+    if (url.pathname === "/agent/task/approve") {
+      const done = runs.tasks.approve(body);
+      return done ? json(res, 200, done) : json(res, 404, { error: "no such approval" });
+    }
+    if (url.pathname === "/agent/steer") {
+      await assertCanRun(runs, runs.runs.get(body.run_id)?.provider);
+      const run = runs.steer(body.run_id, body.text, body.context);
+      return run ? json(res, 200, { run_id: run.id, thread_id: run.threadId }) : json(res, 404, { error: "no such run" });
+    }
+    if (url.pathname === "/agent/stop") {
+      const run = runs.stop(body.run_id);
+      return run ? json(res, 200, { run_id: run.id, stopped: true }) : json(res, 404, { error: "no such run" });
+    }
+    if (url.pathname === "/agent/early") {
+      if (body.drop) { await runs.early.undo(body.take, "the take was dropped"); return json(res, 200, { app: null }); }
+      // A partial that is the computer's own spoken feedback ("好的，正在打开相册") is never acted on early.
+      if (typeof body.text === "string" && isEcho(body.text, runs.voicedLately(), runs.active?.said ?? [])) return json(res, 200, { app: null, echo: true });
+      const done = !agentSettings(runs.rt).actionApproval && runs.rt.cfg.decision?.enabled !== true && typeof body.text === "string" ? await runs.early.heard(body.take, body.text) : null;
+      return json(res, 200, { app: done?.app ?? null });
+    }
+    if (url.pathname === "/agent/intent") {
+      if (typeof body.text !== "string") throw new Error("text is required");
+      const vocabulary = Array.isArray(body.vocabulary) ? body.vocabulary.filter((w) => typeof w === "string") : [];
+      // Spoken feedback's echo and its voice commands are answered without a model (voicecmd.js).
+      const spoken = Array.isArray(body.spoken) ? body.spoken.filter((w) => typeof w === "string").slice(-6) : null;
+      const pre = preVerdict(body.text, { spoken, said: runs.active?.said ?? [] });
+      if (pre) { runs.rt.log?.(`agent intent ignored by ${pre.by}`); return json(res, 200, pre); }
+      if (body.commands_only === true) return json(res, 200, { instruction: true, reason: "not a voice command", by: "command" });
+      return json(res, 200, await runs.intent(body.text, { rewrite: body.rewrite === true, vocabulary }));
+    }
+    if (url.pathname === "/agent/decider") {
+      return json(res, 200, runs.setDecider(body));
+    }
+    if (url.pathname === "/agent/memory/reset") {
+      runs.resetMemory();
+      return json(res, 200, { reset: true });
+    }
+    if (url.pathname === "/agent/runs") {
+      return json(res, 200, { runs: [...runs.runs.values()].map((r) => ({ run_id: r.id, instruction: r.instruction, result: r.result ?? null })) });
+    }
+  } catch (e) {
+    return json(res, e.status ?? 400, { error: e.message, ...e.extra });
+  }
+  return json(res, 404, { error: "not found" });
+}
+
+function events(req, res, url, runs) {
+  res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive", "x-accel-buffering": "no" });
+  res.write(": openskydive events\n\n");
+  const raw = req.headers["last-event-id"] ?? url.searchParams.get("after");
+  const only = url.searchParams.get("run_id");
+  let after = raw != null && raw !== "" ? Number(raw) : NaN;
+  if (Number.isFinite(after) && after > runs.seq) after = NaN;
+  if (!Number.isFinite(after)) {
+    const id = only ?? runs.active?.id ?? null;
+    const first = id ? runs.events.find((e) => e.run_id === id) : null;
+    after = first ? first.seq - 1 : runs.seq;
+  }
+  const send = (ev) => {
+    if (only && ev.run_id !== only) return;
+    const { seq, ...rest } = ev;
+    res.write(`id: ${seq}\ndata: ${JSON.stringify(rest)}\n\n`);
+  };
+  const off = runs.subscribe(send, after);
+  const beat = setInterval(() => res.write(": ping\n\n"), 15000);
+  req.on("close", () => { clearInterval(beat); off(); });
+}

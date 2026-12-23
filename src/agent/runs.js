@@ -1,0 +1,294 @@
+import { brokerSocket } from "../executor/native/broker.js";
+import { actionReview } from "./action-review.js";
+// Agent runs for the HUD: one active run at a time (one UI), an event log that late SSE
+// subscribers can replay (Last-Event-ID), brain selection per run, and the thread the runs
+// continue (thread.js), with its observational memory (observer.js). When an MCP agent is attached
+// over the channel (channel.js), runs are delegated to it: its model decides, this service executes.
+import { randomUUID } from "node:crypto";
+import { AgentRun } from "./loop.js";
+import { ChatBrain } from "./chat.js";
+import { RealtimeBrain } from "./realtime.js";
+import { DoubaoBrain } from "./doubao.js";
+import { agentSettings, plannerConfig, systemPrompt, AgentMemory } from "./settings.js";
+import { Threads } from "./thread.js";
+import { limitsFor } from "./projection.js";
+import { scheduleObservation } from "./observer.js";
+import { contextTokens } from "../config.js";
+import { Channel } from "./channel.js";
+import { wantsDraw, drawNote, osWords } from "./tools.js";
+import { taskNotes } from "./notes.js";
+import { isLocal } from "../status.js";
+import { agentName } from "../step.js";
+import { HeldTake, classifyIntent } from "./intent.js";
+import { Resident } from "./resident.js";
+import { drawSettings } from "./reasoning.js";
+import { deciderInfo, setDecider } from "./decider.js";
+import { CloudFallback } from "./fallback.js";
+import { switchRun } from "./switch.js";
+import { Tasks } from "./tasks.js";
+import { CursorArrival } from "./cursor-arrival.js";
+import { Approvals } from "./approvals.js";
+import { decisionConfig, decisionReview } from "./decision.js";
+import { Reach } from "./reach.js";
+import { EarlyActions } from "./early.js";
+import { preflightFor } from "./preflight.js";
+import { plannerName } from "./planner-pick.js";
+import { Narrator, briefAnswer } from "./narrate.js";
+
+const KEEP_EVENTS = 2000;
+const KEEP_RUNS = 50;
+const MODES = ["continue", "new", "same"];
+
+export class RunManager {
+  // `brains` (tests): { planner(provider) -> brain, memory() -> brain } in place of real ones.
+  constructor(rt, brains = {}) {
+    this.rt = rt;
+    this.brains = brains;
+    this.events = [];
+    this.seq = 0;
+    this.subs = new Set();
+    this.runs = new Map();
+    this.active = null;
+    this.memory = new AgentMemory(rt.cfg.logDir);
+    this.threads = new Threads(this.memory);
+    this.channel = new Channel(rt, this);
+    this.heldTake = new HeldTake(); // a voice take left out, which the next one may continue (intent.js)
+    this.resident = new Resident(rt, this); // same edit, new amount: no model turn (resident.js)
+    this.approvals = new Approvals();
+    this.cursorArrival = brokerSocket() ? new CursorArrival() : null;
+    this.tasks = new Tasks(this); // runs another app hands over (tasks.js)
+    this.reach = new Reach(); // is the local planner's server up? (reach.js)
+    this.early = new EarlyActions(rt); // "open X" started while the user still speaks (early.js)
+    if (!brains.planner && rt?.cfg?.providers) this.plannerUsable(agentSettings(rt));
+    if (rt && !rt.onStep) rt.onStep = (ev) => this.publish(ev);
+    this.voiced = []; // [{at, text}]: lines the apps were told to speak lately (speak events, final.spoken)
+    this.narrator = new Narrator((ev) => this.publish(ev), { instructionOf: (id) => this.runs.get(id)?.instruction }); // spoken feedback
+  }
+
+  publish(e) {
+    const ev = { seq: ++this.seq, ...e, ...(e.type === "final" && typeof e.text === "string" && { spoken: briefAnswer(e.text) }) };
+    this.events.push(ev);
+    const line = ev.type === "speak" ? ev.text : ev.type === "final" ? ev.spoken : null;
+    if (typeof line === "string" && line.trim()) { this.voiced.push({ at: Date.now(), text: line }); this.voiced.splice(0, this.voiced.length - 6); }
+    if (this.events.length > KEEP_EVENTS) this.events.splice(0, this.events.length - KEEP_EVENTS);
+    for (const s of this.subs) s(ev);
+    this.narrator?.observe(ev);
+    if (e.source === "mcp") this.rt.log?.(`mcp-step ${e.agent ?? "unknown"} ${e.action ?? "step"}`);
+    else this.rt.log?.(`agent ${e.run_id} ${e.type}${e.state ? ` ${e.state}` : ""}${e.name ? ` ${e.name}` : ""}`);
+  }
+
+  /** What the apps may be saying aloud now: lines published in the last `ms` (voicecmd.js isEcho). */
+  voicedLately(ms = 15_000) { const since = Date.now() - ms; return this.voiced.filter((v) => v.at >= since).map((v) => v.text); }
+
+  // Events after seq `after` (all kept events when undefined), then live ones until unsubscribed.
+  subscribe(fn, after) {
+    for (const ev of this.events) if (after === undefined || ev.seq > after) fn(ev);
+    this.subs.add(fn);
+    return () => this.subs.delete(fn);
+  }
+
+  provider(name, settings = {}) {
+    const cfg = this.rt.cfg;
+    const wanted = name ?? this.plannerName(settings);
+    const p = cfg.providers.find((x) => x.name === wanted);
+    if (!p) throw new Error(`unknown provider "${wanted}"`);
+    return p;
+  }
+
+  // The planner provider when the run names none (planner-pick.js): live video, a model pinned in the command bar,
+  // a hosted model while a plan is active, a model the user set up, else the hosted default (free credits signed out).
+  plannerName(settings = {}) { return plannerName(this.rt, settings, this.reach); }
+
+  // false when the planner is a local model whose server does not answer (none installed): "auto"
+  // then hands the words to the MCP agent, and the observer and intent check go without a model.
+  plannerUsable(settings = {}) {
+    if (this.brains.planner) return true;
+    try { return this.reach.usable(this.provider(undefined, settings)); } catch { return false; }
+  }
+
+  brain(p, settings = {}) {
+    if (this.brains.planner) return this.brains.planner(p);
+    if (p.realtime) {
+      if (!(settings.realtime ?? this.rt.cfg.agent?.realtime)) throw new Error(`provider "${p.name}" is a realtime brain; enable agent.realtime in the config first`);
+      return p.realtime === "doubao" ? new DoubaoBrain(p) : new RealtimeBrain(p);
+    }
+    return new ChatBrain(plannerConfig(p, settings));
+  }
+
+  // Observer and reflector: agent.memoryProvider, else the planner's provider (not a realtime one).
+  memoryBrain(settings, planner) {
+    if (this.brains.memory) return this.brains.memory();
+    if (!this.plannerUsable(settings)) return null;
+    const p = this.rt.cfg.providers.find((x) => x.name === (settings.memoryProvider ?? planner.name));
+    if (!p || p.realtime) return null;
+    return new ChatBrain({ ...plannerConfig(p, { reasoning: "off" }), agentMaxTokens: 2048 });
+  }
+
+  // Start a run on a thread ("continue": the current one unless idle; "new"; "same": the current
+  // one even if idle). A run in progress is stopped first, and the new run waits for it to settle
+  // before it touches the thread log.
+  start(instruction, { provider, maxTurns, context, thread = "continue" } = {}) {
+    if (typeof instruction !== "string" || !instruction.trim()) throw new Error("instruction is required");
+    if (!MODES.includes(thread)) throw new Error(`thread must be "continue" or "new"`);
+    context = this.early.into(instruction, context);
+    const switched = provider ? null : switchRun(this, instruction);
+    if (switched) return switched;
+    const settings = agentSettings(this.rt);
+    const decisionEnabled = this.rt.cfg.decision?.enabled === true;
+    if (!settings.actionApproval && !decisionEnabled) {
+      const fast = this.resident.tryStart(instruction, { context, thread, provider });
+      if (fast) return fast;
+    }
+    if (this.channel.delegates(settings, provider)) {
+      if (settings.actionApproval || decisionEnabled) throw new Error("Action review requires the built-in planner. Switch to it before starting this task.");
+      return this.delegate(instruction, { context, thread, settings });
+    }
+    const p = this.provider(provider, settings);
+    let brain = this.brain(p, settings); // before the run in progress stops: a bad provider throws here
+    const fallback = this.brains.planner ? null : new CloudFallback({ provider: p });
+    const prev = this.active;
+    if (prev && !prev.result) prev.stop();
+    const t = this.threads.pick(thread);
+    const limits = limitsFor(contextTokens(p));
+    // A picture needs a planner that can design one: a local model only says so (provider canDraw
+    // overrides). "continue" on a drawing task keeps it a drawing task.
+    const canDraw = this.rt.executor?.canDraw !== false && (p.canDraw ?? !isLocal(p));
+    // The user's words of this run: the instruction and the thread's last few requests ("continue" keeps the task's class).
+    const said = [instruction, ...t.log.filter((m) => m.role === "user").slice(-4).map((m) => m.content)];
+    const drawing = wantsDraw(said.map((content) => ({ role: "user", content })));
+    // A picture is designed in one turn: the planner thinks harder for it (reasoning.js drawSettings).
+    if (drawing && canDraw && drawSettings(p, settings) !== settings) brain = this.brain(p, drawSettings(p, settings));
+    brain.failFast = true; // a used-up quota is told at once, never retried (fallback.js)
+    let decision;
+    try { decision = decisionConfig(this.rt.cfg.decision); } catch { decision = { invalid: true }; }
+    const run = new AgentRun({
+      id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
+      agent: agentName(p.model || p.name), screen: this.rt.screen ?? null, judge: !!this.rt.judge,
+      preflight: preflightFor(this.rt, !!this.brains.planner), fallback: this.brains.fallback?.(p) ?? fallback,
+      maxTurns: maxTurns ?? settings.maxTurns, fast: settings.speed === "fast",
+      cursorArrival: this.cursorArrival,
+      reviewCodex: brokerSocket() ? (name, args, signal) => this.approvals.gate(run, name, args, signal) : null,
+      gate: async (name, args, signal) => {
+        if (settings.actionApproval) return this.approvals.gate(run, name, args, signal);
+        const mode = actionReview(name, args, { latest: run.latest, instructions: run.said });
+        if (mode === "confirm") return this.approvals.gate(run, name, args, signal);
+        if (mode === "allow" || !decisionEnabled) return null;
+        const result = decision?.invalid ? { review: true } : await decisionReview(decision, { instruction, name, app: args.app }, { signal });
+        return result.review ? this.approvals.gate(run, name, args, signal) : null;
+      },
+      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction) + (drawing ? drawNote(canDraw) : "") + taskNotes(said, { mod: osWords().mod }),
+    });
+    run.provider = p.name;
+    run.closed = run.start(prev?.closed).then(() => this.recordRun(run, p)).then(() => this.afterRun(run, settings, p, limits));
+    this.runs.set(run.id, run);
+    if (this.runs.size > KEEP_RUNS) this.runs.delete(this.runs.keys().next().value);
+    this.active = run;
+    return run;
+  }
+
+  // One usage-log record per built-in run (docs/usage-log.md): its outcome and counts, never its words.
+  recordRun(run, p) {
+    if (!run.result) return;
+    if (isLocal(p) && /fetch failed|ECONNREFUSED/i.test(run.result.text ?? "")) this.reach.mark(p, false);
+  }
+
+  // A run decided by the attached MCP agent, on a thread picked like start() does. The built-in
+  // planner's provider sizes the thread's memory and observes it after the run (afterRun).
+  delegate(instruction, { context, thread = "continue", settings = agentSettings(this.rt) } = {}) {
+    const prev = this.active;
+    if (prev && !prev.result) prev.stop();
+    const t = this.threads.pick(thread);
+    let p = this.rt.cfg.provider;
+    try { p = this.provider(undefined, settings); } catch { /* keep the vision provider */ }
+    const limits = limitsFor(contextTokens(p));
+    const run = this.channel.run({ id: randomUUID(), instruction, context, thread: t, emit: (e) => this.publish(e) });
+    run.closed = run.start(prev?.closed).then(() => this.afterRun(run, settings, p, limits));
+    this.runs.set(run.id, run);
+    if (this.runs.size > KEEP_RUNS) this.runs.delete(this.runs.keys().next().value);
+    this.active = run;
+    return run;
+  }
+
+  // Remember the run, free its images and state, and observe the thread in the background.
+  afterRun(run, settings, p, limits) {
+    const t = run.thread;
+    const log = (s) => this.rt.log?.(s);
+    try { this.memory.remember(run); } catch (e) { log(`agent: memory not saved: ${e.message}`); }
+    try {
+      t.save(t);
+      t.compact();
+      scheduleObservation(t, this.memoryBrain(settings, p), limits, log);
+    } catch (e) { log(`agent: observation not started: ${e.message}`); }
+    // Long-term memory (docs/account.md), when the user turned it on: in the background, never failing a run.
+    // Cloud observation sync is disabled in this fork.
+    run.release();
+  }
+
+  // Is a voice take meant for the agent (intent.js)? Uses the memory provider, else the planner's,
+  // with reasoning off; the task in progress and the agent's last reply give the take its context.
+  // `options` { rewrite, vocabulary }: the same call also returns the take cleaned up (intent.js).
+  async intent(text, options = {}) {
+    if (this.early.matching(text)) { this.rt.log?.("agent intent instruction by early action 0ms"); return { instruction: true, reason: "its first words were already acted on", by: "early" }; }
+    let brain = null;
+    if (this.brains.intent) brain = this.brains.intent();
+    else {
+      try {
+        const settings = agentSettings(this.rt);
+        const planner = this.provider(undefined, settings);
+        const p = this.rt.cfg.providers.find((x) => x.name === (settings.memoryProvider ?? planner.name));
+        const cfg = p && !p.realtime && this.reach.usable(p) ? plannerConfig(p, { reasoning: "off" }) : null;
+        // temperature 0: the same take gets the same verdict (a sampled "false" once dropped a clear command).
+        const extra = { ...(cfg?.agentExtraBody ?? cfg?.extraBody ?? {}), temperature: 0 };
+        if (cfg) brain = new ChatBrain({ ...cfg, agentExtraBody: extra, agentMaxTokens: options.rewrite ? 1024 : 256, timeoutMs: 10000 });
+      } catch (e) { this.rt.log?.(`agent: intent check has no model: ${e.message}`); }
+    }
+    const a = this.active;
+    const running = a && !a.result ? (a.said ?? [a.instruction]).join(" / ") : null;
+    const lastAnswer = a?.result?.text ?? this.memory.load().at(-1)?.answer ?? null;
+    const t0 = Date.now();
+    const before = this.heldTake.take();
+    const verdict = await classifyIntent(brain, text, { running, lastAnswer, before }, options);
+    if (!verdict.instruction && verdict.by === "model") this.heldTake.hold(text);
+    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by} ${Date.now() - t0}ms${verdict.text !== undefined && verdict.text !== text.trim() ? " (rewritten)" : ""}${verdict.joined ? " (joined with the take before)" : ""}${verdict.by === "fallback" ? ` (${verdict.reason})` : ""}`);
+    return verdict;
+  }
+
+  find(id) { return id ? this.runs.get(id) : this.active; }
+
+  // Steer the run in progress. A finished run continues: the text starts a new run on its thread.
+  steer(id, text, context) {
+    if (typeof text !== "string" || !text.trim()) throw new Error("text is required");
+    const run = this.find(id);
+    if (!run) return null;
+    if (run.result) {
+      const same = run.threadId != null && run.threadId === this.threads.current?.id;
+      return this.start(text, { provider: run.provider, context, thread: same ? "same" : "continue" });
+    }
+    run.steer(text, this.early.into(text, context));
+    return run;
+  }
+
+  stop(id) {
+    const run = this.find(id);
+    if (run && !run.result) run.stop();
+    return run;
+  }
+
+  resetMemory() { this.threads.reset(); }
+
+  deciderInfo() { return deciderInfo(this); }
+
+  setDecider(body = {}) {
+    setDecider(this, body);
+    return this.deciderInfo();
+  }
+
+  threadInfo() {
+    const t = this.threads.current;
+    if (!t) return { thread_id: null, observations: "", current_task: "", raw_messages: 0, observed_until: 0 };
+    return {
+      thread_id: t.id, observations: t.observations, current_task: t.currentTask, raw_messages: t.log.length,
+      observed_until: t.observedUntil, pruned: t.pruned.size, observing: !!t.observing, idle: t.idle(),
+    };
+  }
+}

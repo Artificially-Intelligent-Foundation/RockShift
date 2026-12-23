@@ -1,0 +1,277 @@
+using System.Net.Http;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+
+namespace OpenSkydive.CommandBar;
+
+public readonly record struct ScreenPoint(double X, double Y);
+
+public abstract record AgentEvent(string? RunId)
+{
+    public sealed record Status(string? RunId, string State, string? Message) : AgentEvent(RunId);
+    public sealed record Step(string? RunId, string? AgentId, string? Agent, string? App, string? Action, string? Label, ScreenPoint? Point) : AgentEvent(RunId);
+    public sealed record Text(string? RunId, string Delta) : AgentEvent(RunId);
+    /// <summary><paramref name="Code"/>: "no_model" when signed out with no usable model, "no_plan" when signed in without a trial or plan, "no_agent" in MCP-only mode with no decider attached (src/agent/delegate.js noAgent).</summary>
+    /// <summary><paramref name="Spoken"/>: what spoken feedback says for the result: the card's recovery and credit
+    /// sentences, then the answer the service cut for speech (src/agent/narrate.js).</summary>
+    public sealed record Final(string? RunId, bool Ok, string Result, string? Code = null, string? Spoken = null) : AgentEvent(RunId);
+    /// <summary>Spoken feedback while a run works: <paramref name="Kind"/> "start", "steer" or "progress" (narrate.js).</summary>
+    public sealed record Speak(string? RunId, string Kind, string Said) : AgentEvent(RunId);
+}
+
+public readonly record struct AgentStartResult(bool Started, string Value);
+/// <summary><paramref name="Feedback"/>: the take was "别说话了" (false) or "打开语音反馈" (true) (src/agent/voicecmd.js).</summary>
+public readonly record struct IntentVerdict(bool Instruction, string Reason, string? Text, bool? Feedback = null);
+
+/// <summary>HTTP and SSE client for the local OpenSkydive service (<c>127.0.0.1:18790</c>).</summary>
+public sealed class AgentClient
+{
+    static readonly HttpClient SharedHttp = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
+    readonly Uri baseUri;
+
+    public AgentClient(string baseUrl = "http://127.0.0.1:18790")
+    {
+        baseUri = new Uri(baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/");
+    }
+
+    public async Task<HealthStatus?> HealthAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(3));
+            using var resp = await SharedHttp.GetAsync(new Uri(baseUri, "health"), cts.Token);
+            if (!resp.IsSuccessStatusCode) return null;
+            var json = await resp.Content.ReadAsStringAsync(cts.Token);
+            return JsonSerializer.Deserialize<HealthStatus>(json);
+        }
+        catch { return null; }
+    }
+
+    public async Task<AgentStartResult> RunAsync(string instruction, Dictionary<string, object?>? context = null, string? thread = null)
+    {
+        var body = new Dictionary<string, object?> { ["instruction"] = instruction };
+        if (context is not null) body["context"] = context;
+        if (thread is not null) body["thread"] = thread;
+        try
+        {
+            var (status, doc) = await PostAsync("agent", body, TimeSpan.FromSeconds(10));
+            if (status == 404) return new(false, "the agent loop is not in this service yet");
+            if (status is < 200 or >= 300) return new(false, $"HTTP {status}");
+            var id = GetString(doc, "run_id") ?? GetString(doc, "id") ?? "run";
+            return new(true, id);
+        }
+        catch (Exception ex) { return new(false, ex.Message); }
+    }
+
+    public async Task<string?> SteerAsync(string? runId, string text, Dictionary<string, object?>? context = null)
+    {
+        var body = new Dictionary<string, object?> { ["text"] = text };
+        if (runId is not null) body["run_id"] = runId;
+        if (context is not null) body["context"] = context;
+        try
+        {
+            var (status, doc) = await PostAsync("agent/steer", body, TimeSpan.FromSeconds(10));
+            return status is >= 200 and < 300 ? GetString(doc, "run_id") : null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary><paramref name="spoken"/>: what spoken feedback said lately, so its echo is left out;
+    /// <paramref name="commandsOnly"/>: only the voice-command check, no model (push-to-talk).</summary>
+    public async Task<IntentVerdict?> IntentAsync(string text, bool rewrite = false, IReadOnlyList<string>? vocabulary = null, int timeoutSeconds = 10,
+        IReadOnlyList<string>? spoken = null, bool commandsOnly = false)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["text"] = text,
+            ["rewrite"] = rewrite,
+            ["vocabulary"] = vocabulary ?? [],
+        };
+        if (spoken is { Count: > 0 }) body["spoken"] = spoken;
+        if (commandsOnly) body["commands_only"] = true;
+        try
+        {
+            var (status, doc) = await PostAsync("agent/intent", body, TimeSpan.FromSeconds(timeoutSeconds));
+            if (status is < 200 or >= 300 || !doc.RootElement.TryGetProperty("instruction", out var inst) || inst.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                return new(true, $"HTTP {status}", null);
+            bool? feedback = doc.RootElement.TryGetProperty("voice_feedback", out var vf) && vf.ValueKind is JsonValueKind.True or JsonValueKind.False ? vf.GetBoolean() : null;
+            return new(inst.GetBoolean(), GetString(doc, "reason") ?? "", GetString(doc, "text"), feedback);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>A voice take's text so far, or <paramref name="drop"/> (POST /agent/early, src/agent/early.js):
+    /// an "open &lt;app&gt;" at its head starts at once. Returns the app the service opened, if any.</summary>
+    public async Task<string?> EarlyAsync(string take, string? text, bool drop = false)
+    {
+        var body = new Dictionary<string, object?> { ["take"] = take, ["drop"] = drop };
+        if (text is not null) body["text"] = text;
+        try
+        {
+            var (status, doc) = await PostAsync("agent/early", body, TimeSpan.FromSeconds(3));
+            return status is >= 200 and < 300 ? GetString(doc, "app") : null;
+        }
+        catch { return null; }
+    }
+
+    public async Task StopAsync(string? runId)
+    {
+        try
+        {
+            var body = runId is null ? new Dictionary<string, object?>() : new Dictionary<string, object?> { ["run_id"] = runId };
+            await PostAsync("agent/stop", body, TimeSpan.FromSeconds(5));
+        }
+        catch { }
+    }
+
+    public async Task SetDeciderAsync(Dictionary<string, object?> body)
+    {
+        try { await PostAsync("agent/decider", body, TimeSpan.FromSeconds(5)); }
+        catch { }
+    }
+
+    public async IAsyncEnumerable<AgentEvent> EventsAsync([EnumeratorCancellation] CancellationToken ct)
+    {
+        string? lastEventId = null;
+        while (!ct.IsCancellationRequested)
+        {
+            HttpResponseMessage? resp = null;
+            Stream? stream = null;
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, new Uri(baseUri, "events"));
+                req.Headers.Accept.ParseAdd("text/event-stream");
+                if (!string.IsNullOrEmpty(lastEventId)) req.Headers.TryAddWithoutValidation("Last-Event-ID", lastEventId);
+                resp = await SharedHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+                if (resp.IsSuccessStatusCode)
+                    stream = await resp.Content.ReadAsStreamAsync(ct);
+            }
+            catch { }
+
+            if (stream is not null)
+            {
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+                while (!ct.IsCancellationRequested)
+                {
+                    string? line;
+                    try { line = await reader.ReadLineAsync(ct); }
+                    catch { break; }
+                    if (line is null) break;
+                    if (line.StartsWith("id:", StringComparison.Ordinal)) { lastEventId = line[3..].Trim(); continue; }
+                    if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
+                    var ev = DecodeEvent(line[5..].Trim());
+                    if (ev is not null) yield return ev;
+                }
+                stream.Dispose();
+            }
+            resp?.Dispose();
+
+            try { await Task.Delay(TimeSpan.FromSeconds(3), ct); }
+            catch (OperationCanceledException) { yield break; }
+        }
+    }
+
+    public static AgentEvent? DecodeEvent(string payload)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(payload);
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("type", out var tProp) || tProp.ValueKind != JsonValueKind.String) return null;
+            var type = tProp.GetString();
+            var run = GetString(root, "run_id") ?? GetString(root, "run");
+            return type switch
+            {
+                "status" => new AgentEvent.Status(run, GetString(root, "state") ?? GetString(root, "status") ?? "", GetString(root, "message")),
+                "step" => DecodeStep(root, run),
+                "text" or "delta" => new AgentEvent.Text(run, GetString(root, "delta") ?? GetString(root, "text") ?? ""),
+                // code "no_model": signed out with no usable model; "no_plan": signed in without a trial or plan;
+                // "no_agent": MCP-only mode with no decider attached (src/agent/delegate.js noAgent). Shown in UI language.
+                "final" or "done" or "answer" => DecodeFinal(root, run),
+                "speak" => new AgentEvent.Speak(run, GetString(root, "kind") ?? "progress", GetString(root, "text") ?? ""),
+                _ => null,
+            };
+        }
+        catch { return null; }
+    }
+
+    // A code's own sentence stays as it is, with what the task cost after it; any other answer gets the sentences of
+    // CloudFallbackText (issue #43): a recovered task never reads as failed, and credits come from the server's receipts.
+    static AgentEvent.Final DecodeFinal(JsonElement root, string? run)
+    {
+        var ok = GetBool(root, "ok", true);
+        var code = GetString(root, "code");
+        JsonElement? billing = root.TryGetProperty("billing", out var bl) && bl.ValueKind == JsonValueKind.Object ? bl : null;
+        JsonElement? fallback = root.TryGetProperty("fallback", out var fb) && fb.ValueKind == JsonValueKind.Object ? fb : null;
+        string? fixedText = code switch
+        {
+            "no_model" => OpenSkydive.Win.Shell.Loc.T("Agent_NoModel"),
+            "no_plan" => OpenSkydive.Win.Shell.Loc.T("Agent_NoPlan"),
+            "free_used" => OpenSkydive.Win.Shell.Loc.T("Agent_FreeUsed"),
+            "no_agent" => OpenSkydive.Win.Shell.Loc.T("Agent_NoAgent"),
+            _ => null,
+        };
+        var text = fixedText is not null
+            ? string.Join(" ", new[] { fixedText }.Concat(billing is { } b ? CloudFallbackText.Credits(b, before: true) : []))
+            : CloudFallbackText.Wrap(GetString(root, "text") ?? GetString(root, "answer") ?? "", ok, fallback, billing);
+        return new AgentEvent.Final(run, ok, text, code, SpokenResult(root, ok, text, fixedText is not null, fallback, billing));
+    }
+
+    /// <summary>What is said when a run ends: a code's own sentence as the card shows it, else the card's head (recovery
+    /// and credits, the same words) and the answer cut for speech (as AgentClient+Speech.swift).</summary>
+    static string SpokenResult(JsonElement root, bool ok, string card, bool fixedCode, JsonElement? fallback, JsonElement? billing)
+    {
+        if (fixedCode) return card;
+        var head = CloudFallbackText.Wrap("", ok, fallback, billing);
+        var answer = (GetString(root, "spoken") ?? "").Trim();
+        var said = string.Join(" ", new[] { head, answer }.Where(s => !string.IsNullOrEmpty(s)));
+        if (said.Length > 0) return said;
+        return GetString(root, "state") == "stopped" ? OpenSkydive.Win.Shell.Loc.T("Bar_Stopped") : OpenSkydive.Win.Shell.Loc.T(ok ? "Bar_Done" : "Bar_Failed");
+    }
+
+    static AgentEvent.Step DecodeStep(JsonElement root, string? run)
+    {
+        var agent = GetString(root, "agent") ?? GetString(root, "client");
+        var agentId = GetString(root, "agent_id") ?? agent ?? run;
+        var action = GetString(root, "action") ?? GetString(root, "tool");
+        var label = GetString(root, "label") ?? GetString(root, "description");
+        return new AgentEvent.Step(run, agentId, agent, GetString(root, "app"), action, label, ParsePoint(root));
+    }
+
+    static ScreenPoint? ParsePoint(JsonElement o)
+    {
+        if (o.TryGetProperty("point", out var p) && p.ValueKind == JsonValueKind.Array && p.GetArrayLength() == 2)
+            if (p[0].TryGetDouble(out var px) && p[1].TryGetDouble(out var py)) return new(px, py);
+        if (o.TryGetProperty("x", out var x) && o.TryGetProperty("y", out var y) && x.TryGetDouble(out var vx) && y.TryGetDouble(out var vy))
+            return new(vx, vy);
+        if (o.TryGetProperty("target", out var target) && target.ValueKind == JsonValueKind.Object)
+            return ParsePoint(target);
+        if (o.TryGetProperty("window_frame", out var wf) && wf.ValueKind == JsonValueKind.Object
+            && wf.TryGetProperty("x", out var fx) && wf.TryGetProperty("y", out var fy)
+            && wf.TryGetProperty("width", out var fw) && wf.TryGetProperty("height", out var fh)
+            && fx.TryGetDouble(out var rx) && fy.TryGetDouble(out var ry) && fw.TryGetDouble(out var rw) && fh.TryGetDouble(out var rh))
+            return new(rx + rw / 2, ry + rh / 2);
+        return null;
+    }
+
+    async Task<(int Status, JsonDocument Doc)> PostAsync(string path, Dictionary<string, object?> body, TimeSpan timeout)
+    {
+        using var cts = new CancellationTokenSource(timeout);
+        var json = JsonSerializer.Serialize(body);
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        using var resp = await SharedHttp.PostAsync(new Uri(baseUri, path), content, cts.Token);
+        var text = await resp.Content.ReadAsStringAsync(cts.Token);
+        JsonDocument doc;
+        try { doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "{}" : text); }
+        catch { doc = JsonDocument.Parse("{}"); }
+        return ((int)resp.StatusCode, doc);
+    }
+
+    static string? GetString(JsonDocument doc, string key) => GetString(doc.RootElement, key);
+    static string? GetString(JsonElement el, string key) =>
+        el.TryGetProperty(key, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+    static bool GetBool(JsonElement el, string key, bool fallback) =>
+        el.TryGetProperty(key, out var p) && p.ValueKind is JsonValueKind.True or JsonValueKind.False ? p.GetBoolean() : fallback;
+}

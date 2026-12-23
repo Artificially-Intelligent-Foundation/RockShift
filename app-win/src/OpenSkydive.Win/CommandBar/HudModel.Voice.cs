@@ -1,0 +1,174 @@
+using OpenSkydive.Win.Shell;
+namespace OpenSkydive.CommandBar;
+
+/// <summary>Voice-mode and push-to-talk extensions for <see cref="HudModel"/>.</summary>
+public sealed partial class HudModel
+{
+    bool voiceContinuous;
+    bool voiceChecksIntent;
+    DateTime takeStarted;
+    int quickEmptyTakes;
+    Task deliveryChain = Task.CompletedTask;
+    EarlyVoice? earlyVoice;
+    /// <summary>"Open &lt;app&gt;" at the head of a take starts while the user still speaks (EarlyVoice.cs).</summary>
+    EarlyVoice Early => earlyVoice ??= new EarlyVoice(client);
+
+    public void ToggleListening()
+    {
+        if (IsListening) EndVoice(send: true);
+        else StartVoice(continuous: true);
+    }
+
+    public void StartVoice(bool continuous)
+    {
+        if (IsListening) return;
+        if (Phase == HudPhase.Failed) { Phase = HudPhase.Idle; Activity = ""; VoiceFix = SpeechTrouble.None; }
+        SpeechOutput.Shared.Stop();
+        voiceContinuous = continuous;
+        voiceChecksIntent = continuous;
+        quickEmptyTakes = 0;
+        IsListening = true;
+        ListeningStatus = Loc.T("Voice_Listening");
+        Notify();
+        Listen();
+    }
+
+    public void EndVoice(bool send)
+    {
+        var wasContinuous = voiceContinuous;
+        voiceContinuous = false;
+        if (!IsListening) return;
+        // Push-to-talk (!wasContinuous) always flushes the recognizer on key-up even before a partial arrives.
+        if (send && (!wasContinuous || !string.IsNullOrWhiteSpace(Text)))
+        {
+            voice.FinishNow();
+            return;
+        }
+        if (!send) Early.Drop();
+        voice.Stop();
+        IsListening = false;
+        Notify();
+    }
+
+    void Listen()
+    {
+        Text = "";
+        takeStarted = DateTime.UtcNow;
+        Early.NewTake();
+        voice.Start(
+            serviceUrl,
+            voiceContinuous,
+            onPartial: partial =>
+            {
+                Text = Vocabulary.Correct(partial, AppPrefs.Shared.Vocabulary);
+                SpeechOutput.Shared.BargeIn(partial); // the user talks over spoken feedback: it stops at once
+                Early.Heard(Text); // the service leaves out its own voice (early.js)
+                Notify();
+            },
+            onUtterance: utt =>
+            {
+                var heard = Vocabulary.Correct(utt, AppPrefs.Shared.Vocabulary).Trim();
+                if (heard.Length == 0) return;
+                quickEmptyTakes = 0;
+                DeliverVoice(heard);
+            },
+            onLevel: PushLevel,
+            onEnd: TakeEnded);
+        ListeningStatus = string.IsNullOrEmpty(voice.ActiveEngineLabel) ? ListeningStatus : voice.ActiveEngineLabel;
+        Notify();
+    }
+
+    void TakeEnded(string? final, string? error)
+    {
+        var heard = Vocabulary.Correct(final ?? "", AppPrefs.Shared.Vocabulary).Trim();
+        var age = (DateTime.UtcNow - takeStarted).TotalSeconds;
+        quickEmptyTakes = heard.Length == 0 && age < 1.5 ? quickEmptyTakes + 1 : 0;
+        if (heard.Length > 0) DeliverVoice(heard);
+
+        var recoverable = error is null ? quickEmptyTakes < 3 : age > 5;
+        if (voiceContinuous && recoverable) { Listen(); return; }
+
+        IsListening = false;
+        voiceContinuous = false;
+        Text = "";
+        if (error is not null) VoiceFailed(error);
+        else if (quickEmptyTakes >= 3) VoiceFailed(Loc.T("Voice_KeepsStopping"));
+        Notify();
+    }
+
+    void DeliverVoice(string heard)
+    {
+        var checkIntent = voiceChecksIntent;
+        var rewrite = AppPrefs.Shared.VoiceRewrite;
+        var vocabulary = Vocabulary.Terms(AppPrefs.Shared.Vocabulary);
+        var spoken = SpeechOutput.Shared.RecentLines;
+        SpeechOutput.Shared.BargeIn(heard); // engines without partial results interrupt when the words arrive whole
+        var settled = Early.Settle(heard);
+        if (!checkIntent)
+        {
+            if (!rewrite) { DeliverPushToTalk(heard, settled); return; }
+            ListeningStatus = Loc.Format("Voice_Rewriting", heard);
+            Notify();
+            var prev = deliveryChain;
+            deliveryChain = Task.Run(async () =>
+            {
+                await prev;
+                await settled();
+                var verdict = await client.IntentAsync(heard, rewrite: true, vocabulary: vocabulary, timeoutSeconds: 3);
+                dispatcher.TryEnqueue(() => { if (verdict?.Feedback is bool on) SetVoiceFeedback(on); else Submit(verdict?.Text ?? heard); });
+            });
+            return;
+        }
+
+        ListeningStatus = Loc.Format("Voice_Checking", heard);
+        Notify();
+        var prevChain = deliveryChain;
+        deliveryChain = Task.Run(async () =>
+        {
+            await prevChain;
+            await settled();
+            var verdict = await client.IntentAsync(heard, rewrite: rewrite, vocabulary: vocabulary, spoken: spoken);
+            dispatcher.TryEnqueue(() =>
+            {
+                if (verdict?.Feedback is bool on) { SetVoiceFeedback(on); return; }
+                if (verdict is { Instruction: false })
+                {
+                    ListeningStatus = Loc.Format("Voice_NotForMe", heard);
+                    Notify();
+                    return;
+                }
+                var sent = verdict?.Text ?? heard;
+                ListeningStatus = Loc.Format("Voice_Sent", sent);
+                Notify();
+                Submit(sent);
+            });
+        });
+    }
+
+    void VoiceFailed(string message)
+    {
+        if (Phase != HudPhase.Running) Phase = HudPhase.Failed;
+        Activity = message;
+        VoiceFix = voice.Trouble;
+    }
+
+    /// <summary>The failed take has a setting to change: the output card offers to open it and stays until closed.</summary>
+    public SpeechTrouble VoiceFix { get; private set; }
+
+    /// <summary>Opens Settings &gt; Voice (HudWindow).</summary>
+    public Action? OpenSettings { get; set; }
+
+    /// <summary>Opens where <see cref="VoiceFix"/> is fixed: Windows privacy or sound settings, or Settings &gt; Voice for X-ASR.</summary>
+    public void FixVoice()
+    {
+        if (VoiceFix == SpeechTrouble.NoRecognizer) { VoiceMenuCard.RequestVoicePane(); OpenSettings?.Invoke(); }
+        else SpeechTroubles.OpenWindowsSettings(VoiceFix);
+    }
+
+    void PushLevel(double level)
+    {
+        for (var i = 0; i < levels.Length - 1; i++) levels[i] = levels[i + 1];
+        levels[^1] = Math.Clamp(level, 0.12, 1.0);
+        LevelsChanged?.Invoke();
+    }
+}

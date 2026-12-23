@@ -1,0 +1,759 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>RockShift</value></data>
+  <data name="Menu_OpenCommandBar" xml:space="preserve"><value>Open Command Bar  ({0})</value></data>
+  <data name="Menu_Stop" xml:space="preserve"><value>Stop  ({0})</value></data>
+  <data name="Menu_Requirements" xml:space="preserve"><value>Requirements…</value></data>
+  <data name="Menu_WhatsNew" xml:space="preserve"><value>What's New</value></data>
+  <data name="Menu_Settings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="Menu_ContactSupport" xml:space="preserve"><value>Contact Support…</value></data>
+  <data name="Menu_Quit" xml:space="preserve"><value>Quit RockShift</value></data>
+  <data name="Service_Summary" xml:space="preserve"><value>Service: {0}</value></data>
+  <data name="Service_Probing" xml:space="preserve"><value>checking service…</value></data>
+  <data name="Service_ProbingPort" xml:space="preserve"><value>looking for it on port {0}…</value></data>
+  <data name="Service_Starting" xml:space="preserve"><value>starting…</value></data>
+  <data name="Service_External" xml:space="preserve"><value>running (managed outside the app) · {0}</value></data>
+  <data name="Service_Owned" xml:space="preserve"><value>running (hosted by the app) · {0}</value></data>
+  <data name="Service_Down" xml:space="preserve"><value>not running · {0}</value></data>
+  <data name="Service_NotFound" xml:space="preserve"><value>Node.js or the service files were not found</value></data>
+  <data name="Service_HealthTimeout" xml:space="preserve"><value>started, but /health does not answer</value></data>
+  <data name="Service_Exited" xml:space="preserve"><value>exited with status {0}</value></data>
+  <data name="Service_StatusLabel" xml:space="preserve"><value>Status</value></data>
+  <data name="Service_EndpointLabel" xml:space="preserve"><value>Endpoint</value></data>
+  <data name="Service_VersionLabel" xml:space="preserve"><value>Version</value></data>
+  <data name="Service_ProviderLabel" xml:space="preserve"><value>Vision provider</value></data>
+  <data name="Service_ModelLabel" xml:space="preserve"><value>Model</value></data>
+  <data name="Service_StartedLabel" xml:space="preserve"><value>Started</value></data>
+  <data name="Service_HomeLabel" xml:space="preserve"><value>Development checkout</value></data>
+  <data name="Service_HomePlaceholder" xml:space="preserve"><value>Bundled service (default)</value></data>
+  <data name="Service_Restart" xml:space="preserve"><value>Restart service</value></data>
+  <data name="Service_OpenLog" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="Service_OwnedNote" xml:space="preserve"><value>The app hosts this service and stops it when you quit.</value></data>
+  <data name="Service_ExternalNote" xml:space="preserve"><value>Another process runs this service; restart it there to apply changes.</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>RockShift Settings</value></data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>Search</value></data>
+  <data name="Pane_Account" xml:space="preserve"><value>Account</value></data>
+  <data name="Pane_Account_Summary" xml:space="preserve"><value>Optional: hosted models, plans, sending logs to support and long-term memory across PCs.</value></data>
+  <data name="Sidebar_Probing" xml:space="preserve"><value>Looking for the service…</value></data>
+  <data name="Sidebar_Starting" xml:space="preserve"><value>Service starting…</value></data>
+  <data name="Sidebar_Running" xml:space="preserve"><value>Service running</value></data>
+  <data name="Sidebar_Stopped" xml:space="preserve"><value>Service stopped</value></data>
+  <data name="WhatsNew_Subtitle" xml:space="preserve"><value>What we changed in RockShift, newest first.</value></data>
+  <data name="Pane_General" xml:space="preserve"><value>General</value></data>
+  <data name="Pane_General_Summary" xml:space="preserve"><value>How RockShift appears on your PC and how it behaves while it controls apps.</value></data>
+  <data name="Pane_Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>The keys that open the command bar, start voice input and stop a running task.</value></data>
+  <data name="Pane_Voice" xml:space="preserve"><value>Voice</value></data>
+  <data name="Pane_Voice_Summary" xml:space="preserve"><value>Voice models to download and use, your vocabulary and how what you say is cleaned up.</value></data>
+  <data name="Pane_Model" xml:space="preserve"><value>Model</value></data>
+  <data name="Pane_Model_Summary" xml:space="preserve"><value>The models that see the screen and plan each step, how the agent decides and what it remembers.</value></data>
+  <data name="Pane_Agents" xml:space="preserve"><value>Connected Agents</value></data>
+  <data name="Pane_Agents_Summary" xml:space="preserve"><value>The Windows command bar decider (Antigravity) and agents calling this PC's RockShift service over MCP.</value></data>
+  <data name="Pane_Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Pane_Service_Summary" xml:space="preserve"><value>The local service that does the work: its status, endpoint, version and log.</value></data>
+  <data name="Pane_Requirements" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>The Windows runtime checks RockShift needs to see and control apps for you.</value></data>
+  <data name="Pane_Support" xml:space="preserve"><value>Contact Support</value></data>
+  <data name="General_AppSection" xml:space="preserve"><value>App</value></data>
+  <data name="General_StartAtLogin" xml:space="preserve"><value>Start RockShift at sign-in</value></data>
+  <data name="General_StartAtLoginDetail" xml:space="preserve"><value>Opt-in user startup entry; runs quietly in the system tray.</value></data>
+  <data name="General_Language" xml:space="preserve"><value>Interface language</value></data>
+  <data name="General_LanguageNote" xml:space="preserve"><value>Follows Windows display language unless overridden here.</value></data>
+  <data name="General_LanguageRelaunch" xml:space="preserve"><value>Saved. Relaunch RockShift to apply the new language.</value></data>
+  <data name="Lang_System" xml:space="preserve"><value>System default</value></data>
+  <data name="General_BehaviorSection" xml:space="preserve"><value>While it works</value></data>
+  <data name="General_BarSize" xml:space="preserve"><value>Command bar size</value></data>
+  <data name="General_BarSizeDetail" xml:space="preserve"><value>Text and layout scale together (70% to 160%).</value></data>
+  <data name="General_BarSizeHint" xml:space="preserve"><value>Text and size change together. In the bar: Ctrl+- smaller, Ctrl+= larger, Ctrl+0 default; or say "make the bar smaller".</value></data>
+  <data name="General_MessageSeconds" xml:space="preserve"><value>Messages disappear after</value></data>
+  <data name="General_MessageSecondsValue" xml:space="preserve"><value>{0} s</value></data>
+  <data name="General_MessageSecondsHint" xml:space="preserve"><value>A finished task's result fades after this time. Pointing at it keeps it; results that ask you to act stay until you close them. Missed one? Say “say that again”.</value></data>
+  <data name="General_ResultsAtBar" xml:space="preserve"><value>Show results under the command bar</value></data>
+  <data name="General_ResultsAtBarHint" xml:space="preserve"><value>Where you look: under the bar, or under its mark while it works. Off: next to where the task acted.</value></data>
+  <data name="Recall_None" xml:space="preserve"><value>No recent reply to show yet.</value></data>
+  <data name="Recall_NoEarlier" xml:space="preserve"><value>No earlier reply to show.</value></data>
+  <data name="Recall_TooFastHint" xml:space="preserve"><value>Results disappear after {0} s. To keep them up to 60 s, say “keep messages for 60 seconds” or change it in Settings › General.</value></data>
+  <data name="General_MouseSpeed" xml:space="preserve"><value>Mouse speed</value></data>
+  <data name="General_MouseSpeedNote" xml:space="preserve"><value>Reserved: today every click happens in the background and the pointer never moves.</value></data>
+  <data name="General_HelpSection" xml:space="preserve"><value>Help</value></data>
+  <data name="General_HelpPrompt" xml:space="preserve"><value>Questions or problems?</value></data>
+  <data name="General_HelpDetail" xml:space="preserve"><value>Chat with the RockShift team. Signed in, support sees your account; otherwise you chat as a visitor.</value></data>
+  <data name="Shortcuts_Section" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Shortcuts_Launcher" xml:space="preserve"><value>Open or close the command bar</value></data>
+  <data name="Shortcuts_Stop" xml:space="preserve"><value>Stop the current task</value></data>
+  <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>Voice input key</value></data>
+  <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>Tap to talk and tap again to send, or hold while speaking.</value></data>
+  <data name="Shortcuts_Hint" xml:space="preserve"><value>Click a shortcut, then press the new keys (Esc cancels). Tap Left Ctrl on its own, anywhere, to open the bar and start talking; tap again to send. Or hold Left Ctrl while you talk and let go to send. While a task runs, a tap stops it and opens the bar for a new instruction. Esc in the bar stops listening, then the task.</value></data>
+  <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>Restore default shortcuts</value></data>
+  <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows Speech</value></data>
+  <data name="Voice_SpeakReplies" xml:space="preserve"><value>Voice feedback</value></data>
+  <data name="Voice_FeedbackDetail" xml:space="preserve"><value>Voice feedback: tasks you start by voice answer by voice (what is starting, how it goes and the result, with what it cost); typed tasks speak only the result. Talk over it to interrupt; say "stop talking" or use the speaker button in the command bar to turn it off.</value></data>
+  <data name="Voice_FeedbackOn" xml:space="preserve"><value>Voice feedback on</value></data>
+  <data name="Voice_FeedbackOff" xml:space="preserve"><value>Voice feedback off</value></data>
+  <data name="Bar_VoiceFeedbackMute" xml:space="preserve"><value>Voice feedback is on: click to mute</value></data>
+  <data name="Bar_VoiceFeedbackUnmute" xml:space="preserve"><value>Voice feedback is off: click to turn it on</value></data>
+  <data name="Voice_Rewrite" xml:space="preserve"><value>Rewrite what I say before sending</value></data>
+  <data name="Voice_RewriteDetail" xml:space="preserve"><value>Fixes misheard words, adds punctuation and drops filler words.</value></data>
+  <data name="Voice_Vocabulary" xml:space="preserve"><value>Speech recognition vocabulary</value></data>
+  <data name="Voice_VocabPlaceholder" xml:space="preserve"><value>Comma- or newline-separated terms and "heard =&gt; meant" fixes</value></data>
+  <data name="Model_ProviderSection" xml:space="preserve"><value>Provider</value></data>
+  <data name="Model_ActiveProvider" xml:space="preserve"><value>Active provider</value></data>
+  <data name="Model_Stream" xml:space="preserve"><value>Stream responses</value></data>
+  <data name="Model_AddProvider" xml:space="preserve"><value>Add provider</value></data>
+  <data name="Model_RemoveProvider" xml:space="preserve"><value>Remove</value></data>
+  <data name="Model_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Model_BaseUrl" xml:space="preserve"><value>Base URL</value></data>
+  <data name="Model_ModelName" xml:space="preserve"><value>Model</value></data>
+  <data name="Model_Coordinates" xml:space="preserve"><value>Coordinates</value></data>
+  <data name="Model_ApiKeyEnv" xml:space="preserve"><value>API key environment variable</value></data>
+  <data name="Model_ApiKeyPlaceholder" xml:space="preserve"><value>none (local)</value></data>
+  <data name="Model_AgentSection" xml:space="preserve"><value>Agent</value></data>
+  <data name="Model_Decider" xml:space="preserve"><value>Decider</value></data>
+  <data name="Model_AgyModel" xml:space="preserve"><value>Antigravity model</value></data>
+  <data name="Model_AgyDefault" xml:space="preserve"><value>Default (agy setting)</value></data>
+  <data name="Model_Speed" xml:space="preserve"><value>Model speed</value></data>
+  <data name="Model_Instructions" xml:space="preserve"><value>Custom instructions</value></data>
+  <data name="Model_ConfigPath" xml:space="preserve"><value>Config file: {0}</value></data>
+  <data name="Model_SaveRestart" xml:space="preserve"><value>Save and restart service</value></data>
+  <data name="Agents_DeciderSection" xml:space="preserve"><value>Command bar decider (Windows)</value></data>
+  <data name="Agents_AntigravityTitle" xml:space="preserve"><value>Antigravity (agy)</value></data>
+  <data name="Agents_AntigravityHint" xml:space="preserve"><value>Install agy CLI and sign in once, then run openskydive antigravity.</value></data>
+  <data name="Agents_AntigravityCmd" xml:space="preserve"><value>Run `openskydive antigravity` in your signed-in desktop session to attach Antigravity as the command bar decider (registers MCP server `openskydive-decider`).</value></data>
+  <data name="Agents_Attached" xml:space="preserve"><value>Attached</value></data>
+  <data name="Agents_Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="Agents_NotInstalled" xml:space="preserve"><value>Not found</value></data>
+  <data name="Agents_McpSection" xml:space="preserve"><value>MCP clients</value></data>
+  <data name="Agents_Empty" xml:space="preserve"><value>No agent has called the service yet.</value></data>
+  <data name="Agents_BuiltIn" xml:space="preserve"><value>RockShift command bar (built-in agent)</value></data>
+  <data name="Agents_Unnamed" xml:space="preserve"><value>Unnamed MCP client</value></data>
+  <data name="Agents_Runs" xml:space="preserve"><value>{0} runs</value></data>
+  <data name="Agents_Calls" xml:space="preserve"><value>{0} calls</value></data>
+  <data name="Agents_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Agents_EndpointHint" xml:space="preserve"><value>Register an agent with its MCP config pointing at http://127.0.0.1:{0}/mcp.</value></data>
+  <data name="Requirements_Checking" xml:space="preserve"><value>Checking Windows environment…</value></data>
+  <data name="Req_Helper" xml:space="preserve"><value>Native helper (openskydive-native.exe)</value></data>
+  <data name="Req_HelperAnswering" xml:space="preserve"><value>Found and answering on named pipe</value></data>
+  <data name="Req_HelperMissing" xml:space="preserve"><value>Not found next to the service or in %LOCALAPPDATA%\Programs\RockShift</value></data>
+  <data name="Req_Session" xml:space="preserve"><value>Interactive desktop session</value></data>
+  <data name="Req_SessionOk" xml:space="preserve"><value>Active desktop session {0}</value></data>
+  <data name="Req_SessionFail" xml:space="preserve"><value>Non-interactive session (Session 0); launch from the signed-in desktop</value></data>
+  <data name="Req_Integrity" xml:space="preserve"><value>Normal integrity level</value></data>
+  <data name="Req_IntegrityOk" xml:space="preserve"><value>Medium integrity (not elevated)</value></data>
+  <data name="Req_IntegrityElevated" xml:space="preserve"><value>High integrity (elevated; ready to use)</value></data>
+  <data name="Req_IntegrityWarn" xml:space="preserve"><value>Running at {0} integrity; run unelevated at medium integrity</value></data>
+  <data name="Req_Antigravity" xml:space="preserve"><value>Antigravity CLI (agy.exe)</value></data>
+  <data name="Req_AntigravityMissing" xml:space="preserve"><value>Optional: install agy to use Antigravity as the command bar decider</value></data>
+  <data name="Requirements_Recheck" xml:space="preserve"><value>Re-check</value></data>
+  <data name="Requirements_ReviewOnboarding" xml:space="preserve"><value>Open welcome guide…</value></data>
+  <data name="Requirements_NoTccNote" xml:space="preserve"><value>Windows needs no per-app accessibility or screen recording grants. Keep RockShift running in your signed-in desktop session at normal integrity.</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="Status_Check" xml:space="preserve"><value>Check</value></data>
+  <data name="Onboarding_Title" xml:space="preserve"><value>Welcome to RockShift</value></data>
+  <data name="Onb_WelcomeTitle" xml:space="preserve"><value>Hand it the busywork</value></data>
+  <data name="Onb_WelcomeSubtitle" xml:space="preserve"><value>Say or type a task. RockShift does it in the apps you already use, while you keep working.</value></data>
+  <data name="Onb_Feature1" xml:space="preserve"><value>Ask in your own words, by voice or by typing</value></data>
+  <data name="Onb_Feature2" xml:space="preserve"><value>Works in apps behind your windows</value></data>
+  <data name="Onb_Feature3" xml:space="preserve"><value>Your pointer and keyboard stay yours</value></data>
+  <data name="Onb_DemoBarPrompt" xml:space="preserve"><value>Ask RockShift…</value></data>
+  <data name="Onb_DemoTask" xml:space="preserve"><value>Add oat milk, lemons and basil to my groceries</value></data>
+  <data name="Onb_DemoStatus" xml:space="preserve"><value>Background automation keeps your cursor and active window undisturbed.</value></data>
+  <data name="Onb_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Onb_GiveHand" xml:space="preserve"><value>Give RockShift a hand</value></data>
+  <data name="Onb_ReqTitle" xml:space="preserve"><value>Ready on Windows</value></data>
+  <data name="Onb_ReqSubtitle" xml:space="preserve"><value>No privacy prompts needed. RockShift verifies its native helper, interactive desktop session and normal integrity.</value></data>
+  <data name="Onb_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Onb_SetUpLater" xml:space="preserve"><value>Set up later</value></data>
+  <data name="Onb_ShortcutsTitle" xml:space="preserve"><value>Call it from anywhere</value></data>
+  <data name="Onb_ShortcutsSubtitle" xml:space="preserve"><value>Change these keys any time in Settings › Shortcuts.</value></data>
+  <data name="Onb_KeyOpen" xml:space="preserve"><value>Open or close the command bar from any app</value></data>
+  <data name="Onb_KeyVoice" xml:space="preserve"><value>Tap to talk and tap again to send, or hold it while you speak</value></data>
+  <data name="Onb_KeyStop" xml:space="preserve"><value>Stop a running task at once</value></data>
+  <data name="Onb_StartUsing" xml:space="preserve"><value>Start using RockShift</value></data>
+  <data name="WhatsNew_Title" xml:space="preserve"><value>What's New</value></data>
+  <data name="WhatsNew_New" xml:space="preserve"><value>New</value></data>
+  <data name="WhatsNew_Improved" xml:space="preserve"><value>Improved</value></data>
+  <data name="WhatsNew_Fixed" xml:space="preserve"><value>Fixed</value></data>
+  <data name="Support_Title" xml:space="preserve"><value>RockShift Support</value></data>
+  <data name="Support_Loading" xml:space="preserve"><value>Connecting to support…</value></data>
+  <data name="Support_SignedIn" xml:space="preserve"><value>Signed-in account</value></data>
+  <data name="Support_Visitor" xml:space="preserve"><value>Visitor</value></data>
+  <data name="Support_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="Support_OpenWeb" xml:space="preserve"><value>Open website</value></data>
+  <data name="Support_Failed" xml:space="preserve"><value>Could not load the support chat. Check your network and retry.</value></data>
+  <data name="Support_WebViewUnavailable" xml:space="preserve"><value>WebView2 runtime is not available on this PC. Open the website instead.</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common_Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Common_Reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="Menu_CheckForUpdates" xml:space="preserve"><value>Check for Updates…</value></data>
+  <data name="Menu_UpdateAvailable" xml:space="preserve"><value>Update Available (v{0})…</value></data>
+  <data name="Menu_UpdateAndRestart" xml:space="preserve"><value>Update &amp; Restart (v{0})</value></data>
+  <data name="Menu_UpdateDownloading" xml:space="preserve"><value>Downloading v{0} ({1}%)…</value></data>
+  <data name="Menu_UpdateVerifying" xml:space="preserve"><value>Verifying v{0}…</value></data>
+  <data name="Menu_UpdateInstalling" xml:space="preserve"><value>Installing v{0}…</value></data>
+  <data name="Updates_Section" xml:space="preserve"><value>Updates</value></data>
+  <data name="Updates_AutoDownload" xml:space="preserve"><value>Automatically download updates</value></data>
+  <data name="Updates_AutoDownloadNote" xml:space="preserve"><value>Downloads verified updates in the background and installs them when you restart or quit.</value></data>
+  <data name="Update_CurrentVersion" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Update_ReadyTitle" xml:space="preserve"><value>Update Ready</value></data>
+  <data name="Update_AvailableTitle" xml:space="preserve"><value>Update Available</value></data>
+  <data name="Update_DownloadingTitle" xml:space="preserve"><value>Downloading Update…</value></data>
+  <data name="Update_VerifyingTitle" xml:space="preserve"><value>Verifying Update…</value></data>
+  <data name="Update_InstallingTitle" xml:space="preserve"><value>Installing Update…</value></data>
+  <data name="Update_FailedTitle" xml:space="preserve"><value>Update Failed</value></data>
+  <data name="Update_ReadyDetail" xml:space="preserve"><value>RockShift v{0} is ready to install.</value></data>
+  <data name="Update_AvailableDetail" xml:space="preserve"><value>RockShift v{0} is available.</value></data>
+  <data name="Update_DownloadingDetail" xml:space="preserve"><value>Downloading v{0} ({1}%)…</value></data>
+  <data name="Update_VerifyingDetail" xml:space="preserve"><value>Verifying RockShift v{0}…</value></data>
+  <data name="Update_RestartingDetail" xml:space="preserve"><value>Restarting into v{0}…</value></data>
+  <data name="Update_Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Update_InstallAndRestart" xml:space="preserve"><value>Update &amp; Restart</value></data>
+  <data name="Update_Download" xml:space="preserve"><value>Download Update</value></data>
+  <data name="Update_InstallingShort" xml:space="preserve"><value>Installing…</value></data>
+  <data name="Update_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="Update_DownloadFailed" xml:space="preserve"><value>Could not download the update.</value></data>
+  <data name="Update_ChecksumFailed" xml:space="preserve"><value>The downloaded installer failed checksum verification.</value></data>
+  <data name="Update_Blocked" xml:space="preserve"><value>Windows blocked the installer. Download it from the release page instead.</value></data>
+  <data name="Update_InstallFailed" xml:space="preserve"><value>Could not install the update.</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>RockShift is up to date</value></data>
+  <data name="Update_UpToDateDetail" xml:space="preserve"><value>Version {0} is the newest release.</value></data>
+  <data name="Update_Failed" xml:space="preserve"><value>Could not check for updates</value></data>
+  <data name="Update_FailedDetail" xml:space="preserve"><value>Check your connection and try again.</value></data>
+  <data name="Bar_Placeholder" xml:space="preserve"><value>Tell RockShift what to do</value></data>
+  <data name="Bar_Ears" xml:space="preserve"><value>I'm all ears…</value></data>
+  <data name="Bar_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Bar_CaptionSteer" xml:space="preserve"><value>Steering the running task</value></data>
+  <data name="Bar_CaptionContinue" xml:space="preserve"><value>Continuing the last task · Ctrl+N for a new one</value></data>
+  <data name="Bar_CaptionNewReplaces" xml:space="preserve"><value>New task · replaces the running one</value></data>
+  <data name="Bar_CaptionNew" xml:space="preserve"><value>New task</value></data>
+  <data name="Bar_PlaceholderSteer" xml:space="preserve"><value>Add a correction, or press Esc to stop</value></data>
+  <data name="Bar_PlaceholderContinue" xml:space="preserve"><value>Follow up on the last task</value></data>
+  <data name="Bar_AgentPill" xml:space="preserve"><value>{0}</value></data>
+  <data name="Bar_Ready" xml:space="preserve"><value>{0} · {1} · ready</value></data>
+  <data name="Bar_Model" xml:space="preserve"><value>model</value></data>
+  <data name="Bar_Offline" xml:space="preserve"><value>Service offline · tasks will queue</value></data>
+  <data name="Bar_MoreRunning" xml:space="preserve"><value>+{0} more running</value></data>
+  <data name="Bar_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Bar_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Bar_Output" xml:space="preserve"><value>Output</value></data>
+  <data name="Bar_Planning" xml:space="preserve"><value>Planning…</value></data>
+  <data name="Bar_Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Badge_OpenBar" xml:space="preserve"><value>Open the command bar</value></data>
+  <data name="Badge_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Bar_Steering" xml:space="preserve"><value>Steering: {0}</value></data>
+  <data name="Bar_Continuing" xml:space="preserve"><value>Continuing: {0}</value></data>
+  <data name="Bar_Queued" xml:space="preserve"><value>Queued: {0} ({1})</value></data>
+  <data name="Bar_ServiceStopped" xml:space="preserve"><value>The service stopped during this run. Try again once it is back.</value></data>
+  <data name="Bar_RunLost" xml:space="preserve"><value>The run ended without a result: the service restarted. Try again.</value></data>
+  <data name="Bar_Unlimited" xml:space="preserve"><value>unlimited</value></data>
+  <data name="Bar_Left" xml:space="preserve"><value>{0} left</value></data>
+  <data name="Bar_Used" xml:space="preserve"><value> · {0} used</value></data>
+  <data name="Bar_QuotaUnknown" xml:space="preserve"><value>quota unknown</value></data>
+  <data name="Step_VerbInApp" xml:space="preserve"><value>{0} in {1}</value></data>
+  <data name="Step_Typing" xml:space="preserve"><value>Typing “{0}”</value></data>
+  <data name="Step_TypingInApp" xml:space="preserve"><value>Typing “{0}” in {1}</value></data>
+  <data name="Step_VerbLabel" xml:space="preserve"><value>{0} “{1}”</value></data>
+  <data name="Step_VerbLabelInApp" xml:space="preserve"><value>{0} “{1}” in {2}</value></data>
+  <data name="Agent_DeciderMode" xml:space="preserve"><value>Decider mode</value></data>
+  <data name="Agent_Auto" xml:space="preserve"><value>Auto (MCP agent if attached)</value></data>
+  <data name="Agent_McpOnly" xml:space="preserve"><value>MCP agent only</value></data>
+  <data name="Agent_BuiltIn" xml:space="preserve"><value>Built-in planner</value></data>
+  <data name="Agent_Attached" xml:space="preserve"><value>Attached MCP agents</value></data>
+  <data name="Agent_BuiltInModel" xml:space="preserve"><value>Built-in planner model</value></data>
+  <data name="Voice_Listening" xml:space="preserve"><value>Listening…</value></data>
+  <data name="Voice_KeepsStopping" xml:space="preserve"><value>Voice input keeps stopping</value></data>
+  <data name="Voice_Rewriting" xml:space="preserve"><value>Rewriting: {0}</value></data>
+  <data name="Voice_Checking" xml:space="preserve"><value>Checking: {0}</value></data>
+  <data name="Voice_NotForMe" xml:space="preserve"><value>Not for me: {0}</value></data>
+  <data name="Voice_Sent" xml:space="preserve"><value>Sent: {0}</value></data>
+  <data name="Voice_ListeningDoubao" xml:space="preserve"><value>Listening · Doubao (Volcengine)</value></data>
+  <data name="Voice_ListeningIn" xml:space="preserve"><value>Listening in {0} · on this PC</value></data>
+  <data name="Voice_FallbackWindows" xml:space="preserve"><value>{0} isn't ready · listening in {1} with Windows speech</value></data>
+  <data name="Voice_MicDenied" xml:space="preserve"><value>RockShift cannot use the microphone: in Windows Settings › Privacy &amp; security › Microphone, turn on Microphone access and Let desktop apps access your microphone</value></data>
+  <data name="Voice_NoMic" xml:space="preserve"><value>No microphone found: connect or enable a microphone, then pick it in Windows Settings › System › Sound › Input</value></data>
+  <data name="Voice_OnlineSpeechOffLocal" xml:space="preserve"><value>Windows speech needs Online speech recognition: turn it on in Settings › Privacy &amp; security › Speech, or download X-ASR in RockShift Settings › Voice to work offline</value></data>
+  <data name="Voice_NoRecognizer" xml:space="preserve"><value>Windows has no speech recognition for {0}: download the X-ASR local model in RockShift Settings › Voice (offline, nothing else to install), or add Speech recognition for {0} in Windows Settings › Time &amp; language › Language &amp; region</value></data>
+  <data name="Voice_WindowsFallbackLocal" xml:space="preserve"><value>Windows speech is unavailable · listening with {0}</value></data>
+  <data name="Voice_WindowsFallbackMars" xml:space="preserve"><value>Windows speech is unavailable · listening with Mars Voice</value></data>
+  <data name="Voice_ListeningOffline" xml:space="preserve"><value>Listening offline in {0} · for better accuracy, download X-ASR in Settings › Voice</value></data>
+  <data name="Voice_FixMicAccess" xml:space="preserve"><value>Microphone settings</value></data>
+  <data name="Voice_FixSound" xml:space="preserve"><value>Sound settings</value></data>
+  <data name="Voice_FixSpeech" xml:space="preserve"><value>Speech settings</value></data>
+  <data name="Voice_FixModel" xml:space="preserve"><value>Get X-ASR</value></data>
+  <data name="Voice_DoubaoNeedsKeys" xml:space="preserve"><value>Doubao voice needs an App ID and Access Token in Settings</value></data>
+  <data name="Shortcuts_Press" xml:space="preserve"><value>Press a shortcut…</value></data>
+  <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} is taken by another app. Pick another shortcut.</value></data>
+  <data name="Key_LeftCtrl" xml:space="preserve"><value>Left Ctrl</value></data>
+  <data name="Key_LeftAlt" xml:space="preserve"><value>Left Alt</value></data>
+  <data name="Key_RightAlt" xml:space="preserve"><value>Right Alt</value></data>
+  <data name="Key_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Demo_Groceries" xml:space="preserve"><value>Groceries</value></data>
+  <data name="Demo_Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Demo_Bread" xml:space="preserve"><value>Bread</value></data>
+  <data name="Demo_Eggs" xml:space="preserve"><value>Eggs</value></data>
+  <data name="Demo_OatMilk" xml:space="preserve"><value>Oat milk</value></data>
+  <data name="Demo_Lemons" xml:space="preserve"><value>Lemons</value></data>
+  <data name="Demo_Basil" xml:space="preserve"><value>Basil</value></data>
+  <data name="Demo_NewItem" xml:space="preserve"><value>New item</value></data>
+  <data name="Demo_Adding" xml:space="preserve"><value>Adding to Groceries…</value></data>
+  <data name="Demo_Done" xml:space="preserve"><value>Done · 3 items added</value></data>
+  <data name="Demo_Screenshots" xml:space="preserve"><value>Screenshots</value></data>
+  <data name="Demo_RenameTask" xml:space="preserve"><value>Rename these screenshots by date</value></data>
+  <data name="Demo_Renaming" xml:space="preserve"><value>Renaming screenshots · step 3</value></data>
+  <data name="Onb_PageN" xml:space="preserve"><value>Page {0}</value></data>
+  <data name="Word_Planning" xml:space="preserve"><value>Planning</value></data>
+  <data name="Word_Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Word_Acting" xml:space="preserve"><value>Acting</value></data>
+  <data name="Word_Observing" xml:space="preserve"><value>Observing</value></data>
+  <data name="Word_Thinking" xml:space="preserve"><value>Thinking</value></data>
+  <data name="Word_Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Word_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Word_Step" xml:space="preserve"><value>Step</value></data>
+  <data name="Word_Click" xml:space="preserve"><value>Click</value></data>
+  <data name="Word_DoubleClick" xml:space="preserve"><value>Double Click</value></data>
+  <data name="Word_RightClick" xml:space="preserve"><value>Right Click</value></data>
+  <data name="Word_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Word_Key" xml:space="preserve"><value>Key</value></data>
+  <data name="Word_PressKey" xml:space="preserve"><value>Press Key</value></data>
+  <data name="Word_Scroll" xml:space="preserve"><value>Scroll</value></data>
+  <data name="Word_Drag" xml:space="preserve"><value>Drag</value></data>
+  <data name="Word_Strokes" xml:space="preserve"><value>Strokes</value></data>
+  <data name="Word_Draw" xml:space="preserve"><value>Draw</value></data>
+  <data name="Word_LocateClick" xml:space="preserve"><value>Locate Click</value></data>
+  <data name="Word_Write" xml:space="preserve"><value>Write</value></data>
+  <data name="Word_Chart" xml:space="preserve"><value>Chart</value></data>
+  <data name="Word_Note" xml:space="preserve"><value>Note</value></data>
+  <data name="Word_Shift" xml:space="preserve"><value>Shift</value></data>
+  <data name="Word_Wait" xml:space="preserve"><value>Wait</value></data>
+  <data name="Word_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Word_Quit" xml:space="preserve"><value>Quit</value></data>
+  <data name="Word_Observe" xml:space="preserve"><value>Observe</value></data>
+  <data name="Word_Act" xml:space="preserve"><value>Act</value></data>
+  <data name="Word_local" xml:space="preserve"><value>local</value></data>
+  <data name="Word_hosted" xml:space="preserve"><value>hosted</value></data>
+  <data name="Word_streaming" xml:space="preserve"><value>streaming</value></data>
+  <data name="Preview_Task" xml:space="preserve"><value>Open Calculator and add 12 and 44</value></data>
+  <data name="Preview_Clicking" xml:space="preserve"><value>Clicking “+” in Calculator</value></data>
+  <data name="Preview_Steer" xml:space="preserve"><value>Also add 7</value></data>
+  <data name="Bar_VoicePill" xml:space="preserve"><value>{0}</value></data>
+  <data name="Bar_VoiceHelp" xml:space="preserve"><value>Click to pick the voice input model. Set each one up in Settings &gt; Voice.</value></data>
+  <data name="Service_McpToolsLabel" xml:space="preserve"><value>MCP tools</value></data>
+  <data name="VoiceMenu_Model" xml:space="preserve"><value>Voice input model</value></data>
+  <data name="VoiceMenu_Windows" xml:space="preserve"><value>Windows · on this PC</value></data>
+  <data name="VoiceMenu_Doubao" xml:space="preserve"><value>Doubao streaming ASR 2.0 · Volcengine</value></data>
+  <data name="VoiceMenu_SetUp" xml:space="preserve"><value>Set up…</value></data>
+  <data name="VoiceMenu_Download" xml:space="preserve"><value>Download local models…</value></data>
+  <data name="VoiceMenu_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="VoiceMenu_Settings" xml:space="preserve"><value>Voice settings…</value></data>
+  <data name="VoiceMenu_LocalRemoved" xml:space="preserve"><value>Local · removed</value></data>
+  <data name="VoiceMenu_NotDownloaded" xml:space="preserve"><value>{0} · not downloaded</value></data>
+  <data name="VoiceMenu_Doubao20" xml:space="preserve"><value>Doubao 2.0</value></data>
+  <data name="VoiceMenu_DoubaoNotSetUp" xml:space="preserve"><value>Doubao · not set up</value></data>
+  <data name="Voice_Automatic" xml:space="preserve"><value>Automatic (follow the input method)</value></data>
+  <data name="Voice_Local" xml:space="preserve"><value>Local</value></data>
+  <data name="Voice_ListeningLocal" xml:space="preserve"><value>Listening · {0} · on this computer</value></data>
+  <data name="Voice_MicStopped" xml:space="preserve"><value>The microphone stopped sending audio</value></data>
+  <data name="Voice_LocalError" xml:space="preserve"><value>Local voice model: {0}</value></data>
+  <data name="Voice_ServiceTooOld" xml:space="preserve"><value>The running service has no local voice models yet. Restart it in Settings &gt; Service.</value></data>
+  <data name="Voice_ServiceRefused" xml:space="preserve"><value>The service refused the request</value></data>
+  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>The RockShift service is not reachable</value></data>
+  <data name="Voice_ModelsTitle" xml:space="preserve"><value>Voice models</value></data>
+  <data name="Voice_ModelsNote" xml:space="preserve"><value>Pick the model that hears you. Local models stay on this computer; online models send audio to their provider.</value></data>
+  <data name="Voice_ModelsOnlineNote" xml:space="preserve"><value>Online models run in the provider's cloud: strong accuracy, but they need the network and send your audio there.</value></data>
+  <data name="Voice_ModelsLocalNote" xml:space="preserve"><value>Local models run on this computer: private, and they work offline once downloaded.</value></data>
+  <data name="Voice_FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="Voice_FilterOnline" xml:space="preserve"><value>Online</value></data>
+  <data name="Voice_FilterApi" xml:space="preserve"><value>API key</value></data>
+  <data name="Voice_FilterFast" xml:space="preserve"><value>Fast</value></data>
+  <data name="Voice_FilterAccurate" xml:space="preserve"><value>Accurate</value></data>
+  <data name="Voice_Punctuation" xml:space="preserve"><value>Punctuation</value></data>
+  <data name="Voice_Accuracy" xml:space="preserve"><value>Accuracy</value></data>
+  <data name="Voice_Speed" xml:space="preserve"><value>Speed</value></data>
+  <data name="Voice_RealTime" xml:space="preserve"><value>Real-time</value></data>
+  <data name="Voice_AfterPause" xml:space="preserve"><value>After each pause</value></data>
+  <data name="Voice_AddedByYou" xml:space="preserve"><value>Added by you</value></data>
+  <data name="Voice_InUse" xml:space="preserve"><value>In use</value></data>
+  <data name="Voice_Use" xml:space="preserve"><value>Use</value></data>
+  <data name="Voice_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Voice_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Voice_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Voice_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Voice_WindowsBadge" xml:space="preserve"><value>Built into Windows</value></data>
+  <data name="Voice_WindowsDetail" xml:space="preserve"><value>**Streams as you talk**; one language per take.</value></data>
+  <data name="Voice_DoubaoName" xml:space="preserve"><value>Doubao streaming ASR 2.0</value></data>
+  <data name="Voice_DoubaoBadge" xml:space="preserve"><value>Best for Chinese</value></data>
+  <data name="Voice_DoubaoDetail" xml:space="preserve"><value>Volcengine's cloud model: **strong on Chinese, names and mixed speech**. Audio is sent to Volcengine.</value></data>
+  <data name="Voice_ChineseEnglish" xml:space="preserve"><value>Chinese, English</value></data>
+  <data name="Voice_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Voice_SetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="Voice_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Voice_DoubaoAppIdPlaceholder" xml:space="preserve"><value>App ID (optional, legacy console)</value></data>
+  <data name="Voice_DoubaoKeyPlaceholder" xml:space="preserve"><value>API Key or Access Token</value></data>
+  <data name="Voice_DoubaoSaved" xml:space="preserve"><value>Key saved in Windows Credential Manager. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing.</value></data>
+  <data name="Voice_DoubaoHelp" xml:space="preserve"><value>From the Volcengine speech console: paste an API Key (leave App ID blank), or enter the legacy console's App ID and Access Token. Speech is sent to Volcengine.</value></data>
+  <data name="Voice_AddModel" xml:space="preserve"><value>Add model…</value></data>
+  <data name="Voice_AddFolder" xml:space="preserve"><value>Add folder…</value></data>
+  <data name="Voice_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Voice_DownloadLink" xml:space="preserve"><value>Download link</value></data>
+  <data name="Voice_Sha256" xml:space="preserve"><value>SHA-256 (optional)</value></data>
+  <data name="Voice_AddAndDownload" xml:space="preserve"><value>Add and download</value></data>
+  <data name="Voice_LocalFooter" xml:space="preserve"><value>Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt.</value></data>
+  <data name="Voice_LocalFooterRuntime" xml:space="preserve"><value>Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt. The first download adds the runtime ({0}).</value></data>
+  <data name="Voice_SectionVoice" xml:space="preserve"><value>Voice</value></data>
+  <data name="Voice_ListenOnOpen" xml:space="preserve"><value>Start listening when the command bar opens</value></data>
+  <data name="Voice_LangMul" xml:space="preserve"><value>Many languages</value></data>
+  <data name="Voice_ListSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="Rt_XASRChineseEnglish" xml:space="preserve"><value>X-ASR Chinese–English</value></data>
+  <data name="Rt_StreamsasyoutalkinChineseandEnglishmixedwithpunctuationint8160mschunks" xml:space="preserve"><value>**Streams as you talk** in Chinese and English mixed, **with punctuation**; int8, 160 ms chunks</value></data>
+  <data name="Rt_ZipformerChinese14M" xml:space="preserve"><value>Zipformer Chinese 14M</value></data>
+  <data name="Rt_SmallandfastforslowerMacsandPCsChineseonly" xml:space="preserve"><value>**Small and fast**, for slower Macs and PCs; Chinese only</value></data>
+  <data name="Rt_BestforChineseandEnglish" xml:space="preserve"><value>Best for Chinese and English</value></data>
+  <data name="Rt_MostaccurateforChinese" xml:space="preserve"><value>Most accurate for Chinese</value></data>
+  <data name="Rt_Mostlanguages" xml:space="preserve"><value>Most languages</value></data>
+  <data name="Rt_BestforEnglish" xml:space="preserve"><value>Best for English</value></data>
+  <data name="Rt_Smallest" xml:space="preserve"><value>Smallest</value></data>
+  <data name="Rt_SenseVoiceSmall" xml:space="preserve"><value>SenseVoice Small</value></data>
+  <data name="Rt_Whisperlargev3turbo" xml:space="preserve"><value>Whisper large-v3 turbo</value></data>
+  <data name="Rt_Whisperbase" xml:space="preserve"><value>Whisper base</value></data>
+  <data name="Rt_ParakeetTDT110M" xml:space="preserve"><value>Parakeet TDT 110M</value></data>
+  <data name="Rt_VeryaccurateonChinesealsoCantoneseEnglishJapaneseandKoreanwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**Very accurate on Chinese**, also Cantonese, English, Japanese and Korean, **with punctuation**; the text appears after each pause</value></data>
+  <data name="Rt_OpenAIsopensourceWhisperabout100languageswithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**OpenAI's open-source Whisper**: about 100 languages, **with punctuation**; the text appears after each pause</value></data>
+  <data name="Rt_AsmallWhisperforslowercomputersabout100languagesthetextappearsaftereachpause" xml:space="preserve"><value>**A small Whisper** for slower computers; about 100 languages; the text appears after each pause</value></data>
+  <data name="Rt_NVIDIAsfastEnglishmodelwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**NVIDIA's fast English model**, **with punctuation**; the text appears after each pause</value></data>
+  <data name="Voice_MarsName" xml:space="preserve"><value>Mars Voice</value></data>
+  <data name="VoiceMenu_Mars" xml:space="preserve"><value>Mars Voice · cloud</value></data>
+  <data name="VoiceMenu_MarsSignInTitle" xml:space="preserve"><value>Mars Voice · sign in</value></data>
+  <data name="VoiceMenu_PlanCredits" xml:space="preserve"><value>Plan credits</value></data>
+  <data name="VoiceMenu_SignIn" xml:space="preserve"><value>Sign in…</value></data>
+  <data name="Voice_SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Voice_ChoosePlan" xml:space="preserve"><value>Choose a plan</value></data>
+  <data name="Voice_ListeningMars" xml:space="preserve"><value>Listening · Mars Voice · cloud</value></data>
+  <data name="Voice_MarsBadge" xml:space="preserve"><value>Included with your plan</value></data>
+  <data name="Voice_MarsDetail" xml:space="preserve"><value>RockShift's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the RockShift account server; it uses your plan's credits.</value></data>
+  <data name="Voice_PrefixedError" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>Sign in to RockShift to use Mars Voice</value></data>
+  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>Sign in to RockShift again to use Mars Voice</value></data>
+  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars Voice needs an RockShift plan</value></data>
+  <data name="Rt_Thismonthscreditsareusedup" xml:space="preserve"><value>This month's credits are used up</value></data>
+  <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars Voice is unavailable right now</value></data>
+  <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>Mars Voice could not be reached</value></data>
+  <data name="Rt_MarsVoicecouldnothearthatTryagain" xml:space="preserve"><value>Mars Voice could not hear that. Try again</value></data>
+  <data name="Account_Intro" xml:space="preserve"><value>Sign in to use hosted models, send logs to support, and unlock skills and long-term memory that sync across your computers. Signing in is optional: everything else on this PC keeps working without it.</value></data>
+  <data name="Account_Waiting" xml:space="preserve"><value>Waiting for the browser…</value></data>
+  <data name="Account_SignInWebsite" xml:space="preserve"><value>Sign in with the website</value></data>
+  <data name="Account_SeePlans" xml:space="preserve"><value>See plans</value></data>
+  <data name="Account_TokenNote" xml:space="preserve"><value>Uses your MarsDataAI account. RockShift keeps only a device token, which signing out revokes.</value></data>
+  <data name="Account_Section" xml:space="preserve"><value>Account</value></data>
+  <data name="Account_SignedInAs" xml:space="preserve"><value>Signed in as</value></data>
+  <data name="Account_Plan" xml:space="preserve"><value>Plan</value></data>
+  <data name="Account_PaymentWaiting" xml:space="preserve"><value>Waiting for your {0} payment. The plan switches on by itself once it is paid.</value></data>
+  <data name="Account_PaymentReceived" xml:space="preserve"><value>Payment received: {0} is active.</value></data>
+  <data name="Account_Usage" xml:space="preserve"><value>Usage this month</value></data>
+  <data name="Account_ChoosePlan" xml:space="preserve"><value>Choose a plan</value></data>
+  <data name="Account_ChangePlan" xml:space="preserve"><value>Change plan</value></data>
+  <data name="Account_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Account_SignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Account_UseHosted" xml:space="preserve"><value>Use the hosted model for the agent</value></data>
+  <data name="Account_UseHostedNote" xml:space="preserve"><value>On: tasks run on RockShift's hosted model and count against your plan. Off: the planner set in Model is used.</value></data>
+  <data name="Account_Troubleshooting" xml:space="preserve"><value>Troubleshooting</value></data>
+  <data name="Account_UserId" xml:space="preserve"><value>User ID</value></data>
+  <data name="Account_Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Account_Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="Account_UsageLog" xml:space="preserve"><value>Share usage log</value></data>
+  <data name="Account_SendLogsEllipsis" xml:space="preserve"><value>Send logs to support…</value></data>
+  <data name="Account_SendLogs" xml:space="preserve"><value>Send logs to support</value></data>
+  <data name="Account_TroubleshootingNote" xml:space="preserve"><value>Usage logs include action types, app names, and whether actions succeeded.</value></data>
+  <data name="Account_PlanWord" xml:space="preserve"><value>plan</value></data>
+  <data name="Account_NoPlan" xml:space="preserve"><value>No plan</value></data>
+  <data name="Account_FreeTrial" xml:space="preserve"><value>Free trial</value></data>
+  <data name="Account_FreeTrialEnds" xml:space="preserve"><value>Free trial, ends {0}</value></data>
+  <data name="Account_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Account_PlansIntro" xml:space="preserve"><value>Each plan adds credits for the hosted models, plus log upload and long-term memory; higher plans include more credits. A plan runs 30 days and does not renew.</value></data>
+  <data name="Account_PerMonth" xml:space="preserve"><value>/ month</value></data>
+  <data name="Account_CurrentPlan" xml:space="preserve"><value>Current plan</value></data>
+  <data name="Account_Buy" xml:space="preserve"><value>Buy</value></data>
+  <data name="Account_ChoosePaymentMethod" xml:space="preserve"><value>Choose a payment method</value></data>
+  <data name="Account_WeChatPay" xml:space="preserve"><value>WeChat Pay</value></data>
+  <data name="Account_Alipay" xml:space="preserve"><value>Alipay</value></data>
+  <data name="Account_LogsIntro" xml:space="preserve"><value>These files go to RockShift support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent.</value></data>
+  <data name="Account_LogsNote" xml:space="preserve"><value>What happened? (optional)</value></data>
+  <data name="Account_Send" xml:space="preserve"><value>Send</value></data>
+  <data name="Account_Sending" xml:space="preserve"><value>Sending…</value></data>
+  <data name="Account_Sent" xml:space="preserve"><value>Sent. Quote ticket {0} when you contact support.</value></data>
+  <data name="Account_NoAnswer" xml:space="preserve"><value>The service did not answer.</value></data>
+  <data name="Agent_NoModel" xml:space="preserve"><value>Sign in to use the default model, Mars-2.0 Flare. New accounts get free credits. Or add your own model under Settings › Model.</value></data>
+  <data name="Agent_NoPlan" xml:space="preserve"><value>Your account has no active plan, so the hosted model is off. Choose a plan under Settings › Account, or add a model under Settings › Model.</value></data>
+  <data name="Agent_NoAgent" xml:space="preserve"><value>No agent is connected to the command bar. Connect Antigravity (openskydive antigravity), or switch to Auto or Built-in planner in the Agent menu.</value></data>
+  <data name="Model_ApiKey" xml:space="preserve"><value>API key</value></data>
+  <data name="Model_ApiKeyPaste" xml:space="preserve"><value>Paste a key</value></data>
+  <data name="Model_ApiKeySaved" xml:space="preserve"><value>Saved · paste to replace</value></data>
+  <data name="Model_ApiKeyNote" xml:space="preserve"><value>A pasted key is kept in Windows Credential Manager, never in the config file, and is not shown again. The environment variable is the alternative for keys you already keep in one. A new key applies after the service restarts.</value></data>
+  <data name="Model_KeySavedRestart" xml:space="preserve"><value>Saved. Click "Save and restart service" to use the new key.</value></data>
+  <data name="Model_KeySavedExternal" xml:space="preserve"><value>Saved. The service was not started by this app: restart it from this app to use the new key.</value></data>
+  <data name="Model_KeyRemoved" xml:space="preserve"><value>Key removed. Restart the service to stop using it.</value></data>
+  <data name="Model_SpeedFast" xml:space="preserve"><value>Fast</value></data>
+  <data name="Model_SpeedBalanced" xml:space="preserve"><value>Balanced</value></data>
+  <data name="Model_SpeedThorough" xml:space="preserve"><value>Thorough</value></data>
+  <data name="Bar_SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Bar_SignInOpen" xml:space="preserve"><value>Open Settings &gt; Account</value></data>
+  <data name="Model_LiveSection" xml:space="preserve"><value>Live video</value></data>
+  <data name="Model_LiveSwitch" xml:space="preserve"><value>Turn on live video</value></data>
+  <data name="Model_LiveKey" xml:space="preserve"><value>Gemini API key</value></data>
+  <data name="Model_LiveModel" xml:space="preserve"><value>Live model</value></data>
+  <data name="Model_LiveNeedsKey" xml:space="preserve"><value>Paste a Gemini API key to use live video.</value></data>
+  <data name="Model_LiveNote" xml:space="preserve"><value>Sends video to Google. Usage charges apply.</value></data>
+  <data name="Model_LiveCloud" xml:space="preserve"><value>Cloud</value></data>
+  <data name="Model_LiveNeedsPlan" xml:space="preserve"><value>Sign in with a plan that includes Mars-Live to use it.</value></data>
+  <data name="Model_LiveNoteHosted" xml:space="preserve"><value>The built-in agent plans with Mars-Live 1.0 and sees the window it works on as video, at most 1 frame per second. It uses your plan's credits; no API key is needed. Use Save and restart service to apply.</value></data>
+  <data name="Model_LiveService" xml:space="preserve"><value>Service</value></data>
+  <data name="Model_LiveServiceGemini" xml:space="preserve"><value>Gemini Live</value></data>
+  <data name="Model_LiveServiceDoubao" xml:space="preserve"><value>Doubao Seed-Realtime (Volcengine)</value></data>
+  <data name="Model_LiveKeyDoubao" xml:space="preserve"><value>Doubao speech API key</value></data>
+  <data name="Model_LiveNeedsKeyDoubao" xml:space="preserve"><value>Paste a Doubao speech API key to use live video.</value></data>
+  <data name="Model_LiveNoteDoubao" xml:space="preserve"><value>Sends video to Volcengine. Usage charges apply. Enable real-time audio and video calls in your Volcengine project.</value></data>
+  <data name="Account_Ends" xml:space="preserve"><value>{0}, ends {1}</value></data>
+  <data name="Account_TrialGift" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed.</value></data>
+  <data name="Account_SignInTrial" xml:space="preserve"><value>Sign in and start free trial</value></data>
+  <data name="Account_CreditsLeft" xml:space="preserve"><value>Credits left</value></data>
+  <data name="Account_CreditsOf" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Account_TrialFirstTitle" xml:space="preserve"><value>Try it free first</value></data>
+  <data name="Account_TrialFirstDetail" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed: sign in and start.</value></data>
+  <data name="Account_StartTrial" xml:space="preserve"><value>Start free trial</value></data>
+  <data name="Account_TrialLeft" xml:space="preserve"><value>Free trial: {0} credits left</value></data>
+  <data name="Account_TrialLeftDetail" xml:space="preserve"><value>Your trial ends {0}. Buying a plan now adds its credits to what you have left; the plan then runs 30 days from today.</value></data>
+  <data name="Account_KeepTrial" xml:space="preserve"><value>Keep using the free trial</value></data>
+  <data name="Account_PlanCredits" xml:space="preserve"><value>{0} credits</value></data>
+  <data name="Account_AddsOnly" xml:space="preserve"><value>Adds only {0} credits to the {1} you have.</value></data>
+  <data name="Account_Adds" xml:space="preserve"><value>Adds {0} credits to the {1} you have.</value></data>
+  <data name="Notice_Title" xml:space="preserve"><value>Message from RockShift</value></data>
+  <data name="Notice_Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Notice_Support" xml:space="preserve"><value>Chat with support</value></data>
+  <data name="Notice_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Onb_GetStarted" xml:space="preserve"><value>Get started</value></data>
+  <data name="Onb_FreeTrialBadge" xml:space="preserve"><value>30-day free trial · 2,000 credits · Mars Voice &amp; Mars-2.0 Flare</value></data>
+  <data name="Onb_AccountTitle" xml:space="preserve"><value>Sign in to start free</value></data>
+  <data name="Onb_AccountSubtitle" xml:space="preserve"><value>Sign in with MarsDataAI to unlock hosted models and voice control right away — no API key or external agent needed.</value></data>
+  <data name="Onb_TrialPillTitle" xml:space="preserve"><value>Free for new accounts</value></data>
+  <data name="Onb_BenefitTrialTitle" xml:space="preserve"><value>30-day free trial · 2,000 credits</value></data>
+  <data name="Onb_BenefitTrialBody" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed.</value></data>
+  <data name="Onb_BenefitModelTitle" xml:space="preserve"><value>Hosted model ready (Mars-2.0 Flare)</value></data>
+  <data name="Onb_BenefitModelBody" xml:space="preserve"><value>Works out of the box across Windows apps without setting up Claude Code, Codex or API keys.</value></data>
+  <data name="Onb_BenefitVoiceTitle" xml:space="preserve"><value>Mars Voice included</value></data>
+  <data name="Onb_BenefitVoiceBody" xml:space="preserve"><value>Real-time Chinese &amp; English speech recognition (0.08 credits/sec only while listening).</value></data>
+  <data name="Onb_AccountChecking" xml:space="preserve"><value>Checking account status…</value></data>
+  <data name="Onb_AccountSignedIn" xml:space="preserve"><value>Signed in</value></data>
+  <data name="Onb_AccountTrialCredits" xml:space="preserve"><value>Free trial: {0} of {1} credits left</value></data>
+  <data name="Onb_AccountPlanCredits" xml:space="preserve"><value>{0} plan: {1} of {2} credits left</value></data>
+  <data name="Onb_AccountNoPlanWarn" xml:space="preserve"><value>Your trial has ended and no paid plan is active. Choose a plan to use hosted models and Mars Voice.</value></data>
+  <data name="Onb_AccountReadyNote" xml:space="preserve"><value>Hosted model and Mars Voice are ready. Click Continue to verify your microphone.</value></data>
+  <data name="Onb_AccountWaitingTitle" xml:space="preserve"><value>Finish signing in in your browser</value></data>
+  <data name="Onb_AccountWaitingBody" xml:space="preserve"><value>Approve the connection in your browser and this window will update automatically.</value></data>
+  <data name="Onb_AccountSignedOutTitle" xml:space="preserve"><value>Not signed in yet</value></data>
+  <data name="Onb_AccountSignedOutBody" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed: sign in and start.</value></data>
+  <data name="Onb_SignInAction" xml:space="preserve"><value>Sign in and start free trial</value></data>
+  <data name="Onb_SetupLeftNote" xml:space="preserve"><value>Checking your microphone and Windows desktop environment so voice control works reliably.</value></data>
+  <data name="Onb_SetupAllReadyNote" xml:space="preserve"><value>Microphone and Windows helper are ready. You can try your first voice command next.</value></data>
+  <data name="Onb_SetupMicNeededTitle" xml:space="preserve"><value>Microphone needs attention</value></data>
+  <data name="Onb_SetupFixNeededTitle" xml:space="preserve"><value>Setup check needed</value></data>
+  <data name="Onb_SetupFixNeededNote" xml:space="preserve"><value>Fix the highlighted item so RockShift can control Windows apps without wasting credits.</value></data>
+  <data name="Req_Microphone" xml:space="preserve"><value>Microphone access</value></data>
+  <data name="Req_MicReady" xml:space="preserve"><value>Microphone detected and allowed</value></data>
+  <data name="Req_MicPrivacyOff" xml:space="preserve"><value>Blocked in Windows Privacy settings. Enable microphone access for desktop apps.</value></data>
+  <data name="Req_MicNoDevice" xml:space="preserve"><value>No microphone detected. Connect one for voice, or continue to type tasks.</value></data>
+  <data name="Req_OpenMicSettings" xml:space="preserve"><value>Open Mic Settings</value></data>
+  <data name="Onb_VoiceTitle" xml:space="preserve"><value>Try your first voice task</value></data>
+  <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>Click the mic button below — or press {0} anywhere — speak one sentence, and watch RockShift do it.</value></data>
+  <data name="Onb_VoiceTryPrompts" xml:space="preserve"><value>Guaranteed Windows examples — speak one or click Try:</value></data>
+  <data name="Onb_Prompt1" xml:space="preserve"><value>Open Calculator and compute 128 times 36</value></data>
+  <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows Calculator</value></data>
+  <data name="Onb_Prompt2" xml:space="preserve"><value>Open Notepad and type Hello RockShift</value></data>
+  <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows Notepad</value></data>
+  <data name="Onb_Prompt3" xml:space="preserve"><value>Open Settings and check the current system version</value></data>
+  <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows Settings</value></data>
+  <data name="Onb_VoiceBillingNote" xml:space="preserve"><value>Mars Voice bills 0.08 credits/sec only while listening. Listening stops automatically when you finish or after 12 s of silence.</value></data>
+  <data name="Onb_VoiceStartBtn" xml:space="preserve"><value>Click to speak</value></data>
+  <data name="Onb_VoiceStopBtn" xml:space="preserve"><value>Stop &amp; send</value></data>
+  <data name="Onb_VoiceTryAnotherBtn" xml:space="preserve"><value>Try another voice task</value></data>
+  <data name="Onb_VoiceReadyTitle" xml:space="preserve"><value>Ready when you are</value></data>
+  <data name="Onb_VoiceReadyDetail" xml:space="preserve"><value>Click the button above and speak one of the examples on the left. Nothing runs until you start.</value></data>
+  <data name="Onb_VoiceSpeakNow" xml:space="preserve"><value>Speak clearly, then pause or click Stop &amp; send…</value></data>
+  <data name="Onb_VoiceReleaseToSend" xml:space="preserve"><value>Pause or click Stop &amp; send to run this task…</value></data>
+  <data name="Onb_VoiceIdleStopped" xml:space="preserve"><value>Stopped listening to save credits</value></data>
+  <data name="Onb_VoiceIdleStoppedHint" xml:space="preserve"><value>No speech was detected for 12 seconds. Click the mic button when you are ready to speak.</value></data>
+  <data name="Onb_VoiceMicFailed" xml:space="preserve"><value>Microphone unavailable</value></data>
+  <data name="Onb_VoiceNothingHeard" xml:space="preserve"><value>Didn't catch that</value></data>
+  <data name="Onb_VoiceTryAgainHint" xml:space="preserve"><value>Click the mic button to try again, or click Try next to any example.</value></data>
+  <data name="Onb_VoiceRunning" xml:space="preserve"><value>Running “{0}”</value></data>
+  <data name="Onb_VoiceExecuting" xml:space="preserve"><value>Working in Windows…</value></data>
+  <data name="Onb_VoiceSuccessTitle" xml:space="preserve"><value>First task completed!</value></data>
+  <data name="Onb_VoiceRunFailed" xml:space="preserve"><value>Task could not run</value></data>
+  <data name="Onb_VoiceServiceError" xml:space="preserve"><value>Could not reach local service</value></data>
+  <data name="Onb_VoiceTryText" xml:space="preserve"><value>Try</value></data>
+  <data name="Onb_VoiceTryTextFallback" xml:space="preserve"><value>Run example by text</value></data>
+  <data name="Onb_GoSignIn" xml:space="preserve"><value>Go to Sign in</value></data>
+  <data name="Onb_VoiceSkip" xml:space="preserve"><value>Skip demo</value></data>
+  <data name="Onb_AdvancedMcpLink" xml:space="preserve"><value>Advanced: Connect your own MCP agent (Claude Code, Codex, Antigravity) ›</value></data>
+  <data name="Bar_CheckSetup" xml:space="preserve"><value>Check setup</value></data>
+  <data name="Agent_NotReady" xml:space="preserve"><value>RockShift's Windows helper is not ready. Open Setup to fix it before running tasks.</value></data>
+  <data name="Onb_VoiceNoMicDetail" xml:space="preserve"><value>Type a task above, or click Try next to any example. Nothing runs until you start.</value></data>
+  <data name="Onb_VoiceTypePlaceholder" xml:space="preserve"><value>Type a task, e.g. Open Calculator…</value></data>
+  <data name="Credits_Plans" xml:space="preserve"><value>Plans</value></data>
+  <data name="Credits_TopUp" xml:space="preserve"><value>Top up</value></data>
+  <data name="Credits_PlansTip" xml:space="preserve"><value>See every plan and what each adds</value></data>
+  <data name="Credits_HideTip" xml:space="preserve"><value>Hide until fewer credits are left</value></data>
+  <data name="Credits_TopUpTipPlain" xml:space="preserve"><value>Buy more credits in the browser</value></data>
+  <data name="Credits_TopUpTip" xml:space="preserve"><value>Buy {0} ({1}): adds {2} credits to what you have left</value></data>
+  <data name="Credits_UsedUp" xml:space="preserve"><value>Credits used up · hosted models paused</value></data>
+  <data name="Credits_TrialLeft" xml:space="preserve"><value>{0}% of free trial credits left</value></data>
+  <data name="Credits_Left" xml:space="preserve"><value>{0}% of credits left</value></data>
+  <data name="Relay_Title" xml:space="preserve"><value>Relays and custom APIs</value></data>
+  <data name="Relay_Intro" xml:space="preserve"><value>Use a relay (中转站) or any OpenAI- or Anthropic-format API: its base URL, your key and a model. Switch between them here, or ask any connected agent to do it. A Geek edition feature: you deploy and connect it yourself.</value></data>
+  <data name="Relay_NoService" xml:space="preserve"><value>Start the RockShift service to manage relays here.</value></data>
+  <data name="Relay_Empty" xml:space="preserve"><value>No relay yet. Add one with its base URL, API key and model, or let an agent set it up.</value></data>
+  <data name="Relay_Add" xml:space="preserve"><value>Add a relay</value></data>
+  <data name="Relay_AgentSetup" xml:space="preserve"><value>Let an agent set it up</value></data>
+  <data name="Relay_AgentIntro" xml:space="preserve"><value>Paste this into Claude Code, Codex or any agent connected to RockShift, with your relay's details in place of &lt;BASE_URL&gt;, &lt;API_KEY&gt; and &lt;MODEL&gt;. The agent adds the relay, tests it and switches to it.</value></data>
+  <data name="Relay_CopyPrompt" xml:space="preserve"><value>Copy prompt</value></data>
+  <data name="Relay_Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="Relay_InUse" xml:space="preserve"><value>In use</value></data>
+  <data name="Relay_InUseClicks" xml:space="preserve"><value>In use for clicks</value></data>
+  <data name="Relay_InUsePlanning" xml:space="preserve"><value>In use for planning</value></data>
+  <data name="Relay_FormatAnthropic" xml:space="preserve"><value>Anthropic format</value></data>
+  <data name="Relay_FormatOpenAI" xml:space="preserve"><value>OpenAI format</value></data>
+  <data name="Relay_FallsBack" xml:space="preserve"><value>Falls back to {0}</value></data>
+  <data name="Relay_NoKey" xml:space="preserve"><value>No key</value></data>
+  <data name="Relay_KeySaved" xml:space="preserve"><value>Key saved</value></data>
+  <data name="Relay_Connected" xml:space="preserve"><value>Connected · {0} ms</value></data>
+  <data name="Relay_Http" xml:space="preserve"><value>HTTP {0}</value></data>
+  <data name="Relay_Unreachable" xml:space="preserve"><value>Unreachable</value></data>
+  <data name="Relay_Test" xml:space="preserve"><value>Test</value></data>
+  <data name="Relay_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Relay_Use" xml:space="preserve"><value>Use</value></data>
+  <data name="Relay_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Relay_NoAnswer" xml:space="preserve"><value>The RockShift service did not answer.</value></data>
+  <data name="Relay_NotListed" xml:space="preserve"><value>This relay does not list {0}. It lists: {1}</value></data>
+  <data name="Relay_EditTitle" xml:space="preserve"><value>Edit {0}</value></data>
+  <data name="Relay_SheetIntro" xml:space="preserve"><value>Any OpenAI- or Anthropic-format API: a relay (中转站), a gateway or your own server.</value></data>
+  <data name="Relay_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Relay_BaseUrl" xml:space="preserve"><value>Base URL</value></data>
+  <data name="Relay_Format" xml:space="preserve"><value>API format</value></data>
+  <data name="Relay_FormatAuto" xml:space="preserve"><value>Detect automatically</value></data>
+  <data name="Relay_FormatOpenAIFull" xml:space="preserve"><value>OpenAI (Chat Completions)</value></data>
+  <data name="Relay_FormatAnthropicFull" xml:space="preserve"><value>Anthropic (Messages)</value></data>
+  <data name="Relay_ApiKey" xml:space="preserve"><value>API key</value></data>
+  <data name="Relay_KeyPaste" xml:space="preserve"><value>Paste a key</value></data>
+  <data name="Relay_KeyReplace" xml:space="preserve"><value>Saved · paste to replace</value></data>
+  <data name="Relay_Model" xml:space="preserve"><value>Model</value></data>
+  <data name="Relay_Pick" xml:space="preserve"><value>Pick</value></data>
+  <data name="Relay_Coordinates" xml:space="preserve"><value>Coordinates</value></data>
+  <data name="Relay_Fallback" xml:space="preserve"><value>If it fails, use</value></data>
+  <data name="Relay_FallbackNone" xml:space="preserve"><value>Nothing else</value></data>
+  <data name="Relay_KeyNote" xml:space="preserve"><value>The key is kept on this PC for RockShift only, never in config.json or a log. Coordinates: pixels suits most hosted models; Qwen models answer in norm1000.</value></data>
+  <data name="Relay_TestConnection" xml:space="preserve"><value>Test connection</value></data>
+  <data name="Relay_ConnectedIn" xml:space="preserve"><value>Connected in {0} ms</value></data>
+  <data name="Relay_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Relay_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Relay_SaveUse" xml:space="preserve"><value>Save and use</value></data>
+  <data name="Relay_AgentPrompt" xml:space="preserve"><value>Set up a relay (中转站) API for RockShift. Base URL: &lt;BASE_URL&gt;. API key: &lt;API_KEY&gt;. Model: &lt;MODEL&gt;. Use RockShift's MCP tools (its server is http://127.0.0.1:{0}/mcp): call execute_action with action_id providers.set and input {{name: a short name for this relay, base_url, api_key, model, use: true}}. It works for OpenAI-format and Anthropic-format relays: it finds the format by itself (or pass format: openai or anthropic). It saves the relay, tests the connection and switches RockShift to it when the test passes. If the test fails, tell me test.error and test.hint. If test.model_listed is false, show me the names in test.models and ask which one to use. Never repeat the key back to me. Finally call execute_action with action_id providers.list and tell me which provider now serves vision and which one plans.</value></data>
+  <data name="Onb_Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Edition_Geek" xml:space="preserve"><value>Geek edition</value></data>
+  <data name="Edition_Convenient" xml:space="preserve"><value>Convenient edition</value></data>
+  <data name="Onb_EditionTitle" xml:space="preserve"><value>How do you want to start?</value></data>
+  <data name="Onb_EditionSubtitle" xml:space="preserve"><value>Pick one. You can come back and switch at any time.</value></data>
+  <data name="Onb_EditionConvenientBody" xml:space="preserve"><value>The model and voice are ready for you: sign in and start. Nothing to install.</value></data>
+  <data name="Onb_EditionConvenientEx1" xml:space="preserve"><value>Open Calculator and multiply 1024 by 1024</value></data>
+  <data name="Onb_EditionConvenientEx2" xml:space="preserve"><value>In Notepad, write: Hello RockShift</value></data>
+  <data name="Onb_EditionConvenientEx3" xml:space="preserve"><value>Rename the screenshots on my desktop by date</value></data>
+  <data name="Onb_EditionConvenientNext" xml:space="preserve"><value>Next: sign in</value></data>
+  <data name="Onb_EditionGeekBody" xml:space="preserve"><value>Needs a local model or a relay that you deploy and connect yourself. No sign-in needed.</value></data>
+  <data name="Onb_EditionGeekEx1" xml:space="preserve"><value>Run Qwen on this PC with Ollama or LM Studio</value></data>
+  <data name="Onb_EditionGeekEx2" xml:space="preserve"><value>Use your own relay (中转站) or API key</value></data>
+  <data name="Onb_EditionGeekEx3" xml:space="preserve"><value>Let Claude Code or Codex drive any app over MCP</value></data>
+  <data name="Onb_EditionGeekNext" xml:space="preserve"><value>Next: connect your model</value></data>
+  <data name="Onb_EditionExamples" xml:space="preserve"><value>Examples</value></data>
+  <data name="Onb_EditionCurrent" xml:space="preserve"><value>Current</value></data>
+  <data name="Onb_GeekTitle" xml:space="preserve"><value>Connect your own model</value></data>
+  <data name="Onb_GeekSubtitle" xml:space="preserve"><value>The Geek edition has no hosted model: you deploy a model and connect it yourself. RockShift does not set it up for you.</value></data>
+  <data name="Onb_GeekStep1Title" xml:space="preserve"><value>Run a model</value></data>
+  <data name="Onb_GeekStep1Body" xml:space="preserve"><value>A local model on this PC (for example Qwen2.5-VL on Ollama), or a relay (中转站) or any OpenAI- or Anthropic-format API with your key.</value></data>
+  <data name="Onb_GeekStep2Title" xml:space="preserve"><value>Add it in Settings › Model</value></data>
+  <data name="Onb_GeekStep2Body" xml:space="preserve"><value>Add a relay with its base URL, key and model, or add a provider by hand.</value></data>
+  <data name="Onb_GeekStep3Title" xml:space="preserve"><value>Test it, then Use</value></data>
+  <data name="Onb_GeekStep3Body" xml:space="preserve"><value>RockShift switches to it at once. You can change it there any time.</value></data>
+  <data name="Onb_GeekOpenModel" xml:space="preserve"><value>Open Model settings</value></data>
+  <data name="Onb_GeekGuide" xml:space="preserve"><value>Read the guide</value></data>
+  <data name="Onb_GeekNeedsTitle" xml:space="preserve"><value>What you need</value></data>
+  <data name="Onb_GeekNeedModelTitle" xml:space="preserve"><value>A model that can see the screen</value></data>
+  <data name="Onb_GeekNeedModelBody" xml:space="preserve"><value>It reads screenshots to find what to click, such as Qwen2.5-VL.</value></data>
+  <data name="Onb_GeekNeedKeyTitle" xml:space="preserve"><value>Your own server or key</value></data>
+  <data name="Onb_GeekNeedKeyBody" xml:space="preserve"><value>A local model runs free on this PC; a relay or API bills you directly.</value></data>
+  <data name="Onb_GeekNeedDeployTitle" xml:space="preserve"><value>Your own deployment</value></data>
+  <data name="Onb_GeekNeedDeployBody" xml:space="preserve"><value>You install, run and update the model. Want it ready-made? Go back and pick the Convenient edition.</value></data>
+  <data name="Onb_UseOwnModel" xml:space="preserve"><value>Use my own model instead (Geek edition)</value></data>
+  <data name="Agent_LiveVideo" xml:space="preserve"><value>Live video</value></data>
+  <data name="Agent_SourceCloud" xml:space="preserve"><value>Cloud</value></data>
+  <data name="Agent_SourceLocal" xml:space="preserve"><value>Local</value></data>
+  <data name="Agent_SourceKey" xml:space="preserve"><value>Your API key</value></data>
+  <data name="Fallback_TheModel" xml:space="preserve"><value>The model</value></data>
+  <data name="Fallback_Failed_quota" xml:space="preserve"><value>{0} is out of quota or balance.</value></data>
+  <data name="Fallback_Failed_credits" xml:space="preserve"><value>This month's RockShift credits are used up.</value></data>
+  <data name="Fallback_Failed_plan" xml:space="preserve"><value>The cloud model needs an RockShift plan.</value></data>
+  <data name="Fallback_Failed_key" xml:space="preserve"><value>The key for {0} is invalid or not allowed.</value></data>
+  <data name="Fallback_Failed_model" xml:space="preserve"><value>The service does not know the model name {0}.</value></data>
+  <data name="Fallback_Failed_busy" xml:space="preserve"><value>{0} kept saying it is busy (rate limited).</value></data>
+  <data name="Fallback_Failed_timeout" xml:space="preserve"><value>{0} did not answer in time (timed out).</value></data>
+  <data name="Fallback_Failed_local" xml:space="preserve"><value>The local model server for {0} is not running.</value></data>
+  <data name="Fallback_Failed_network" xml:space="preserve"><value>{0} could not be reached (no network connection).</value></data>
+  <data name="Fallback_Failed_error" xml:space="preserve"><value>{0} returned an error without saying why.</value></data>
+  <data name="Fallback_Next_quota" xml:space="preserve"><value>Top up with that provider, or pick another model under Settings › Model.</value></data>
+  <data name="Fallback_Next_credits" xml:space="preserve"><value>Choose a bigger plan under Settings › Account, or use your own model under Settings › Model.</value></data>
+  <data name="Fallback_Next_plan" xml:space="preserve"><value>Choose a plan under Settings › Account, or use your own model under Settings › Model.</value></data>
+  <data name="Fallback_Next_key" xml:space="preserve"><value>Paste a valid key under Settings › Model.</value></data>
+  <data name="Fallback_Next_model" xml:space="preserve"><value>Check the model name under Settings › Model.</value></data>
+  <data name="Fallback_Next_busy" xml:space="preserve"><value>Wait a minute and try again, or pick another model under Settings › Model.</value></data>
+  <data name="Fallback_Next_timeout" xml:space="preserve"><value>Check that the service is up and try again, or pick another model under Settings › Model.</value></data>
+  <data name="Fallback_Next_local" xml:space="preserve"><value>Start the local model server (such as Ollama or LM Studio), then try again.</value></data>
+  <data name="Fallback_Next_network" xml:space="preserve"><value>Check the network and the address under Settings › Model, then try again.</value></data>
+  <data name="Fallback_Next_error" xml:space="preserve"><value>Try again in a moment, or pick another model under Settings › Model.</value></data>
+  <data name="Fallback_Next_hosted" xml:space="preserve"><value>Try again in a moment.</value></data>
+  <data name="Fallback_Next_signin" xml:space="preserve"><value>Sign in again under Settings › Account.</value></data>
+  <data name="Fallback_TookOver_error" xml:space="preserve"><value>{0} returned an error without saying why, so the cloud model {1} finished this task.</value></data>
+  <data name="Fallback_CloudFree" xml:space="preserve"><value>No credits were charged for the cloud model's part.</value></data>
+  <data name="Fallback_OwnKeyFree" xml:space="preserve"><value>The call that failed used your own key or service, so no RockShift credits were charged for it.</value></data>
+  <data name="Fallback_Retried" xml:space="preserve"><value>{0} call(s) failed along the way and were retried, and the task finished.</value></data>
+  <data name="Fallback_NotFinished" xml:space="preserve"><value>This task could not be finished.</value></data>
+  <data name="Fallback_FailedCharged" xml:space="preserve"><value>{0} credits were charged for the calls that failed.</value></data>
+  <data name="Fallback_FailedFree" xml:space="preserve"><value>No credits were charged for the {0} call(s) that failed.</value></data>
+  <data name="Fallback_StepsUsed" xml:space="preserve"><value>The steps that worked used {0} credits.</value></data>
+  <data name="Fallback_CloudUsed" xml:space="preserve"><value>The cloud model used {0} credits for this task.</value></data>
+  <data name="Fallback_NoCharge" xml:space="preserve"><value>No credits were charged for this task.</value></data>
+  <data name="Fallback_NotFinishedRefunded" xml:space="preserve"><value>This task could not be finished, and {0} credits were refunded.</value></data>
+  <data name="Fallback_Refunded" xml:space="preserve"><value>{0} credits were refunded.</value></data>
+  <data name="Fallback_RefundCap" xml:space="preserve"><value>Today&apos;s refund limit is reached, so these credits stay charged.</value></data>
+  <data name="Fallback_RefundUnavailable" xml:space="preserve"><value>The refund could not be made right now.</value></data>
+  <data name="Fallback_Details" xml:space="preserve"><value>Details: {0}</value></data>
+  <data name="Word_Switching" xml:space="preserve"><value>Switched to</value></data>
+  <data name="Word_Retrying" xml:space="preserve"><value>Retrying</value></data>
+  <data name="Agent_FreeUsed" xml:space="preserve"><value>You have used the free credits for trying RockShift without an account. Sign in to get the free trial: 2,000 credits for 30 days.</value></data>
+  <data name="Credits_SignInTip" xml:space="preserve"><value>Sign in to get the free trial: 2,000 credits for 30 days</value></data>
+  <data name="Credits_FreeUsedUp" xml:space="preserve"><value>Free credits used up · sign in to keep going</value></data>
+  <data name="Credits_FreeLeft" xml:space="preserve"><value>{0} free credits left</value></data>
+  <data name="Voice_ListeningFallback" xml:space="preserve"><value>Mars Voice unavailable · listening with {0} on this PC</value></data>
+  <data name="Voice_MarsFallback" xml:space="preserve"><value>Use an on-device model when Mars Voice is unavailable</value></data>
+  <data name="Voice_MarsFallbackDetail" xml:space="preserve"><value>Offline, out of credits or slow to answer, Mars Voice hands the take to your best downloaded model, which runs on this PC at no cost. If none is downloaded, one downloads by itself: Qwen3-ASR with 16 GB of memory or more, else X-ASR.</value></data>
+  <data name="Rt_Knowsyourvocabulary" xml:space="preserve"><value>Knows your vocabulary</value></data>
+  <data name="Rt_MostaccurateonmixedChineseandEnglishandusesyourvocabularyforproductnamesthetextappearsaftereachpauseneedsabout2GBofmemor" xml:space="preserve"><value>**Most accurate on mixed Chinese and English**, and **uses your vocabulary** for product names; the text appears after each pause; needs about 2 GB of memory</value></data>
+  <data name="Rt_Fastandaccurate" xml:space="preserve"><value>Fast and accurate</value></data>
+  <data name="Rt_AccurateonmixedChineseandEnglishwithpunctuationlightonmemorythetextappearsaftereachpauseint8" xml:space="preserve"><value>**Accurate on mixed Chinese and English** with **punctuation**, light on memory; the text appears after each pause; int8</value></data>
+  <data name="Model_ReasoningStyle" xml:space="preserve"><value>Reasoning format</value></data>
+  <data name="Model_ReasoningAuto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Model_ReasoningOpenAI" xml:space="preserve"><value>OpenAI-compatible (low)</value></data>
+  <data name="Model_ReasoningTemplate" xml:space="preserve"><value>Local template</value></data>
+  <data name="Model_ReasoningOpenAINone" xml:space="preserve"><value>OpenAI-compatible (none)</value></data>
+  <data name="Model_ReasoningOpenAIMinimal" xml:space="preserve"><value>OpenAI-compatible (minimal)</value></data>
+</root>

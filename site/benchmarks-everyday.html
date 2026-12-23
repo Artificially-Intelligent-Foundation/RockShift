@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>10 everyday Mac tasks: OpenSkydive vs Skydive vs Freefall · Benchmarks · OpenSkydive</title>
+  <meta name="description" content="Recorded benchmark: the same instruction for 10 everyday macOS tasks given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one take each, pass by independent readback. OpenSkydive 10/10, Skydive (ChatGPT app) 9/10, Freefall 4/10. Videos, method and JSON.">
+  <link rel="canonical" href="https://openskydive.bot/benchmarks-everyday.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks-everyday.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks-everyday.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks-everyday.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks-everyday.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <script>
+    // Language: a visitor who never picked one in the menu (localStorage 'lang', set by nav.js) goes from this English
+    // page to the Chinese one the browser prefers: zh-TW, zh-HK, zh-MO or zh-Hant to zh-TW, any other zh to zh-CN.
+    // A menu choice always wins; zh-CN/ and zh-TW/ pages never redirect, and crawlers stay on each URL (README).
+    try {
+      const pick = localStorage.getItem('lang') || (/bot|crawl|spider|slurp|facebookexternalhit|preview/i.test(navigator.userAgent) ? 'en'
+        : (navigator.languages || [navigator.language]).map((l) => (/^zh\b.*-(tw|hk|mo|hant)\b/i.test(l) ? 'zh-TW' : /^zh\b/i.test(l) ? 'zh-CN' : /^en\b/i.test(l) ? 'en' : '')).find(Boolean));
+      const alt = pick && pick !== 'en' && document.querySelector('link[rel="alternate"][hreflang="' + pick + '"]');
+      if (alt) { document.documentElement.style.visibility = 'hidden'; location.replace(new URL(alt.href).pathname + location.search + location.hash); }
+    } catch (e) {}
+  </script>
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive everyday-tasks benchmark: OpenSkydive vs Skydive (ChatGPT app) vs Freefall on 10 recorded macOS tasks","description":"On 10 everyday macOS tasks, each given once to each tool with the same instruction and judged by an independent readback (180 s cap), OpenSkydive passed 10/10 (median 31.9 s over its passes), Skydive (ChatGPT app) passed 9/10 (median 10.2 s over its passes), Freefall passed 4/10 (median 14.7 s over its passes). OpenSkydive's takes: round 5 (10 tasks), recorded 2026-12-19 – 2026-12-21; Freefall's: round 4 (7 tasks), round 1 (Turn on Dark Mode, Play 2048 in Chrome, Change a Keynote chart); Skydive's: round 1. Recorded 2026-12-17 – 2026-12-19 for Skydive and Freefall.","url":"https://openskydive.bot/benchmarks-everyday.html","inLanguage":"en","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-21","isAccessibleForFree":true,"measurementTechnique":"Independent readback of app state after each recorded take (accessibility, files, AppleScript); one take per tool and task, 180 s cap","variableMeasured":["pass (independent readback)","seconds from the end of the instruction to the first passing readback"],"distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/everyday.json"},{"@type":"DataDownload","encodingFormat":"text/markdown","contentUrl":"https://openskydive.bot/benchmarks/everyday.md"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Turn on Dark Mode · OpenSkydive / Skydive / Freefall","description":"Turn on Dark Mode: \"Turn on Dark Mode.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 10.2 s, Skydive (ChatGPT app) PASS 10.0 s, Freefall PASS 4.9 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/dark-mode-c1afb5da.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/dark-mode-c1afb5da.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/dark-mode-c1afb5da.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT14S"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Play 2048 in Chrome · OpenSkydive / Skydive / Freefall","description":"Play 2048 in Chrome: \"Play 2048: press up, left, down, right five times.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 28.6 s, Skydive (ChatGPT app) PASS 9.8 s, Freefall PASS 89.3 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/game-2048-740b2111.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/game-2048-740b2111.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/game-2048-740b2111.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT1M33S"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Write an HTML page in TextEdit · OpenSkydive / Skydive / Freefall","description":"Write an HTML page in TextEdit: \"In TextEdit, write a small HTML page with a heading 'Fish facts' and three bullet points, save it as fish.html in the osd-compare folder on the Desktop, then open it in Safari.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 43.9 s, Skydive (ChatGPT app) PASS 30.4 s, Freefall FAIL 180.0 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/html-page-6184ade0.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/html-page-6184ade0.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/html-page-6184ade0.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT3M4S"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Write a letter in Pages · OpenSkydive / Skydive / Freefall","description":"Write a letter in Pages: \"Create a new Pages document and write a short letter to Alex inviting them to Friday's demo at 3 PM.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 11.6 s, Skydive (ChatGPT app) PASS 10.2 s, Freefall PASS 7.0 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pages-letter-18427f37.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pages-letter-18427f37.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/pages-letter-18427f37.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT16S"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Change a Keynote chart · OpenSkydive / Skydive / Freefall","description":"Change a Keynote chart: \"Turn this pie chart into a bar chart and hide its legend.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 16 s ±2, Skydive (ChatGPT app) PASS 9.9 s, Freefall FAIL 180.8 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/keynote-chart-43ff5b58.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/keynote-chart-43ff5b58.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/keynote-chart-43ff5b58.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT3M5S"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Find the red frame in QuickTime · OpenSkydive / Skydive / Freefall","description":"Find the red frame in QuickTime: \"In QuickTime, go to the frame where the screen turns red.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 53.9 s, Skydive (ChatGPT app) PASS 42.2 s, Freefall FAIL 180.2 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/quicktime-scrub-490f7077.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/quicktime-scrub-490f7077.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/quicktime-scrub-490f7077.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT3M4S"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Build a shortcut · OpenSkydive / Skydive / Freefall","description":"Build a shortcut: \"Create a shortcut named 'Say Hello' that shows the text Hello.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 36.1 s, Skydive (ChatGPT app) PASS 22.5 s, Freefall FAIL 180.2 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-6a5a5cbf.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-6a5a5cbf.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/shortcuts-build-6a5a5cbf.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT3M4S"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Rename five photos · OpenSkydive / Skydive / Freefall","description":"Rename five photos: \"Rename the five files in osd-compare/photos to trip-1 to trip-5, keeping their extensions.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 32.6 s, Skydive (ChatGPT app) FAIL 180.2 s, Freefall PASS 22.3 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/rename-files-810fd609.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/rename-files-810fd609.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/rename-files-810fd609.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT3M4S"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Copy a PDF table into Numbers · OpenSkydive / Skydive / Freefall","description":"Copy a PDF table into Numbers: \"Copy the table from sales.pdf into a new Numbers sheet.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 31.2 s, Skydive (ChatGPT app) PASS 9.9 s, Freefall FAIL 180.3 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pdf-to-sheet-9ee351c2.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pdf-to-sheet-9ee351c2.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/pdf-to-sheet-9ee351c2.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT3M4S"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Add a reminder · OpenSkydive / Skydive / Freefall","description":"Add a reminder: \"Add a reminder 'Call the dentist' for tomorrow at 9 AM.\" given to OpenSkydive, Skydive (ChatGPT app) and Freefall, one recorded take each, pass by independent readback. OpenSkydive PASS 70 s ±5, Skydive (ChatGPT app) PASS 10 s ±5, Freefall FAIL 180.0 s. One real run per tool, side by side, synced at the instruction; not sped up, so the clock is a result. Privacy blur over personal text and over OpenSkydive's voice bar. Source clip: https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/reminder-74a5035f.mp4.","contentUrl":"https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/reminder-74a5035f.mp4","thumbnailUrl":"https://openskydive.bot/assets/bench/everyday/reminder-74a5035f.jpg","uploadDate":"2026-12-21","inLanguage":"en","duration":"PT3M4S"}</script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="./"><img src="assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="./#how">How it works</a>
+        <a href="./#start">Get started</a>
+        <a href="wiki.html">Wiki</a>
+        <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+        <a href="context-hub.html">Context hub</a>
+        <a href="pricing.html">Pricing</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="Language: English" title="Language: English"><span class="lang-code">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/benchmarks-everyday.html" hreflang="en" lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh-CN/benchmarks-everyday.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/benchmarks-everyday.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">Console</a>
+      </div>
+    </div>
+  </header>
+
+
+  <main id="top">
+    <section class="wrap">
+      <p class="eyebrow">Benchmarks · everyday tasks on video</p>
+      <h1>10 everyday Mac tasks: OpenSkydive, Skydive and Freefall on video</h1>
+      <p class="lede">Ten tasks people show computer-use agents doing on a Mac. Each tool got the same instruction once, on camera, and a separate check of the app state decided pass or fail.</p>
+      <h2 style="margin-top: 56px" id="summary">Summary</h2>
+      <p id="result-summary">On 10 everyday macOS tasks, each given once to each tool with the same instruction and judged by an independent readback (180 s cap), OpenSkydive passed 10/10 (median 31.9 s over its passes), Skydive (ChatGPT app) passed 9/10 (median 10.2 s over its passes), Freefall passed 4/10 (median 14.7 s over its passes). OpenSkydive's takes: round 5 (10 tasks), recorded 2026-12-19 – 2026-12-21; Freefall's: round 4 (7 tasks), round 1 (Turn on Dark Mode, Play 2048 in Chrome, Change a Keynote chart); Skydive's: round 1. Recorded 2026-12-17 – 2026-12-19 for Skydive and Freefall.</p>
+      <p class="note">Source: OpenSkydive's own recordings and checks, not an independent leaderboard. Every take is on video, and the data is machine-readable: <a href="/benchmarks/everyday.json">everyday.json</a> · <a href="/benchmarks/everyday.md">everyday.md</a> · <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare-video">bench/compare-video</a></p>
+      <h2 style="margin-top: 56px" id="headline">Headline</h2>
+      <div style="overflow-x: auto"><table class="chart-table" style="min-width: 860px"><thead><tr><th>Tool</th><th>Passed</th><th>Median time of passes</th><th>Version</th><th>Model</th><th>How the instruction was given</th><th>Recorded</th></tr></thead><tbody>
+          <tr><th>OpenSkydive</th><td>10/10</td><td>31.9 s</td><td>0.1.16, 0.1.15</td><td>Mars-2.0 Flare (low)</td><td>instruction sent to its built-in planner</td><td>2026-12-19, 2026-12-21</td></tr>
+          <tr><th>Skydive (ChatGPT app)</th><td>9/10</td><td>10.2 s</td><td>26.1214.1002552 (ChatGPT 26.1212.42035)</td><td>sd-fast (Default)</td><td>spoken into its voice input (synthetic voice)</td><td>2026-12-17</td></tr>
+          <tr><th>Freefall</th><td>4/10</td><td>14.7 s</td><td>0.3.0</td><td>Gemini gemini-3.8-flash</td><td>typed into its command box</td><td>2026-12-17, 2026-12-18, 2026-12-19</td></tr>
+      </tbody></table></div>
+      <h2 style="margin-top: 56px" id="matrix">Results by task</h2>
+      <p class="chart-sub">PASS or FAIL and seconds from the end of the instruction to the first passing readback (for a FAIL: when the take ended). One take per tool and task. Each task links to its comparison page with the video.</p>
+      <div style="overflow-x: auto"><table class="chart-table" style="min-width: 640px"><thead><tr><th>Task</th><th>OpenSkydive</th><th>Skydive (ChatGPT app)</th><th>Freefall</th></tr></thead><tbody>
+          <tr><th><a href="/benchmarks-everyday-dark-mode.html">Turn on Dark Mode</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 10.2 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 10.0 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 4.9 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-game-2048.html">Play 2048 in Chrome</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 28.6 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 9.8 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 89.3 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-html-page.html">Write an HTML page in TextEdit</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 43.9 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 30.4 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.0 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-pages-letter.html">Write a letter in Pages</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 11.6 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 10.2 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 7.0 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-keynote-chart.html">Change a Keynote chart</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 16 s ±2</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 9.9 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.8 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-quicktime-scrub.html">Find the red frame in QuickTime</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 53.9 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 42.2 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.2 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-shortcuts-build.html">Build a shortcut</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 36.1 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 22.5 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.2 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-rename-files.html">Rename five photos</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 32.6 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.2 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 22.3 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-pdf-to-sheet.html">Copy a PDF table into Numbers</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 31.2 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 9.9 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.3 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-reminder.html">Add a reminder</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 70 s ±5</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 10 s ±5</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.0 s</td></tr>
+      </tbody></table></div>
+      <h2 style="margin-top: 56px" id="videos">All 10 tests on video</h2>
+      <p class="chart-sub">One real run per tool, side by side at real speed (not sped up). Videos load and play while on screen and pause when scrolled away.</p>
+      <div class="bench-demos">
+        <article class="bench-demo" id="task-dark-mode">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-dark-mode.html">1. Turn on Dark Mode</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-dark-mode.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>Turn on Dark Mode.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 10.2 s</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 10.0 s</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 4.9 s</span><span class="bench-meta">Freefall confirmations: on; nobody answered</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/dark-mode-c1afb5da.mp4" poster="/assets/bench/everyday/dark-mode-c1afb5da.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+        <article class="bench-demo" id="task-game-2048">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-game-2048.html">2. Play 2048 in Chrome</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-game-2048.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>Play 2048: press up, left, down, right five times.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 28.6 s</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 9.8 s</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 89.3 s</span><span class="bench-meta">Freefall confirmations: on; nobody answered</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/game-2048-740b2111.mp4" poster="/assets/bench/everyday/game-2048-740b2111.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+        <article class="bench-demo" id="task-html-page">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-html-page.html">3. Write an HTML page in TextEdit</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-html-page.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>In TextEdit, write a small HTML page with a heading 'Fish facts' and three bullet points, save it as fish.html in the osd-compare folder on the Desktop, then open it in Safari.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 43.9 s</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 30.4 s</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.0 s</span><span class="bench-meta">Freefall confirmations: off; 9 step(s) would have asked a person</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/html-page-6184ade0.mp4" poster="/assets/bench/everyday/html-page-6184ade0.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+        <article class="bench-demo" id="task-pages-letter">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-pages-letter.html">4. Write a letter in Pages</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-pages-letter.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>Create a new Pages document and write a short letter to Alex inviting them to Friday's demo at 3 PM.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 11.6 s</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 10.2 s</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 7.0 s</span><span class="bench-meta">Freefall confirmations: off; 1 step(s) would have asked a person</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pages-letter-18427f37.mp4" poster="/assets/bench/everyday/pages-letter-18427f37.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+        <article class="bench-demo" id="task-keynote-chart">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-keynote-chart.html">5. Change a Keynote chart</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-keynote-chart.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>Turn this pie chart into a bar chart and hide its legend.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 16 s ±2</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 9.9 s</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.8 s</span><span class="bench-meta">Freefall confirmations: on; nobody answered</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/keynote-chart-43ff5b58.mp4" poster="/assets/bench/everyday/keynote-chart-43ff5b58.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+        <article class="bench-demo" id="task-quicktime-scrub">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-quicktime-scrub.html">6. Find the red frame in QuickTime</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-quicktime-scrub.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>In QuickTime, go to the frame where the screen turns red.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 53.9 s</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 42.2 s</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.2 s</span><span class="bench-meta">Freefall confirmations: off; 0 step(s) would have asked a person</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/quicktime-scrub-490f7077.mp4" poster="/assets/bench/everyday/quicktime-scrub-490f7077.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+        <article class="bench-demo" id="task-shortcuts-build">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-shortcuts-build.html">7. Build a shortcut</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-shortcuts-build.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>Create a shortcut named 'Say Hello' that shows the text Hello.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 36.1 s</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 22.5 s</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.2 s</span><span class="bench-meta">Freefall confirmations: off; 4 step(s) would have asked a person</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/shortcuts-build-6a5a5cbf.mp4" poster="/assets/bench/everyday/shortcuts-build-6a5a5cbf.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+        <article class="bench-demo" id="task-rename-files">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-rename-files.html">8. Rename five photos</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-rename-files.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>Rename the five files in osd-compare/photos to trip-1 to trip-5, keeping their extensions.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 32.6 s</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.2 s</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 22.3 s</span><span class="bench-meta">Freefall confirmations: off; 8 step(s) would have asked a person</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/rename-files-810fd609.mp4" poster="/assets/bench/everyday/rename-files-810fd609.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+        <article class="bench-demo" id="task-pdf-to-sheet">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-pdf-to-sheet.html">9. Copy a PDF table into Numbers</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-pdf-to-sheet.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>Copy the table from sales.pdf into a new Numbers sheet.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 31.2 s</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 9.9 s</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.3 s</span><span class="bench-meta">Freefall confirmations: off; 5 step(s) would have asked a person</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/pdf-to-sheet-9ee351c2.mp4" poster="/assets/bench/everyday/pdf-to-sheet-9ee351c2.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+        <article class="bench-demo" id="task-reminder">
+          <div class="bench-demo-head">
+            <h3><a href="/benchmarks-everyday-reminder.html">10. Add a reminder</a></h3>
+            <a class="bench-demo-link" href="/benchmarks-everyday-reminder.html">Details &amp; readback →</a>
+          </div>
+          <p class="bench-inst"><code>Add a reminder 'Call the dentist' for tomorrow at 9 AM.</code></p>
+          <ul class="bench-results">
+            <li><span class="bench-tool">OpenSkydive</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 70 s ±5</span></li>
+            <li><span class="bench-tool">Skydive (ChatGPT app)</span><span class="bench-score"><b style="white-space: nowrap">✓ PASS</b> 10 s ±5</span></li>
+            <li><span class="bench-tool">Freefall</span><span class="bench-score"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.0 s</span><span class="bench-meta">Freefall confirmations: off; 4 step(s) would have asked a person</span></li>
+          </ul>
+          <figure class="bench-video">
+            <video class="scene-video" src="https://storage.googleapis.com/mars-crm-public-media/openskydive-media/compare-20261217/reminder-74a5035f.mp4" poster="/assets/bench/everyday/reminder-74a5035f.jpg" controls muted playsinline preload="none"></video>
+          </figure>
+        </article>
+      </div>
+      <h2 style="margin-top: 56px" id="method">Method</h2>
+      <ul>
+        <li>Same instruction for every tool: one English sentence, verbatim on each task page. No tool got a per-task playbook or a retry.</li>
+        <li>Pass is decided by an independent readback of the app state (System Settings, the file on disk, the Keynote export, the Shortcuts database, Reminders by Apple events), polled every 250 ms. A tool's own &quot;done&quot; never counts.</li>
+        <li>Reminder readback: from round 4 on it asks Reminders at most every 5 s, for every tool, because back-to-back Apple-event queries keep Reminders from showing a reminder that was just added (it appeared 3–6 s after the queries stopped). Reminder times from round 4 on are therefore ±5 s. Earlier reminder takes used the 250 ms readback, which can only miss a pass, never report a false one.</li>
+        <li>Time runs from the end of the instruction to the start of the first passing readback. A take ends at the 180 s cap, or 10 s after the tool says it is done.</li>
+        <li>OpenSkydive: the instruction goes to its built-in planner over its local API (POST /agent), in the background.</li>
+        <li>Skydive: its bar would not take typed keys from our harness, so the instruction is spoken into its voice input with a synthetic voice. Its clock starts when the spoken sentence ends; the speaking time (shown per take) is not counted.</li>
+        <li>Freefall: typed into its command box, in its default background mode. Freefall asks a person to confirm some steps (typing several lines, a risky key). In round 1 its confirmations were on and nobody answered them, so it stopped at 'Waiting for you'. From round 4 on they are off (its own setting confirmations = false), so it runs on unattended, and the video marks each step that would have waited for a person (&quot;Needs a person's OK&quot;); the count is on each row. OpenSkydive and Skydive have no such step.</li>
+        <li>Retakes only when the harness broke a take (another window in the frame, a locked screen, an instruction that never reached the tool, a usage pause, our own setup error, or private data on screen). A fair failure is never retaken. Discarded takes are counted by reason in the JSON.</li>
+      </ul>
+      <h2 style="margin-top: 56px" id="conditions">Test conditions</h2>
+      <div style="overflow-x: auto"><table class="chart-table"><thead><tr><th>Machine</th><th>macOS</th></tr></thead><tbody>
+          <tr><td style="text-align: left">Apple M5 Ultra, 96 GB</td><td>27.2.1 (26B131)</td></tr>
+      </tbody></table></div>
+      <ul>
+        <li><b>Recorded region</b>: An 800 × 1340-point region at the top centre of the main display, 2× pixels, 30 fps; the task's windows are parked inside it.</li>
+        <li><b>Clean frame</b>: Unrelated apps hidden, appearance Dark unless the task sets it, keyboard input source ABC, pointer outside the region. Personal text found by accessibility is blacked out while recording; text found later by OCR is blurred in the published videos.</li>
+        <li><b>Time limit</b>: 180 s per take.</li>
+        <li><b>Readback</b>: Each task's own check of the app state, every 250 ms, until it passes, 180 s pass, or 10 s after the tool says it is done. A tool's own answer never counts.</li>
+        <li><b>Time</b>: From t0 (the instruction given) to the start of the readback that passed.</li>
+      </ul>
+      <h2 style="margin-top: 56px" id="retakes">Retake rules</h2>
+      <ol>
+        <li>One kept take per tool per task per round. A fair failure is never retried: the take that ran is the result.</li>
+        <li>A take is discarded and recorded again only when the test harness broke it: another window in the region, a system dialog, a locked screen, a prompt that did not reach the tool, a usage pause, a setup error on our side, or a voice command from someone at the Mac that replaced the run. Every discarded take stays in the data with its reason category (table below).</li>
+        <li>A take that showed personal data is discarded and not published.</li>
+        <li>OpenSkydive is fixed between rounds with generic changes only (no task names, files or per-app playbooks in the product) and every round re-records all ten tasks on one build. All fixes are public commits.</li>
+        <li>Skydive and Freefall keep their first recorded round; their versions are the ones they ran then.</li>
+      </ol>
+      <h3 id="discarded">Discarded takes</h3>
+      <p class="note">Takes thrown away under the rules above, by tool and reason. Recorded = a video existed before it was discarded.</p>
+      <div style="overflow-x: auto"><table class="chart-table"><thead><tr><th>Tool</th><th>Reason</th><th>Takes</th><th>Recorded</th></tr></thead><tbody>
+          <tr><th>OpenSkydive</th><td>Other harness fault</td><td>4</td><td>1</td></tr>
+          <tr><th>OpenSkydive</th><td>Our setup error</td><td>1</td><td>1</td></tr>
+          <tr><th>OpenSkydive</th><td>Another window or dialog in the region</td><td>1</td><td>0</td></tr>
+          <tr><th>Skydive (ChatGPT app)</th><td>Instruction did not reach the tool</td><td>3</td><td>1</td></tr>
+          <tr><th>Skydive (ChatGPT app)</th><td>Tool paused for usage</td><td>2</td><td>2</td></tr>
+          <tr><th>Skydive (ChatGPT app)</th><td>Personal data on screen</td><td>1</td><td>1</td></tr>
+          <tr><th>Freefall</th><td>Another window or dialog in the region</td><td>19</td><td>3</td></tr>
+          <tr><th>Freefall</th><td>Other harness fault</td><td>15</td><td>7</td></tr>
+          <tr><th>Freefall</th><td>Instruction did not reach the tool</td><td>10</td><td>1</td></tr>
+          <tr><th>Freefall</th><td>Our setup error</td><td>7</td><td>7</td></tr>
+          <tr><th>Freefall</th><td>Screen locked</td><td>2</td><td>0</td></tr>
+          <tr><th>Freefall</th><td>Personal data on screen</td><td>1</td><td>0</td></tr>
+      </tbody></table></div>
+      <h2 style="margin-top: 56px" id="history">OpenSkydive round by round</h2>
+      <p>OpenSkydive was fixed and recorded again between rounds; the other two tools were recorded once. Same ten tasks and readbacks in every round.</p>
+      <div style="overflow-x: auto"><table class="chart-table" style="min-width: 640px"><thead><tr><th>Task</th><th>Round 1</th><th>Round 2</th><th>Round 3</th><th>Round 4</th><th>Round 5</th></tr></thead><tbody>
+          <tr><th><a href="/benchmarks-everyday-dark-mode.html">Turn on Dark Mode</a></th><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 23.5 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 6.8 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 13.4 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 11.0 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 10.2 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-game-2048.html">Play 2048 in Chrome</a></th><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 23.2 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 14.9 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 17.4 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 19.2 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 28.6 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-html-page.html">Write an HTML page in TextEdit</a></th><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 108.6 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 70.5 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 108.1 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 26.8 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 43.9 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-pages-letter.html">Write a letter in Pages</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 9.7 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 76.0 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 30.2 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 10.5 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 11.6 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-keynote-chart.html">Change a Keynote chart</a></th><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 23.5 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 57.4 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 46.7 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 49.5 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 15.6 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-quicktime-scrub.html">Find the red frame in QuickTime</a></th><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 46.7 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 78.7 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 82.2 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 41.6 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 53.9 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-shortcuts-build.html">Build a shortcut</a></th><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 14.6 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 41.5 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 74.0 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 76.2 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 36.1 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-rename-files.html">Rename five photos</a></th><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 73.7 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 62.1 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 64.0 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 29.1 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 32.6 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-pdf-to-sheet.html">Copy a PDF table into Numbers</a></th><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 72.1 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 45.6 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 54.5 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 29.6 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 31.2 s</td></tr>
+          <tr><th><a href="/benchmarks-everyday-reminder.html">Add a reminder</a></th><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 81.1 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 40.9 s</td><td style="white-space: nowrap"><span style="color: var(--muted); white-space: nowrap">✗ FAIL</span> 180.6 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 21.1 s</td><td style="white-space: nowrap"><b style="white-space: nowrap">✓ PASS</b> 69.6 s</td></tr>
+          <tr><th>Passed</th><td><b>2/10</b></td><td><b>2/10</b></td><td><b>7/10</b></td><td><b>9/10</b></td><td><b>10/10</b></td></tr>
+          <tr><th>Builds</th><td>0.1.1, 0.1.2</td><td>0.1.3</td><td>0.1.7, 0.1.12</td><td>0.1.15</td><td>0.1.16, 0.1.15</td></tr>
+          <tr><th>Planner models</th><td>Mars-1.8 Ember (low)</td><td>Mars-1.8 Ember (low)</td><td>Mars-1.8 Ember (low), Mars-2.0 Flare (low)</td><td>Mars-2.0 Flare (low)</td><td>Mars-2.0 Flare (low)</td></tr>
+      </tbody></table></div>
+      <h2 style="margin-top: 56px" id="limits">Limits</h2>
+      <ul>
+        <li>One take per tool per task: a single run can be lucky or unlucky. Read the matrix as ten recorded examples, not as rates.</li>
+        <li>Skydive and Freefall were recorded on 2026-12-17 – 2026-12-19; OpenSkydive's takes on 2026-12-19 – 2026-12-21, after fixes made between rounds. Model and app versions moved in that time.</li>
+        <li>OpenSkydive's takes come from round 5 (10 tasks): 2 build(s) and planner model(s) Mars-2.0 Flare (low). A task not yet recorded in the newest round keeps its previous take. Each take's round, build and model are listed with it.</li>
+        <li>The input routes differ: Skydive heard a synthetic voice, Freefall and OpenSkydive got text. A voice route can lose punctuation (see rename-files).</li>
+        <li>Freefall's takes mix two settings: round 1 with confirmations on and nobody answering, round 4 with confirmations off. Each row says which; with a person approving each step it may behave differently again.</li>
+        <li>The tasks follow what OpenAI and the press showed for Skydive at its launch (December 2026), not usage data. One Mac, macOS appearance and windows set up the same way for every take.</li>
+      </ul>
+      <h2 style="margin-top: 56px" id="reproduce">Reproduce</h2>
+      <p>Needs macOS with OpenSkydive installed and granted; Skydive and Freefall installed for their takes. Each take waits in the host-wide live queue.</p>
+      <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
+node bench/compare-video/take.js &lt;scenario&gt; &lt;osd|skydive|freefall&gt; --out &lt;dir&gt;</code></pre>
+      <p>Summarise the rounds and write these pages:</p>
+      <pre><code>node bench/compare-video/summary.js --base &lt;first round dir&gt; --round &lt;n&gt;=&lt;dir&gt;... --out summary.json
+node bench/site-everyday.js summary.json --clips &lt;public clip dir&gt; --upload</code></pre>
+      <h2 style="margin-top: 56px" id="data">Data for agents and scripts</h2>
+      <p>Every number on this page, per take, with versions, models, input route, readback, video URL and page URL: <a href="/benchmarks/everyday.json">/benchmarks/everyday.json</a> · <a href="/benchmarks/everyday.md">/benchmarks/everyday.md</a> · <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/bench/results/everyday.json">bench/results/everyday.json</a></p>
+      <p><a href="/benchmarks.html">All benchmarks</a></p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
+      connected to OpenAI or any tool named on this page; their names identify the software measured only.</p>
+  </footer>
+  <script src="theme.js"></script>
+  <script src="analytics.js"></script>
+  <script src="nav.js"></script>
+  <script src="showcase.js"></script>
+</body>
+</html>

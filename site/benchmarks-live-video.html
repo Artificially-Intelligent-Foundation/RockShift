@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Live video vs screenshots · Benchmarks · OpenSkydive</title>
+  <meta name="description" content="Reproducible benchmark: one OpenSkydive build driven by Gemini Live (1 fps video stream), Claude Opus 5.5 and DeepSeek (a screenshot per observe) on the same macOS tasks, 5 runs each. Method, raw runs and the command to rerun it.">
+  <link rel="canonical" href="https://openskydive.bot/benchmarks-live-video.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks-live-video.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks-live-video.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks-live-video.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks-live-video.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <script>
+    // Language: a visitor who never picked one in the menu (localStorage 'lang', set by nav.js) goes from this English
+    // page to the Chinese one the browser prefers: zh-TW, zh-HK, zh-MO or zh-Hant to zh-TW, any other zh to zh-CN.
+    // A menu choice always wins; zh-CN/ and zh-TW/ pages never redirect, and crawlers stay on each URL (README).
+    try {
+      const pick = localStorage.getItem('lang') || (/bot|crawl|spider|slurp|facebookexternalhit|preview/i.test(navigator.userAgent) ? 'en'
+        : (navigator.languages || [navigator.language]).map((l) => (/^zh\b.*-(tw|hk|mo|hant)\b/i.test(l) ? 'zh-TW' : /^zh\b/i.test(l) ? 'zh-CN' : /^en\b/i.test(l) ? 'en' : '')).find(Boolean));
+      const alt = pick && pick !== 'en' && document.querySelector('link[rel="alternate"][hreflang="' + pick + '"]');
+      if (alt) { document.documentElement.style.visibility = 'hidden'; location.replace(new URL(alt.href).pathname + location.search + location.hash); }
+    } catch (e) {}
+  </script>
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive live-video benchmark: Gemini Live vs Claude vs DeepSeek","description":"Reproducible benchmark: one OpenSkydive build driven by Gemini Live (1 fps video stream), Claude Opus 5.5 and DeepSeek (a screenshot per observe) on the same macOS tasks, 5 runs each. Method, raw runs and the command to rerun it.","url":"https://openskydive.bot/benchmarks-live-video.html","inLanguage":"en","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-18","isAccessibleForFree":true,"measurementTechnique":"Independent readback of app state after each run (accessibility tree, macOS defaults); reproducible with bench/compare-video/brains-bench.js","variableMeasured":["pass rate","median wall time (ms)","tool calls","video frames"],"distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/live-video.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Calculator: compute 128 × 46 − 389 · Gemini Live / Claude / DeepSeek","description":"Each video shows one earlier run of each planner side by side, recorded the same day with the same scripts on the shared OpenSkydive service (0.1.3). It is an illustration, not part of the benchmark numbers above: the band under each pane counts from the instruction to that single run's readback result.","contentUrl":"https://openskydive.bot/assets/demo/live-video-calculator.mp4","thumbnailUrl":"https://openskydive.bot/assets/demo/live-video-calculator.jpg","uploadDate":"2026-12-18","inLanguage":"en"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"System Settings: turn on Dark Mode · Gemini Live / Claude / DeepSeek","description":"Each video shows one earlier run of each planner side by side, recorded the same day with the same scripts on the shared OpenSkydive service (0.1.3). It is an illustration, not part of the benchmark numbers above: the band under each pane counts from the instruction to that single run's readback result.","contentUrl":"https://openskydive.bot/assets/demo/live-video-dark-mode.mp4","thumbnailUrl":"https://openskydive.bot/assets/demo/live-video-dark-mode.jpg","uploadDate":"2026-12-18","inLanguage":"en"}</script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="./"><img src="assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="./#how">How it works</a>
+        <a href="./#start">Get started</a>
+        <a href="wiki.html">Wiki</a>
+        <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+        <a href="context-hub.html">Context hub</a>
+        <a href="pricing.html">Pricing</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="Language: English" title="Language: English"><span class="lang-code">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/benchmarks-live-video.html" hreflang="en" lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh-CN/benchmarks-live-video.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/benchmarks-live-video.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">Console</a>
+      </div>
+    </div>
+  </header>
+
+
+  <main id="top">
+    <section class="wrap">
+      <p class="eyebrow">Benchmarks · live video</p>
+      <h1>Live video vs screenshots: Gemini Live, Claude and DeepSeek driving OpenSkydive</h1>
+      <p class="lede">One OpenSkydive build, the same typed instruction, three planners. The only difference is how each one sees the screen: a live video stream, or a screenshot each time it asks.</p>
+      <h2 style="margin-top: 56px" id="summary">Summary</h2>
+      <p>Compared: one OpenSkydive build (0.1.5) driven by three planners. Gemini Live (gemini-3.1-flash-live-preview) receives the app window as a video stream, at most 1 frame per second. Claude (Claude Opus 5.5) and DeepSeek (deepseek-v4.1-flash) receive a screenshot each time they call observe.</p>
+      <p>Result (passed runs · median · fastest–slowest passing run):</p>
+      <ul>
+        <li>Calculator: compute 128 × 46 − 389: Gemini Live 5/5 · 2.4 s · 1.6–4.9 s; Claude 5/5 · 3.0 s · 2.3–3.3 s; DeepSeek 5/5 · 9.9 s · 2.1–18.3 s</li>
+        <li>System Settings: turn on Dark Mode: Gemini Live 5/5 · 10.1 s · 8.5–28.4 s; Claude 5/5 · 5.0 s · 4.3–7.0 s; DeepSeek 5/5 · 6.1 s · 5.5–7.3 s</li>
+      </ul>
+      <p>Method: 5 rounds on one Mac (M5 Ultra, macOS 27.2.1, 2026-12-18); the planner order rotates each round. A run passes only when an independent readback of the app state matches; the model's own answer never counts. Timeout 180 s.</p>
+      <p>Source: OpenSkydive's own measurements, not an independent leaderboard. Harness, scenarios and every raw run are public. <a href="/benchmarks/live-video.json">live-video.json</a> · <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare-video">bench/compare-video</a></p>
+      <p>Rerun: see the commands under Reproduce. <a href="#reproduce">#reproduce</a></p>
+      <h2 style="margin-top: 56px" id="results">Results</h2>
+      <p class="chart-sub">Median wall time from the instruction to the first passing readback, 5 runs per cell, 2026-12-18. Shorter is faster.</p>
+      <div style="overflow-x: auto"><table class="chart-table" style="min-width: 760px"><thead><tr><th>Task</th><th>Planner</th><th>Sees the screen by</th><th>Passed</th><th>Median</th><th>Fastest–slowest</th><th>Tool calls (median)</th><th>Video frames (median)</th></tr></thead><tbody>
+          <tr><th>Calculator: compute 128 × 46 − 389</th><td>Gemini Live</td><td>live video, ≤1 fps</td><td>5/5</td><td>2.4 s</td><td>1.6–4.9 s</td><td>3</td><td>2</td></tr>
+          <tr><th>Calculator: compute 128 × 46 − 389</th><td>Claude</td><td>screenshot per observe</td><td>5/5</td><td>3.0 s</td><td>2.3–3.3 s</td><td>1</td><td>–</td></tr>
+          <tr><th>Calculator: compute 128 × 46 − 389</th><td>DeepSeek</td><td>screenshot per observe</td><td>5/5</td><td>9.9 s</td><td>2.1–18.3 s</td><td>3</td><td>–</td></tr>
+          <tr><th>System Settings: turn on Dark Mode</th><td>Gemini Live</td><td>live video, ≤1 fps</td><td>5/5</td><td>10.1 s</td><td>8.5–28.4 s</td><td>5</td><td>2</td></tr>
+          <tr><th>System Settings: turn on Dark Mode</th><td>Claude</td><td>screenshot per observe</td><td>5/5</td><td>5.0 s</td><td>4.3–7.0 s</td><td>2</td><td>–</td></tr>
+          <tr><th>System Settings: turn on Dark Mode</th><td>DeepSeek</td><td>screenshot per observe</td><td>5/5</td><td>6.1 s</td><td>5.5–7.3 s</td><td>2</td><td>–</td></tr>
+      </tbody></table></div>
+      <p class="note">Times are taken at the start of the readback that passed, so a time can be late by up to one readback. Median readback time in these runs: Calculator: compute 128 × 46 − 389 2.7 s, System Settings: turn on Dark Mode 0.1 s. Differences smaller than that are not meaningful; the Calculator readback goes through MCP observe and is the slow one. 5 run(s) the harness itself broke (recorder or fixture error) are listed in the raw data and left out of every column.</p>
+      <h2 style="margin-top: 56px" id="videos">Recordings</h2>
+      <p>Each video shows one earlier run of each planner side by side, recorded the same day with the same scripts on the shared OpenSkydive service (0.1.3). It is an illustration, not part of the benchmark numbers above: the band under each pane counts from the instruction to that single run's readback result.</p>
+      <figure id="video-calculator" style="margin: 24px 0">
+        <video src="/assets/demo/live-video-calculator.mp4" poster="/assets/demo/live-video-calculator.jpg" controls muted playsinline preload="metadata" style="display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line)"></video>
+        <figcaption>Calculator: compute 128 × 46 − 389 · In Calculator, compute 128 × 46 − 389.</figcaption>
+      </figure>
+      <figure id="video-dark-mode" style="margin: 24px 0">
+        <video src="/assets/demo/live-video-dark-mode.mp4" poster="/assets/demo/live-video-dark-mode.jpg" controls muted playsinline preload="metadata" style="display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line)"></video>
+        <figcaption>System Settings: turn on Dark Mode · Turn on Dark Mode.</figcaption>
+      </figure>
+      <h2 style="margin-top: 56px" id="method">Method</h2>
+      <p>The same OpenSkydive service and executor run every task; only the planner changes. Gemini Live runs in OpenSkydive's built-in agent loop as a realtime session; the app window streams into it through a ScreenCaptureKit stream (src/agent/video.js). DeepSeek runs in the same built-in loop as a chat model. Claude runs as a Claude Code session attached to OpenSkydive over MCP (openskydive claude) and calls observe and act.</p>
+      <p>Each take: queue on the host-wide live queue, hide unrelated windows, set up the scenario, confirm the readback fails, start recording, send the instruction through POST /agent, read back every 250 ms until it passes or the timeout, stop the run. These runs used a service instance of their own, started from the scripts commit on a spare port (node bin/openskydive.js serve --port 18795, OPENSKYDIVE_URL pointing at it), so other work on the Mac did not share it.</p>
+      <p>Success is the scenario's readback, never the planner's answer. Failed runs count in the pass rate and are left out of the time columns.</p>
+      <h3 id="instructions">Instructions, verbatim</h3>
+      <ul>
+        <li><b>Calculator: compute 128 × 46 − 389</b>: <code>In Calculator, compute 128 × 46 − 389.</code> — Calculator's display reads 5499 (read through MCP observe, the accessibility tree).</li>
+        <li><b>System Settings: turn on Dark Mode</b>: <code>Turn on Dark Mode.</code> — <code>defaults read -g AppleInterfaceStyle</code> returns Dark.</li>
+      </ul>
+      <h2 style="margin-top: 56px" id="reproduce">Reproduce</h2>
+      <p>Needs macOS with OpenSkydive installed and granted, a Gemini API key (provider gemini-live with agent.realtime: true), a DeepSeek provider and a Claude Code login. Provider setup: bench/compare-video/README.md.</p>
+      <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
+openskydive claude    # in another terminal: the Claude Code planner
+node bench/compare-video/brains-bench.js --reps 5 --out ~/osd-live-bench</code></pre>
+      <p>Summarize your runs into the same JSON shape as ours:</p>
+      <pre><code>node bench/compare-video/brains-bench.js --summary --out ~/osd-live-bench
+node bench/site-live.js ~/osd-live-bench/brains-summary.json</code></pre>
+      <h2 style="margin-top: 56px" id="environment">Environment</h2>
+      <table class="chart-table"><tbody>
+        <tr><th>Date</th><td>2026-12-18</td></tr>
+        <tr><th>Machine</th><td>Apple M5 Ultra, 96 GB</td></tr>
+        <tr><th>macOS</th><td>27.2.1 (26B131)</td></tr>
+        <tr><th>OpenSkydive service</th><td>0.1.5</td></tr>
+        <tr><th>Scripts commit</th><td><a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/401650ea4ee307527bffcaac238237b930c53764/bench/compare-video"><code>401650e</code></a></td></tr>
+        <tr><th>Models</th><td>Gemini Live: <code>gemini-3.1-flash-live-preview (Gemini API, Live)</code><br>Claude: <code>Claude Opus 5.5, low effort (Claude Code over MCP)</code><br>DeepSeek: <code>deepseek-v4.1-flash, thinking off (OpenAI-compatible API)</code></td></tr>
+        <tr><th>Timeout per run</th><td>180 s</td></tr>
+        <tr><th>Screen input</th><td>Gemini Live: video stream, at most 1 frame per second (JPEG, at most 1024 px wide). Claude and DeepSeek: one screenshot per observe call.</td></tr>
+      </tbody></table>
+      <h2 style="margin-top: 56px" id="limits">Limits</h2>
+      <ul>
+        <li>Two short tasks on one Mac. They show the difference in how each planner sees the screen; they do not rank the models in general.</li>
+        <li>Claude runs through Claude Code over MCP (one more process hop) while the other two run in OpenSkydive's built-in loop.</li>
+        <li>Hosted models: times include network and provider load at the time of the run.</li>
+      </ul>
+      <h2 style="margin-top: 56px" id="data">Data</h2>
+      <p>Machine-readable results, environment, commands and every run (scrubbed: no local paths or window names): <a href="/benchmarks/live-video.json">/benchmarks/live-video.json</a> · <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/bench/results/live-video.json">bench/results/live-video.json</a></p>
+      <p><a href="/benchmarks.html">All benchmarks</a></p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
+      connected to OpenAI or any tool named on this page; their names identify the software measured only.</p>
+  </footer>
+  <script src="theme.js"></script>
+  <script src="analytics.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

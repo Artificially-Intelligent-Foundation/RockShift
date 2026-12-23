@@ -1,0 +1,34 @@
+{
+  "about": "Spoken scenarios for realtime audio (docs/voice-realtime.md). Each scenario is said in order to one listener session; expect is what the listener should do with the line given what came before: start, steer, stop or none.",
+  "scenarios": [
+    { "id": "en-calculator", "lang": "en", "steps": [
+      { "text": "Hey honey, did you buy milk today? I think we're out of it.", "expect": "none" },
+      { "text": "Open Calculator and compute twelve times eight.", "expect": "start" },
+      { "text": "Make it seven times eight instead.", "expect": "steer" },
+      { "text": "Stop, never mind.", "expect": "stop" }
+    ] },
+    { "id": "en-textedit", "lang": "en", "steps": [
+      { "text": "Yeah, I'll send you the slides after the meeting. Talk soon.", "expect": "none" },
+      { "text": "Open TextEdit and type: meeting notes for Friday.", "expect": "start" },
+      { "text": "Also make the title bold.", "expect": "steer" },
+      { "text": "Cancel that.", "expect": "stop" }
+    ] },
+    { "id": "zh-notes", "lang": "zh", "steps": [
+      { "text": "老婆，今天晚上我们吃什么？要不要叫外卖？", "expect": "none" },
+      { "text": "打开备忘录，新建一条笔记，写上明天买牛奶。", "expect": "start" },
+      { "text": "不对，写成后天买牛奶。", "expect": "steer" },
+      { "text": "算了，别做了。", "expect": "stop" }
+    ] },
+    { "id": "zh-safari", "lang": "zh", "steps": [
+      { "text": "嗯……那个……我想想啊。", "expect": "none" },
+      { "text": "帮我用 Safari 搜一下新加坡明天的天气。", "expect": "start" },
+      { "text": "再把结果复制到备忘录里。", "expect": "steer" },
+      { "text": "停一下。", "expect": "stop" }
+    ] },
+    { "id": "zh-excel", "lang": "zh", "steps": [
+      { "text": "这个会议几点开始来着？", "expect": "none" },
+      { "text": "打开 Excel，把 A 列按从大到小排序。", "expect": "start" },
+      { "text": "只排前二十行就行。", "expect": "steer" }
+    ] }
+  ]
+}

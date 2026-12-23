@@ -1,0 +1,759 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>RockShift</value></data>
+  <data name="Menu_OpenCommandBar" xml:space="preserve"><value>開啟命令列  ({0})</value></data>
+  <data name="Menu_Stop" xml:space="preserve"><value>停止  ({0})</value></data>
+  <data name="Menu_Requirements" xml:space="preserve"><value>執行環境…</value></data>
+  <data name="Menu_WhatsNew" xml:space="preserve"><value>最新動態</value></data>
+  <data name="Menu_Settings" xml:space="preserve"><value>設定…</value></data>
+  <data name="Menu_ContactSupport" xml:space="preserve"><value>聯絡客服…</value></data>
+  <data name="Menu_Quit" xml:space="preserve"><value>結束 RockShift</value></data>
+  <data name="Service_Summary" xml:space="preserve"><value>服務：{0}</value></data>
+  <data name="Service_Probing" xml:space="preserve"><value>正在檢查服務…</value></data>
+  <data name="Service_ProbingPort" xml:space="preserve"><value>正在連接埠 {0} 上尋找服務…</value></data>
+  <data name="Service_Starting" xml:space="preserve"><value>正在啟動…</value></data>
+  <data name="Service_External" xml:space="preserve"><value>執行中（外部代管）· {0}</value></data>
+  <data name="Service_Owned" xml:space="preserve"><value>執行中（應用程式代管）· {0}</value></data>
+  <data name="Service_Down" xml:space="preserve"><value>未執行 · {0}</value></data>
+  <data name="Service_NotFound" xml:space="preserve"><value>找不到 Node.js 或服務檔案</value></data>
+  <data name="Service_HealthTimeout" xml:space="preserve"><value>已啟動，但 /health 沒有回應</value></data>
+  <data name="Service_Exited" xml:space="preserve"><value>已結束（狀態碼 {0}）</value></data>
+  <data name="Service_StatusLabel" xml:space="preserve"><value>狀態</value></data>
+  <data name="Service_EndpointLabel" xml:space="preserve"><value>端點</value></data>
+  <data name="Service_VersionLabel" xml:space="preserve"><value>版本</value></data>
+  <data name="Service_ProviderLabel" xml:space="preserve"><value>視覺提供者</value></data>
+  <data name="Service_ModelLabel" xml:space="preserve"><value>模型</value></data>
+  <data name="Service_StartedLabel" xml:space="preserve"><value>啟動時間</value></data>
+  <data name="Service_HomeLabel" xml:space="preserve"><value>開發檢出目錄</value></data>
+  <data name="Service_HomePlaceholder" xml:space="preserve"><value>內建服務（預設）</value></data>
+  <data name="Service_Restart" xml:space="preserve"><value>重新啟動服務</value></data>
+  <data name="Service_OpenLog" xml:space="preserve"><value>開啟記錄資料夾</value></data>
+  <data name="Service_OwnedNote" xml:space="preserve"><value>應用程式負責代管此服務，並在結束時自動停止。</value></data>
+  <data name="Service_ExternalNote" xml:space="preserve"><value>此服務由外部程序執行；變更設定後請在該處重新啟動。</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>RockShift 設定</value></data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>搜尋</value></data>
+  <data name="Pane_Account" xml:space="preserve"><value>帳號</value></data>
+  <data name="Pane_Account_Summary" xml:space="preserve"><value>選用：託管模型、方案、向支援傳送記錄以及跨裝置長期記憶。</value></data>
+  <data name="Sidebar_Probing" xml:space="preserve"><value>正在尋找服務…</value></data>
+  <data name="Sidebar_Starting" xml:space="preserve"><value>服務正在啟動…</value></data>
+  <data name="Sidebar_Running" xml:space="preserve"><value>服務執行中</value></data>
+  <data name="Sidebar_Stopped" xml:space="preserve"><value>服務已停止</value></data>
+  <data name="WhatsNew_Subtitle" xml:space="preserve"><value>RockShift 的更新內容，由新到舊排列。</value></data>
+  <data name="Pane_General" xml:space="preserve"><value>一般</value></data>
+  <data name="Pane_General_Summary" xml:space="preserve"><value>RockShift 在這台電腦上的外觀與操控應用程式時的行為。</value></data>
+  <data name="Pane_Shortcuts" xml:space="preserve"><value>快速鍵</value></data>
+  <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>開啟命令列、開始語音輸入與立即停止任務的按鍵。</value></data>
+  <data name="Pane_Voice" xml:space="preserve"><value>語音</value></data>
+  <data name="Pane_Voice_Summary" xml:space="preserve"><value>可下載和使用的語音模型、你的詞庫，以及如何整理你說的話。</value></data>
+  <data name="Pane_Model" xml:space="preserve"><value>模型</value></data>
+  <data name="Pane_Model_Summary" xml:space="preserve"><value>辨識畫面與規劃步驟的模型、決策器與記憶設定。</value></data>
+  <data name="Pane_Agents" xml:space="preserve"><value>已連線的代理程式</value></data>
+  <data name="Pane_Agents_Summary" xml:space="preserve"><value>Windows 命令列決策器（Antigravity）以及透過 MCP 呼叫本機服務的代理程式。</value></data>
+  <data name="Pane_Service" xml:space="preserve"><value>服務</value></data>
+  <data name="Pane_Service_Summary" xml:space="preserve"><value>本機執行服務的狀態、端點、版本與記錄檔。</value></data>
+  <data name="Pane_Requirements" xml:space="preserve"><value>權限</value></data>
+  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>RockShift 查看和操控應用程式所需的 Windows 執行檢查。</value></data>
+  <data name="Pane_Support" xml:space="preserve"><value>聯絡客服</value></data>
+  <data name="General_AppSection" xml:space="preserve"><value>應用程式</value></data>
+  <data name="General_StartAtLogin" xml:space="preserve"><value>登入 Windows 時自動啟動</value></data>
+  <data name="General_StartAtLoginDetail" xml:space="preserve"><value>選用的使用者啟動項目，啟動後靜默常駐系統匣。</value></data>
+  <data name="General_Language" xml:space="preserve"><value>介面語言</value></data>
+  <data name="General_LanguageNote" xml:space="preserve"><value>預設跟隨 Windows 顯示語言，也可在此單獨指定。</value></data>
+  <data name="General_LanguageRelaunch" xml:space="preserve"><value>已儲存，重新啟動 RockShift 後套用。</value></data>
+  <data name="Lang_System" xml:space="preserve"><value>跟隨系統</value></data>
+  <data name="General_BehaviorSection" xml:space="preserve"><value>工作時</value></data>
+  <data name="General_BarSize" xml:space="preserve"><value>命令列大小</value></data>
+  <data name="General_BarSizeDetail" xml:space="preserve"><value>文字與版面以相同比例縮放（70% 至 160%）。</value></data>
+  <data name="General_BarSizeHint" xml:space="preserve"><value>文字與尺寸一起縮放。在命令列按 Ctrl+- 縮小、Ctrl+= 放大、Ctrl+0 還原，或說「把命令列變小一點」。</value></data>
+  <data name="General_MessageSeconds" xml:space="preserve"><value>訊息自動消失時間</value></data>
+  <data name="General_MessageSecondsValue" xml:space="preserve"><value>{0} 秒</value></data>
+  <data name="General_MessageSecondsHint" xml:space="preserve"><value>任務完成後的結果在這段時間後淡出。滑鼠停在上面時不會消失；需要你操作的結果會一直保留，直到你關閉。來不及看？說「再說一遍」。</value></data>
+  <data name="General_ResultsAtBar" xml:space="preserve"><value>在指令列下方顯示結果</value></data>
+  <data name="General_ResultsAtBarHint" xml:space="preserve"><value>顯示在你注意的位置：指令列下方，或工作時標誌下方。關閉後顯示在任務操作的位置旁邊。</value></data>
+  <data name="Recall_None" xml:space="preserve"><value>還沒有可以再顯示的回覆。</value></data>
+  <data name="Recall_NoEarlier" xml:space="preserve"><value>沒有更早的回覆了。</value></data>
+  <data name="Recall_TooFastHint" xml:space="preserve"><value>結果會在 {0} 秒後消失。想留得更久（最長 60 秒），可以說「訊息保留 60 秒」，或在「設定 › 一般」中調整。</value></data>
+  <data name="General_MouseSpeed" xml:space="preserve"><value>滑鼠速度</value></data>
+  <data name="General_MouseSpeedNote" xml:space="preserve"><value>保留選項：目前所有點按都在背景進行，指標不會移動。</value></data>
+  <data name="General_HelpSection" xml:space="preserve"><value>說明</value></data>
+  <data name="General_HelpPrompt" xml:space="preserve"><value>有疑問或遇到問題？</value></data>
+  <data name="General_HelpDetail" xml:space="preserve"><value>與 RockShift 支援團隊對話。已登入時支援端可見帳號資訊，否則以訪客身分對話。</value></data>
+  <data name="Shortcuts_Section" xml:space="preserve"><value>快速鍵</value></data>
+  <data name="Shortcuts_Launcher" xml:space="preserve"><value>打開或關閉命令列</value></data>
+  <data name="Shortcuts_Stop" xml:space="preserve"><value>停止目前的任務</value></data>
+  <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>語音輸入鍵</value></data>
+  <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>輕點開始說話，再點一下傳送；也可以按住說話。</value></data>
+  <data name="Shortcuts_Hint" xml:space="preserve"><value>按一下快速鍵，然後按下新的組合鍵（Esc 取消）。在任何地方單獨輕按左側 Ctrl，即可打開命令列並開始說話，再按一次傳送。也可以按住左側 Ctrl 說話，放開即傳送。任務執行時，輕按一下即可停止任務，並打開命令列重新輸入。在命令列中按 Esc 先停止聆聽，再按停止任務。</value></data>
+  <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>回復預設快速鍵</value></data>
+  <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows 語音辨識</value></data>
+  <data name="Voice_SpeakReplies" xml:space="preserve"><value>語音回饋</value></data>
+  <data name="Voice_FeedbackDetail" xml:space="preserve"><value>語音回饋：用語音發起的任務會用語音回應（開始做什麼、進度如何、結果怎樣，以及花了多少點數）；打字發起的任務只播報結果。直接說話即可打斷；說「別說話了」或點指令列的喇叭按鈕即可關閉。</value></data>
+  <data name="Voice_FeedbackOn" xml:space="preserve"><value>語音回饋已開啟</value></data>
+  <data name="Voice_FeedbackOff" xml:space="preserve"><value>語音回饋已關閉</value></data>
+  <data name="Bar_VoiceFeedbackMute" xml:space="preserve"><value>語音回饋已開啟：按一下靜音</value></data>
+  <data name="Bar_VoiceFeedbackUnmute" xml:space="preserve"><value>語音回饋已關閉：按一下開啟</value></data>
+  <data name="Voice_Rewrite" xml:space="preserve"><value>傳送前改寫我說的話</value></data>
+  <data name="Voice_RewriteDetail" xml:space="preserve"><value>修正聽錯的詞、補上標點並去除贅詞。</value></data>
+  <data name="Voice_Vocabulary" xml:space="preserve"><value>語音辨識詞庫</value></data>
+  <data name="Voice_VocabPlaceholder" xml:space="preserve"><value>以逗號或換行分隔的專有名詞，支援「聽錯 =&gt; 正確」替換</value></data>
+  <data name="Model_ProviderSection" xml:space="preserve"><value>供應商</value></data>
+  <data name="Model_ActiveProvider" xml:space="preserve"><value>目前供應商</value></data>
+  <data name="Model_Stream" xml:space="preserve"><value>串流回應</value></data>
+  <data name="Model_AddProvider" xml:space="preserve"><value>加入供應商</value></data>
+  <data name="Model_RemoveProvider" xml:space="preserve"><value>移除</value></data>
+  <data name="Model_Name" xml:space="preserve"><value>名稱</value></data>
+  <data name="Model_BaseUrl" xml:space="preserve"><value>端點網址</value></data>
+  <data name="Model_ModelName" xml:space="preserve"><value>模型名稱</value></data>
+  <data name="Model_Coordinates" xml:space="preserve"><value>座標約定</value></data>
+  <data name="Model_ApiKeyEnv" xml:space="preserve"><value>API Key 環境變數</value></data>
+  <data name="Model_ApiKeyPlaceholder" xml:space="preserve"><value>無（本機模型）</value></data>
+  <data name="Model_AgentSection" xml:space="preserve"><value>代理程式</value></data>
+  <data name="Model_Decider" xml:space="preserve"><value>決策方式</value></data>
+  <data name="Model_AgyModel" xml:space="preserve"><value>Antigravity 模型</value></data>
+  <data name="Model_AgyDefault" xml:space="preserve"><value>預設（跟隨 agy 設定）</value></data>
+  <data name="Model_Speed" xml:space="preserve"><value>模型速度</value></data>
+  <data name="Model_Instructions" xml:space="preserve"><value>自訂指示</value></data>
+  <data name="Model_ConfigPath" xml:space="preserve"><value>設定檔：{0}</value></data>
+  <data name="Model_SaveRestart" xml:space="preserve"><value>儲存並重新啟動服務</value></data>
+  <data name="Agents_DeciderSection" xml:space="preserve"><value>命令列決策器（Windows）</value></data>
+  <data name="Agents_AntigravityTitle" xml:space="preserve"><value>Antigravity (agy)</value></data>
+  <data name="Agents_AntigravityHint" xml:space="preserve"><value>安裝 agy CLI 並登入一次，再執行 openskydive antigravity。</value></data>
+  <data name="Agents_AntigravityCmd" xml:space="preserve"><value>在已登入的桌面工作階段中執行 `openskydive antigravity` 即可將 Antigravity 接為命令列決策器（自動註冊 MCP 伺服器 `openskydive-decider`）。</value></data>
+  <data name="Agents_Attached" xml:space="preserve"><value>已接入</value></data>
+  <data name="Agents_Installed" xml:space="preserve"><value>已安裝</value></data>
+  <data name="Agents_NotInstalled" xml:space="preserve"><value>找不到</value></data>
+  <data name="Agents_McpSection" xml:space="preserve"><value>MCP 用戶端</value></data>
+  <data name="Agents_Empty" xml:space="preserve"><value>尚無代理程式呼叫本機服務。</value></data>
+  <data name="Agents_BuiltIn" xml:space="preserve"><value>RockShift 命令列（內建代理程式）</value></data>
+  <data name="Agents_Unnamed" xml:space="preserve"><value>未命名 MCP 用戶端</value></data>
+  <data name="Agents_Runs" xml:space="preserve"><value>{0} 次執行</value></data>
+  <data name="Agents_Calls" xml:space="preserve"><value>{0} 次呼叫</value></data>
+  <data name="Agents_Connected" xml:space="preserve"><value>已連線</value></data>
+  <data name="Agents_EndpointHint" xml:space="preserve"><value>在代理程式的 MCP 設定中填入 http://127.0.0.1:{0}/mcp 即可連線。</value></data>
+  <data name="Requirements_Checking" xml:space="preserve"><value>正在檢查 Windows 執行環境…</value></data>
+  <data name="Req_Helper" xml:space="preserve"><value>原生助手（openskydive-native.exe）</value></data>
+  <data name="Req_HelperAnswering" xml:space="preserve"><value>已找到並透過具名管線正常回應</value></data>
+  <data name="Req_HelperMissing" xml:space="preserve"><value>在服務目錄或 %LOCALAPPDATA%\Programs\RockShift 中找不到</value></data>
+  <data name="Req_Session" xml:space="preserve"><value>互動式桌面工作階段</value></data>
+  <data name="Req_SessionOk" xml:space="preserve"><value>作用中桌面工作階段 {0}</value></data>
+  <data name="Req_SessionFail" xml:space="preserve"><value>非互動式工作階段（Session 0）；請從已登入的桌面啟動</value></data>
+  <data name="Req_Integrity" xml:space="preserve"><value>標準完整性層級</value></data>
+  <data name="Req_IntegrityOk" xml:space="preserve"><value>中完整性（未提權）</value></data>
+  <data name="Req_IntegrityElevated" xml:space="preserve"><value>高完整性（系統管理員權限，可正常使用）</value></data>
+  <data name="Req_IntegrityWarn" xml:space="preserve"><value>目前完整性層級為 {0}；請以一般權限執行</value></data>
+  <data name="Req_Antigravity" xml:space="preserve"><value>Antigravity CLI (agy.exe)</value></data>
+  <data name="Req_AntigravityMissing" xml:space="preserve"><value>選用：安裝 agy 以啟用 Antigravity 命令列決策器</value></data>
+  <data name="Requirements_Recheck" xml:space="preserve"><value>重新檢查</value></data>
+  <data name="Requirements_ReviewOnboarding" xml:space="preserve"><value>開啟歡迎引導…</value></data>
+  <data name="Requirements_NoTccNote" xml:space="preserve"><value>Windows 不需要逐一授予輔助使用或螢幕錄製權限，只需在已登入的桌面工作階段中以一般權限執行即可。</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>就緒</value></data>
+  <data name="Status_Check" xml:space="preserve"><value>需檢查</value></data>
+  <data name="Onboarding_Title" xml:space="preserve"><value>歡迎使用 RockShift</value></data>
+  <data name="Onb_WelcomeTitle" xml:space="preserve"><value>瑣事交給它</value></data>
+  <data name="Onb_WelcomeSubtitle" xml:space="preserve"><value>說出或輸入一項任務。RockShift 會在你常用的 App 裡把它做完，你照常做自己的事。</value></data>
+  <data name="Onb_Feature1" xml:space="preserve"><value>用你自己的話說，開口或打字都行</value></data>
+  <data name="Onb_Feature2" xml:space="preserve"><value>被遮住的視窗裡照樣工作</value></data>
+  <data name="Onb_Feature3" xml:space="preserve"><value>指標和鍵盤始終歸你</value></data>
+  <data name="Onb_DemoBarPrompt" xml:space="preserve"><value>問問 RockShift…</value></data>
+  <data name="Onb_DemoTask" xml:space="preserve"><value>把燕麥奶、檸檬和羅勒加進購物清單</value></data>
+  <data name="Onb_DemoStatus" xml:space="preserve"><value>背景自動化不會搶佔你的游標與目前視窗。</value></data>
+  <data name="Onb_Next" xml:space="preserve"><value>下一步</value></data>
+  <data name="Onb_GiveHand" xml:space="preserve"><value>幫 RockShift 一把</value></data>
+  <data name="Onb_ReqTitle" xml:space="preserve"><value>Windows 執行環境就緒</value></data>
+  <data name="Onb_ReqSubtitle" xml:space="preserve"><value>不需系統隱私授權視窗。RockShift 會自動驗證原生助手、互動式桌面工作階段與一般完整性層級。</value></data>
+  <data name="Onb_Continue" xml:space="preserve"><value>繼續</value></data>
+  <data name="Onb_SetUpLater" xml:space="preserve"><value>稍後設定</value></data>
+  <data name="Onb_ShortcutsTitle" xml:space="preserve"><value>隨時隨地喚起它</value></data>
+  <data name="Onb_ShortcutsSubtitle" xml:space="preserve"><value>隨時可在「設定 › 快速鍵」中更改這些按鍵。</value></data>
+  <data name="Onb_KeyOpen" xml:space="preserve"><value>在任何 App 中打開或關閉命令列</value></data>
+  <data name="Onb_KeyVoice" xml:space="preserve"><value>輕點開始說話，再點一下傳送；也可以按住說話</value></data>
+  <data name="Onb_KeyStop" xml:space="preserve"><value>立即停止執行中的任務</value></data>
+  <data name="Onb_StartUsing" xml:space="preserve"><value>開始使用 RockShift</value></data>
+  <data name="WhatsNew_Title" xml:space="preserve"><value>最新動態</value></data>
+  <data name="WhatsNew_New" xml:space="preserve"><value>新增</value></data>
+  <data name="WhatsNew_Improved" xml:space="preserve"><value>改善</value></data>
+  <data name="WhatsNew_Fixed" xml:space="preserve"><value>修正</value></data>
+  <data name="Support_Title" xml:space="preserve"><value>RockShift 客服</value></data>
+  <data name="Support_Loading" xml:space="preserve"><value>正在連線支援服務…</value></data>
+  <data name="Support_SignedIn" xml:space="preserve"><value>已登入帳號</value></data>
+  <data name="Support_Visitor" xml:space="preserve"><value>訪客</value></data>
+  <data name="Support_Retry" xml:space="preserve"><value>重試</value></data>
+  <data name="Support_OpenWeb" xml:space="preserve"><value>開啟網站</value></data>
+  <data name="Support_Failed" xml:space="preserve"><value>無法載入支援聊天，請檢查網路後重試。</value></data>
+  <data name="Support_WebViewUnavailable" xml:space="preserve"><value>此電腦未安裝 WebView2 執行階段，請改用瀏覽器開啟。</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>儲存</value></data>
+  <data name="Common_Saved" xml:space="preserve"><value>已儲存</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>錯誤</value></data>
+  <data name="Common_Reload" xml:space="preserve"><value>重新載入</value></data>
+  <data name="Menu_CheckForUpdates" xml:space="preserve"><value>檢查更新…</value></data>
+  <data name="Menu_UpdateAvailable" xml:space="preserve"><value>有新版本（v{0}）…</value></data>
+  <data name="Menu_UpdateAndRestart" xml:space="preserve"><value>更新並重新啟動（v{0}）</value></data>
+  <data name="Menu_UpdateDownloading" xml:space="preserve"><value>正在下載 v{0}（{1}%）…</value></data>
+  <data name="Menu_UpdateVerifying" xml:space="preserve"><value>正在驗證 v{0}…</value></data>
+  <data name="Menu_UpdateInstalling" xml:space="preserve"><value>正在安裝 v{0}…</value></data>
+  <data name="Updates_Section" xml:space="preserve"><value>更新</value></data>
+  <data name="Updates_AutoDownload" xml:space="preserve"><value>自動下載更新</value></data>
+  <data name="Updates_AutoDownloadNote" xml:space="preserve"><value>在背景下載並驗證新版本，重新啟動或結束應用程式時自動安裝。</value></data>
+  <data name="Update_CurrentVersion" xml:space="preserve"><value>版本 {0}</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>正在檢查…</value></data>
+  <data name="Update_ReadyTitle" xml:space="preserve"><value>更新已就緒</value></data>
+  <data name="Update_AvailableTitle" xml:space="preserve"><value>有可用更新</value></data>
+  <data name="Update_DownloadingTitle" xml:space="preserve"><value>正在下載更新…</value></data>
+  <data name="Update_VerifyingTitle" xml:space="preserve"><value>正在驗證更新…</value></data>
+  <data name="Update_InstallingTitle" xml:space="preserve"><value>正在安裝更新…</value></data>
+  <data name="Update_FailedTitle" xml:space="preserve"><value>更新失敗</value></data>
+  <data name="Update_ReadyDetail" xml:space="preserve"><value>RockShift v{0} 已準備就緒，可以安裝。</value></data>
+  <data name="Update_AvailableDetail" xml:space="preserve"><value>RockShift v{0} 已發布。</value></data>
+  <data name="Update_DownloadingDetail" xml:space="preserve"><value>正在下載 v{0}（{1}%）…</value></data>
+  <data name="Update_VerifyingDetail" xml:space="preserve"><value>正在驗證 RockShift v{0}…</value></data>
+  <data name="Update_RestartingDetail" xml:space="preserve"><value>正在重新啟動以升級至 v{0}…</value></data>
+  <data name="Update_Later" xml:space="preserve"><value>稍後</value></data>
+  <data name="Update_InstallAndRestart" xml:space="preserve"><value>更新並重新啟動</value></data>
+  <data name="Update_Download" xml:space="preserve"><value>下載更新</value></data>
+  <data name="Update_InstallingShort" xml:space="preserve"><value>正在安裝…</value></data>
+  <data name="Update_Retry" xml:space="preserve"><value>重試</value></data>
+  <data name="Update_DownloadFailed" xml:space="preserve"><value>無法下載更新。</value></data>
+  <data name="Update_ChecksumFailed" xml:space="preserve"><value>下載的安裝檔雜湊值驗證失敗。</value></data>
+  <data name="Update_Blocked" xml:space="preserve"><value>Windows 封鎖了安裝程式，請前往發布頁面手動下載。</value></data>
+  <data name="Update_InstallFailed" xml:space="preserve"><value>無法安裝更新。</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>RockShift 已是最新版本</value></data>
+  <data name="Update_UpToDateDetail" xml:space="preserve"><value>版本 {0} 是目前最新的發布版本。</value></data>
+  <data name="Update_Failed" xml:space="preserve"><value>無法檢查更新</value></data>
+  <data name="Update_FailedDetail" xml:space="preserve"><value>請檢查網路連線後再試。</value></data>
+  <data name="Bar_Placeholder" xml:space="preserve"><value>告訴 RockShift 要做什麼</value></data>
+  <data name="Bar_Ears" xml:space="preserve"><value>我在聽…</value></data>
+  <data name="Bar_Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Bar_CaptionSteer" xml:space="preserve"><value>正在修正執行中的任務</value></data>
+  <data name="Bar_CaptionContinue" xml:space="preserve"><value>繼續上一個任務 · Ctrl+N 新增任務</value></data>
+  <data name="Bar_CaptionNewReplaces" xml:space="preserve"><value>新任務 · 將取代執行中的任務</value></data>
+  <data name="Bar_CaptionNew" xml:space="preserve"><value>新任務</value></data>
+  <data name="Bar_PlaceholderSteer" xml:space="preserve"><value>補充修正，或按 Esc 停止</value></data>
+  <data name="Bar_PlaceholderContinue" xml:space="preserve"><value>接著上一個任務說</value></data>
+  <data name="Bar_AgentPill" xml:space="preserve"><value>{0}</value></data>
+  <data name="Bar_Ready" xml:space="preserve"><value>{0} · {1} · 就緒</value></data>
+  <data name="Bar_Model" xml:space="preserve"><value>模型</value></data>
+  <data name="Bar_Offline" xml:space="preserve"><value>服務未連線 · 任務會先排入佇列</value></data>
+  <data name="Bar_MoreRunning" xml:space="preserve"><value>另有 {0} 個正在執行</value></data>
+  <data name="Bar_Done" xml:space="preserve"><value>完成</value></data>
+  <data name="Bar_Failed" xml:space="preserve"><value>失敗</value></data>
+  <data name="Bar_Output" xml:space="preserve"><value>輸出</value></data>
+  <data name="Bar_Planning" xml:space="preserve"><value>規劃中…</value></data>
+  <data name="Bar_Stopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="Badge_OpenBar" xml:space="preserve"><value>打開命令列</value></data>
+  <data name="Badge_Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="Bar_Steering" xml:space="preserve"><value>修正：{0}</value></data>
+  <data name="Bar_Continuing" xml:space="preserve"><value>繼續：{0}</value></data>
+  <data name="Bar_Queued" xml:space="preserve"><value>已排入佇列：{0}（{1}）</value></data>
+  <data name="Bar_ServiceStopped" xml:space="preserve"><value>執行期間服務停止了，恢復後再試一次。</value></data>
+  <data name="Bar_RunLost" xml:space="preserve"><value>執行沒有結果就結束了：服務已重新啟動，請再試一次。</value></data>
+  <data name="Bar_Unlimited" xml:space="preserve"><value>不限量</value></data>
+  <data name="Bar_Left" xml:space="preserve"><value>剩餘 {0}</value></data>
+  <data name="Bar_Used" xml:space="preserve"><value> · 已用 {0}</value></data>
+  <data name="Bar_QuotaUnknown" xml:space="preserve"><value>額度未知</value></data>
+  <data name="Step_VerbInApp" xml:space="preserve"><value>在 {1} 中{0}</value></data>
+  <data name="Step_Typing" xml:space="preserve"><value>輸入「{0}」</value></data>
+  <data name="Step_TypingInApp" xml:space="preserve"><value>在 {1} 中輸入「{0}」</value></data>
+  <data name="Step_VerbLabel" xml:space="preserve"><value>{0}「{1}」</value></data>
+  <data name="Step_VerbLabelInApp" xml:space="preserve"><value>在 {2} 中{0}「{1}」</value></data>
+  <data name="Agent_DeciderMode" xml:space="preserve"><value>決策模式</value></data>
+  <data name="Agent_Auto" xml:space="preserve"><value>自動（已接入時用 MCP 代理程式）</value></data>
+  <data name="Agent_McpOnly" xml:space="preserve"><value>僅 MCP 代理程式</value></data>
+  <data name="Agent_BuiltIn" xml:space="preserve"><value>內建規劃器</value></data>
+  <data name="Agent_Attached" xml:space="preserve"><value>已接入的 MCP 代理程式</value></data>
+  <data name="Agent_BuiltInModel" xml:space="preserve"><value>內建規劃器模型</value></data>
+  <data name="Voice_Listening" xml:space="preserve"><value>聆聽中…</value></data>
+  <data name="Voice_KeepsStopping" xml:space="preserve"><value>語音輸入不斷中斷</value></data>
+  <data name="Voice_Rewriting" xml:space="preserve"><value>改寫中：{0}</value></data>
+  <data name="Voice_Checking" xml:space="preserve"><value>判斷中：{0}</value></data>
+  <data name="Voice_NotForMe" xml:space="preserve"><value>不是對我說的：{0}</value></data>
+  <data name="Voice_Sent" xml:space="preserve"><value>已傳送：{0}</value></data>
+  <data name="Voice_ListeningDoubao" xml:space="preserve"><value>聆聽中 · 豆包（火山引擎）</value></data>
+  <data name="Voice_ListeningIn" xml:space="preserve"><value>正在以{0}聆聽 · 在這台 PC 上</value></data>
+  <data name="Voice_FallbackWindows" xml:space="preserve"><value>{0} 未就緒 · 改用 Windows 語音以{1}聆聽</value></data>
+  <data name="Voice_MicDenied" xml:space="preserve"><value>RockShift 無法使用麥克風：請開啟 Windows 設定 › 隱私權與安全性 › 麥克風，開啟「麥克風存取」和「讓桌面應用程式存取您的麥克風」</value></data>
+  <data name="Voice_NoMic" xml:space="preserve"><value>找不到麥克風：請連接或啟用麥克風，然後在 Windows 設定 › 系統 › 音效 › 輸入 中選擇它</value></data>
+  <data name="Voice_OnlineSpeechOffLocal" xml:space="preserve"><value>Windows 語音辨識需要「線上語音辨識」：請在 設定 › 隱私權與安全性 › 語音 中開啟；或在 RockShift 設定 › 語音 下載 X-ASR，離線也能使用</value></data>
+  <data name="Voice_NoRecognizer" xml:space="preserve"><value>這台電腦的 Windows 沒有{0}語音辨識：請在 RockShift 設定 › 語音 下載 X-ASR 本機模型（離線可用，不需安裝系統元件）；或在 Windows 設定 › 時間與語言 › 語言與地區 中為{0}安裝「語音辨識」</value></data>
+  <data name="Voice_WindowsFallbackLocal" xml:space="preserve"><value>Windows 語音無法使用 · 改用 {0} 聆聽</value></data>
+  <data name="Voice_WindowsFallbackMars" xml:space="preserve"><value>Windows 語音無法使用 · 改用 Mars Voice 聆聽</value></data>
+  <data name="Voice_ListeningOffline" xml:space="preserve"><value>正在以{0}離線聆聽 · 辨識不準可在 設定 › 語音 下載 X-ASR</value></data>
+  <data name="Voice_FixMicAccess" xml:space="preserve"><value>麥克風設定</value></data>
+  <data name="Voice_FixSound" xml:space="preserve"><value>音效設定</value></data>
+  <data name="Voice_FixSpeech" xml:space="preserve"><value>語音設定</value></data>
+  <data name="Voice_FixModel" xml:space="preserve"><value>下載 X-ASR</value></data>
+  <data name="Voice_DoubaoNeedsKeys" xml:space="preserve"><value>豆包語音需要在「設定」中填寫 App ID 和 Access Token</value></data>
+  <data name="Shortcuts_Press" xml:space="preserve"><value>請按下快速鍵…</value></data>
+  <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} 已被其他 App 佔用，請換一個快速鍵。</value></data>
+  <data name="Key_LeftCtrl" xml:space="preserve"><value>左側 Ctrl</value></data>
+  <data name="Key_LeftAlt" xml:space="preserve"><value>左側 Alt</value></data>
+  <data name="Key_RightAlt" xml:space="preserve"><value>右側 Alt</value></data>
+  <data name="Key_Off" xml:space="preserve"><value>關閉</value></data>
+  <data name="Demo_Groceries" xml:space="preserve"><value>購物清單</value></data>
+  <data name="Demo_Notes" xml:space="preserve"><value>筆記</value></data>
+  <data name="Demo_Bread" xml:space="preserve"><value>麵包</value></data>
+  <data name="Demo_Eggs" xml:space="preserve"><value>雞蛋</value></data>
+  <data name="Demo_OatMilk" xml:space="preserve"><value>燕麥奶</value></data>
+  <data name="Demo_Lemons" xml:space="preserve"><value>檸檬</value></data>
+  <data name="Demo_Basil" xml:space="preserve"><value>羅勒</value></data>
+  <data name="Demo_NewItem" xml:space="preserve"><value>新項目</value></data>
+  <data name="Demo_Adding" xml:space="preserve"><value>正在加入「購物清單」…</value></data>
+  <data name="Demo_Done" xml:space="preserve"><value>完成 · 已加入 3 項</value></data>
+  <data name="Demo_Screenshots" xml:space="preserve"><value>截圖</value></data>
+  <data name="Demo_RenameTask" xml:space="preserve"><value>依日期重新命名這些截圖</value></data>
+  <data name="Demo_Renaming" xml:space="preserve"><value>正在重新命名截圖 · 第 3 步</value></data>
+  <data name="Onb_PageN" xml:space="preserve"><value>第 {0} 頁</value></data>
+  <data name="Word_Planning" xml:space="preserve"><value>規劃中</value></data>
+  <data name="Word_Running" xml:space="preserve"><value>執行中</value></data>
+  <data name="Word_Acting" xml:space="preserve"><value>操作中</value></data>
+  <data name="Word_Observing" xml:space="preserve"><value>觀察中</value></data>
+  <data name="Word_Thinking" xml:space="preserve"><value>思考中</value></data>
+  <data name="Word_Waiting" xml:space="preserve"><value>等待中</value></data>
+  <data name="Word_Error" xml:space="preserve"><value>出錯</value></data>
+  <data name="Word_Step" xml:space="preserve"><value>步驟</value></data>
+  <data name="Word_Click" xml:space="preserve"><value>按一下</value></data>
+  <data name="Word_DoubleClick" xml:space="preserve"><value>按兩下</value></data>
+  <data name="Word_RightClick" xml:space="preserve"><value>右鍵按一下</value></data>
+  <data name="Word_Type" xml:space="preserve"><value>輸入</value></data>
+  <data name="Word_Key" xml:space="preserve"><value>按鍵</value></data>
+  <data name="Word_PressKey" xml:space="preserve"><value>按鍵</value></data>
+  <data name="Word_Scroll" xml:space="preserve"><value>捲動</value></data>
+  <data name="Word_Drag" xml:space="preserve"><value>拖移</value></data>
+  <data name="Word_Strokes" xml:space="preserve"><value>繪製筆畫</value></data>
+  <data name="Word_Draw" xml:space="preserve"><value>繪製</value></data>
+  <data name="Word_LocateClick" xml:space="preserve"><value>定位點按</value></data>
+  <data name="Word_Write" xml:space="preserve"><value>寫入</value></data>
+  <data name="Word_Chart" xml:space="preserve"><value>圖表</value></data>
+  <data name="Word_Note" xml:space="preserve"><value>文字方塊</value></data>
+  <data name="Word_Shift" xml:space="preserve"><value>平移</value></data>
+  <data name="Word_Wait" xml:space="preserve"><value>等待</value></data>
+  <data name="Word_Open" xml:space="preserve"><value>打開</value></data>
+  <data name="Word_Quit" xml:space="preserve"><value>結束</value></data>
+  <data name="Word_Observe" xml:space="preserve"><value>觀察</value></data>
+  <data name="Word_Act" xml:space="preserve"><value>操作</value></data>
+  <data name="Word_local" xml:space="preserve"><value>本機</value></data>
+  <data name="Word_hosted" xml:space="preserve"><value>雲端</value></data>
+  <data name="Word_streaming" xml:space="preserve"><value>串流</value></data>
+  <data name="Preview_Task" xml:space="preserve"><value>打開計算機，計算 12 加 44</value></data>
+  <data name="Preview_Clicking" xml:space="preserve"><value>在計算機中按一下「+」</value></data>
+  <data name="Preview_Steer" xml:space="preserve"><value>再加 7</value></data>
+  <data name="Bar_VoicePill" xml:space="preserve"><value>{0}</value></data>
+  <data name="Bar_VoiceHelp" xml:space="preserve"><value>按一下選擇語音輸入模型。在「設定 &gt; 語音」中設定每個模型。</value></data>
+  <data name="Service_McpToolsLabel" xml:space="preserve"><value>MCP 工具</value></data>
+  <data name="VoiceMenu_Model" xml:space="preserve"><value>語音輸入模型</value></data>
+  <data name="VoiceMenu_Windows" xml:space="preserve"><value>Windows · 本機</value></data>
+  <data name="VoiceMenu_Doubao" xml:space="preserve"><value>豆包串流語音辨識 2.0 · 火山引擎</value></data>
+  <data name="VoiceMenu_SetUp" xml:space="preserve"><value>設定…</value></data>
+  <data name="VoiceMenu_Download" xml:space="preserve"><value>下載本機模型…</value></data>
+  <data name="VoiceMenu_Language" xml:space="preserve"><value>語言</value></data>
+  <data name="VoiceMenu_Settings" xml:space="preserve"><value>語音設定…</value></data>
+  <data name="VoiceMenu_LocalRemoved" xml:space="preserve"><value>本機 · 已移除</value></data>
+  <data name="VoiceMenu_NotDownloaded" xml:space="preserve"><value>{0} · 未下載</value></data>
+  <data name="VoiceMenu_Doubao20" xml:space="preserve"><value>豆包 2.0</value></data>
+  <data name="VoiceMenu_DoubaoNotSetUp" xml:space="preserve"><value>豆包 · 尚未設定</value></data>
+  <data name="Voice_Automatic" xml:space="preserve"><value>自動（跟隨輸入方式）</value></data>
+  <data name="Voice_Local" xml:space="preserve"><value>本機</value></data>
+  <data name="Voice_ListeningLocal" xml:space="preserve"><value>聆聽中 · {0} · 本機</value></data>
+  <data name="Voice_MicStopped" xml:space="preserve"><value>麥克風停止了聲音輸入</value></data>
+  <data name="Voice_LocalError" xml:space="preserve"><value>本機語音模型：{0}</value></data>
+  <data name="Voice_ServiceTooOld" xml:space="preserve"><value>正在執行的服務還不支援本機語音模型。請在「設定 &gt; 服務」中重新啟動服務。</value></data>
+  <data name="Voice_ServiceRefused" xml:space="preserve"><value>服務拒絕了這個請求</value></data>
+  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>無法連線到 RockShift 服務</value></data>
+  <data name="Voice_ModelsTitle" xml:space="preserve"><value>語音模型</value></data>
+  <data name="Voice_ModelsNote" xml:space="preserve"><value>選擇聽你說話的模型。本機模型只在這台電腦上執行；線上模型會把語音傳送給服務商。</value></data>
+  <data name="Voice_ModelsOnlineNote" xml:space="preserve"><value>線上模型在服務商的雲端執行：準確度高，但需要連網，語音會傳送給服務商。</value></data>
+  <data name="Voice_ModelsLocalNote" xml:space="preserve"><value>本機模型在這台電腦上執行：保護隱私，下載後離線也能用。</value></data>
+  <data name="Voice_FilterAll" xml:space="preserve"><value>全部</value></data>
+  <data name="Voice_FilterOnline" xml:space="preserve"><value>線上</value></data>
+  <data name="Voice_FilterApi" xml:space="preserve"><value>API 金鑰</value></data>
+  <data name="Voice_FilterFast" xml:space="preserve"><value>快速</value></data>
+  <data name="Voice_FilterAccurate" xml:space="preserve"><value>準確</value></data>
+  <data name="Voice_Punctuation" xml:space="preserve"><value>標點</value></data>
+  <data name="Voice_Accuracy" xml:space="preserve"><value>準確度</value></data>
+  <data name="Voice_Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="Voice_RealTime" xml:space="preserve"><value>即時</value></data>
+  <data name="Voice_AfterPause" xml:space="preserve"><value>停頓後出字</value></data>
+  <data name="Voice_AddedByYou" xml:space="preserve"><value>你加入的</value></data>
+  <data name="Voice_InUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="Voice_Use" xml:space="preserve"><value>使用</value></data>
+  <data name="Voice_Download" xml:space="preserve"><value>下載</value></data>
+  <data name="Voice_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Voice_Delete" xml:space="preserve"><value>刪除</value></data>
+  <data name="Voice_Remove" xml:space="preserve"><value>移除</value></data>
+  <data name="Voice_WindowsBadge" xml:space="preserve"><value>Windows 內建</value></data>
+  <data name="Voice_WindowsDetail" xml:space="preserve"><value>**邊說邊出字**；每段語音只用一種語言。</value></data>
+  <data name="Voice_DoubaoName" xml:space="preserve"><value>豆包串流語音辨識 2.0</value></data>
+  <data name="Voice_DoubaoBadge" xml:space="preserve"><value>中文首選</value></data>
+  <data name="Voice_DoubaoDetail" xml:space="preserve"><value>火山引擎的雲端模型：**中文、人名和中英混說辨識能力強**。語音會傳送到火山引擎。</value></data>
+  <data name="Voice_ChineseEnglish" xml:space="preserve"><value>中文、英語</value></data>
+  <data name="Voice_Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Voice_SetUp" xml:space="preserve"><value>設定</value></data>
+  <data name="Voice_Save" xml:space="preserve"><value>儲存</value></data>
+  <data name="Voice_DoubaoAppIdPlaceholder" xml:space="preserve"><value>App ID（選填，僅舊版主控台）</value></data>
+  <data name="Voice_DoubaoKeyPlaceholder" xml:space="preserve"><value>API Key 或 Access Token</value></data>
+  <data name="Voice_DoubaoSaved" xml:space="preserve"><value>金鑰已存入 Windows 認證管理員。語音使用豆包串流語音辨識 2.0，帶二遍糾錯和語意順滑。</value></data>
+  <data name="Voice_DoubaoHelp" xml:space="preserve"><value>在火山引擎語音主控台取得：新版主控台直接填 API Key（App ID 留空），舊版主控台填 App ID 和 Access Token。語音會傳送到火山引擎。</value></data>
+  <data name="Voice_AddModel" xml:space="preserve"><value>加入模型…</value></data>
+  <data name="Voice_AddFolder" xml:space="preserve"><value>加入資料夾…</value></data>
+  <data name="Voice_Name" xml:space="preserve"><value>名稱</value></data>
+  <data name="Voice_DownloadLink" xml:space="preserve"><value>下載連結</value></data>
+  <data name="Voice_Sha256" xml:space="preserve"><value>SHA-256（選填）</value></data>
+  <data name="Voice_AddAndDownload" xml:space="preserve"><value>加入並下載</value></data>
+  <data name="Voice_LocalFooter" xml:space="preserve"><value>本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 模型都可以：串流的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附 tokens.txt 即可。</value></data>
+  <data name="Voice_LocalFooterRuntime" xml:space="preserve"><value>本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 模型都可以：串流的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附 tokens.txt 即可。第一次下載會一併下載執行環境（{0}）。</value></data>
+  <data name="Voice_SectionVoice" xml:space="preserve"><value>語音</value></data>
+  <data name="Voice_ListenOnOpen" xml:space="preserve"><value>打開命令列時開始聆聽</value></data>
+  <data name="Voice_LangMul" xml:space="preserve"><value>多語種</value></data>
+  <data name="Voice_ListSeparator" xml:space="preserve"><value>、</value></data>
+  <data name="Rt_XASRChineseEnglish" xml:space="preserve"><value>X-ASR 中英雙語</value></data>
+  <data name="Rt_StreamsasyoutalkinChineseandEnglishmixedwithpunctuationint8160mschunks" xml:space="preserve"><value>**邊說邊出字**，中英混說，**自帶標點**；int8，160 毫秒分塊</value></data>
+  <data name="Rt_ZipformerChinese14M" xml:space="preserve"><value>Zipformer 中文 14M</value></data>
+  <data name="Rt_SmallandfastforslowerMacsandPCsChineseonly" xml:space="preserve"><value>**小而快**，適合較慢的 Mac 和電腦；僅中文</value></data>
+  <data name="Rt_BestforChineseandEnglish" xml:space="preserve"><value>中英混說首選</value></data>
+  <data name="Rt_MostaccurateforChinese" xml:space="preserve"><value>中文最準</value></data>
+  <data name="Rt_Mostlanguages" xml:space="preserve"><value>語言最多</value></data>
+  <data name="Rt_BestforEnglish" xml:space="preserve"><value>英文首選</value></data>
+  <data name="Rt_Smallest" xml:space="preserve"><value>最小</value></data>
+  <data name="Rt_SenseVoiceSmall" xml:space="preserve"><value>SenseVoice Small</value></data>
+  <data name="Rt_Whisperlargev3turbo" xml:space="preserve"><value>Whisper large-v3 turbo</value></data>
+  <data name="Rt_Whisperbase" xml:space="preserve"><value>Whisper base</value></data>
+  <data name="Rt_ParakeetTDT110M" xml:space="preserve"><value>Parakeet TDT 110M</value></data>
+  <data name="Rt_VeryaccurateonChinesealsoCantoneseEnglishJapaneseandKoreanwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**中文辨識很準**，也支援粵語、英語、日語和韓語，**自帶標點**；每次停頓後出字</value></data>
+  <data name="Rt_OpenAIsopensourceWhisperabout100languageswithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**OpenAI 開源的 Whisper**：約 100 種語言，**自帶標點**；每次停頓後出字</value></data>
+  <data name="Rt_AsmallWhisperforslowercomputersabout100languagesthetextappearsaftereachpause" xml:space="preserve"><value>**小號 Whisper**，適合較慢的電腦；約 100 種語言；每次停頓後出字</value></data>
+  <data name="Rt_NVIDIAsfastEnglishmodelwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**NVIDIA 的快速英文模型**，**自帶標點**；每次停頓後出字</value></data>
+  <data name="Voice_MarsName" xml:space="preserve"><value>Mars 語音</value></data>
+  <data name="VoiceMenu_Mars" xml:space="preserve"><value>Mars 語音 · 雲端</value></data>
+  <data name="VoiceMenu_MarsSignInTitle" xml:space="preserve"><value>Mars 語音 · 需登入</value></data>
+  <data name="VoiceMenu_PlanCredits" xml:space="preserve"><value>方案額度</value></data>
+  <data name="VoiceMenu_SignIn" xml:space="preserve"><value>登入…</value></data>
+  <data name="Voice_SignIn" xml:space="preserve"><value>登入</value></data>
+  <data name="Voice_ChoosePlan" xml:space="preserve"><value>選擇方案</value></data>
+  <data name="Voice_ListeningMars" xml:space="preserve"><value>聆聽中 · Mars 語音 · 雲端</value></data>
+  <data name="Voice_MarsBadge" xml:space="preserve"><value>方案內含</value></data>
+  <data name="Voice_MarsDetail" xml:space="preserve"><value>RockShift 的雲端模型：中英文**邊說邊出字**、**附標點**，並認得**你的詞彙表**。語音會傳送到 RockShift 帳號伺服器，消耗方案額度。</value></data>
+  <data name="Voice_PrefixedError" xml:space="preserve"><value>{0}：{1}</value></data>
+  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>登入 RockShift 後即可使用 Mars 語音</value></data>
+  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>請重新登入 RockShift 以使用 Mars 語音</value></data>
+  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars 語音需要 RockShift 方案</value></data>
+  <data name="Rt_Thismonthscreditsareusedup" xml:space="preserve"><value>本月額度已用完</value></data>
+  <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars 語音暫時無法使用</value></data>
+  <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>無法連線至 Mars 語音</value></data>
+  <data name="Rt_MarsVoicecouldnothearthatTryagain" xml:space="preserve"><value>Mars 語音沒有聽清楚，請再說一次</value></data>
+  <data name="Account_Intro" xml:space="preserve"><value>登入後可使用託管模型、將日誌傳送給支援團隊，並解鎖跨裝置同步的技能和長期記憶。登入是選用的：不登入，這台電腦上的其他功能照常可用。</value></data>
+  <data name="Account_Waiting" xml:space="preserve"><value>正在等待瀏覽器⋯</value></data>
+  <data name="Account_SignInWebsite" xml:space="preserve"><value>前往官網登入</value></data>
+  <data name="Account_SeePlans" xml:space="preserve"><value>查看方案</value></data>
+  <data name="Account_TokenNote" xml:space="preserve"><value>使用你的 MarsDataAI 帳號。RockShift 只保存一個裝置權杖，登出時會將其撤銷。</value></data>
+  <data name="Account_Section" xml:space="preserve"><value>帳號</value></data>
+  <data name="Account_SignedInAs" xml:space="preserve"><value>目前帳號</value></data>
+  <data name="Account_Plan" xml:space="preserve"><value>方案</value></data>
+  <data name="Account_PaymentWaiting" xml:space="preserve"><value>正在等待 {0} 付款，付款成功後方案會自動開通。</value></data>
+  <data name="Account_PaymentReceived" xml:space="preserve"><value>已收到付款：{0} 已開通。</value></data>
+  <data name="Account_Usage" xml:space="preserve"><value>本月用量</value></data>
+  <data name="Account_ChoosePlan" xml:space="preserve"><value>選擇方案</value></data>
+  <data name="Account_ChangePlan" xml:space="preserve"><value>變更方案</value></data>
+  <data name="Account_Refresh" xml:space="preserve"><value>重新整理</value></data>
+  <data name="Account_SignOut" xml:space="preserve"><value>登出</value></data>
+  <data name="Account_UseHosted" xml:space="preserve"><value>代理程式使用託管模型</value></data>
+  <data name="Account_UseHostedNote" xml:space="preserve"><value>開啟：任務在 RockShift 託管模型上執行，計入方案用量。關閉：使用「模型」中設定的規劃模型。</value></data>
+  <data name="Account_Troubleshooting" xml:space="preserve"><value>疑難排解</value></data>
+  <data name="Account_UserId" xml:space="preserve"><value>使用者 ID</value></data>
+  <data name="Account_Copy" xml:space="preserve"><value>複製</value></data>
+  <data name="Account_Copied" xml:space="preserve"><value>已複製</value></data>
+  <data name="Account_UsageLog" xml:space="preserve"><value>分享使用記錄</value></data>
+  <data name="Account_SendLogsEllipsis" xml:space="preserve"><value>傳送記錄檔給客服⋯</value></data>
+  <data name="Account_SendLogs" xml:space="preserve"><value>傳送記錄檔給客服</value></data>
+  <data name="Account_TroubleshootingNote" xml:space="preserve"><value>使用記錄包含操作類型、App 名稱和操作是否成功。</value></data>
+  <data name="Account_PlanWord" xml:space="preserve"><value>方案</value></data>
+  <data name="Account_NoPlan" xml:space="preserve"><value>未訂閱</value></data>
+  <data name="Account_FreeTrial" xml:space="preserve"><value>免費試用</value></data>
+  <data name="Account_FreeTrialEnds" xml:space="preserve"><value>免費試用，{0} 到期</value></data>
+  <data name="Account_Close" xml:space="preserve"><value>關閉</value></data>
+  <data name="Account_PlansIntro" xml:space="preserve"><value>每個方案都贈送託管模型點數，並包含記錄檔上傳和長期記憶；方案越高，點數越多。方案效期 30 天，到期不自動續訂。</value></data>
+  <data name="Account_PerMonth" xml:space="preserve"><value>/ 月</value></data>
+  <data name="Account_CurrentPlan" xml:space="preserve"><value>目前方案</value></data>
+  <data name="Account_Buy" xml:space="preserve"><value>購買</value></data>
+  <data name="Account_ChoosePaymentMethod" xml:space="preserve"><value>選擇付款方式</value></data>
+  <data name="Account_WeChatPay" xml:space="preserve"><value>微信支付</value></data>
+  <data name="Account_Alipay" xml:space="preserve"><value>支付寶</value></data>
+  <data name="Account_LogsIntro" xml:space="preserve"><value>以下檔案會傳給 RockShift 客服，用來排查問題。金鑰和權杖會先被移除；截圖和螢幕內容不會傳送。</value></data>
+  <data name="Account_LogsNote" xml:space="preserve"><value>發生了什麼事？（選填）</value></data>
+  <data name="Account_Send" xml:space="preserve"><value>傳送</value></data>
+  <data name="Account_Sending" xml:space="preserve"><value>正在傳送⋯</value></data>
+  <data name="Account_Sent" xml:space="preserve"><value>已傳送。聯絡客服時請提供工單編號 {0}。</value></data>
+  <data name="Account_NoAnswer" xml:space="preserve"><value>服務沒有回應。</value></data>
+  <data name="Agent_NoModel" xml:space="preserve"><value>登入即可使用預設模型 Mars-2.0 Flare，新帳號贈送免費點數。也可以在「設定 › 模型」中新增自己的模型。</value></data>
+  <data name="Agent_NoPlan" xml:space="preserve"><value>你的帳號目前沒有有效方案，託管模型已停用。請在「設定 › 帳號」中選擇方案，或在「設定 › 模型」中新增模型。</value></data>
+  <data name="Agent_NoAgent" xml:space="preserve"><value>沒有代理程式連線到命令列。請透過 openskydive antigravity 接入 Antigravity，或在「代理程式」選單中切換為「自動」或「內建規劃器」。</value></data>
+  <data name="Model_ApiKey" xml:space="preserve"><value>API Key</value></data>
+  <data name="Model_ApiKeyPaste" xml:space="preserve"><value>貼上 Key</value></data>
+  <data name="Model_ApiKeySaved" xml:space="preserve"><value>已儲存 · 貼上可取代</value></data>
+  <data name="Model_ApiKeyNote" xml:space="preserve"><value>貼上的 Key 儲存在 Windows 認證管理員中，不寫入設定檔，也不會再次顯示。已經放在環境變數裡的 Key，可改填環境變數名稱。新 Key 在服務重新啟動後生效。</value></data>
+  <data name="Model_KeySavedRestart" xml:space="preserve"><value>已儲存。按「儲存並重新啟動服務」後新 Key 生效。</value></data>
+  <data name="Model_KeySavedExternal" xml:space="preserve"><value>已儲存。服務不是由本 App 啟動的：請改由本 App 啟動服務，新 Key 才會生效。</value></data>
+  <data name="Model_KeyRemoved" xml:space="preserve"><value>Key 已移除。重新啟動服務後不再使用。</value></data>
+  <data name="Model_SpeedFast" xml:space="preserve"><value>快速</value></data>
+  <data name="Model_SpeedBalanced" xml:space="preserve"><value>平衡</value></data>
+  <data name="Model_SpeedThorough" xml:space="preserve"><value>細緻</value></data>
+  <data name="Bar_SignIn" xml:space="preserve"><value>登入</value></data>
+  <data name="Bar_SignInOpen" xml:space="preserve"><value>開啟「設定 › 帳號」</value></data>
+  <data name="Model_LiveSection" xml:space="preserve"><value>即時影像</value></data>
+  <data name="Model_LiveSwitch" xml:space="preserve"><value>開啟即時影像</value></data>
+  <data name="Model_LiveKey" xml:space="preserve"><value>Gemini API 金鑰</value></data>
+  <data name="Model_LiveModel" xml:space="preserve"><value>即時模型</value></data>
+  <data name="Model_LiveNeedsKey" xml:space="preserve"><value>請貼上 Gemini API 金鑰後再使用即時影像。</value></data>
+  <data name="Model_LiveNote" xml:space="preserve"><value>將影片傳送給 Google，可能產生費用。</value></data>
+  <data name="Model_LiveCloud" xml:space="preserve"><value>雲端</value></data>
+  <data name="Model_LiveNeedsPlan" xml:space="preserve"><value>登入並擁有包含 Mars-Live 的方案後才能使用。</value></data>
+  <data name="Model_LiveNoteHosted" xml:space="preserve"><value>內建代理程式改用 Mars-Live 1.0 規劃，並以影像方式看到它正在操作的視窗，每秒最多 1 格。使用方案點數，無需 API 金鑰。按「儲存並重新啟動服務」後生效。</value></data>
+  <data name="Model_LiveService" xml:space="preserve"><value>服務</value></data>
+  <data name="Model_LiveServiceGemini" xml:space="preserve"><value>Gemini Live</value></data>
+  <data name="Model_LiveServiceDoubao" xml:space="preserve"><value>豆包即時影音（火山引擎）</value></data>
+  <data name="Model_LiveKeyDoubao" xml:space="preserve"><value>豆包語音 API 金鑰</value></data>
+  <data name="Model_LiveNeedsKeyDoubao" xml:space="preserve"><value>請貼上豆包語音 API 金鑰後再使用即時影像。</value></data>
+  <data name="Model_LiveNoteDoubao" xml:space="preserve"><value>將影片傳送給火山引擎，可能產生費用。請在專案中啟用即時音視訊通話。</value></data>
+  <data name="Account_Ends" xml:space="preserve"><value>{0}，{1} 到期</value></data>
+  <data name="Account_TrialGift" xml:space="preserve"><value>新帳號贈送 2,000 點數，30 天內可用於託管模型，無需付款。</value></data>
+  <data name="Account_SignInTrial" xml:space="preserve"><value>登入並開始免費試用</value></data>
+  <data name="Account_CreditsLeft" xml:space="preserve"><value>剩餘點數</value></data>
+  <data name="Account_CreditsOf" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Account_TrialFirstTitle" xml:space="preserve"><value>先免費試用</value></data>
+  <data name="Account_TrialFirstDetail" xml:space="preserve"><value>新帳號贈送 2,000 點數，30 天內可用於託管模型。無需付款，登入即可開始。</value></data>
+  <data name="Account_StartTrial" xml:space="preserve"><value>開始免費試用</value></data>
+  <data name="Account_TrialLeft" xml:space="preserve"><value>免費試用：剩餘 {0} 點數</value></data>
+  <data name="Account_TrialLeftDetail" xml:space="preserve"><value>試用 {0} 到期。現在購買方案，會把方案點數加到剩餘點數上，效期從今天起算 30 天。</value></data>
+  <data name="Account_KeepTrial" xml:space="preserve"><value>繼續免費試用</value></data>
+  <data name="Account_PlanCredits" xml:space="preserve"><value>{0} 點數</value></data>
+  <data name="Account_AddsOnly" xml:space="preserve"><value>只會在你現有的 {1} 點數上增加 {0} 點數。</value></data>
+  <data name="Account_Adds" xml:space="preserve"><value>在你現有的 {1} 點數上增加 {0} 點數。</value></data>
+  <data name="Notice_Title" xml:space="preserve"><value>來自 RockShift 的訊息</value></data>
+  <data name="Notice_Later" xml:space="preserve"><value>稍後</value></data>
+  <data name="Notice_Support" xml:space="preserve"><value>聯絡客服</value></data>
+  <data name="Notice_OK" xml:space="preserve"><value>好</value></data>
+  <data name="Onb_GetStarted" xml:space="preserve"><value>開始體驗</value></data>
+  <data name="Onb_FreeTrialBadge" xml:space="preserve"><value>30 天免費試用 · 2,000 點數 · Mars Voice + Mars-2.0 Flare</value></data>
+  <data name="Onb_AccountTitle" xml:space="preserve"><value>登入即享免費體驗</value></data>
+  <data name="Onb_AccountSubtitle" xml:space="preserve"><value>登入 MarsDataAI 帳號即可直接使用託管模型與語音控制，無需設定 API 金鑰或連接外部代理程式。</value></data>
+  <data name="Onb_TrialPillTitle" xml:space="preserve"><value>新帳號自動生效</value></data>
+  <data name="Onb_BenefitTrialTitle" xml:space="preserve"><value>30 天免費試用 · 2,000 點數</value></data>
+  <data name="Onb_BenefitTrialBody" xml:space="preserve"><value>新帳號贈送 2,000 點數，30 天內可用於託管模型，無需付款。</value></data>
+  <data name="Onb_BenefitModelTitle" xml:space="preserve"><value>開箱即用託管模型（Mars-2.0 Flare）</value></data>
+  <data name="Onb_BenefitModelBody" xml:space="preserve"><value>無需連接 Claude Code、Codex 或手動輸入金鑰，安裝好就能操作 Windows 應用程式。</value></data>
+  <data name="Onb_BenefitVoiceTitle" xml:space="preserve"><value>內建 Mars Voice 雲端語音</value></data>
+  <data name="Onb_BenefitVoiceBody" xml:space="preserve"><value>中英雙語即時辨識，僅在收音時按秒計費（0.08 點數/秒），說完即停。</value></data>
+  <data name="Onb_AccountChecking" xml:space="preserve"><value>正在檢查登入狀態⋯</value></data>
+  <data name="Onb_AccountSignedIn" xml:space="preserve"><value>已登入</value></data>
+  <data name="Onb_AccountTrialCredits" xml:space="preserve"><value>免費試用：剩餘 {0} / {1} 點數</value></data>
+  <data name="Onb_AccountPlanCredits" xml:space="preserve"><value>{0} 方案：剩餘 {1} / {2} 點數</value></data>
+  <data name="Onb_AccountNoPlanWarn" xml:space="preserve"><value>你的免費試用已結束且目前沒有有效方案。選擇方案後即可繼續使用託管模型與 Mars Voice。</value></data>
+  <data name="Onb_AccountReadyNote" xml:space="preserve"><value>託管模型與 Mars Voice 已就緒，按「繼續」檢查麥克風與執行環境。</value></data>
+  <data name="Onb_AccountWaitingTitle" xml:space="preserve"><value>請在瀏覽器中完成登入</value></data>
+  <data name="Onb_AccountWaitingBody" xml:space="preserve"><value>在瀏覽器裡確認授權後，本視窗會自動更新並繼續。</value></data>
+  <data name="Onb_AccountSignedOutTitle" xml:space="preserve"><value>尚未登入</value></data>
+  <data name="Onb_AccountSignedOutBody" xml:space="preserve"><value>新帳號贈送 2,000 點數，30 天內可用於託管模型。無需付款，登入即可開始。</value></data>
+  <data name="Onb_SignInAction" xml:space="preserve"><value>登入並開始免費試用</value></data>
+  <data name="Onb_SetupLeftNote" xml:space="preserve"><value>正在檢查麥克風與 Windows 桌面執行環境，確保語音控制開箱穩定可用。</value></data>
+  <data name="Onb_SetupAllReadyNote" xml:space="preserve"><value>麥克風與 Windows 助手均已就緒，下一步直接開口完成第一個任務。</value></data>
+  <data name="Onb_SetupMicNeededTitle" xml:space="preserve"><value>需要檢查麥克風</value></data>
+  <data name="Onb_SetupFixNeededTitle" xml:space="preserve"><value>執行環境需要處理</value></data>
+  <data name="Onb_SetupFixNeededNote" xml:space="preserve"><value>請先修復標示項目，避免任務執行受阻或白白消耗點數。</value></data>
+  <data name="Req_Microphone" xml:space="preserve"><value>麥克風權限與裝置</value></data>
+  <data name="Req_MicReady" xml:space="preserve"><value>已偵測到麥克風且隱私權限已開啟</value></data>
+  <data name="Req_MicPrivacyOff" xml:space="preserve"><value>Windows 隱私設定已關閉麥克風權限，請開啟桌面應用程式的麥克風存取。</value></data>
+  <data name="Req_MicNoDevice" xml:space="preserve"><value>未偵測到麥克風裝置。連接麥克風後可語音控制，也可繼續使用打字輸入。</value></data>
+  <data name="Req_OpenMicSettings" xml:space="preserve"><value>開啟麥克風設定</value></data>
+  <data name="Onb_VoiceTitle" xml:space="preserve"><value>用語音完成第一個任務</value></data>
+  <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>按下方麥克風按鈕（或在任意畫面按 {0}）說一句話，看 RockShift 替你完成。</value></data>
+  <data name="Onb_VoiceTryPrompts" xml:space="preserve"><value>推薦示範指令（開口說一句，或按右側「試跑」）：</value></data>
+  <data name="Onb_Prompt1" xml:space="preserve"><value>打開小算盤，算一下 128 乘以 36</value></data>
+  <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows 小算盤</value></data>
+  <data name="Onb_Prompt2" xml:space="preserve"><value>打開記事本，寫一句你好 RockShift</value></data>
+  <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows 記事本</value></data>
+  <data name="Onb_Prompt3" xml:space="preserve"><value>打開系統設定，查看目前系統版本</value></data>
+  <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows 設定</value></data>
+  <data name="Onb_VoiceBillingNote" xml:space="preserve"><value>Mars Voice 僅在收音時按秒計費（0.08 點數/秒）。說完會自動送出，12 秒無聲也會自動停止，不會空跑。</value></data>
+  <data name="Onb_VoiceStartBtn" xml:space="preserve"><value>點擊開始說話</value></data>
+  <data name="Onb_VoiceStopBtn" xml:space="preserve"><value>停止並送出</value></data>
+  <data name="Onb_VoiceTryAnotherBtn" xml:space="preserve"><value>再說一個任務</value></data>
+  <data name="Onb_VoiceReadyTitle" xml:space="preserve"><value>隨時準備聽你說</value></data>
+  <data name="Onb_VoiceReadyDetail" xml:space="preserve"><value>點擊上方按鈕，照著左側任意一條示範指令說出來。未點擊前不會開啟麥克風或計費。</value></data>
+  <data name="Onb_VoiceSpeakNow" xml:space="preserve"><value>請說話，說完停頓一下或按「停止並送出」⋯</value></data>
+  <data name="Onb_VoiceReleaseToSend" xml:space="preserve"><value>停頓一下或按「停止並送出」即可執行⋯</value></data>
+  <data name="Onb_VoiceIdleStopped" xml:space="preserve"><value>已自動停止收音以節省點數</value></data>
+  <data name="Onb_VoiceIdleStoppedHint" xml:space="preserve"><value>12 秒未偵測到語音，已自動關閉收音。準備好後再按麥克風按鈕即可。</value></data>
+  <data name="Onb_VoiceMicFailed" xml:space="preserve"><value>麥克風暫不可用</value></data>
+  <data name="Onb_VoiceNothingHeard" xml:space="preserve"><value>沒有聽清剛才的內容</value></data>
+  <data name="Onb_VoiceTryAgainHint" xml:space="preserve"><value>可再次點擊麥克風說話，或按左側範例旁的「試跑」用文字體驗。</value></data>
+  <data name="Onb_VoiceRunning" xml:space="preserve"><value>正在執行「{0}」</value></data>
+  <data name="Onb_VoiceExecuting" xml:space="preserve"><value>正在操作 Windows 應用程式⋯</value></data>
+  <data name="Onb_VoiceSuccessTitle" xml:space="preserve"><value>第一個任務已完成！</value></data>
+  <data name="Onb_VoiceRunFailed" xml:space="preserve"><value>任務未能執行</value></data>
+  <data name="Onb_VoiceServiceError" xml:space="preserve"><value>無法連線本機服務</value></data>
+  <data name="Onb_VoiceTryText" xml:space="preserve"><value>試跑</value></data>
+  <data name="Onb_VoiceTryTextFallback" xml:space="preserve"><value>改用文字試跑範例</value></data>
+  <data name="Onb_GoSignIn" xml:space="preserve"><value>前往登入</value></data>
+  <data name="Onb_VoiceSkip" xml:space="preserve"><value>略過示範</value></data>
+  <data name="Onb_AdvancedMcpLink" xml:space="preserve"><value>進階：連接你自己的 MCP 代理程式（Claude Code、Codex、Antigravity）›</value></data>
+  <data name="Bar_CheckSetup" xml:space="preserve"><value>檢查環境</value></data>
+  <data name="Agent_NotReady" xml:space="preserve"><value>Windows 執行環境尚未就緒，請先檢查權限與助手狀態，避免浪費點數。</value></data>
+  <data name="Onb_VoiceNoMicDetail" xml:space="preserve"><value>在上方輸入一個任務，或按左側範例旁的「試跑」。未點擊前不會執行任何操作。</value></data>
+  <data name="Onb_VoiceTypePlaceholder" xml:space="preserve"><value>輸入一個任務，例如打開小算盤⋯</value></data>
+  <data name="Credits_Plans" xml:space="preserve"><value>方案</value></data>
+  <data name="Credits_TopUp" xml:space="preserve"><value>儲值</value></data>
+  <data name="Credits_PlansTip" xml:space="preserve"><value>查看所有方案及各自增加的點數</value></data>
+  <data name="Credits_HideTip" xml:space="preserve"><value>先隱藏，點數更少時再提醒</value></data>
+  <data name="Credits_TopUpTipPlain" xml:space="preserve"><value>在瀏覽器中購買更多點數</value></data>
+  <data name="Credits_TopUpTip" xml:space="preserve"><value>購買 {0}（{1}）：在剩餘點數上再增加 {2} 點</value></data>
+  <data name="Credits_UsedUp" xml:space="preserve"><value>點數已用完 · 託管模型已暫停</value></data>
+  <data name="Credits_TrialLeft" xml:space="preserve"><value>免費試用點數剩餘 {0}%</value></data>
+  <data name="Credits_Left" xml:space="preserve"><value>點數剩餘 {0}%</value></data>
+  <data name="Relay_Title" xml:space="preserve"><value>中轉站與自訂 API</value></data>
+  <data name="Relay_Intro" xml:space="preserve"><value>使用中轉站或任何 OpenAI 格式、Anthropic 格式的 API：填入 Base URL、你的金鑰和模型。可在這裡切換，也可以讓任何已連線的 Agent 代勞。這是極客版功能：需要你自行部署和連接。</value></data>
+  <data name="Relay_NoService" xml:space="preserve"><value>啟動 RockShift 服務後即可在此管理中轉站。</value></data>
+  <data name="Relay_Empty" xml:space="preserve"><value>還沒有中轉站。填入 Base URL、API 金鑰和模型新增一個，或讓 Agent 幫你設定。</value></data>
+  <data name="Relay_Add" xml:space="preserve"><value>新增中轉站</value></data>
+  <data name="Relay_AgentSetup" xml:space="preserve"><value>讓 Agent 設定</value></data>
+  <data name="Relay_AgentIntro" xml:space="preserve"><value>把這段話貼到 Claude Code、Codex 或任何已連線 RockShift 的 Agent，並把 &lt;BASE_URL&gt;、&lt;API_KEY&gt; 和 &lt;MODEL&gt; 換成你的中轉站資訊。Agent 會新增中轉站、測試連線並切換過去。</value></data>
+  <data name="Relay_CopyPrompt" xml:space="preserve"><value>複製提示詞</value></data>
+  <data name="Relay_Copied" xml:space="preserve"><value>已複製</value></data>
+  <data name="Relay_InUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="Relay_InUseClicks" xml:space="preserve"><value>用於點按定位</value></data>
+  <data name="Relay_InUsePlanning" xml:space="preserve"><value>用於任務規劃</value></data>
+  <data name="Relay_FormatAnthropic" xml:space="preserve"><value>Anthropic 格式</value></data>
+  <data name="Relay_FormatOpenAI" xml:space="preserve"><value>OpenAI 格式</value></data>
+  <data name="Relay_FallsBack" xml:space="preserve"><value>失敗時切到 {0}</value></data>
+  <data name="Relay_NoKey" xml:space="preserve"><value>未設金鑰</value></data>
+  <data name="Relay_KeySaved" xml:space="preserve"><value>金鑰已儲存</value></data>
+  <data name="Relay_Connected" xml:space="preserve"><value>已連線 · {0} 毫秒</value></data>
+  <data name="Relay_Http" xml:space="preserve"><value>HTTP {0}</value></data>
+  <data name="Relay_Unreachable" xml:space="preserve"><value>無法連線</value></data>
+  <data name="Relay_Test" xml:space="preserve"><value>測試</value></data>
+  <data name="Relay_Edit" xml:space="preserve"><value>編輯</value></data>
+  <data name="Relay_Use" xml:space="preserve"><value>使用</value></data>
+  <data name="Relay_Remove" xml:space="preserve"><value>移除</value></data>
+  <data name="Relay_NoAnswer" xml:space="preserve"><value>RockShift 服務沒有回應。</value></data>
+  <data name="Relay_NotListed" xml:space="preserve"><value>此中轉站沒有列出 {0}。它列出的是：{1}</value></data>
+  <data name="Relay_EditTitle" xml:space="preserve"><value>編輯 {0}</value></data>
+  <data name="Relay_SheetIntro" xml:space="preserve"><value>任何 OpenAI 格式或 Anthropic 格式的 API：中轉站、閘道或你自己的伺服器。</value></data>
+  <data name="Relay_Name" xml:space="preserve"><value>名稱</value></data>
+  <data name="Relay_BaseUrl" xml:space="preserve"><value>Base URL</value></data>
+  <data name="Relay_Format" xml:space="preserve"><value>API 格式</value></data>
+  <data name="Relay_FormatAuto" xml:space="preserve"><value>自動辨識</value></data>
+  <data name="Relay_FormatOpenAIFull" xml:space="preserve"><value>OpenAI（Chat Completions）</value></data>
+  <data name="Relay_FormatAnthropicFull" xml:space="preserve"><value>Anthropic（Messages）</value></data>
+  <data name="Relay_ApiKey" xml:space="preserve"><value>API 金鑰</value></data>
+  <data name="Relay_KeyPaste" xml:space="preserve"><value>貼上金鑰</value></data>
+  <data name="Relay_KeyReplace" xml:space="preserve"><value>已儲存 · 貼上即可取代</value></data>
+  <data name="Relay_Model" xml:space="preserve"><value>模型</value></data>
+  <data name="Relay_Pick" xml:space="preserve"><value>選擇</value></data>
+  <data name="Relay_Coordinates" xml:space="preserve"><value>座標</value></data>
+  <data name="Relay_Fallback" xml:space="preserve"><value>失敗時改用</value></data>
+  <data name="Relay_FallbackNone" xml:space="preserve"><value>不切換</value></data>
+  <data name="Relay_KeyNote" xml:space="preserve"><value>金鑰只儲存在這台電腦上供 RockShift 使用，不會寫入 config.json 或記錄檔。座標：多數雲端模型用 pixels；Qwen 模型用 norm1000。</value></data>
+  <data name="Relay_TestConnection" xml:space="preserve"><value>測試連線</value></data>
+  <data name="Relay_ConnectedIn" xml:space="preserve"><value>已連線，耗時 {0} 毫秒</value></data>
+  <data name="Relay_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Relay_Save" xml:space="preserve"><value>儲存</value></data>
+  <data name="Relay_SaveUse" xml:space="preserve"><value>儲存並使用</value></data>
+  <data name="Relay_AgentPrompt" xml:space="preserve"><value>請為 RockShift 設定一個中轉站 API。Base URL：&lt;BASE_URL&gt;。API 金鑰：&lt;API_KEY&gt;。模型：&lt;MODEL&gt;。使用 RockShift 的 MCP 工具（服務位址 http://127.0.0.1:{0}/mcp）：呼叫 execute_action，action_id 為 providers.set，input 為 {{name: 為這個中轉站取的簡短名稱, base_url, api_key, model, use: true}}。OpenAI 格式和 Anthropic 格式的中轉站都可以：它會自動辨識格式（也可以傳 format: openai 或 anthropic）。它會儲存中轉站、測試連線，測試通過後將 RockShift 切換過去。如果測試失敗，告訴我 test.error 和 test.hint。如果 test.model_listed 為 false，把 test.models 裡的模型名稱列給我，問我要用哪個。不要把金鑰複述給我。最後呼叫 execute_action，action_id 為 providers.list，告訴我現在哪個供應商負責視覺定位、哪個負責規劃。</value></data>
+  <data name="Onb_Back" xml:space="preserve"><value>返回</value></data>
+  <data name="Edition_Geek" xml:space="preserve"><value>極客版</value></data>
+  <data name="Edition_Convenient" xml:space="preserve"><value>便捷版</value></data>
+  <data name="Onb_EditionTitle" xml:space="preserve"><value>你想怎麼開始？</value></data>
+  <data name="Onb_EditionSubtitle" xml:space="preserve"><value>選一個。之後隨時可以回來切換。</value></data>
+  <data name="Onb_EditionConvenientBody" xml:space="preserve"><value>模型和語音已為你準備好：登入就能用，無需安裝。</value></data>
+  <data name="Onb_EditionConvenientEx1" xml:space="preserve"><value>打開小算盤，算 1024 乘 1024</value></data>
+  <data name="Onb_EditionConvenientEx2" xml:space="preserve"><value>在記事本裡寫下：你好 RockShift</value></data>
+  <data name="Onb_EditionConvenientEx3" xml:space="preserve"><value>把桌面上的截圖按日期重新命名</value></data>
+  <data name="Onb_EditionConvenientNext" xml:space="preserve"><value>下一步：登入</value></data>
+  <data name="Onb_EditionGeekBody" xml:space="preserve"><value>需要你自行部署並連接本機模型或中轉站，無需登入。</value></data>
+  <data name="Onb_EditionGeekEx1" xml:space="preserve"><value>用 Ollama 或 LM Studio 在本機執行 Qwen</value></data>
+  <data name="Onb_EditionGeekEx2" xml:space="preserve"><value>用你自己的中轉站或 API 金鑰</value></data>
+  <data name="Onb_EditionGeekEx3" xml:space="preserve"><value>讓 Claude Code 或 Codex 透過 MCP 操作任何 App</value></data>
+  <data name="Onb_EditionGeekNext" xml:space="preserve"><value>下一步：連接你的模型</value></data>
+  <data name="Onb_EditionExamples" xml:space="preserve"><value>用途範例</value></data>
+  <data name="Onb_EditionCurrent" xml:space="preserve"><value>目前</value></data>
+  <data name="Onb_GeekTitle" xml:space="preserve"><value>連接你自己的模型</value></data>
+  <data name="Onb_GeekSubtitle" xml:space="preserve"><value>極客版不含託管模型：模型由你自行部署並連接，RockShift 不會替你設定。</value></data>
+  <data name="Onb_GeekStep1Title" xml:space="preserve"><value>執行一個模型</value></data>
+  <data name="Onb_GeekStep1Body" xml:space="preserve"><value>本機的本機模型（例如 Ollama 上的 Qwen2.5-VL），或用你自己金鑰的中轉站、任何 OpenAI / Anthropic 格式 API。</value></data>
+  <data name="Onb_GeekStep2Title" xml:space="preserve"><value>在「設定 › 模型」裡新增</value></data>
+  <data name="Onb_GeekStep2Body" xml:space="preserve"><value>按「新增中轉站」，填入 Base URL、金鑰和模型；或手動新增供應商。</value></data>
+  <data name="Onb_GeekStep3Title" xml:space="preserve"><value>測試通過後按「使用」</value></data>
+  <data name="Onb_GeekStep3Body" xml:space="preserve"><value>RockShift 會立即切換過去，之後隨時可以在那裡更換。</value></data>
+  <data name="Onb_GeekOpenModel" xml:space="preserve"><value>打開模型設定</value></data>
+  <data name="Onb_GeekGuide" xml:space="preserve"><value>查看連接文件</value></data>
+  <data name="Onb_GeekNeedsTitle" xml:space="preserve"><value>你需要準備</value></data>
+  <data name="Onb_GeekNeedModelTitle" xml:space="preserve"><value>一個看得懂螢幕的模型</value></data>
+  <data name="Onb_GeekNeedModelBody" xml:space="preserve"><value>它讀取截圖來找到要點的地方，例如 Qwen2.5-VL。</value></data>
+  <data name="Onb_GeekNeedKeyTitle" xml:space="preserve"><value>你自己的伺服器或金鑰</value></data>
+  <data name="Onb_GeekNeedKeyBody" xml:space="preserve"><value>本機模型在本機免費執行；中轉站或 API 由對方直接向你收費。</value></data>
+  <data name="Onb_GeekNeedDeployTitle" xml:space="preserve"><value>自行部署與維護</value></data>
+  <data name="Onb_GeekNeedDeployBody" xml:space="preserve"><value>模型由你安裝、執行和更新。想要開箱即用？返回選擇便捷版。</value></data>
+  <data name="Onb_UseOwnModel" xml:space="preserve"><value>改用自己的模型（極客版）</value></data>
+  <data name="Agent_LiveVideo" xml:space="preserve"><value>即時影像</value></data>
+  <data name="Agent_SourceCloud" xml:space="preserve"><value>雲端</value></data>
+  <data name="Agent_SourceLocal" xml:space="preserve"><value>本機</value></data>
+  <data name="Agent_SourceKey" xml:space="preserve"><value>自己的金鑰</value></data>
+  <data name="Fallback_TheModel" xml:space="preserve"><value>所選模型</value></data>
+  <data name="Fallback_Failed_quota" xml:space="preserve"><value>{0} 的額度或餘額用完了。</value></data>
+  <data name="Fallback_Failed_credits" xml:space="preserve"><value>本月的 RockShift 點數已用完。</value></data>
+  <data name="Fallback_Failed_plan" xml:space="preserve"><value>雲端模型需要 RockShift 方案。</value></data>
+  <data name="Fallback_Failed_key" xml:space="preserve"><value>{0} 的金鑰無效或沒有權限。</value></data>
+  <data name="Fallback_Failed_model" xml:space="preserve"><value>服務商不認得模型名稱 {0}。</value></data>
+  <data name="Fallback_Failed_busy" xml:space="preserve"><value>{0} 一直提示忙碌（被限流）。</value></data>
+  <data name="Fallback_Failed_timeout" xml:space="preserve"><value>{0} 回應逾時。</value></data>
+  <data name="Fallback_Failed_local" xml:space="preserve"><value>{0} 的本機模型服務沒有啟動。</value></data>
+  <data name="Fallback_Failed_network" xml:space="preserve"><value>連不上 {0}（網路不通）。</value></data>
+  <data name="Fallback_Failed_error" xml:space="preserve"><value>{0} 回傳了錯誤，但沒有說明原因。</value></data>
+  <data name="Fallback_Next_quota" xml:space="preserve"><value>到該服務商儲值，或在「設定 › 模型」換一個模型。</value></data>
+  <data name="Fallback_Next_credits" xml:space="preserve"><value>在「設定 › 帳號」升級方案，或在「設定 › 模型」改用自己的模型。</value></data>
+  <data name="Fallback_Next_plan" xml:space="preserve"><value>在「設定 › 帳號」選一個方案，或在「設定 › 模型」改用自己的模型。</value></data>
+  <data name="Fallback_Next_key" xml:space="preserve"><value>在「設定 › 模型」填入有效的金鑰。</value></data>
+  <data name="Fallback_Next_model" xml:space="preserve"><value>在「設定 › 模型」檢查模型名稱。</value></data>
+  <data name="Fallback_Next_busy" xml:space="preserve"><value>等一分鐘再試，或在「設定 › 模型」換一個模型。</value></data>
+  <data name="Fallback_Next_timeout" xml:space="preserve"><value>確認該服務正常後再試，或在「設定 › 模型」換一個模型。</value></data>
+  <data name="Fallback_Next_local" xml:space="preserve"><value>先啟動本機模型服務（如 Ollama 或 LM Studio），再試一次。</value></data>
+  <data name="Fallback_Next_network" xml:space="preserve"><value>檢查網路和「設定 › 模型」裡的位址，然後再試。</value></data>
+  <data name="Fallback_Next_error" xml:space="preserve"><value>稍後再試，或在「設定 › 模型」換一個模型。</value></data>
+  <data name="Fallback_Next_hosted" xml:space="preserve"><value>請稍後再試。</value></data>
+  <data name="Fallback_Next_signin" xml:space="preserve"><value>在「設定 › 帳號」重新登入。</value></data>
+  <data name="Fallback_TookOver_error" xml:space="preserve"><value>{0} 回傳了錯誤，但沒有說明原因，這次改用雲端模型 {1} 完成。</value></data>
+  <data name="Fallback_CloudFree" xml:space="preserve"><value>雲端接手的部分沒有扣點數。</value></data>
+  <data name="Fallback_OwnKeyFree" xml:space="preserve"><value>出問題的那次呼叫走的是你自己的金鑰或服務，沒有扣 RockShift 點數。</value></data>
+  <data name="Fallback_Retried" xml:space="preserve"><value>途中有 {0} 次呼叫沒成功，已自動重試並完成任務。</value></data>
+  <data name="Fallback_NotFinished" xml:space="preserve"><value>這次任務沒能完成。</value></data>
+  <data name="Fallback_FailedCharged" xml:space="preserve"><value>沒成功的呼叫計了 {0} 點數。</value></data>
+  <data name="Fallback_FailedFree" xml:space="preserve"><value>沒成功的 {0} 次呼叫未扣點數。</value></data>
+  <data name="Fallback_StepsUsed" xml:space="preserve"><value>已完成的步驟用了 {0} 點數。</value></data>
+  <data name="Fallback_CloudUsed" xml:space="preserve"><value>雲端模型完成這次任務用了 {0} 點數。</value></data>
+  <data name="Fallback_NoCharge" xml:space="preserve"><value>本次未扣點數。</value></data>
+  <data name="Fallback_NotFinishedRefunded" xml:space="preserve"><value>這次任務沒能完成，已退還 {0} 點數。</value></data>
+  <data name="Fallback_Refunded" xml:space="preserve"><value>已退還 {0} 點數。</value></data>
+  <data name="Fallback_RefundCap" xml:space="preserve"><value>今日退還額度已用完，這些點數不退還。</value></data>
+  <data name="Fallback_RefundUnavailable" xml:space="preserve"><value>暫時無法退還點數。</value></data>
+  <data name="Fallback_Details" xml:space="preserve"><value>詳情：{0}</value></data>
+  <data name="Word_Switching" xml:space="preserve"><value>已改用</value></data>
+  <data name="Word_Retrying" xml:space="preserve"><value>正在重試</value></data>
+  <data name="Agent_FreeUsed" xml:space="preserve"><value>免登入試用的免費點數已用完。登入即可開始免費試用：30 天 2,000 點數。</value></data>
+  <data name="Credits_SignInTip" xml:space="preserve"><value>登入即可開始免費試用：30 天 2,000 點數</value></data>
+  <data name="Credits_FreeUsedUp" xml:space="preserve"><value>免費點數已用完 · 登入後繼續使用</value></data>
+  <data name="Credits_FreeLeft" xml:space="preserve"><value>免費點數剩餘 {0}</value></data>
+  <data name="Voice_ListeningFallback" xml:space="preserve"><value>Mars 語音無法使用 · 改用本機 {0} 聆聽</value></data>
+  <data name="Voice_MarsFallback" xml:space="preserve"><value>Mars 語音無法使用時改用本機模型</value></data>
+  <data name="Voice_MarsFallbackDetail" xml:space="preserve"><value>斷線、額度用完或回應太慢時，Mars 語音會把這次輸入交給你已下載的最佳本機模型，在這台電腦上執行，不耗額度。尚未下載模型時會自動下載一個：記憶體 16 GB 以上下載 Qwen3-ASR，否則下載 X-ASR。</value></data>
+  <data name="Rt_Knowsyourvocabulary" xml:space="preserve"><value>認得你的詞彙表</value></data>
+  <data name="Rt_MostaccurateonmixedChineseandEnglishandusesyourvocabularyforproductnamesthetextappearsaftereachpauseneedsabout2GBofmemor" xml:space="preserve"><value>**中英混說最準**，並**用你的詞彙表**認出產品名；每次停頓後出字；約需 2 GB 記憶體</value></data>
+  <data name="Rt_Fastandaccurate" xml:space="preserve"><value>又快又準</value></data>
+  <data name="Rt_AccurateonmixedChineseandEnglishwithpunctuationlightonmemorythetextappearsaftereachpauseint8" xml:space="preserve"><value>**中英混說辨識準**，**附標點**，占用記憶體少；每次停頓後出字；int8</value></data>
+  <data name="Model_ReasoningStyle" xml:space="preserve"><value>推理格式</value></data>
+  <data name="Model_ReasoningAuto" xml:space="preserve"><value>自動</value></data>
+  <data name="Model_ReasoningOpenAI" xml:space="preserve"><value>相容 OpenAI（低）</value></data>
+  <data name="Model_ReasoningTemplate" xml:space="preserve"><value>本機範本</value></data>
+  <data name="Model_ReasoningOpenAINone" xml:space="preserve"><value>相容 OpenAI（無）</value></data>
+  <data name="Model_ReasoningOpenAIMinimal" xml:space="preserve"><value>相容 OpenAI（最少）</value></data>
+</root>

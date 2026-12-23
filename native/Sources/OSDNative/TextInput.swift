@@ -1,0 +1,259 @@
+import AppKit
+import ApplicationServices
+import Carbon
+import CoreGraphics
+import Foundation
+import OSDNativeSupport
+
+/// Types Unicode text (including Chinese and emoji) into a background app without stealing focus.
+/// `\n` and `\t` are dispatched as Return / Tab key events; printable runs prefer AX selected-text
+/// insertion when the target element supports it, falling back to CGEvent Unicode key events to pid.
+enum TextInput {
+    static func type(pid: pid_t, text: String) throws {
+        guard AXIsProcessTrusted() else {
+            throw NativeError.permission("accessibility")
+        }
+        guard !text.isEmpty else { return }
+        AXHelpers.enableManualAccessibilityIfNeeded(pid: pid)
+        try refuseListFocus(pid: pid) // a list holds the focus: typing would only jump to an item (TextInput+List)
+        selectWholeName(pid: pid, text: text) // a whole file name typed over its selected stem (TextInput+List)
+
+        let isElectron = AppResolver.isElectron(pid: pid)
+        // On the SkyLight route (default for Electron), type once in ElectronBackground with AX readback.
+        if isElectron && InputRoute.useSkyLight(for: pid) { throw NativeError.needsFocus("skylight route: ElectronBackground types") }
+        let editable = try findEditableElement(pid: pid, isElectron: isElectron)
+        if isElectron, let el = editable {
+            _ = AXUIElementSetAttributeValue(el, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        }
+
+        // Multi-line AXTextArea accepts full Unicode + newlines + tabs atomically via AXSelectedText
+        // even when the app is in the background (where CGEvent Return/Tab may be ignored).
+        var axInsertRejected = false
+        if let el = editable, isMultiLineEditor(el) {
+            if isElectron {
+                let before = AXHelpers.str(el, kAXValueAttribute)
+                if insertAndVerify(el, text: text, before: before) { return }
+                // Inactive Monaco/virtual code editors reject background CGEvent keyboard input;
+                // fail fast so ElectronFocus can handle brief focus without wasting seconds.
+                if isVirtualCodeEditor(el),
+                   NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
+                    throw NativeError.needsFocus("inactive Electron editor requires brief focus")
+                }
+            } else if insertLanded(el, text: text) {
+                return
+            } else if !text.contains(where: { $0 == "\n" || $0 == "\r" || $0 == "\t" }) {
+                // Only skip AX per-run when the plain text itself was rejected; a single-line
+                // token editor with role AXTextArea may reject a string containing \n while still
+                // accepting the printable run via AXSelectedText.
+                axInsertRejected = true
+            }
+        }
+
+        let beforeVal = editable.map { AXHelpers.str($0, kAXValueAttribute) }
+        try KeyInput.withTargetWindow(pid: pid) { winID in
+            var run = ""
+            for ch in text {
+                if ch == "\n" || ch == "\r" {
+                    if !run.isEmpty { try sendRun(pid: pid, text: run, editable: axInsertRejected ? nil : editable, isElectron: isElectron, skipAX: axInsertRejected, windowID: winID); run = "" }
+                    if !confirmSingleLine(pid: pid, editable: editable) {
+                        try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), chars: "\r", charsIgnoring: "\r", windowID: winID)
+                    }
+                } else if ch == "\t" {
+                    if !run.isEmpty { try sendRun(pid: pid, text: run, editable: axInsertRejected ? nil : editable, isElectron: isElectron, skipAX: axInsertRejected, windowID: winID); run = "" }
+                    try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab), chars: "\t", charsIgnoring: "\t", windowID: winID)
+                } else {
+                    run.append(ch)
+                }
+            }
+            if !run.isEmpty {
+                try sendRun(pid: pid, text: run, editable: axInsertRejected ? nil : editable, isElectron: isElectron, skipAX: axInsertRejected, windowID: winID)
+            }
+        }
+
+        // Verify strict readback on Electron apps so we never report ok when text did not land.
+        if isElectron {
+            guard let el = try editable ?? findEditableElement(pid: pid, isElectron: true) else {
+                throw NativeError.needsFocus("no accessible editable element in background Electron app")
+            }
+            if !waitValueContains(el, text: text, before: beforeVal ?? "", timeoutMs: 250) {
+                throw NativeError.needsFocus("background Electron web area/editor did not accept text")
+            }
+        }
+    }
+
+    private static func valueMatchesTyped(_ after: String, text: String, before: String) -> Bool {
+        guard after != before else { return false }
+        let lines = text.split(whereSeparator: \.isNewline).map { String($0) }.filter { !$0.isEmpty }
+        if lines.isEmpty { return true }
+        return lines.allSatisfy { after.contains($0) }
+    }
+
+    static func waitValueContains(_ el: AXUIElement, text: String, before: String, timeoutMs: Int) -> Bool {
+        let deadline = Date().addingTimeInterval(Double(timeoutMs) / 1000.0)
+        while true {
+            let after = AXHelpers.str(el, kAXValueAttribute)
+            if valueMatchesTyped(after, text: text, before: before) { return true }
+            if Date() >= deadline { return false }
+            usleep(25_000)
+        }
+    }
+
+    private static func isVirtualCodeEditor(_ el: AXUIElement) -> Bool {
+        let roleDesc = AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased()
+        let desc = AXHelpers.str(el, kAXDescriptionAttribute).lowercased()
+        return roleDesc == "editor" || desc.contains("not accessible")
+    }
+
+    private static func insertAndVerify(_ el: AXUIElement, text: String, before: String) -> Bool {
+        if setSelectedText(el, text: text) {
+            if waitValueContains(el, text: text, before: before, timeoutMs: 250) { return true }
+        }
+        // Raw AXValue writes on Monaco's hidden <textarea> mutate DOM value without firing JS input
+        // events or dirtying the editor model; skip AXValue fallback for virtual code editors.
+        if isVirtualCodeEditor(el) { return false }
+        var valSettable = DarwinBoolean(false)
+        if AXUIElementIsAttributeSettable(el, kAXValueAttribute as CFString, &valSettable) == .success,
+           valSettable.boolValue {
+            let next = before + text
+            if AXUIElementSetAttributeValue(el, kAXValueAttribute as CFString, next as CFTypeRef) == .success {
+                if waitValueContains(el, text: text, before: before, timeoutMs: 250) { return true }
+            }
+        }
+        return false
+    }
+
+    private static func sendRun(pid: pid_t, text: String, editable: AXUIElement?, isElectron: Bool, skipAX: Bool = false, windowID: CGWindowID) throws {
+        if !skipAX, let el = try editable ?? findEditableElement(pid: pid, isElectron: isElectron) {
+            if isElectron {
+                let before = AXHelpers.str(el, kAXValueAttribute)
+                if insertAndVerify(el, text: text, before: before) { return }
+            } else if insertLanded(el, text: text) {
+                return
+            }
+        }
+        try postUnicodeEvents(pid: pid, text: text, windowID: windowID)
+    }
+
+    /// Commits a focused single-line AXTextField in a background app via AXConfirm when it advertises
+    /// that action: toolbar and Catalyst/SwiftUI single-line fields accept AXSelectedText in the
+    /// background but ignore background CGEvent Return keys until AXConfirm is performed.
+    static func confirmSingleLine(pid: pid_t, editable: AXUIElement? = nil) -> Bool {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier != pid else { return false }
+        let appEl = AXUIElementCreateApplication(pid)
+        let target: AXUIElement? = (AXHelpers.attr(appEl, kAXFocusedUIElementAttribute).map { $0 as! AXUIElement }) ?? editable
+        guard let el = target,
+              AXHelpers.str(el, kAXRoleAttribute) == "AXTextField",
+              !isMultiLineEditor(el),
+              AXHelpers.bool(el, kAXFocusedAttribute) != false,
+              AXHelpers.actions(el).contains("AXConfirm") else { return false }
+        return AXUIElementPerformAction(el, kAXConfirmAction as CFString) == .success
+    }
+
+    private static func isMultiLineEditor(_ el: AXUIElement) -> Bool {
+        let role = AXHelpers.str(el, kAXRoleAttribute)
+        if role == "AXTextArea" { return true }
+        return AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased() == "editor"
+    }
+
+    /// Inserts text through AXSelectedText and reads the value back. Some controls answer success to
+    /// the write and ignore it: when the value is readable and did not change within 250 ms, nothing
+    /// landed and the caller posts key events instead. A value that changed counts as landed even if
+    /// it does not contain the text verbatim (autocorrect, input filters), so text is never typed twice.
+    /// Unreadable values (secure fields) and a selection that already equals the text cannot be checked
+    /// and are taken at the write's word.
+    static func insertLanded(_ el: AXUIElement, text: String, timeoutMs: Int = 250) -> Bool {
+        let before = readValue(el)
+        let selected = readString(el, kAXSelectedTextAttribute)
+        guard setSelectedText(el, text: text) else { return false }
+        guard let before, selected != text else { return true }
+        let deadline = Date().addingTimeInterval(Double(timeoutMs) / 1000.0)
+        while true {
+            if let after = readValue(el), after != before { return true }
+            if Date() >= deadline { return false }
+            usleep(20_000)
+        }
+    }
+
+    /// The element's value when it has a readable string value, else nil (absent, secure or not text).
+    static func readValue(_ el: AXUIElement) -> String? { readString(el, kAXValueAttribute) }
+
+    private static func readString(_ el: AXUIElement, _ attr: String) -> String? {
+        var v: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(el, attr as CFString, &v) == .success else { return nil }
+        return v as? String
+    }
+
+    /// Insert text at the current selection of an editable text control.
+    private static func setSelectedText(_ el: AXUIElement, text: String) -> Bool {
+        var settable = DarwinBoolean(false)
+        if AXUIElementIsAttributeSettable(el, kAXSelectedTextAttribute as CFString, &settable) == .success,
+           settable.boolValue {
+            return AXUIElementSetAttributeValue(el, kAXSelectedTextAttribute as CFString, text as CFTypeRef) == .success
+        }
+        return false
+    }
+
+    /// The field typed text goes into (TypingTarget: the clicked field, the focused one, or the window's
+    /// only one), or nil when the window has no text field (keys then go to the app, as in Calculator).
+    /// Throws before anything is typed when several fields and no click or focus tell them apart: the
+    /// first editor in the window was once taken, and in a chat app that is another person's chat.
+    static func findEditableElement(pid: pid_t, isElectron: Bool = false) throws -> AXUIElement? {
+        let r = resolveTarget(pid: pid, isElectron: isElectron)
+        if let el = r.element { return el }
+        if r.ambiguous {
+            let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? "the app"
+            throw NativeError.invalidArgs(TypingTarget.refusal(app: name, fields: r.fields, focusedRole: r.focusedRole))
+        }
+        return nil
+    }
+
+    static func isEditableText(_ el: AXUIElement, allowUnsettable: Bool = false) -> Bool {
+        let role = AXHelpers.str(el, kAXRoleAttribute)
+        let roleDesc = AXHelpers.str(el, kAXRoleDescriptionAttribute).lowercased()
+        let isTextRole = role == "AXTextArea" || role == "AXTextField" || role == "AXComboBox" || roleDesc == "editor"
+        guard isTextRole else { return false }
+        var settable = DarwinBoolean(false)
+        if AXUIElementIsAttributeSettable(el, kAXSelectedTextAttribute as CFString, &settable) == .success && settable.boolValue {
+            return true
+        }
+        if AXUIElementIsAttributeSettable(el, kAXValueAttribute as CFString, &settable) == .success && settable.boolValue {
+            return true
+        }
+        return allowUnsettable && (role == "AXTextArea" || roleDesc == "editor")
+    }
+
+    /// Send text via window-tagged KeyInput events (`\n` -> Return, `\t` -> Tab, Unicode intact).
+    static func sendWindowTaggedText(pid: pid_t, text: String, paceUs: useconds_t = 4_000) throws {
+        try KeyInput.withTargetWindow(pid: pid) { winID in
+            for ch in text {
+                if ch == "\n" || ch == "\r" {
+                    try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Return), paceUs: paceUs, windowID: winID)
+                } else if ch == "\t" {
+                    try KeyInput.postKey(pid: pid, keyCode: CGKeyCode(kVK_Tab), paceUs: paceUs, windowID: winID)
+                } else {
+                    let utf16 = Array(String(ch).utf16)
+                    if ch.isASCII, let (code, shift) = KeyInput.keyCode(for: String(ch)) {
+                        let flags: CGEventFlags = shift ? .maskShift : []
+                        try KeyInput.postKey(pid: pid, keyCode: code, flags: flags, unicode: utf16, paceUs: paceUs, windowID: winID)
+                    } else {
+                        try KeyInput.postKey(pid: pid, keyCode: 0, flags: [], unicode: utf16, paceUs: paceUs, windowID: winID)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Post CGEvent keyboard events directly to `pid` carrying UTF-16 payloads.
+    /// Single ASCII characters also carry their virtual keycode so keycode-sensitive apps (e.g. Calculator) accept them.
+    private static func postUnicodeEvents(pid: pid_t, text: String, windowID: CGWindowID) throws {
+        for ch in text {
+            let utf16 = Array(String(ch).utf16)
+            if ch.isASCII, let (code, shift) = KeyInput.keyCode(for: String(ch)) {
+                let flags: CGEventFlags = shift ? .maskShift : []
+                try KeyInput.postKey(pid: pid, keyCode: code, flags: flags, unicode: utf16, windowID: windowID)
+            } else {
+                try KeyInput.postKey(pid: pid, keyCode: 0, flags: [], unicode: utf16, windowID: windowID)
+            }
+        }
+    }
+}
