@@ -55,4 +55,4 @@ native/install-control.sh
 
 ## 许可与署名
 
-RockShift 基于 OpenSkydive。现有项目使用 [MIT 许可](LICENSE)。第三方署名和素材说明见 [NOTICE](NOTICE.md)。维护者的代理政策见 [CLAUDE.md](CLAUDE.md)；它不会撤销 MIT 或第三方许可已授予的权利。
+RockShift 源码可用。Zenith 有权许可的新贡献使用 [MITNC Strict](LICENSE)；[上游 MIT 授权](LICENSES/OpenSkydive-MIT.txt)、先前授权和第三方许可继续有效。详见 [许可范围](docs/license-scope.md) 和 [NOTICE](NOTICE.md)。 维护者代理政策见 [CLAUDE.md](CLAUDE.md)。

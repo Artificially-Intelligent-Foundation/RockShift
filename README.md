@@ -59,4 +59,4 @@ For configuration details see [Custom setup](docs/custom-setup.md). Developer ma
 
 ## License and attribution
 
-RockShift is based on OpenSkydive. The existing project is distributed under the [MIT License](LICENSE). See [NOTICE](NOTICE.md) for third-party attribution and assets. The maintainer's agent policy is in [CLAUDE.md](CLAUDE.md); it does not revoke rights already granted under the MIT License or third-party licenses.
+RockShift is source-available. Zenith’s eligible new contributions are licensed under [MITNC Strict](LICENSE). The [upstream OpenSkydive MIT license](LICENSES/OpenSkydive-MIT.txt), earlier grants, and third-party licenses remain in force. See [license scope](docs/license-scope.md) and [NOTICE](NOTICE.md). The maintainer’s agent policy is in [CLAUDE.md](CLAUDE.md).

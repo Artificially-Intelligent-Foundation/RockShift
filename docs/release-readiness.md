@@ -8,4 +8,4 @@ A drag-and-drop copy in Applications does not enroll the separate helper. The di
 
 The current checkout includes Anthropic-format relay support and a Claude Code integration. The maintainer policy in `CLAUDE.md` does not disable either path. Removing or disabling those integrations needs a separate product decision and tests.
 
-The project retains the upstream MIT license and third-party notices. The No-Claude notice is a maintainer policy, not a change to upstream license grants. Apply any additional license only to material whose rights and scope have been established.
+The project includes MITNC Strict terms for eligible new contributions alongside the retained upstream MIT license and third-party notices. Earlier grants remain in force. See [license scope](license-scope.md).
