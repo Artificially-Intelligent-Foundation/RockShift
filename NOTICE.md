@@ -13,6 +13,10 @@ OpenAI's terms; this repository does not include, modify or redistribute any par
 
 ## Third-party code
 
+The cursor click sound, `app/Resources/button_click.wav`, is `click_001.wav` from
+[Kenney Interface Sounds](https://github.com/Calinou/kenney-interface-sounds), created by Kenney
+and distributed under CC0 1.0. The pack's license notice is in `app/Resources/kenney-interface-LICENSE.txt`.
+
 The command bar's voice glow is VoiceGlowKit from [Libraries.dev](https://github.com/Jakubantalik/Libraries.dev)
 by Jakub Antalik, under the MIT License. Its copy and license are in `app/Sources/VoiceGlowKit/`.
 

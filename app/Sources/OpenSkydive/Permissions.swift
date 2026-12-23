@@ -17,7 +17,7 @@ enum Permission: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .screen: return String(ui: "Lets OpenSkydive look at the one window it is working in, even behind other windows.")
+        case .screen: return String(ui: "Lets RockShift look at the one window it is working in, even behind other windows.")
         case .accessibility: return String(ui: "Lets it read buttons and fields and click or type in background apps without moving your pointer.")
         case .microphone: return String(ui: "Only while you speak a task. Speech is turned into text on this Mac when macOS supports it.")
         }
@@ -56,9 +56,9 @@ enum Permission: String, CaseIterable, Identifiable {
     func request() {
         switch self {
         case .screen:
-            if !CGPreflightScreenCaptureAccess() { openSettings(); DragHelper.shared.present(for: self) }
+            openSettings(); DragHelper.shared.present(for: self)
         case .accessibility:
-            if !AXIsProcessTrusted() { openSettings(); DragHelper.shared.present(for: self) }
+            openSettings(); DragHelper.shared.present(for: self)
         case .microphone:
             switch AVCaptureDevice.authorizationStatus(for: .audio) {
             case .notDetermined: AVCaptureDevice.requestAccess(for: .audio) { _ in }
@@ -71,6 +71,16 @@ enum Permission: String, CaseIterable, Identifiable {
 }
 
 enum Permissions {
+    nonisolated static var independentHelper: String? {
+        if ControlBroker.enabled { return ControlBroker.appURL.path }
+        let env = ProcessInfo.processInfo.environment
+        let data = try? Data(contentsOf: ConfigFile.defaultURL)
+        let root = data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
+        let executor = root["executor"] as? [String: Any] ?? [:]
+        let mode = env["OPENSKYDIVE_HELPER_LAUNCH"] ?? executor["helperLaunch"] as? String
+        let path = env["OPENSKYDIVE_NATIVE_APP"] ?? executor["nativeApp"] as? String
+        return mode == "independent" && !(path ?? "").isEmpty ? path : nil
+    }
     static var allGranted: Bool { Permission.allCases.allSatisfy(\.granted) }
     /// Screen Recording and Accessibility are needed for core work; Microphone is optional until voice is used.
     static var requiredGranted: Bool { Permission.screen.granted && Permission.accessibility.granted }
@@ -103,14 +113,27 @@ final class PermissionStatus: ObservableObject {
         timer = nil
     }
 
+    private var checking = false
+
     func refresh() {
-        let now = Dictionary(uniqueKeysWithValues: Permission.allCases.map { ($0, $0.granted) })
-        if (granted[.screen] == false && now[.screen] == true)
-            || (granted[.accessibility] == false && now[.accessibility] == true) {
-            // A helper started before a grant (or by an older LaunchServices launch) restarts to pick it up.
-            ServiceSupervisor.stopNestedHelper()
+        guard !checking else { return }
+        checking = true
+        let port = AppSettings.shared.servicePort
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { checking = false }
+            let url = URL(string: "http://127.0.0.1:\(port)/helper/permissions")!
+            var req = URLRequest(url: url, timeoutInterval: 2)
+            req.cachePolicy = .reloadIgnoringLocalCacheData
+            let data = try? await ControlBroker.session.data(for: req).0
+            let helper = data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
+            let now: [Permission: Bool] = [
+                .screen: helper["screenRecording"] as? Bool == true,
+                .accessibility: helper["accessibility"] as? Bool == true,
+                .microphone: Permission.microphone.granted,
+            ]
+            if now != granted { granted = now }
         }
-        if now != granted { granted = now }
     }
 
     var allGranted: Bool { Permission.allCases.allSatisfy { granted[$0] == true } }

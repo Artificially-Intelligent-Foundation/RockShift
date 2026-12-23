@@ -1,11 +1,11 @@
 // High-risk apps (approvals.js HIGH_RISK: browsers, password managers, terminals, consent and remote
-// control UI) are never controlled: no click, key, text, scroll, drag or drawing reaches them on
-// any executor backend. Reading them (observe) stays allowed, and so do starting (open_app) and quitting
+// control UI) are blocked by default. The secured command bar may authorize one input plan for Codex. Reading them (observe) stays allowed, and so do starting (open_app) and quitting
 // them as their Quit menu does (quit_app, `quit` op): neither sends input into the app. The check runs at both entries: a plan
 // on such an app is refused before its first step (engine.js, highRiskRefusal), and every input
 // method of an executor (native.js, openskydive.js) throws before it sends anything (assertNotHighRisk).
 // An app may be named by bundle id, image name, AUMID, .app or .exe path, or display name; on macOS a
 // name nothing here knows is resolved to its bundle id once (app-id.js) and the verdict cached.
+import { AsyncLocalStorage } from "node:async_hooks";
 import { HIGH_RISK } from "./approvals.js";
 import { resolveBundleId } from "./app-id.js";
 import { platform } from "../platform/index.js";
@@ -36,10 +36,18 @@ const TABLE = [
   ["terminal", "PowerShell", "powershell.exe", "pwsh.exe", "pwsh", "windows powershell"],
   ["sensitive", "iPhone Mirroring", "com.apple.screencontinuity", "iphone 镜像", "iphone 鏡像輸出"],
   ["sensitive", "Codex", "com.openai.codex"],
+  ["sensitive", "OpenSkydive", "fun.brezza.openskydive.app", "fun.brezza.openskydive.control", "openskydive control"],
 ];
 
 const ROWS = new Map(); // lower-case id or name -> {kind, name}
 for (const [kind, name, ...keys] of TABLE) for (const k of [name.toLowerCase(), ...keys]) ROWS.set(k, { kind, name });
+
+export const CODEX_BUNDLE = "com.openai.codex";
+const approvedInput = new AsyncLocalStorage();
+
+// This context is entered only around one approved command-bar plan.
+export const withApprovedCodexInput = (fn) => approvedInput.run(true, fn);
+const codexInputApproved = (app) => approvedInput.getStore() === true && app === CODEX_BUNDLE;
 
 const TTL_MS = 60000;
 const verdicts = new Map(); // lower-case app -> {hit, at}
@@ -83,7 +91,7 @@ const KIND_ZH = { browser: "浏览器", password: "密码管理器", terminal: "
 // The error every refused input carries. Its message starts with "high-risk" (action-result.js files it as refused).
 export class HighRiskError extends Error {
   constructor(hit) {
-    super(`high-risk: ${hit.name} is ${KIND_EN[hit.kind]}, a high-risk app. OpenSkydive never controls browsers, password managers or terminals, so nothing was sent to ${hit.name}. Tell the user why and do not try another way; to read it, use observe.`);
+    super(`high-risk: ${hit.name} is ${KIND_EN[hit.kind]}, a high-risk app. Input was blocked for ${hit.name}. To read it, use observe.`);
     this.code = "high_risk";
     this.highRisk = hit;
   }
@@ -91,6 +99,7 @@ export class HighRiskError extends Error {
 
 // Throws HighRiskError when `app` is high-risk; resolves otherwise.
 export async function assertNotHighRisk(app, opts) {
+  if (codexInputApproved(app)) return;
   const hit = await highRiskApp(app, opts);
   if (hit) throw new HighRiskError(hit);
 }
@@ -99,6 +108,7 @@ export async function assertNotHighRisk(app, opts) {
 // {i, error, highRisk} in keyboardRefusal's shape (engine.js), or null. The executor's own highRisk
 // (which may ask the system) decides; one without it (a test fake) gets the table only.
 export async function highRiskRefusal(app, steps = [], x = null) {
+  if (codexInputApproved(app)) return null;
   const passes = (s) => s && typeof s === "object" && (isQuitStep(s, x) || Object.keys(s).every((k) => k === "wait" || k === "timeout_ms"));
   const i = steps.findIndex((s) => !passes(s));
   if (i < 0) return null;

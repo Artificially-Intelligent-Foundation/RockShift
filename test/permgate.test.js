@@ -48,9 +48,9 @@ test("assertCanRun refuses a hosted run without the approvals, with code permiss
   });
 });
 
-test("assertCanRun lets local planners and runs an MCP agent decides through", async () => {
+test("all planners require the helper's permissions", async () => {
   const bad = { accessibility: false, screenRecording: false };
-  await assertCanRun(runs({ planner: "local-qwen4", health: bad }), undefined, mac);
-  await assertCanRun(runs({ planner: "openskydive-cloud", delegates: true, health: bad }), undefined, mac);
-  await assertCanRun(runs({ planner: "openskydive-cloud", health: { accessibility: true, screenRecording: true } }), undefined, mac);
+  await assert.rejects(assertCanRun(runs({ planner: "local-qwen4", health: bad }), undefined, mac), PermissionError);
+  await assert.rejects(assertCanRun(runs({ planner: "custom", delegates: true, health: bad }), undefined, mac), PermissionError);
+  await assertCanRun(runs({ planner: "custom", health: { accessibility: true, screenRecording: true } }), undefined, mac);
 });

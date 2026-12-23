@@ -17,17 +17,18 @@ import { imageSize } from "../vision/grounding.js";
 import { scalePng } from "../executor/native/png.js";
 
 export const SHOT_WIDTH = 1280;
+export const FAST_SHOT_WIDTH = 960;
 const JPEG_QUALITY = 75;
 const SMALL_BYTES = 200 * 1024; // a frame this small and narrow is sent as it is
 
 // macOS: one sips call scales and re-encodes as JPEG. Elsewhere: plain JavaScript PNG scaling.
-export function encodeShot(png, width) {
+export function encodeShot(png, width, quality = JPEG_QUALITY) {
   if (process.platform !== "darwin") return Promise.resolve().then(() => (width < (imageSize(png)?.width ?? 0) ? scalePng(png, width) : png));
   const dir = mkdtempSync(join(tmpdir(), "osd-shot-"));
   const src = join(dir, "in.png");
   const out = join(dir, "out.jpg");
   writeFileSync(src, png);
-  const args = ["-s", "format", "jpeg", "-s", "formatOptions", String(JPEG_QUALITY), "--resampleWidth", String(width), src, "--out", out];
+  const args = ["-s", "format", "jpeg", "-s", "formatOptions", String(quality), "--resampleWidth", String(width), src, "--out", out];
   return new Promise((ok, fail) => {
     execFile("/usr/bin/sips", args, { timeout: 10000 }, (e) => {
       try {
@@ -39,9 +40,10 @@ export function encodeShot(png, width) {
 }
 
 export class Shots {
-  constructor({ maxWidth = SHOT_WIDTH, encode = encodeShot, norm = false } = {}) {
+  constructor({ maxWidth = SHOT_WIDTH, quality = JPEG_QUALITY, encode = encodeShot, norm = false } = {}) {
     this.maxWidth = maxWidth;
     this.encode = encode;
+    this.quality = quality;
     this.norm = norm;
     this.scales = new Map(); // app -> full frame width / width the model saw
     this.sizes = new Map(); // app -> full frame size {width, height}
@@ -50,7 +52,7 @@ export class Shots {
   // The planner's tools with the click coordinates described in the space this run reads.
   tools(list) {
     if (!this.norm) return list;
-    return list.map((t) => (t.function.name !== "click" ? t : { ...t, function: { ...t.function, description: NORM_CLICK } }));
+    return list.map((t) => t.function.name === "click" ? { ...t, function: { ...t.function, description: NORM_CLICK } } : t.function.name === "drag" ? { ...t, function: { ...t.function, description: NORM_DRAG } } : t);
   }
 
   // The image to show the model for a frame of `app`. keepSize: the frame's pixels are quoted in text.
@@ -62,7 +64,7 @@ export class Shots {
     const width = keepSize ? size.width : Math.min(size.width, this.maxWidth);
     if (width === size.width && png.length <= SMALL_BYTES) { this.scales.set(key(app), 1); return png; }
     let out;
-    try { out = await this.encode(png, width); } catch { out = png; }
+    try { out = await this.encode(png, width, this.quality); } catch { out = png; }
     const seen = imageSize(out)?.width ?? size.width;
     this.scales.set(key(app), size.width / seen);
     return out;
@@ -74,6 +76,16 @@ export class Shots {
   // Tool arguments with screenshot pixels mapped to full-frame pixels.
   toFrame(name, args) {
     const full = this.sizes.get(key(args?.app));
+    const validPoint = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n));
+    if (name === "drag" && validPoint(args.from) && validPoint(args.to)) {
+      if (this.norm && full) {
+        const at = (v, n) => Math.round((Math.min(1000, Math.max(0, v)) / 1000) * (n - 1));
+        const point = ([x, y]) => [at(x, full.width), at(y, full.height)];
+        return { ...args, from: point(args.from), to: point(args.to) };
+      }
+      const scale = this.scales.get(key(args.app)) ?? 1;
+      return { ...args, from: args.from.map((v) => Math.round(v * scale)), to: args.to.map((v) => Math.round(v * scale)) };
+    }
     if (this.norm && full && name === "click" && typeof args.x === "number" && typeof args.y === "number") {
       const at = (v, n) => Math.round((Math.min(1000, Math.max(0, v)) / 1000) * (n - 1));
       return { ...args, x: at(args.x, full.width), y: at(args.y, full.height) };
@@ -91,6 +103,7 @@ export class Shots {
 
 const NORM_CLICK = "Click one element: give element (index from observe), or description (found by vision on a screenshot), " +
   "or x and y on the screenshot's 0-1000 scale (0,0 top left, 1000,1000 bottom right, whatever its size in pixels).";
+const NORM_DRAG = "Drag from one point to another in the same app window. First observe with screenshot true. Use [x, y] points on the screenshot's 0-1000 scale: [0, 0] is top left and [1000, 1000] is bottom right.";
 
 const key = (app) => String(app ?? "").toLowerCase();
 

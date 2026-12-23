@@ -9,7 +9,6 @@ struct VoiceMenu: View {
     @ObservedObject var model: HUDModel
     @ObservedObject var settings = AppSettings.shared
     @ObservedObject var local = LocalVoiceModels.shared
-    @ObservedObject var mars = MarsVoice.shared
     /// Opens the Settings window (after Settings > Voice is requested).
     var openSettings: () -> Void
     @State private var open = false
@@ -43,11 +42,6 @@ struct VoiceMenu: View {
     @ViewBuilder private func rows(_ dismiss: @escaping () -> Void) -> some View {
         header("Voice input model")
         pick(Text("Apple · on this Mac"), "apple", dismiss)
-        GlassMenuRow(title: Text("Mars Voice · cloud"), checked: settings.speechEngine == MarsVoice.engine,
-                     detail: mars.available ? Text("Plan credits") : Text("Sign in…")) {
-            dismiss()
-            if mars.available { settings.speechEngine = MarsVoice.engine } else { SettingsView.request(.account); openSettings() }
-        }
         GlassMenuRow(title: Text("Doubao streaming ASR 2.0 · Volcengine"), checked: settings.speechEngine == "doubao",
                      detail: doubaoReady ? nil : Text("Set up…")) {
             dismiss()
@@ -62,7 +56,7 @@ struct VoiceMenu: View {
             dismiss()
             showVoiceSettings()
         }
-        if settings.speechEngine == "apple" || settings.speechEngine == MarsVoice.engine {
+        if settings.speechEngine == "apple" {
             separator
             header("Language")
             GlassMenuRow(title: Text("Automatic (follow the input source)"), checked: settings.speechLanguage == SpeechLanguage.automatic) {
@@ -101,7 +95,6 @@ struct VoiceMenu: View {
     private func refresh() {
         doubaoReady = DoubaoASR.credentials(appID: settings.doubaoAppID) != nil
         local.refresh()
-        mars.refresh()
     }
 
     private func showVoiceSettings() {
@@ -119,9 +112,6 @@ struct VoiceMenu: View {
             return doubaoReady ? String(ui: "Doubao 2.0") : String(ui: "Doubao · not set up")
         }
         if settings.speechEngine == LiveAudio.engine { return String(ui: "Realtime audio") }
-        if settings.speechEngine == MarsVoice.engine {
-            return mars.available ? String(ui: "Mars Voice") : String(ui: "Mars Voice · sign in")
-        }
         guard settings.speechLanguage != SpeechLanguage.automatic else { return "Apple" }
         return "Apple · " + Self.languageName(settings.speechLanguage)
     }

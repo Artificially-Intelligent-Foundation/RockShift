@@ -9,10 +9,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-async function service(llmUrl) {
+async function service(llmUrl, agent = {}, decision = {}) {
   const provider = { name: "fake", baseUrl: llmUrl, model: "m" };
   const x = new FakeExecutor();
-  const rt = { cfg: { provider, providers: [provider], agent: {}, logDir: mkdtempSync(join(tmpdir(), "osd-")) }, run: (fn) => fn(), engine: new Engine(x, null, { pollMs: 20 }), log() {} };
+  const rt = { cfg: { provider, providers: [provider], agent, decision, logDir: mkdtempSync(join(tmpdir(), "osd-")) }, run: (fn) => fn(), engine: new Engine(x, null, { pollMs: 20 }), log() {} };
   const runs = new RunManager(rt);
   const srv = createServer((req, res) => agentRoute(req, res, new URL(req.url, "http://h"), runs));
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
@@ -146,4 +146,60 @@ test("POST /agent/early leaves out a partial that echoes spoken feedback", async
     assert.deepEqual(await (await post(base, "/agent/early", { take: "t2", text: "打开备忘录" })).json(), { app: "Photos" });
     assert.deepEqual(heard, ["打开备忘录"]);
   } finally { srv.close(); llm.close?.(); }
+});
+
+
+test("command-bar action waits for an explicit approval", async () => {
+  const llm = await fakeLLM([[call(0, { id: "t", function: { name: "type_text", arguments: '{"app":"Calculator","text":"42"}' } })], [text("Done.")]]);
+  const { base, srv, x } = await service(llm.url, { actionApproval: true, decider: "local" });
+  try {
+    const { run_id } = await (await post(base, "/agent", { instruction: "type 42" })).json();
+    let pending = [];
+    for (let i = 0; i < 100 && !pending.length; i++) {
+      pending = (await (await fetch(`${base}/agent/approvals?run_id=${run_id}`)).json()).pending;
+      if (!pending.length) await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.equal(pending.length, 1);
+    assert.deepEqual(x.log, []);
+    assert.equal((await post(base, "/agent/approve", { run_id, approval_id: pending[0].approval_id, allow: true })).status, 200);
+    for (let i = 0; i < 100 && !x.log.length; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(x.log, [["type", "42"]]);
+  } finally { srv.closeAllConnections(); srv.close(); llm.close(); }
+});
+
+
+test("decision service failure requests approval for an ambiguous submission", async () => {
+  const llm = await fakeLLM([[call(0, { id: "t", function: { name: "click", arguments: '{"app":"Calculator","description":"blue button"}' } })], [text("Stopped.")]]);
+  const { base, srv, x } = await service(llm.url, { decider: "local" }, { enabled: true, provider: "typesafe", apiKeyEnv: "TEST_MISSING_DECISION_KEY" });
+  try {
+    const { run_id } = await (await post(base, "/agent", { instruction: "submit the form" })).json();
+    let pending = [];
+    for (let i = 0; i < 100 && !pending.length; i++) {
+      pending = (await (await fetch(`${base}/agent/approvals?run_id=${run_id}`)).json()).pending;
+      if (!pending.length) await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.equal(pending.length, 1);
+    assert.deepEqual(x.log, []);
+    assert.equal((await post(base, "/agent/approve", { run_id, approval_id: pending[0].approval_id, allow: false })).status, 200);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.deepEqual(x.log, []);
+  } finally { srv.closeAllConnections(); srv.close(); llm.close(); }
+});
+
+test("sending a message requires approval without a decision provider", async () => {
+  const llm = await fakeLLM([[call(0, { id: "t", function: { name: "click", arguments: '{"app":"Calculator","description":"Send message"}' } })], [text("Stopped.")]]);
+  const { base, srv, x } = await service(llm.url, { decider: "local" });
+  try {
+    const { run_id } = await (await post(base, "/agent", { instruction: "send a message" })).json();
+    let pending = [];
+    for (let i = 0; i < 100 && !pending.length; i++) {
+      pending = (await (await fetch(`${base}/agent/approvals?run_id=${run_id}`)).json()).pending;
+      if (!pending.length) await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.equal(pending.length, 1);
+    assert.deepEqual(x.log, []);
+    assert.equal((await post(base, "/agent/approve", { run_id, approval_id: pending[0].approval_id, allow: false })).status, 200);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.deepEqual(x.log, []);
+  } finally { srv.closeAllConnections(); srv.close(); llm.close(); }
 });

@@ -39,6 +39,12 @@ public sealed class ProviderItem
         set => Raw["stream"] = value;
     }
 
+    public string ReasoningStyle
+    {
+        get => Raw["reasoningStyle"]?.GetValue<string>() ?? "";
+        set { if (string.IsNullOrWhiteSpace(value)) Raw.Remove("reasoningStyle"); else Raw["reasoningStyle"] = value; }
+    }
+
     public string ApiKeyEnv
     {
         get => Raw["apiKeyEnv"]?.GetValue<string>() ?? "";
@@ -83,7 +89,7 @@ public sealed class ConfigStore
     public string AgentProvider { get; set; } = "";
     public string AntigravityModel { get; set; } = "";
     public string AntigravityEffort { get; set; } = "low";
-    public string Speed { get; set; } = "balanced";
+    public string Speed { get; set; } = "fast";
     public string Instructions { get; set; } = "";
     /// <summary>Settings &gt; Model &gt; Live video (<see cref="LiveVideo"/>).</summary>
     public bool LiveOn { get; set; }
@@ -140,7 +146,7 @@ public sealed class ConfigStore
         AgentProvider = agent["provider"]?.GetValue<string>() ?? "";
         AntigravityModel = agent["antigravityModel"]?.GetValue<string>() ?? "";
         AntigravityEffort = agent["antigravityEffort"]?.GetValue<string>() ?? "low";
-        Speed = agent["speed"]?.GetValue<string>() ?? "balanced";
+        Speed = agent["speed"]?.GetValue<string>() ?? "fast";
         Instructions = agent["instructions"]?.GetValue<string>() ?? "";
         LiveVideo.Load(this, agent);
     }

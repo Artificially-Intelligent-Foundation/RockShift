@@ -48,14 +48,14 @@ struct AgentsSettings: View {
             } header: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Connect an agent").font(.title3.weight(.semibold)).foregroundStyle(.primary)
-                    Text("Pick your agent and click Connect: OpenSkydive gives you a prompt to paste into it, and the agent sets up the connection itself.")
+                    Text("Pick your agent and click Connect: RockShift gives you a prompt to paste into it, and the agent sets up the connection itself.")
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 .textCase(nil)
             }
             let shown = catalog.filter(shows)
             if shown.isEmpty {
-                Section { Text("None of these agents has called OpenSkydive yet.").foregroundStyle(.secondary) }
+                Section { Text("None of these agents has called RockShift yet.").foregroundStyle(.secondary) }
             }
             ForEach(shown) { card($0) }
             activity

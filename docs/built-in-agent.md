@@ -41,13 +41,14 @@ the desktop. `OPENSKYDIVE_TOKEN` applies here as well.
 }
 ```
 
-- `speed`: `fast` sets reasoning off, `balanced` low, `thorough` high. Reasoning is set only on
-  providers whose `extraBody` already carries `chat_template_kwargs.reasoning_effort`.
+- `speed`: `fast` uses the lowest supported reasoning level for providers with a known `reasoningStyle`,
+  and skips the optional streamed usage request. Unknown formats keep the provider default. A saved
+  provider-specific reasoning level takes precedence. `balanced` and `thorough` retain their existing behavior.
 - `reasoning`: the thinking level picked per provider, `{"<provider name>": "<level>"}`, from the command
   bar's Agent menu (click a model, then a level) or typed into the bar. It wins over `speed` for that
   provider and goes into the planner's requests only, never into vision grounding, the observer or the
-  intent check. A picked level other than `off` raises the turn's `max_tokens` (4096 low to 32768 max),
-  since thinking tokens count against it. A provider offers levels only where the way to send them is
+  intent check. A picked reasoning level adjusts the turn's `max_tokens`, since thinking tokens count
+  against it. A provider offers levels only where the way to send them is
   known, from its `reasoningStyle`:
 
   | `reasoningStyle` | Levels | Sent as |
@@ -55,6 +56,10 @@ the desktop. `OPENSKYDIVE_TOKEN` applies here as well.
   | `template` (default when `extraBody` carries `chat_template_kwargs.reasoning_effort`) | off, low, medium, high | `chat_template_kwargs.reasoning_effort` |
   | `deepseek` | off, high, max | `thinking: {type: "disabled"}`, or `{type: "enabled"}` with `reasoning_effort` |
   | `openai` | low, medium, high | `reasoning_effort` |
+  | `openai-none` | none, low, medium, high | `reasoning_effort` |
+  | `openai-minimal` | minimal, low, medium, high | `reasoning_effort` |
+
+  Select `openai-none` or `openai-minimal` only if the selected model accepts that level.
 
   Measured 2026-12-16 on `deepseek-v4.1-flash` through the AIsa gateway: thinking on or off is what changes
   the work (a hard puzzle ran past 16000 thinking tokens with it on); `reasoning_effort` low, high and max

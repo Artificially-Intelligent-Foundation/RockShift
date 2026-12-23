@@ -75,12 +75,10 @@ public static class SettingsPanes
 
     public static readonly SettingsPaneId[][] Groups =
     [
-        [SettingsPaneId.Account],
         [SettingsPaneId.General, SettingsPaneId.Shortcuts],
         [SettingsPaneId.Voice, SettingsPaneId.Model],
         [SettingsPaneId.Agents, SettingsPaneId.Service],
         [SettingsPaneId.Requirements],
-        [SettingsPaneId.Support]
     ];
 
     public static SettingsPaneMeta Get(SettingsPaneId id) => All.First(p => p.Id == id);

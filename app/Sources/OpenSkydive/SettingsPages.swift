@@ -57,7 +57,7 @@ struct PermissionsSettings: View {
                     }
                 }
             } footer: {
-                Text("macOS ties each approval to OpenSkydive.app. Turning one off in System Settings takes effect at once.")
+                Text("Allow the control helper to see and operate apps. Allow microphone access for voice input.")
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

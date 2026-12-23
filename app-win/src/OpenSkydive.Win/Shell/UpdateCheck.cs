@@ -18,7 +18,7 @@ public enum UpdateStage { UpToDate, Available, Downloading, Verifying, Ready, In
 /// </summary>
 public sealed partial class UpdateCheck : IDisposable
 {
-    private const string DefaultFeed = "https://api.github.com/repos/Mars-CRM-Agent/OpenSkydive/releases/latest";
+    private const string DefaultFeed = "https://api.github.com/repos/Artificially-Intelligent-Foundation/RockShift/releases/latest";
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(10) };
     private readonly CancellationTokenSource _cts = new();
     private Timer? _timer;

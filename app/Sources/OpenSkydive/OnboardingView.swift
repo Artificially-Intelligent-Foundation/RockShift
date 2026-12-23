@@ -8,9 +8,9 @@
 import SwiftUI
 
 struct OnboardingView: View {
-    static let pageCount = 6
+    static let pageCount = 4
     enum Page {
-        static let welcome = 0, edition = 1, setup = 2, permissions = 3, voice = 4, shortcuts = 5
+        static let welcome = 0, setup = 1, permissions = 2, shortcuts = 3
     }
     var onFinish: () -> Void
     /// Ends onboarding and opens Settings on a pane (a plan to choose, the MCP agents).
@@ -31,14 +31,8 @@ struct OnboardingView: View {
             Group {
                 switch page {
                 case Page.welcome: WelcomePage(next: next)
-                case Page.edition: EditionPage(choose: choose, settings: settings)
-                case Page.setup where settings.edition == .geek:
-                    GeekPage(next: next, openModelSettings: { openSettings(.model) })
-                case Page.setup:
-                    AccountPage(next: next, choosePlan: { openSettings(.account) }, useOwnModel: { choose(.geek) })
+                case Page.setup: GeekPage(next: next, openModelSettings: { openSettings(.model) })
                 case Page.permissions: PermissionsPage(status: status, next: next)
-                case Page.voice:
-                    VoicePage(settings: settings, signIn: { choose(.convenient) }, permissions: { go(Page.permissions) }, next: next)
                 default: ShortcutsPage(settings: settings, finish: onFinish, connectAgent: { openSettings(.agents) })
                 }
             }

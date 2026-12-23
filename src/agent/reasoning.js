@@ -6,8 +6,8 @@
 //   template  chat_template_kwargs.reasoning_effort (oMLX, vLLM, SGLang chat templates)
 //   deepseek  thinking {type: enabled|disabled}, the level as reasoning_effort (DeepSeek V4 APIs)
 //   openai    reasoning_effort (OpenAI-style reasoning models; no "off")
-// With no level picked a provider keeps what it had: agent.speed's level for a template provider,
-// the server's own default for the others. The level goes into the planner's request only
+// Fast mode uses the lowest supported level unless a provider-specific level is set.
+// Unknown formats keep the server default. The level goes into the planner's request only
 // (agentExtraBody), never into the provider's extraBody, which vision grounding sends too.
 // Claude Code decider: agent.claudeModel and agent.claudeEffort, read when `openskydive claude`
 // starts the session (launch.js); a running session keeps the model and effort it started with.
@@ -16,6 +16,8 @@ export const STYLES = {
   template: ["off", "low", "medium", "high"],
   deepseek: ["off", "high", "max"],
   openai: ["low", "medium", "high"],
+  "openai-none": ["none", "low", "medium", "high"],
+  "openai-minimal": ["minimal", "low", "medium", "high"],
 };
 export const CLAUDE_MODELS = ["opus", "sonnet", "haiku"];
 export const CLAUDE_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
@@ -23,7 +25,7 @@ export const DEFAULT_CLAUDE_EFFORT = "low";
 
 // Output budget of a planner turn at a level: thinking tokens count against max_tokens, and a turn
 // cut off mid-thought never reaches its tool call.
-const MAX_TOKENS = { off: 1024, low: 4096, medium: 8192, high: 16384, max: 32768 };
+const MAX_TOKENS = { off: 1024, none: 1024, minimal: 1024, low: 4096, medium: 8192, high: 16384, max: 32768 };
 
 export function reasoningStyle(p) {
   if (STYLES[p?.reasoningStyle]) return p.reasoningStyle;
@@ -33,12 +35,12 @@ export function reasoningStyle(p) {
 
 export const reasoningLevels = (p) => STYLES[reasoningStyle(p)] ?? [];
 
-// The level the planner runs at on provider p: the user's pick for it, else (template providers)
-// the speed's level, else the provider's reasoningDefault (hosted models: low), else null (send nothing).
+// A provider-specific selection wins; fast mode otherwise uses the lowest known level.
 export function reasoningLevel(p, settings = {}) {
   const levels = reasoningLevels(p);
   const picked = settings.reasoningBy?.[p.name];
   if (levels.includes(picked)) return picked;
+  if (settings.speed === "fast" && levels.length) return levels[0];
   if (reasoningStyle(p) === "template" && levels.includes(settings.reasoning)) return settings.reasoning;
   return levels.includes(p.reasoningDefault) ? p.reasoningDefault : null;
 }
@@ -74,6 +76,6 @@ export function checkLevel(p, level) {
 export const DRAW_LEVEL = "high";
 
 export function drawSettings(p, settings = {}) {
-  if (settings.reasoningBy?.[p.name] !== undefined || !reasoningLevels(p).includes(DRAW_LEVEL)) return settings;
+  if (settings.speed === "fast" || settings.reasoningBy?.[p.name] !== undefined || !reasoningLevels(p).includes(DRAW_LEVEL)) return settings;
   return { ...settings, reasoningBy: { ...settings.reasoningBy, [p.name]: DRAW_LEVEL } };
 }

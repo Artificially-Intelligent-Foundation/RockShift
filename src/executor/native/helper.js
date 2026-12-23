@@ -25,6 +25,6 @@ export function findHelper(explicit, exists = existsSync, os = platform) {
 }
 
 // Start the helper hidden and without activating it; resolves once it is on its way.
-export function launchHelper(path, run, { socket, os = platform } = {}) {
-  return run ? os.launchHelper(path, { socket }, run) : os.launchHelper(path, { socket });
+export function launchHelper(path, run, { socket, independent = false, os = platform } = {}) {
+  return run ? os.launchHelper(path, { socket, independent }, run) : os.launchHelper(path, { socket, independent });
 }

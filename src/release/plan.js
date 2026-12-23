@@ -42,7 +42,7 @@ export function draftNotes(version, commits, repoUrl, { windows = false } = {}) 
   parts.push("## Install", "",
     `Download \`OpenSkydive-${version}.dmg\` below (or from https://openskydive.bot on a Mac), open it and drag OpenSkydive to Applications.`,
     `\`OpenSkydive-${version}.zip\` holds the same app. Both are signed and notarized; macOS 14 or later.`,
-    ...(windows ? [`On Windows 10 or 11, run \`OpenSkydive-Setup-${version}.exe\` (also on https://openskydive.bot for PC visitors): it installs for your user without administrator rights and updates an existing install in place.`] : []),
+    ...(windows ? [`On Windows 10 or 11, run \`RockShift-Setup-${version}.exe\` (also on https://openskydive.bot for PC visitors): it installs for your user without administrator rights and updates an existing install in place.`] : []),
     `Running OpenSkydive already? Quit it first; the app checks ${repoUrl}/releases for new versions.`, "");
   return parts.join("\n");
 }

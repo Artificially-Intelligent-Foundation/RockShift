@@ -30,7 +30,7 @@ final class DragHelper {
     }
 
     private func track() {
-        guard let permission, !permission.granted else { close(); return }
+        guard permission != nil else { close(); return }
         guard let bounds = Self.settingsWindowBounds() else {
             missedTicks += 1
             if missedTicks > 25 { close() } // ~10 s without a System Settings window
@@ -85,7 +85,7 @@ struct DragHelperView: View {
                 Image(systemName: "arrow.up.circle.fill")
                     .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(.white, Color.accentColor)
-                Text("Drop **OpenSkydive** onto the list above, then switch it on")
+                Text("Drag this app into the list, then turn it on")
                     .font(.system(size: 13))
                 Spacer()
                 Button(action: onClose) { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)) }

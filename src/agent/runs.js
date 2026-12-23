@@ -1,3 +1,5 @@
+import { brokerSocket } from "../executor/native/broker.js";
+import { actionReview } from "./action-review.js";
 // Agent runs for the HUD: one active run at a time (one UI), an event log that late SSE
 // subscribers can replay (Last-Event-ID), brain selection per run, and the thread the runs
 // continue (thread.js), with its observational memory (observer.js). When an MCP agent is attached
@@ -16,7 +18,6 @@ import { Channel } from "./channel.js";
 import { wantsDraw, drawNote, osWords } from "./tools.js";
 import { taskNotes } from "./notes.js";
 import { isLocal } from "../status.js";
-import { isCloud } from "../account/index.js";
 import { agentName } from "../step.js";
 import { HeldTake, classifyIntent } from "./intent.js";
 import { Resident } from "./resident.js";
@@ -25,10 +26,13 @@ import { deciderInfo, setDecider } from "./decider.js";
 import { CloudFallback } from "./fallback.js";
 import { switchRun } from "./switch.js";
 import { Tasks } from "./tasks.js";
+import { CursorArrival } from "./cursor-arrival.js";
+import { Approvals } from "./approvals.js";
+import { decisionConfig, decisionReview } from "./decision.js";
 import { Reach } from "./reach.js";
 import { EarlyActions } from "./early.js";
 import { preflightFor } from "./preflight.js";
-import { plannerName, needsSignIn, HOSTED_DEFAULT_MODEL } from "./planner-pick.js";
+import { plannerName } from "./planner-pick.js";
 import { Narrator, briefAnswer } from "./narrate.js";
 
 const KEEP_EVENTS = 2000;
@@ -50,6 +54,8 @@ export class RunManager {
     this.channel = new Channel(rt, this);
     this.heldTake = new HeldTake(); // a voice take left out, which the next one may continue (intent.js)
     this.resident = new Resident(rt, this); // same edit, new amount: no model turn (resident.js)
+    this.approvals = new Approvals();
+    this.cursorArrival = brokerSocket() ? new CursorArrival() : null;
     this.tasks = new Tasks(this); // runs another app hands over (tasks.js)
     this.reach = new Reach(); // is the local planner's server up? (reach.js)
     this.early = new EarlyActions(rt); // "open X" started while the user still speaks (early.js)
@@ -85,7 +91,6 @@ export class RunManager {
     const cfg = this.rt.cfg;
     const wanted = name ?? this.plannerName(settings);
     const p = cfg.providers.find((x) => x.name === wanted);
-    if (!p && needsSignIn(this.rt, wanted)) throw Object.assign(new Error(`Sign in to use the default model, ${HOSTED_DEFAULT_MODEL}.`), { code: "no_model" });
     if (!p) throw new Error(`unknown provider "${wanted}"`);
     return p;
   }
@@ -128,32 +133,50 @@ export class RunManager {
     context = this.early.into(instruction, context);
     const switched = provider ? null : switchRun(this, instruction);
     if (switched) return switched;
-    const fast = this.resident.tryStart(instruction, { context, thread, provider });
-    if (fast) return fast;
     const settings = agentSettings(this.rt);
-    if (this.channel.delegates(settings, provider)) return this.delegate(instruction, { context, thread, settings });
+    const decisionEnabled = this.rt.cfg.decision?.enabled === true;
+    if (!settings.actionApproval && !decisionEnabled) {
+      const fast = this.resident.tryStart(instruction, { context, thread, provider });
+      if (fast) return fast;
+    }
+    if (this.channel.delegates(settings, provider)) {
+      if (settings.actionApproval || decisionEnabled) throw new Error("Action review requires the built-in planner. Switch to it before starting this task.");
+      return this.delegate(instruction, { context, thread, settings });
+    }
     const p = this.provider(provider, settings);
     let brain = this.brain(p, settings); // before the run in progress stops: a bad provider throws here
-    const fallback = this.brains.planner ? null : new CloudFallback({ provider: p, providers: this.rt.cfg.providers, account: this.rt.account, build: (c) => this.brain(c, settings) });
+    const fallback = this.brains.planner ? null : new CloudFallback({ provider: p });
     const prev = this.active;
     if (prev && !prev.result) prev.stop();
     const t = this.threads.pick(thread);
     const limits = limitsFor(contextTokens(p));
     // A picture needs a planner that can design one: a local model only says so (provider canDraw
     // overrides). "continue" on a drawing task keeps it a drawing task.
-    const canDraw = p.canDraw ?? !isLocal(p);
+    const canDraw = this.rt.executor?.canDraw !== false && (p.canDraw ?? !isLocal(p));
     // The user's words of this run: the instruction and the thread's last few requests ("continue" keeps the task's class).
     const said = [instruction, ...t.log.filter((m) => m.role === "user").slice(-4).map((m) => m.content)];
     const drawing = wantsDraw(said.map((content) => ({ role: "user", content })));
     // A picture is designed in one turn: the planner thinks harder for it (reasoning.js drawSettings).
     if (drawing && canDraw && drawSettings(p, settings) !== settings) brain = this.brain(p, drawSettings(p, settings));
     brain.failFast = true; // a used-up quota is told at once, never retried (fallback.js)
+    let decision;
+    try { decision = decisionConfig(this.rt.cfg.decision); } catch { decision = { invalid: true }; }
     const run = new AgentRun({
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name), screen: this.rt.screen ?? null, judge: !!this.rt.judge,
       preflight: preflightFor(this.rt, !!this.brains.planner), fallback: this.brains.fallback?.(p) ?? fallback,
-      maxTurns: maxTurns ?? settings.maxTurns,
-      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction) + (this.rt.cloud?.memoryBlock() ?? "") + (drawing ? drawNote(canDraw) : "") + taskNotes(said, { mod: osWords().mod }),
+      maxTurns: maxTurns ?? settings.maxTurns, fast: settings.speed === "fast",
+      cursorArrival: this.cursorArrival,
+      reviewCodex: brokerSocket() ? (name, args, signal) => this.approvals.gate(run, name, args, signal) : null,
+      gate: async (name, args, signal) => {
+        if (settings.actionApproval) return this.approvals.gate(run, name, args, signal);
+        const mode = actionReview(name, args, { latest: run.latest, instructions: run.said });
+        if (mode === "confirm") return this.approvals.gate(run, name, args, signal);
+        if (mode === "allow" || !decisionEnabled) return null;
+        const result = decision?.invalid ? { review: true } : await decisionReview(decision, { instruction, name, app: args.app }, { signal });
+        return result.review ? this.approvals.gate(run, name, args, signal) : null;
+      },
+      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction) + (drawing ? drawNote(canDraw) : "") + taskNotes(said, { mod: osWords().mod }),
     });
     run.provider = p.name;
     run.closed = run.start(prev?.closed).then(() => this.recordRun(run, p)).then(() => this.afterRun(run, settings, p, limits));
@@ -166,11 +189,7 @@ export class RunManager {
   // One usage-log record per built-in run (docs/usage-log.md): its outcome and counts, never its words.
   recordRun(run, p) {
     if (!run.result) return;
-    if (run.result.code === "free_used") this.rt.account?.free?.spent?.(); // stop planning on the spent free credits
-    // A local planner that refused the connection: the next words go to the MCP agent (reach.js).
     if (isLocal(p) && /fetch failed|ECONNREFUSED/i.test(run.result.text ?? "")) this.reach.mark(p, false);
-    const planner = isCloud(p.name) ? `hosted:${p.model ?? p.name}` : isLocal(p) ? "local" : "byok";
-    this.rt.usage?.run({ result: run.result, message: run.endMessage, apps: [...run.appsUsed], planner, at: run.stats.started });
   }
 
   // A run decided by the attached MCP agent, on a thread picked like start() does. The built-in
@@ -201,7 +220,7 @@ export class RunManager {
       scheduleObservation(t, this.memoryBrain(settings, p), limits, log);
     } catch (e) { log(`agent: observation not started: ${e.message}`); }
     // Long-term memory (docs/account.md), when the user turned it on: in the background, never failing a run.
-    this.rt.cloud?.pushObservations(t.observations).catch(() => {});
+    // Cloud observation sync is disabled in this fork.
     run.release();
   }
 
@@ -261,19 +280,7 @@ export class RunManager {
 
   setDecider(body = {}) {
     setDecider(this, body);
-    if (body.provider !== undefined) this.followPick(String(body.provider).trim());
     return this.deciderInfo();
-  }
-
-  // A pick in the model menu wins over the hosted default (issue #48): picking one of the user's own
-  // providers turns "Use the hosted model" off, so plannerName stops overriding it; picking a hosted
-  // chat model turns it back on. The streaming model is picked through live video, so it changes nothing.
-  followPick(name) {
-    const account = this.rt.account;
-    const p = (this.rt.cfg.providers ?? []).find((x) => x.name === name);
-    if (!p || p.realtime || !account?.setUseHosted || !(account.store?.load?.().token || account.free?.token)) return;
-    const hosted = isCloud(p.name);
-    if (hosted !== (account.hostedProvider() != null)) account.setUseHosted(hosted);
   }
 
   threadInfo() {

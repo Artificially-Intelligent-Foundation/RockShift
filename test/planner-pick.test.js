@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CLOUD_PROVIDER } from "../src/account/index.js";
+import { CLOUD_PROVIDER } from "../src/legacy-provider.js";
 import { DEFAULT_PROVIDER } from "../src/config.js";
 import { RunManager } from "../src/agent/runs.js";
 import { plannerName, ownPlanner, isPreset } from "../src/agent/planner-pick.js";
@@ -31,19 +31,18 @@ test("the shipped preset is recognised; an edited one is the user's own", () => 
   assert.equal(ownPlanner(rt({ providers: [{ ...DEFAULT_PROVIDER, model: "llama" }] }).cfg, {}, down()), DEFAULT_PROVIDER.name);
 });
 
-test("signed out with only the preset and no server: the hosted default, which asks for sign-in", async () => {
+test("an unavailable default reports that no planner is connected", async () => {
   const r = rt();
-  assert.equal(plannerName(r, {}, down()), CLOUD_PROVIDER);
+  assert.equal(plannerName(r, {}, down()), DEFAULT_PROVIDER.name);
   const runs = new RunManager(r);
   runs.reach = down();
   runs.reach.mark(r.cfg.provider, false);
   assert.equal(runs.plannerUsable({}), false);
   const run = runs.start("open Calculator");
   await run.closed;
-  assert.equal(run.result.code, "no_model");
-  assert.match(run.result.text, /Sign in to use the default model, Mars-2\.0 Flare/);
-  const a = modelStatus(r, {}, runs.channel).agent;
-  assert.deepEqual(a, { provider: CLOUD_PROVIDER, model: "Mars-2.0 Flare", kind: "hosted", source: "cloud", sign_in: true });
+  assert.equal(run.result.code, "no_agent");
+  assert.match(run.result.text, /Configure your own model/);
+  assert.equal(modelStatus(r, {}, runs.channel).agent.provider, "mcp");
 });
 
 test("signed out, a model the user set up keeps the task: own key, a menu pick, a running preset, OPENSKYDIVE_PROVIDER", () => {
@@ -60,7 +59,7 @@ test("signed in without a hosted model, or with no account feature, the configur
   assert.equal(plannerName(rt({ account: null }), {}, down()), DEFAULT_PROVIDER.name);
 });
 
-test("signed in with a plan, the hosted model wins over the preset", () => {
+test("a saved account does not override the configured planner", () => {
   const hosted = { token: "osd_x", hostedProvider: (p) => p ?? CLOUD_PROVIDER, hostedGap: () => null };
-  assert.equal(plannerName(rt({ account: hosted }), {}, down()), CLOUD_PROVIDER);
+  assert.equal(plannerName(rt({ account: hosted }), {}, down()), DEFAULT_PROVIDER.name);
 });

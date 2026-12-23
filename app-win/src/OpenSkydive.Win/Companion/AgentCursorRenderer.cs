@@ -44,12 +44,7 @@ internal static class AgentCursorRenderer
     /// (<see cref="TipDipX"/>, <see cref="TipDipY"/>); inside, the macOS layout (tip at 9, 9) starts at (Pad, Pad).</summary>
     public static void Draw(CanvasDrawingSession ds, string agent, CursorTint tint, bool dark)
     {
-        var saved = ds.Transform;
-        ds.Transform = Matrix3x2.CreateTranslation(Pad, Pad) * saved;
-        DrawAura(ds, tint.Color, dark);
-        DrawPointer(ds, tint, dark);
-        DrawBadge(ds, agent, tint);
-        ds.Transform = saved;
+        ds.FillCircle(TipDipX, TipDipY, 16f, Color.FromArgb(179, 128, 128, 128));
     }
 
     static Color WithAlpha(Color c, double a) => Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0, 1) * 255), c.R, c.G, c.B);

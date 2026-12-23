@@ -119,7 +119,6 @@ struct OutputCard: View {
                 }
                 .buttonStyle(.plain)
                 .help(model.outputOpen ? "Collapse the output" : "Expand the output")
-                if model.offersSignIn && !model.outputOpen { signIn }
                 if model.offersPermissions && !model.outputOpen { allow }
                 if model.phase == .running {
                     PillChevron(open: model.outputOpen).foregroundStyle(.secondary)
@@ -132,18 +131,6 @@ struct OutputCard: View {
         .frame(maxWidth: model.outputOpen ? .infinity : nil, alignment: .leading)
         .darkGlass(in: shape)
         .glassID("card", in: glass)
-    }
-
-    /// Signed out with no model: one press opens Settings > Account (issue #10).
-    private var signIn: some View {
-        Button { model.openAccount?() } label: {
-            Text("Sign in").font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                .padding(.horizontal, 12).padding(.vertical, 5)
-                .background(Capsule().fill(Color.white.opacity(0.18)))
-        }
-        .buttonStyle(.plain)
-        .fixedSize()
-        .help("Open Settings > Account")
     }
 
     /// A hosted run refused for missing approvals: one press opens the permissions page again.

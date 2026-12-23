@@ -43,7 +43,7 @@ test("uploadReleaseToOss uploads versioned binaries before latest.json with matc
   const dir = mkdtempSync(join(tmpdir(), "osd-oss-test-"));
   try {
     const dmgPath = join(dir, "OpenSkydive-0.1.5.dmg");
-    const exePath = join(dir, "OpenSkydive-Setup-0.1.5.exe");
+    const exePath = join(dir, "RockShift-Setup-0.1.5.exe");
     writeFileSync(dmgPath, "fake-dmg-bytes");
     writeFileSync(exePath, "fake-exe-bytes");
     const calls = [];
@@ -61,7 +61,7 @@ test("uploadReleaseToOss uploads versioned binaries before latest.json with matc
     const res = await uploadReleaseToOss(cfg, { version: "0.1.5", publishedAt: "2026-12-18T00:00:00Z", dmgPath, exePath }, fakeFetch);
     assert.deepEqual(calls.map((c) => new URL(c.url).pathname), [
       "/download/openskydive/OpenSkydive-0.1.5.dmg",
-      "/download/openskydive/OpenSkydive-Setup-0.1.5.exe",
+      "/download/openskydive/RockShift-Setup-0.1.5.exe",
       "/download/openskydive/latest.json",
     ]);
     assert.equal(calls[0].headers["Cache-Control"], "public, max-age=31536000, immutable");
@@ -70,7 +70,7 @@ test("uploadReleaseToOss uploads versioned binaries before latest.json with matc
     assert.equal(manifest.version, "0.1.5");
     assert.equal(manifest.mac.dmg, "OpenSkydive-0.1.5.dmg");
     assert.equal(manifest.mac.dmg_sha256, createHash("sha256").update("fake-dmg-bytes").digest("hex"));
-    assert.equal(manifest.windows.exe, "OpenSkydive-Setup-0.1.5.exe");
+    assert.equal(manifest.windows.exe, "RockShift-Setup-0.1.5.exe");
     assert.equal(manifest.windows.exe_sha256, createHash("sha256").update("fake-exe-bytes").digest("hex"));
     assert.equal(res.uploaded.length, 3);
   } finally {

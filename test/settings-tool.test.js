@@ -25,7 +25,7 @@ test("open_settings needs no app and becomes a settings action", () => {
 
 test("the MCP decider (channel) is offered open_settings", () => {
   const t = CHANNEL_TOOLS.find((x) => x.name === "open_settings");
-  assert.ok(t && /OpenSkydive's own Settings/.test(t.description));
+  assert.ok(t && /RockShift's own Settings/.test(t.description));
 });
 
 test("on macOS open_settings sends openskydive://settings to the OpenSkydive app", async () => {

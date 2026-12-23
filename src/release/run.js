@@ -11,7 +11,7 @@ import { loadOssConfig, uploadReleaseToOss } from "./oss.js";
 import { bumpVersion, draftNotes, nextVersion, shipped } from "./plan.js";
 import { buildWindows } from "./windows.js";
 
-export const REPO = "Mars-CRM-Agent/OpenSkydive";
+export const REPO = "Artificially-Intelligent-Foundation/RockShift";
 const URL = `https://github.com/${REPO}`;
 export const STATE = process.env.OPENSKYDIVE_RELEASE_DIR || join(homedir(), ".local/state/openskydive/release");
 const CANDIDATE = join(STATE, "candidate.json");
@@ -21,12 +21,20 @@ const sh = (cmd, args, opts = {}) => (execFileSync(cmd, args, { encoding: "utf8"
 const git = (repo, ...args) => sh("git", ["-C", repo, ...args]);
 const log = (line) => process.stderr.write(`release: ${line}\n`);
 
+// Never use the upstream checkout or an old candidate as a release destination.
+function requireReleaseOrigin(repo) {
+  const origin = git(repo, "remote", "get-url", "origin");
+  const allowed = new Set([`${URL}.git`, URL, `git@github.com:${REPO}.git`, `git@github.com:${REPO}`]);
+  if (!allowed.has(origin)) throw new Error(`release origin must be ${URL}; found ${origin}`);
+}
+
 export function readCandidate() {
   try { return JSON.parse(readFileSync(CANDIDATE, "utf8")); } catch { return null; }
 }
 
 /** Shipped commits on origin/main since the last v* tag, the next version and whether a candidate is due. */
 export function status(repo) {
+  requireReleaseOrigin(repo);
   git(repo, "fetch", "-q", "origin", "--tags", "--force");
   const head = git(repo, "rev-parse", "origin/main");
   let lastTag = null;
@@ -99,10 +107,12 @@ export async function prepare(repo, { notesOnly = false, windows = true } = {}) 
 }
 
 /** Publishes the ready candidate: version commit to main, tag, GitHub release, and OSS CDN upload (when configured). */
-export async function publish(repo, version, { unsignedWindows = false, skipOss = false } = {}) {
+export async function publish(repo, version, { unsignedWindows = false, skipOss = true } = {}) {
   const c = readCandidate();
   if (!c || c.state !== "ready") throw new Error("no ready candidate (node bin/release.js prepare)");
   if (c.version !== version) throw new Error(`the ready candidate is v${c.version}, not v${version}`);
+  requireReleaseOrigin(repo);
+  requireReleaseOrigin(join(STATE, version, "src"));
   git(repo, "fetch", "-q", "origin");
   const head = git(repo, "rev-parse", "origin/main");
   if (head !== c.base) throw new Error(`origin/main moved from ${c.base.slice(0, 7)} to ${head.slice(0, 7)}; prepare again`);
@@ -171,7 +181,7 @@ export async function syncCdn(version) {
   const byName = new Map(meta.assets.map((a) => [a.name, a]));
   const dmgName = `OpenSkydive-${version}.dmg`;
   const zipName = `OpenSkydive-${version}.zip`;
-  const exeName = `OpenSkydive-Setup-${version}.exe`;
+  const exeName = `RockShift-Setup-${version}.exe`;
   if (!byName.has(dmgName)) throw new Error(`release v${version} is missing ${dmgName}`);
   const dir = mkdtempSync(join(tmpdir(), `openskydive-sync-${version}-`));
   try {
@@ -199,7 +209,7 @@ export async function syncCdn(version) {
 }
 
 /**
- * The Windows installer twice: OpenSkydive-Setup-X.Y.Z.exe and OpenSkydive-Setup.exe (the fixed name the home
+ * The Windows installer twice: RockShift-Setup-X.Y.Z.exe and RockShift-Setup.exe (the fixed name the home
  * page links). Refuses a changed installer, and an unsigned one unless the person publishing says so.
  */
 export function windowsAssets(c, { unsignedWindows = false } = {}) {
@@ -207,7 +217,7 @@ export function windowsAssets(c, { unsignedWindows = false } = {}) {
   const w = c.windows;
   if (createHash("sha256").update(readFileSync(w.setup)).digest("hex") !== w.setup_sha256) throw new Error("the candidate Windows installer changed since prepare");
   if (!w.signed && !unsignedWindows) throw new Error("the Windows installer is not signed (docs/releasing.md, Windows signing); sign it, or pass --unsigned-windows once the founder accepts an unsigned installer");
-  const stable = join(dirname(w.setup), "OpenSkydive-Setup.exe");
+  const stable = join(dirname(w.setup), "RockShift-Setup.exe");
   copyFileSync(w.setup, stable);
   return [w.setup, stable];
 }

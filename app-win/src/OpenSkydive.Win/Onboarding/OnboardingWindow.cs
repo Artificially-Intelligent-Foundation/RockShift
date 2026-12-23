@@ -175,9 +175,8 @@ public sealed partial class OnboardingWindow : Window
         _stage.Children.Add(_page switch
         {
             PageWelcome => BuildWelcomePage(),
-            PageEdition => BuildEditionPage(),
-            PageAccount when AppPrefs.Shared.Edition == "geek" => BuildGeekPage(),
-            PageAccount => BuildAccountPage(),
+            PageEdition => BuildGeekPage(),
+            PageAccount => BuildGeekPage(),
             PageSetup => BuildSetupPage(),
             PageVoice => BuildVoicePage(),
             _ => BuildShortcutsPage()

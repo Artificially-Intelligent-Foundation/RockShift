@@ -10,7 +10,7 @@ export const INPUT_METHODS = ["click", "type", "key", "drag", "strokes", "scroll
 // Helper requests that send input: checked on the native helper's client itself, so an app found
 // on the way (a Windows Start menu name resolved to its .exe or AUMID, a macOS shared bundle id sent
 // as its .app path) is checked by what the helper is actually asked to drive.
-export const INPUT_OPS = new Set(["click", "type", "key", "drag", "scroll"]);
+export const INPUT_OPS = new Set(["click", "type", "key", "drag", "scroll", "menu_select"]);
 
 export function guardInputs(x, opts = {}) {
   if (x.highRisk) return x;

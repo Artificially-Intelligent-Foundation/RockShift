@@ -8,8 +8,11 @@
 import Foundation
 
 enum AgentEvent {
+    case annotation(runID: String?, shape: String, x: Double, y: Double, width: Double, height: Double, text: String)
+    case approval(runID: String?, id: String, action: String, app: String, target: String, summary: String)
+    case modelLatency(runID: String?, milliseconds: Int)
     case status(runID: String?, state: String, message: String?)
-    case step(runID: String?, agentID: String?, agent: String?, app: String?, action: String?, label: String?, point: CGPoint?)
+    case step(runID: String?, agentID: String?, agent: String?, app: String?, action: String?, label: String?, point: CGPoint?, cursorID: String?)
     case text(runID: String?, delta: String)
     /// `code`: "no_model" when signed out with no usable model, "no_plan" when signed in without a trial or plan, "no_agent" in MCP-only mode with no decider attached (src/agent/delegate.js noAgent).
     case final(runID: String?, ok: Bool, text: String, code: String? = nil)
@@ -67,6 +70,14 @@ struct AgentClient {
         return (instruction, json["reason"] as? String ?? "", json["text"] as? String, json["voice_feedback"] as? Bool)
     }
 
+    func cursorArrived(runID: String, cursorID: String) async {
+        _ = try? await post("agent/cursor-arrived", ["run_id": runID, "cursor_id": cursorID], timeout: 1)
+    }
+
+    func approve(runID: String, id: String, allow: Bool) async {
+        _ = try? await post("agent/approve", ["run_id": runID, "approval_id": id, "allow": allow])
+    }
+
     func stop(_ runID: String?) async {
         _ = try? await post("agent/stop", runID.map { ["run_id": $0] } ?? [:])
     }
@@ -76,7 +87,7 @@ struct AgentClient {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "content-type")
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await ControlBroker.session.data(for: req)
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, json)
     }
@@ -92,7 +103,7 @@ struct AgentClient {
                         req.timeoutInterval = 3600
                         req.setValue("text/event-stream", forHTTPHeaderField: "accept")
                         if let lastEventID, !lastEventID.isEmpty { req.setValue(lastEventID, forHTTPHeaderField: "Last-Event-ID") }
-                        let (bytes, resp) = try await URLSession.shared.bytes(for: req)
+                        let (bytes, resp) = try await ControlBroker.session.bytes(for: req)
                         if (resp as? HTTPURLResponse)?.statusCode == 200 {
                             for try await line in bytes.lines {
                                 if line.hasPrefix("id:") { lastEventID = line.dropFirst(3).trimmingCharacters(in: .whitespaces); continue }
@@ -116,6 +127,15 @@ struct AgentClient {
               let type = o["type"] as? String else { return nil }
         let run = (o["run_id"] ?? o["run"]) as? String
         switch type {
+        case "annotation":
+            guard let shape = o["shape"] as? String else { return nil }
+            return .annotation(runID: run, shape: shape, x: o["x"] as? Double ?? 0, y: o["y"] as? Double ?? 0, width: o["width"] as? Double ?? 0, height: o["height"] as? Double ?? 0, text: o["text"] as? String ?? "")
+        case "approval":
+            guard let id = o["approval_id"] as? String else { return nil }
+            return .approval(runID: run, id: id, action: o["name"] as? String ?? "", app: o["app"] as? String ?? "", target: o["target"] as? String ?? "", summary: o["summary"] as? String ?? "")
+        case "turn":
+            guard let ms = o["first_token_ms"] as? Int, ms >= 0, o["interrupted"] as? Bool != true else { return nil }
+            return .modelLatency(runID: run, milliseconds: ms)
         case "status":
             return .status(runID: run, state: (o["state"] ?? o["status"]) as? String ?? "", message: o["message"] as? String)
         case "step":
@@ -123,28 +143,16 @@ struct AgentClient {
             let agentID = (o["agent_id"] as? String) ?? agent ?? run
             return .step(runID: run, agentID: agentID, agent: agent, app: o["app"] as? String,
                          action: (o["action"] ?? o["tool"]) as? String,
-                         label: (o["label"] ?? o["description"]) as? String, point: point(o))
+                         label: (o["label"] ?? o["description"]) as? String, point: point(o), cursorID: o["cursor_id"] as? String)
         case "text", "delta":
             return .text(runID: run, delta: (o["delta"] ?? o["text"]) as? String ?? "")
         case "final", "done", "answer":
             // code "no_model": signed out with no usable model; "no_plan": signed in without a trial or plan;
             // "no_agent": MCP-only mode with no decider attached (src/agent/delegate.js noAgent). Shown in UI language.
             let code = o["code"] as? String
-            let text = code == "no_model"
-                ? String(ui: "Sign in to use the default model, Mars-2.0 Flare. New accounts get free credits. Or add your own model under Settings › Model.")
-                : code == "free_used"
-                ? String(ui: "You have used the free credits for trying OpenSkydive without an account. Sign in to get the free trial: 2,000 credits for 30 days.")
-                : code == "no_plan"
-                ? String(ui: "Your account has no active plan, so the hosted model is off. Choose a plan under Settings › Account, or add a model under Settings › Model.")
-                : code == "no_agent"
-                ? String(ui: "No agent is connected to the command bar. Connect one over MCP (for Claude Code: openskydive claude), or switch to Auto or Built-in planner in the Agent menu.")
-                : (o["text"] ?? o["answer"]) as? String ?? ""
+            let text = (o["text"] ?? o["answer"]) as? String ?? ""
             let ok = o["ok"] as? Bool ?? true
-            let billing = o["billing"] as? [String: Any]
-            // A code's own sentence stays as it is, with what the task cost after it (issue #43).
-            let said = ["no_model", "no_plan", "no_agent"].contains(code ?? "")
-                ? ([text] + (billing.map { CloudFallbackText.credits($0, before: true) } ?? [])).joined(separator: " ")
-                : CloudFallbackText.wrap(text, ok: ok, fallback: o["fallback"] as? [String: Any], billing: billing)
+            let said = text
             return .final(runID: run, ok: ok, text: said, code: code)
         default:
             return nil
@@ -166,7 +174,7 @@ struct AgentClient {
 extension AgentEvent {
     var runID: String? {
         switch self {
-        case .status(let r, _, _), .step(let r, _, _, _, _, _, _), .text(let r, _), .final(let r, _, _, _), .speak(let r, _, _): return r
+        case .annotation(let r, _, _, _, _, _, _), .approval(let r, _, _, _, _, _), .modelLatency(let r, _), .status(let r, _, _), .step(let r, _, _, _, _, _, _, _), .text(let r, _), .final(let r, _, _, _), .speak(let r, _, _): return r
         }
     }
 }

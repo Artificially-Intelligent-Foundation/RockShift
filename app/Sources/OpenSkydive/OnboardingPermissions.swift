@@ -14,7 +14,7 @@ struct PermissionsPage: View {
                 PermissionDemo(t: loopTime(ctx.date, since: start, period: PermissionDemo.period))
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text("Give OpenSkydive a hand").font(.system(size: 36, weight: .bold)).tracking(-1.2)
+                Text("Give RockShift a hand").font(.system(size: 36, weight: .bold)).tracking(-1.2)
                     .foregroundStyle(Onb.headline).lineLimit(2).minimumScaleFactor(0.8)
                 Text("Three macOS approvals let it see, click and listen while it works in the background. You can take them back any time in System Settings.")
                     .font(.system(size: 14)).foregroundStyle(Onb.secondary)
@@ -99,16 +99,20 @@ struct PermissionRow: View {
 
 /// The app bundle as a draggable tile; dropping it on a System Settings privacy list adds the app.
 struct AppTile: View {
+    private static var target: URL {
+        Permissions.independentHelper.map { URL(fileURLWithPath: $0) } ?? Bundle.main.bundleURL
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             BrandBadge(size: 28)
-            Text(verbatim: "OpenSkydive").font(.system(size: 13, weight: .semibold))
+            Text(verbatim: ControlBroker.enabled ? "OpenSkydive Control" : "RockShift").font(.system(size: 13, weight: .semibold))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.08)))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
-        .onDrag { NSItemProvider(object: Bundle.main.bundleURL as NSURL) }
+        .onDrag { NSItemProvider(object: Self.target as NSURL) }
         .help("Drag into the list in System Settings")
     }
 }

@@ -2,11 +2,11 @@
    `node app/l10n.js` lists keys the code uses that a table lacks. */
 
 /* Menus and windows */
-"About OpenSkydive" = "关于 OpenSkydive";
-"Hide OpenSkydive" = "隐藏 OpenSkydive";
+"About RockShift" = "关于 RockShift";
+"Hide RockShift" = "隐藏 RockShift";
 "Hide Others" = "隐藏其他";
 "Show All" = "全部显示";
-"Quit OpenSkydive" = "退出 OpenSkydive";
+"Quit RockShift" = "退出 RockShift";
 "Edit" = "编辑";
 "Undo" = "撤销";
 "Redo" = "重做";
@@ -23,19 +23,19 @@
 "Permissions…" = "权限…";
 "Settings…" = "设置…";
 "Settings" = "设置";
-"Welcome to OpenSkydive" = "欢迎使用 OpenSkydive";
-"OpenSkydive Settings" = "OpenSkydive 设置";
+"Welcome to RockShift" = "欢迎使用 RockShift";
+"RockShift Settings" = "RockShift 设置";
 
 /* Onboarding and permissions */
-"Give OpenSkydive a hand" = "给 OpenSkydive 搭把手";
+"Give RockShift a hand" = "给 RockShift 搭把手";
 "Three macOS approvals let it see, click and listen while it works in the background. You can take them back any time in System Settings." = "开启三项 macOS 授权后，它就能在后台工作时查看、点按和聆听。你随时可以在“系统设置”中收回授权。";
 "Not in the list?" = "列表里没有？";
 "Drag into the list in System Settings" = "拖进“系统设置”中的列表";
-"Drop **OpenSkydive** onto the list above, then switch it on" = "把 **OpenSkydive** 拖到上方列表，然后打开开关";
+"Drop **RockShift** onto the list above, then switch it on" = "把 **RockShift** 拖到上方列表，然后打开开关";
 "Done" = "完成";
 "Granted" = "已授权";
 "Hand it the busywork" = "琐事交给它";
-"Say or type a task. OpenSkydive does it in the apps you already use, while you keep working." = "说出或输入一项任务。OpenSkydive 会在你常用的 App 里把它做完，你照常做自己的事。";
+"Say or type a task. RockShift does it in the apps you already use, while you keep working." = "说出或输入一项任务。RockShift 会在你常用的 App 里把它做完，你照常做自己的事。";
 "Ask in your own words, by voice or by typing" = "用你自己的话说，开口或打字都行";
 "Works in apps behind your windows" = "被遮住的窗口里照样干活";
 "Your pointer and keyboard stay yours" = "指针和键盘始终归你";
@@ -46,11 +46,11 @@
 "Drag this tile into it." = "把这个图块拖进去。";
 "Call it from anywhere" = "随时随地唤起它";
 "Change these keys any time in Settings › Shortcuts." = "随时可在“设置 › 快捷键”中更改这些按键。";
-"Start using OpenSkydive" = "开始使用 OpenSkydive";
+"Start using RockShift" = "开始使用 RockShift";
 "Open or close the command bar from any app" = "在任意 App 中打开或关闭命令栏";
 "Tap to talk and tap again to send, or hold it while you speak" = "轻点开始说话，再点一下发送；也可以按住说话";
 "Stop a running task at once" = "立即停止正在运行的任务";
-"Ask OpenSkydive…" = "问问 OpenSkydive…";
+"Ask RockShift…" = "问问 RockShift…";
 "Add oat milk, lemons and basil to my groceries" = "把燕麦奶、柠檬和罗勒加进购物清单";
 "Adding to Groceries…" = "正在添加到“购物清单”…";
 "Done · 3 items added" = "完成 · 已添加 3 项";
@@ -69,7 +69,7 @@
 "Screen Recording" = "屏幕录制";
 "Accessibility" = "辅助功能";
 "Microphone" = "麦克风";
-"Lets OpenSkydive look at the one window it is working in, even behind other windows." = "让 OpenSkydive 查看它正在操作的那个窗口，即使窗口被其他窗口挡住。";
+"Lets RockShift look at the one window it is working in, even behind other windows." = "让 RockShift 查看它正在操作的那个窗口，即使窗口被其他窗口挡住。";
 "Lets it read buttons and fields and click or type in background apps without moving your pointer." = "让它读取按钮和输入框，并在后台 App 中点按或输入，不移动你的指针。";
 "Only while you speak a task. Speech is turned into text on this Mac when macOS supports it." = "仅在你说出任务时使用。macOS 支持时，语音在这台 Mac 上转成文字。";
 
@@ -78,8 +78,8 @@
 "Model" = "模型";
 "Service" = "服务";
 "App" = "App";
-"Show OpenSkydive in the Dock" = "在程序坞中显示 OpenSkydive";
-"Off: OpenSkydive runs from the menu bar only and leaves the app switcher." = "关闭后：OpenSkydive 只在菜单栏运行，也不出现在 App 切换器中。";
+"Show OpenSkydive in the Dock" = "在程序坞中显示 RockShift";
+"Off: RockShift runs from the menu bar only and leaves the app switcher." = "关闭后：RockShift 只在菜单栏运行，也不出现在 App 切换器中。";
 "Interface language" = "界面语言";
 "Same as macOS" = "跟随 macOS";
 "While it works" = "工作期间";
@@ -98,7 +98,7 @@
 "The voice key is off; click the waveform in the bar to speak." = "语音键已关闭；点按命令栏里的波形即可说话。";
 "Tap %@ on its own, anywhere, to open the bar and start talking; tap again to send. Or hold %@ while you talk and let go to send." = "在任何地方单独轻按 %1$@，即可打开命令栏并开始说话，再按一次发送。也可以按住 %2$@ 说话，松开即发送。";
 "Click a shortcut, then press the new keys (Esc cancels). %@ Esc in the bar stops listening, then the task." = "点按一个快捷键，然后按下新的组合键（Esc 取消）。%@在命令栏中按 Esc 先停止聆听，再按停止任务。";
-"macOS uses %@ for “%@”, so OpenSkydive never sees it." = "macOS 已把 %1$@ 用于“%2$@”，OpenSkydive 收不到它。";
+"macOS uses %@ for “%@”, so OpenSkydive never sees it." = "macOS 已把 %1$@ 用于“%2$@”，RockShift 收不到它。";
 "Turn off in macOS" = "在 macOS 中关闭";
 "%@ is taken by another app. Pick another shortcut." = "%@ 已被其他 App 占用，请换一个快捷键。";
 "macOS also runs “%@” when you press Fn. Set “Press 🌐 key to” to Do Nothing in Keyboard settings." = "按下 Fn 时 macOS 还会执行“%@”。请在“键盘”设置中把“按下 🌐 键时”设为“不执行任何操作”。";
@@ -171,7 +171,7 @@
 "Saved" = "已保存";
 "Unsaved changes" = "有未保存的更改";
 "Written to %@. The service reads it when it starts. Only local-qwen4 has been measured; check a new model's coordinate convention before relying on it." = "写入 %@，服务启动时读取。目前只实测过 local-qwen4；使用新模型前请先确认它的坐标约定。";
-"Reset what OpenSkydive remembers?" = "重置 OpenSkydive 记住的内容？";
+"Reset what RockShift remembers?" = "重置 RockShift 记住的内容？";
 "Learned preferences and past task notes are deleted. Settings stay." = "学到的偏好和过往任务记录会被删除，设置保持不变。";
 "Reset" = "重置";
 "Cancel" = "取消";
@@ -188,7 +188,7 @@
 "Connected agents" = "已连接的智能体";
 "Reload" = "重新载入";
 "Reload the connected agents" = "重新载入已连接的智能体";
-"OpenSkydive command bar (built-in agent)" = "OpenSkydive 命令栏（内置智能体）";
+"RockShift command bar (built-in agent)" = "RockShift 命令栏（内置智能体）";
 "Unnamed MCP client" = "未命名的 MCP 客户端";
 "Status" = "状态";
 "Endpoint" = "端点";
@@ -217,10 +217,10 @@
 "New task" = "新任务";
 "Add a correction, or press Esc to stop" = "补充纠正，或按 Esc 停止";
 "Follow up on the last task" = "接着上一个任务说";
-"Tell OpenSkydive what to do" = "告诉 OpenSkydive 要做什么";
+"Tell RockShift what to do" = "告诉 RockShift 要做什么";
 "Stop voice mode (Esc discards what you are saying)" = "停止语音模式（Esc 丢弃正在说的内容）";
 "Stop (Esc)" = "停止（Esc）";
-"Voice mode: keeps listening and runs what is meant for OpenSkydive until you stop it" = "语音模式：持续聆听，执行说给 OpenSkydive 的内容，直到你停止";
+"Voice mode: keeps listening and runs what is meant for OpenSkydive until you stop it" = "语音模式：持续聆听，执行说给 RockShift 的内容，直到你停止";
 "Output" = "输出";
 "Collapse the output" = "收起输出";
 "Expand the output" = "展开输出";
@@ -262,7 +262,7 @@
 "12 + 44 = 56" = "12 + 44 = 56";
 
 /* Voice */
-"Allow Microphone and Speech Recognition in Settings to talk to OpenSkydive" = "请在“设置”中允许麦克风和语音识别，才能和 OpenSkydive 说话";
+"Allow Microphone and Speech Recognition in Settings to talk to RockShift" = "请在“设置”中允许麦克风和语音识别，才能和 RockShift 说话";
 "Speech recognition is unavailable" = "语音识别不可用";
 "The microphone stopped sending audio" = "麦克风停止了声音输入";
 "Microphone could not start: %@" = "麦克风无法启动：%@";
@@ -280,14 +280,14 @@
 /* Settings sidebar, task list and voice (2026-12-16 settings and voice rewrites) */
 "On-device speech: %@" = "本机语音识别：%@";
 "Allow…" = "允许…";
-"macOS ties each approval to OpenSkydive.app. Turning one off in System Settings takes effect at once." = "macOS 把每项授权绑定到 OpenSkydive.app。在“系统设置”中关闭某项授权会立即生效。";
+"macOS ties each approval to OpenSkydive.app. Turning one off in System Settings takes effect at once." = "macOS 把每项授权绑定到 RockShift.app。在“系统设置”中关闭某项授权会立即生效。";
 "Connected Agents" = "已连接的智能体";
-"How OpenSkydive appears on your Mac and how it behaves while it controls apps." = "OpenSkydive 在 Mac 上如何显示，以及操控 App 时的行为。";
+"How RockShift appears on your Mac and how it behaves while it controls apps." = "RockShift 在 Mac 上如何显示，以及操控 App 时的行为。";
 "The keys that open the command bar, start voice input and stop a running task." = "打开命令栏、开始语音输入和停止运行中任务的按键。";
 "The speech engine, its language, your vocabulary and how what you say is cleaned up." = "语音引擎、识别语言、你的词库，以及如何整理你说的话。";
 "The models that see the screen and plan each step, how the agent decides, and what it remembers." = "看屏幕和规划每一步的模型、智能体如何决策，以及它记住的内容。";
 "The local service that does the work: its status, endpoint, version and log." = "实际执行任务的本地服务：状态、端点、版本和日志。";
-"The macOS approvals OpenSkydive needs to see and control apps for you." = "OpenSkydive 替你查看和操控 App 所需的 macOS 授权。";
+"The macOS approvals RockShift needs to see and control apps for you." = "RockShift 替你查看和操控 App 所需的 macOS 授权。";
 "No results for “%@”" = "没有与“%@”相关的结果";
 "Service starting…" = "服务正在启动…";
 "Service running" = "服务运行中";
@@ -314,10 +314,10 @@
 /* Support */
 "Contact Support…" = "联系客服…";
 "Contact Support" = "联系客服";
-"OpenSkydive Support" = "OpenSkydive 客服";
+"OpenSkydive Support" = "RockShift 客服";
 "Help" = "帮助";
 "Questions or problems?" = "有问题或遇到故障？";
-"Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a guest." = "与 OpenSkydive 团队在线沟通。登录后客服能看到你的账户；未登录则以访客身份沟通。";
+"Chat with the RockShift team. Signed in, support sees your account; otherwise you chat as a guest." = "与 RockShift 团队在线沟通。登录后客服能看到你的账户；未登录则以访客身份沟通。";
 "Connecting to support…" = "正在连接客服…";
 "Support chat couldn't load" = "客服对话无法加载";
 "Check your internet connection, then try again." = "请检查网络连接，然后重试。";
@@ -328,7 +328,7 @@
 "Sign in with the website" = "前往官网登录";
 "Waiting for the browser…" = "正在等待浏览器…";
 "See plans" = "查看套餐";
-"Uses your MarsDataAI account. OpenSkydive keeps only a device token, which signing out revokes." = "使用你的 MarsDataAI 账户。OpenSkydive 只保存一个设备令牌，退出登录时会将其吊销。";
+"Uses your MarsDataAI account. OpenSkydive keeps only a device token, which signing out revokes." = "使用你的 MarsDataAI 账户。RockShift 只保存一个设备令牌，退出登录时会将其吊销。";
 "Signed in as" = "当前账户";
 "Plan" = "套餐";
 "No plan" = "未订阅";
@@ -354,17 +354,17 @@
 "Credits left" = "剩余积分";
 "%@ of %@" = "%1$@ / %2$@";
 "%@, ends %@" = "%1$@，%2$@ 到期";
-"Allow Screen Recording and Accessibility first: without them OpenSkydive cannot see or click, and no credits are used until then." = "请先允许“屏幕录制”和“辅助功能”：没有这两项权限，OpenSkydive 看不到也点不了；授权前不会消耗积分。";
+"Allow Screen Recording and Accessibility first: without them RockShift cannot see or click, and no credits are used until then." = "请先允许“屏幕录制”和“辅助功能”：没有这两项权限，RockShift 看不到也点不了；授权前不会消耗积分。";
 "Allow" = "去允许";
 "Open the permissions page" = "打开权限页面";
-"Message from OpenSkydive" = "来自 OpenSkydive 的消息";
+"Message from OpenSkydive" = "来自 RockShift 的消息";
 "Chat with support" = "联系客服";
 "OK" = "好";
 "Change plan" = "更换套餐";
 "Refresh" = "刷新";
 "Sign out" = "退出登录";
 "Use the hosted model for the agent" = "智能体使用托管模型";
-"On: tasks run on OpenSkydive's hosted model and count against your plan. Off: the planner set in Model is used." = "打开：任务在 OpenSkydive 托管模型上运行，计入套餐用量。关闭：使用“模型”中设置的规划模型。";
+"On: tasks run on OpenSkydive's hosted model and count against your plan. Off: the planner set in Model is used." = "打开：任务在 RockShift 托管模型上运行，计入套餐用量。关闭：使用“模型”中设置的规划模型。";
 "Troubleshooting" = "问题排查";
 "Send logs to support…" = "向客服发送日志…";
 "User ID" = "用户 ID";
@@ -378,7 +378,7 @@
 "WeChat Pay" = "微信支付";
 "Alipay" = "支付宝";
 "Send logs to support" = "向客服发送日志";
-"These files go to OpenSkydive support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent." = "以下文件会发给 OpenSkydive 客服，用来排查问题。密钥和令牌会先被删除；截图和屏幕内容不会发送。";
+"These files go to OpenSkydive support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent." = "以下文件会发给 RockShift 客服，用来排查问题。密钥和令牌会先被删除；截图和屏幕内容不会发送。";
 "What happened? (optional)" = "发生了什么？（可选）";
 "Send" = "发送";
 "Sending…" = "正在发送…";
@@ -391,7 +391,7 @@
 "Manage skills on the website…" = "在网页控制台管理技能…";
 /* What's New */
 "What's New" = "最新动态";
-"What we changed in OpenSkydive, newest first." = "OpenSkydive 最近更新了什么，最新的在最上面。";
+"What we changed in RockShift, newest first." = "RockShift 最近更新了什么，最新的在最上面。";
 "New" = "新功能";
 "Improved" = "改进";
 "Fixed" = "修复";
@@ -432,9 +432,9 @@
 "Verifying Update…" = "正在校验更新…";
 "Installing Update…" = "正在安装更新…";
 "Update Failed" = "更新失败";
-"OpenSkydive v%@ is ready to install." = "OpenSkydive v%@ 已准备就绪，可以安装。";
-"OpenSkydive v%@ is available." = "OpenSkydive v%@ 已发布。";
-"Verifying OpenSkydive v%@…" = "正在校验 OpenSkydive v%@…";
+"OpenSkydive v%@ is ready to install." = "RockShift v%@ 已准备就绪，可以安装。";
+"OpenSkydive v%@ is available." = "RockShift v%@ 已发布。";
+"Verifying OpenSkydive v%@…" = "正在校验 RockShift v%@…";
 "Restarting into v%@…" = "正在重启以升级至 v%@…";
 "Later" = "稍后";
 "Update & Restart" = "更新并重启";
@@ -445,9 +445,9 @@
 "The downloaded update failed checksum verification." = "下载的更新包校验和验证失败。";
 "Could not extract the update archive." = "无法解压更新包。";
 "The update failed code signature verification." = "更新包代码签名验证失败。";
-"Move OpenSkydive to Applications to install updates automatically." = "请将 OpenSkydive 移至“应用程序”文件夹以支持自动更新。";
+"Move RockShift to Applications to install updates automatically." = "请将 RockShift 移至“应用程序”文件夹以支持自动更新。";
 "Could not install the update." = "无法安装更新。";
-"OpenSkydive is up to date" = "OpenSkydive 已是最新版本";
+"RockShift is up to date" = "RockShift 已是最新版本";
 "Version %@ is the newest release." = "版本 %@ 是目前最新的发布版本。";
 "Could not check for updates" = "无法检查更新";
 "Check your connection and try again." = "请检查网络连接后再试。";
@@ -497,7 +497,7 @@
 "Local · removed" = "本地 · 已移除";
 "%@ · not downloaded" = "%@ · 未下载";
 "The service refused the request" = "服务拒绝了这个请求";
-"The OpenSkydive service is not reachable" = "无法连接 OpenSkydive 服务";
+"The RockShift service is not reachable" = "无法连接 RockShift 服务";
 "Choose a folder with a sherpa-onnx streaming model (tokens.txt and .onnx files)" = "选择包含 sherpa-onnx 流式模型的文件夹（tokens.txt 和 .onnx 文件）";
 "The running service has no local voice models yet. Restart it in Settings > Service." = "正在运行的服务还不支持本地语音模型。请在“设置 > 服务”中重启服务。";
 "Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt." = "本地模型在这台电脑上识别语音，下载后无需账号，也不用联网。任何 sherpa-onnx 模型都可以：流式的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附带 tokens.txt 即可。";
@@ -553,7 +553,7 @@
 "Local voice model" = "本地语音模型";
 "Listening · Mars Voice · cloud" = "聆听中 · Mars 语音 · 云端";
 "Included with your plan" = "套餐自带";
-"OpenSkydive's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the OpenSkydive account server; it uses your plan's credits." = "OpenSkydive 的云端模型：中英文**边说边出字**、**带标点**，并认得**你的词汇表**。语音会发送到 OpenSkydive 账户服务器，消耗套餐额度。";
+"OpenSkydive's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the OpenSkydive account server; it uses your plan's credits." = "RockShift 的云端模型：中英文**边说边出字**、**带标点**，并认得**你的词汇表**。语音会发送到 RockShift 账户服务器，消耗套餐额度。";
 
 /* Settings > Skills and Settings > Memory (SkillsSettings.swift, MemorySettings.swift, LockedFeature.swift) */
 "Memory" = "记忆";
@@ -577,7 +577,7 @@
 "Built-in" = "内置";
 "Markdown files in the playbooks folder on this Mac. Edit them in any editor; the next task reads the change." = "这台 Mac 剧本文件夹里的 Markdown 文件。用任意编辑器修改，下一个任务就会读到改动。";
 "Skills from your account, kept in step on every Mac you sign in to. Edit them on the website." = "来自你账号的技能，在你登录的每台 Mac 上保持一致。请在网站上编辑。";
-"Guides that ship with OpenSkydive. They come in only when none of your own skills matches." = "OpenSkydive 自带的指南，只在你自己的技能都不匹配时才会用到。";
+"Guides that ship with OpenSkydive. They come in only when none of your own skills matches." = "RockShift 自带的指南，只在你自己的技能都不匹配时才会用到。";
 "Syncing…" = "正在同步…";
 "Sync now" = "立即同步";
 "Open playbooks folder" = "打开剧本文件夹";
@@ -639,11 +639,11 @@
 "Approve the connection in your browser and this window will update automatically." = "在浏览器里确认授权后，本窗口会自动刷新并继续。";
 "Not signed in yet" = "尚未登录";
 "Try your first voice task" = "用语音完成第一个任务";
-"Click the mic button below — or press %@ anywhere — speak one sentence, and watch OpenSkydive do it." = "点下方麦克风按钮（或在任意界面按 %@）说一句话，看 OpenSkydive 替你完成。";
+"Click the mic button below — or press %@ anywhere — speak one sentence, and watch OpenSkydive do it." = "点下方麦克风按钮（或在任意界面按 %@）说一句话，看 RockShift 替你完成。";
 "Examples that work on any Mac — speak one or click Try:" = "推荐示范指令（开口说一句，或点右侧“试跑”）：";
 "Open Calculator and compute 128 times 36" = "打开计算器，算一下 128 乘以 36";
 "macOS Calculator" = "macOS 计算器";
-"Open Notes and type Hello OpenSkydive" = "打开备忘录，写一句你好 OpenSkydive";
+"Open Notes and type Hello RockShift" = "打开备忘录，写一句你好 RockShift";
 "macOS Notes" = "macOS 备忘录";
 "Open System Settings and check the current system version" = "打开系统设置，查看当前系统版本";
 "macOS System Settings" = "macOS 系统设置";
@@ -679,13 +679,13 @@
 "Type a task above, or click Try next to any example. Nothing runs until you start." = "在上方输入一个任务，或点左侧示例旁的“试跑”。未点击前不会执行任何操作。";
 
 /* Settings > Connected Agents: agent cards and the Connect sheet (AgentsSettings, AgentConnectSheet, AgentCatalog, AgentPrompts) */
-"Connect DeepSeek Harness, WorkBuddy, Doubao and other agents to OpenSkydive, and see which ones have called it." = "把 DeepSeek Harness、WorkBuddy、豆包等智能体接入 OpenSkydive，并查看哪些已调用过它。";
+"Connect DeepSeek Harness, WorkBuddy, Doubao and other agents to RockShift, and see which ones have called it." = "把 DeepSeek Harness、WorkBuddy、豆包等智能体接入 RockShift，并查看哪些已调用过它。";
 "Connect an agent" = "接入智能体";
-"Pick your agent and click Connect: OpenSkydive gives you a prompt to paste into it, and the agent sets up the connection itself." = "选择你的智能体，点“连接”：OpenSkydive 会给你一段提示词，粘贴给它，智能体就会自己配置好连接。";
+"Pick your agent and click Connect: RockShift gives you a prompt to paste into it, and the agent sets up the connection itself." = "选择你的智能体，点“连接”：RockShift 会给你一段提示词，粘贴给它，智能体就会自己配置好连接。";
 "Desktop apps" = "桌面应用";
 "Command line" = "命令行";
 "Connected" = "已连接";
-"None of these agents has called OpenSkydive yet." = "这些智能体都还没有调用过 OpenSkydive。";
+"None of these agents has called RockShift yet." = "这些智能体都还没有调用过 RockShift。";
 "Desktop app" = "桌面应用";
 "Verified setup" = "已验证";
 "Set up again" = "重新配置";
@@ -701,9 +701,9 @@
 "Open %@" = "打开 %@";
 "Full setup guide" = "完整配置指南";
 "Connected. Last call: %@ · %@" = "已连接。最近调用：%1$@ · %2$@";
-"Waiting for %@ to call OpenSkydive… This turns green after its first observe or act." = "正在等待 %@ 调用 OpenSkydive…它第一次调用 observe 或 act 后这里会变绿。";
-"Ask %@ to look at an app, for example: \"Use OpenSkydive to read what Calculator shows.\" Its calls then appear under Connected agents." = "让 %@ 看一个应用，例如：“用 OpenSkydive 读一下计算器显示的内容。”之后它的调用会出现在“已连接的智能体”里。";
-"Connect OpenSkydive to %@ for me. OpenSkydive is a computer-use MCP server running on this Mac at %@ (Streamable HTTP, no credentials)." = "请帮我把 OpenSkydive 接入 %1$@。OpenSkydive 是运行在这台 Mac 上的电脑操控 MCP 服务器，地址 %2$@（Streamable HTTP，无需凭据）。";
+"Waiting for %@ to call OpenSkydive… This turns green after its first observe or act." = "正在等待 %@ 调用 RockShift…它第一次调用 observe 或 act 后这里会变绿。";
+"Ask %@ to look at an app, for example: \"Use OpenSkydive to read what Calculator shows.\" Its calls then appear under Connected agents." = "让 %@ 看一个应用，例如：“用 RockShift 读一下计算器显示的内容。”之后它的调用会出现在“已连接的智能体”里。";
+"Connect OpenSkydive to %@ for me. OpenSkydive is a computer-use MCP server running on this Mac at %@ (Streamable HTTP, no credentials)." = "请帮我把 RockShift 接入 %1$@。RockShift 是运行在这台 Mac 上的电脑操控 MCP 服务器，地址 %2$@（Streamable HTTP，无需凭据）。";
 "Add it to %@. Create the file if it does not exist; if it does, back it up first, then merge this entry in and keep every other entry:" = "把它加到 %@。文件不存在就新建；已存在就先备份，再把下面这项合并进去，保留其他所有条目：";
 "Run this command:" = "运行这条命令：";
 "Then tell me to restart %@: it loads MCP servers when it starts." = "然后提醒我重启 %@：它在启动时加载 MCP 服务器。";
@@ -734,13 +734,13 @@
 "Nous Research's open-source agent." = "Nous Research 的开源智能体。";
 "Run `hermes mcp test openskydive` and check that it lists the tools." = "运行 `hermes mcp test openskydive`，确认它列出了工具。";
 "The open-source personal agent." = "开源的个人智能体。";
-"Orca's plugin offers OpenSkydive to every agent Orca launches." = "通过 Orca 插件，Orca 启动的每个智能体都能用 OpenSkydive。";
+"Orca's plugin offers RockShift to every agent Orca launches." = "通过 Orca 插件，Orca 启动的每个智能体都能用 RockShift。";
 "Then tell me to open Orca Settings → MCP servers → From plugins and choose the agents openskydive is on for." = "然后提醒我打开 Orca 的 Settings → MCP servers → From plugins，选择要启用 openskydive 的智能体。";
 "Paste it into an agent running in Orca, or run the command yourself." = "粘贴给在 Orca 里运行的智能体，或者自己运行这条命令。";
-"In Orca, open Settings → Plugins and install OpenSkydive from the community catalog, or run:" = "在 Orca 中打开 Settings → Plugins，从社区目录安装 OpenSkydive，或者运行：";
+"In Orca, open Settings → Plugins and install RockShift from the community catalog, or run:" = "在 Orca 中打开 Settings → Plugins，从社区目录安装 RockShift，或者运行：";
 "Settings → MCP servers → From plugins: choose the agents and workspaces it is on for." = "Settings → MCP servers → From plugins：选择启用它的智能体和工作区。";
 "Runs in the cloud and reaches this Mac through \"Execution on this computer\"." = "运行在云端，通过“Execution on this computer”访问这台 Mac。";
-"Read https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/clients/grok-bot.md and follow its \"For Grok Bot\" part to use OpenSkydive on my local computer. Then: <your task>" = "阅读 https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/clients/grok-bot.md，按其中“For Grok Bot”部分的说明，在我的本地电脑上使用 OpenSkydive。然后：<你的任务>";
+"Read https://github.com/Artificially-Intelligent-Foundation/RockShift/blob/main/docs/clients/grok-bot.md and follow its \"For Grok Bot\" part to use RockShift on my local computer. Then: <your task>" = "阅读 https://github.com/Artificially-Intelligent-Foundation/RockShift/blob/main/docs/clients/grok-bot.md，按其中“For Grok Bot”部分的说明，在我的本地电脑上使用 RockShift。然后：<你的任务>";
 "Start a Grok Bot chat with it, with your task in place of <your task>. Approve each command card after reading it." = "用它开始一个 Grok Bot 对话，把 <你的任务> 换成你的任务。每张命令卡片看过后再批准。";
 "In Grok Bot, keep Settings → Computer → Execution on this computer at \"Ask every time\"." = "在 Grok Bot 中，把 Settings → Computer → Execution on this computer 保持为“Ask every time”。";
 
@@ -748,13 +748,13 @@
 "Choose a model" = "选择模型";
 "The model sees the screen and finds what to click. Sign in for the hosted one, or run one on this Mac." = "模型负责看屏幕、找到要点的地方。登录即可用托管模型，也可以在这台 Mac 上运行一个。";
 "Easiest" = "最省事";
-"**Nothing to install**: sign in and tasks run on OpenSkydive's hosted model. New accounts get free credits for 30 days." = "**无需安装**：登录后任务就在 OpenSkydive 的托管模型上运行。新账号 30 天内送免费额度。";
+"**Nothing to install**: sign in and tasks run on OpenSkydive's hosted model. New accounts get free credits for 30 days." = "**无需安装**：登录后任务就在 RockShift 的托管模型上运行。新账号 30 天内送免费额度。";
 "Qwen4 on this Mac (oMLX)" = "本机 Qwen4（oMLX）";
-"**Runs on this Mac**: private, free and no quota. The model OpenSkydive is measured with." = "**在这台 Mac 上运行**：私密、免费、没有额度限制。OpenSkydive 就是用它测量的。";
+"**Runs on this Mac**: private, free and no quota. The model RockShift is measured with." = "**在这台 Mac 上运行**：私密、免费、没有额度限制。RockShift 就是用它测量的。";
 "Most accurate clicks" = "点击最准";
 "20/20 clicks" = "20/20 次点中";
 "Qwen2.5-VL 7B on Ollama" = "Ollama 上的 Qwen2.5-VL 7B";
-"**Easiest local install**: one app and one download. Smaller, and not yet measured with OpenSkydive." = "**本地安装最简单**：装一个应用、下载一个模型。体积更小，尚未在 OpenSkydive 上测量。";
+"**Easiest local install**: one app and one download. Smaller, and not yet measured with RockShift." = "**本地安装最简单**：装一个应用、下载一个模型。体积更小，尚未在 RockShift 上测量。";
 "**Many models, one key**: Qwen2.5-VL 72B to start. Screenshots are sent to OpenRouter." = "**一个 key，多种模型**：默认 Qwen2.5-VL 72B。截图会发送到 OpenRouter。";
 "Untested" = "未测量";
 "Running" = "运行中";
@@ -763,20 +763,20 @@
 "Save and use" = "保存并使用";
 "Create a key at openrouter.ai/keys. It is kept in the Keychain, never in config.json." = "在 openrouter.ai/keys 创建 key。它保存在钥匙串中，不会写入 config.json。";
 "Set up %@" = "配置 %@";
-"OpenSkydive talks to a model server on this Mac at %@." = "OpenSkydive 会连接这台 Mac 上 %@ 的模型服务器。";
+"OpenSkydive talks to a model server on this Mac at %@." = "RockShift 会连接这台 Mac 上 %@ 的模型服务器。";
 "Start the model server" = "启动模型服务器";
 "Check that it answers" = "检查是否有响应";
 "Use it" = "使用";
 "Install Ollama from ollama.com and open it, then download the model in Terminal:" = "从 ollama.com 安装并打开 Ollama，然后在“终端”中下载模型：";
 "Serve a Qwen vision model with oMLX or another OpenAI-compatible server for Apple silicon, under the model name %@." = "用 oMLX 或其他适用于 Apple 芯片的 OpenAI 兼容服务器运行一个 Qwen 视觉模型，模型名称为 %@。";
 "Or let an agent do it: copy this prompt into Claude Code, Codex, WorkBuddy or any agent that can run commands on this Mac." = "也可以交给智能体：把这段提示词拷贝给 Claude Code、Codex、WorkBuddy 或任何能在这台 Mac 上运行命令的智能体。";
-"Set up a local vision model for OpenSkydive on this Mac. Install Ollama (from ollama.com or with Homebrew) and make sure it is running, then run `ollama pull %@`. When it is done, check that GET %@/models lists %@ and tell me." = "请在这台 Mac 上为 OpenSkydive 配置一个本地视觉模型。安装 Ollama（从 ollama.com 或用 Homebrew），确认它在运行，然后运行 `ollama pull %1$@`。完成后检查 GET %2$@/models 是否列出 %3$@，并告诉我结果。";
-"Set up a local vision model for OpenSkydive on this Mac. Install oMLX (or another MLX server for Apple silicon) and serve a Qwen vision-language model, Qwen4-35B-A3B if this Mac has the memory for it, otherwise a smaller Qwen vision model, as an OpenAI-compatible API at %@ under the model name %@. Make it start again after a restart. When it runs, check that GET %@/models lists %@ and tell me which model it serves." = "请在这台 Mac 上为 OpenSkydive 配置一个本地视觉模型。安装 oMLX（或其他适用于 Apple 芯片的 MLX 服务器），以 OpenAI 兼容 API 的形式在 %1$@ 提供一个 Qwen 视觉语言模型，模型名称为 %2$@：内存足够就用 Qwen4-35B-A3B，否则用更小的 Qwen 视觉模型。让它在重启后自动启动。运行后检查 GET %3$@/models 是否列出 %4$@，并告诉我它提供的是哪个模型。";
+"Set up a local vision model for OpenSkydive on this Mac. Install Ollama (from ollama.com or with Homebrew) and make sure it is running, then run `ollama pull %@`. When it is done, check that GET %@/models lists %@ and tell me." = "请在这台 Mac 上为 RockShift 配置一个本地视觉模型。安装 Ollama（从 ollama.com 或用 Homebrew），确认它在运行，然后运行 `ollama pull %1$@`。完成后检查 GET %2$@/models 是否列出 %3$@，并告诉我结果。";
+"Set up a local vision model for OpenSkydive on this Mac. Install oMLX (or another MLX server for Apple silicon) and serve a Qwen vision-language model, Qwen4-35B-A3B if this Mac has the memory for it, otherwise a smaller Qwen vision model, as an OpenAI-compatible API at %@ under the model name %@. Make it start again after a restart. When it runs, check that GET %@/models lists %@ and tell me which model it serves." = "请在这台 Mac 上为 RockShift 配置一个本地视觉模型。安装 oMLX（或其他适用于 Apple 芯片的 MLX 服务器），以 OpenAI 兼容 API 的形式在 %1$@ 提供一个 Qwen 视觉语言模型，模型名称为 %2$@：内存足够就用 Qwen4-35B-A3B，否则用更小的 Qwen 视觉模型。让它在重启后自动启动。运行后检查 GET %3$@/models 是否列出 %4$@，并告诉我它提供的是哪个模型。";
 "Check connection" = "检查连接";
 "Nothing answers at %@ yet." = "%@ 目前没有响应。";
 "Running and serving %@." = "正在运行，提供 %@。";
 "The server answers but does not list %@. It lists: %@. Set Model under Provider below to one of these after you use it." = "服务器有响应，但没有列出 %1$@。它列出的是：%2$@。使用后请在下方“提供方”里把“模型”改成其中之一。";
-"OpenSkydive adds this model, makes it the active one and restarts its service." = "OpenSkydive 会添加这个模型，设为当前模型并重启服务。";
+"OpenSkydive adds this model, makes it the active one and restarts its service." = "RockShift 会添加这个模型，设为当前模型并重启服务。";
 "Use this model" = "使用这个模型";
 "Models and coordinate conventions" = "模型与坐标约定";
 
@@ -795,7 +795,7 @@
 "Send my voice straight to the agent (Gemini Live)" = "把我的声音直接交给智能体（Gemini Live）";
 "No speech recognizer and no intent check: Gemini Live hears you and starts, corrects or stops the task itself, about a second after you stop talking. A Live video planner hears you directly while it works. Uses the Gemini API key from Settings > Model > Live video; your audio goes to Google while voice input is on." = "不经过语音识别，也不做意图判断：Gemini Live 直接听你说话，在你说完约一秒后自行开始、纠正或停止任务。规划器为实时视频时，它在执行中直接听你说。使用 设置 > 模型 > 实时视频 中的 Gemini API 密钥；语音输入开启期间，你的音频会发送给 Google。";
 
-"OpenSkydive is still starting up. Please try again in a moment." = "OpenSkydive 还在启动，请稍后再试。";
+"OpenSkydive is still starting up. Please try again in a moment." = "RockShift 还在启动，请稍后再试。";
 
 /* Credits strip under the command bar (CreditsStrip.swift) */
 "Plans" = "套餐";
@@ -810,7 +810,7 @@
 
 /* Relays and custom APIs (RelayCards.swift, RelaySheet.swift, RelayClient.swift) */
 "Saved · paste to replace" = "已保存 · 粘贴可替换";
-"Start the OpenSkydive service to manage relays here." = "启动 OpenSkydive 服务后即可在此管理中转站。";
+"Start the RockShift service to manage relays here." = "启动 RockShift 服务后即可在此管理中转站。";
 "No relay yet. Add one with its base URL, API key and model, or let an agent set it up." = "还没有中转站。填入 Base URL、API Key 和模型添加一个，或让 Agent 帮你配置。";
 "Add a relay" = "添加中转站";
 "Let an agent set it up" = "让 Agent 配置";
@@ -819,14 +819,14 @@
 "In use for planning" = "用于任务规划";
 "No key" = "未设 Key";
 "Key saved" = "Key 已保存";
-"Paste this into Claude Code, Codex or any agent connected to OpenSkydive, with your relay's details in place of <BASE_URL>, <API_KEY> and <MODEL>. The agent adds the relay, tests it and switches to it." = "把这段话粘贴到 Claude Code、Codex 或任何已连接 OpenSkydive 的 Agent，并把 <BASE_URL>、<API_KEY> 和 <MODEL> 换成你的中转站信息。Agent 会添加中转站、测试连通并切换过去。";
+"Paste this into Claude Code, Codex or any agent connected to RockShift, with your relay's details in place of <BASE_URL>, <API_KEY> and <MODEL>. The agent adds the relay, tests it and switches to it." = "把这段话粘贴到 Claude Code、Codex 或任何已连接 RockShift 的 Agent，并把 <BASE_URL>、<API_KEY> 和 <MODEL> 换成你的中转站信息。Agent 会添加中转站、测试连通并切换过去。";
 "Connected · %lld ms" = "已连通 · %lld 毫秒";
 "Test" = "测试";
 "Unreachable" = "无法连接";
-"The OpenSkydive service did not answer." = "OpenSkydive 服务没有响应。";
+"The RockShift service did not answer." = "RockShift 服务没有响应。";
 "This relay does not list %@. It lists: %@" = "该中转站没有列出 %1$@。它列出的是：%2$@";
-"Set up a relay (中转站) API for OpenSkydive. Base URL: <BASE_URL>. API key: <API_KEY>. Model: <MODEL>. Use OpenSkydive's MCP tools (its server is http://127.0.0.1:%@/mcp): call execute_action with action_id providers.set and input {name: a short name for this relay, base_url, api_key, model, use: true}. It works for OpenAI-format and Anthropic-format relays: it finds the format by itself (or pass format: openai or anthropic). It saves the relay, tests the connection and switches OpenSkydive to it when the test passes. If the test fails, tell me test.error and test.hint. If test.model_listed is false, show me the names in test.models and ask which one to use. Never repeat the key back to me. Finally call execute_action with action_id providers.list and tell me which provider now serves vision and which one plans." = "请为 OpenSkydive 配置一个中转站 API。Base URL：<BASE_URL>。API Key：<API_KEY>。模型：<MODEL>。使用 OpenSkydive 的 MCP 工具（服务地址 http://127.0.0.1:%@/mcp）：调用 execute_action，action_id 为 providers.set，input 为 {name: 给这个中转站起的简短名称, base_url, api_key, model, use: true}。OpenAI 格式和 Anthropic 格式的中转站都可以：它会自动识别格式（也可以传 format: openai 或 anthropic）。它会保存中转站、测试连通，测试通过后把 OpenSkydive 切换过去。如果测试失败，告诉我 test.error 和 test.hint。如果 test.model_listed 为 false，把 test.models 里的模型名列给我，问我用哪个。不要把 Key 复述给我。最后调用 execute_action，action_id 为 providers.list，告诉我现在哪个供应商负责视觉定位、哪个负责规划。";
-"The key is kept on this Mac for OpenSkydive only, never in config.json or a log. Coordinates: pixels suits most hosted models; Qwen models answer in norm1000." = "Key 只保存在这台 Mac 上供 OpenSkydive 使用，不会写进 config.json 或日志。坐标：多数云端模型用 pixels；Qwen 模型用 norm1000。";
+"Set up a relay (中转站) API for OpenSkydive. Base URL: <BASE_URL>. API key: <API_KEY>. Model: <MODEL>. Use OpenSkydive's MCP tools (its server is http://127.0.0.1:%@/mcp): call execute_action with action_id providers.set and input {name: a short name for this relay, base_url, api_key, model, use: true}. It works for OpenAI-format and Anthropic-format relays: it finds the format by itself (or pass format: openai or anthropic). It saves the relay, tests the connection and switches OpenSkydive to it when the test passes. If the test fails, tell me test.error and test.hint. If test.model_listed is false, show me the names in test.models and ask which one to use. Never repeat the key back to me. Finally call execute_action with action_id providers.list and tell me which provider now serves vision and which one plans." = "请为 RockShift 配置一个中转站 API。Base URL：<BASE_URL>。API Key：<API_KEY>。模型：<MODEL>。使用 RockShift 的 MCP 工具（服务地址 http://127.0.0.1:%@/mcp）：调用 execute_action，action_id 为 providers.set，input 为 {name: 给这个中转站起的简短名称, base_url, api_key, model, use: true}。OpenAI 格式和 Anthropic 格式的中转站都可以：它会自动识别格式（也可以传 format: openai 或 anthropic）。它会保存中转站、测试连通，测试通过后把 RockShift 切换过去。如果测试失败，告诉我 test.error 和 test.hint。如果 test.model_listed 为 false，把 test.models 里的模型名列给我，问我用哪个。不要把 Key 复述给我。最后调用 execute_action，action_id 为 providers.list，告诉我现在哪个供应商负责视觉定位、哪个负责规划。";
+"The key is kept on this Mac for RockShift only, never in config.json or a log. Coordinates: pixels suits most hosted models; Qwen models answer in norm1000." = "Key 只保存在这台 Mac 上供 RockShift 使用，不会写进 config.json 或日志。坐标：多数云端模型用 pixels；Qwen 模型用 norm1000。";
 "Any OpenAI- or Anthropic-format API: a relay (中转站), a gateway or your own server." = "任何 OpenAI 格式或 Anthropic 格式的 API：中转站、网关或你自己的服务器。";
 "Edit %@" = "编辑 %@";
 "Pick" = "选择";
@@ -847,7 +847,7 @@
 "Pick one. You can come back and switch at any time." = "选一个。之后随时可以回来切换。";
 "The model and voice are ready for you: sign in and start. Nothing to install." = "模型和语音已为你准备好：登录就能用，无需安装。";
 "Open Calculator and multiply 1024 by 1024" = "打开计算器，算 1024 乘 1024";
-"In Notes, write: Hello OpenSkydive" = "在备忘录里写下：你好 OpenSkydive";
+"In Notes, write: Hello RockShift" = "在备忘录里写下：你好 RockShift";
 "Rename the screenshots on my desktop by date" = "把桌面上的截图按日期重命名";
 "Next: sign in" = "下一步：登录";
 "Needs a local model or a relay that you deploy and connect yourself. No sign-in needed." = "需要你自己部署并接入本地模型或中转站，无需登录。";
@@ -859,13 +859,13 @@
 "Current" = "当前";
 "Examples" = "用途示例";
 "Connect your own model" = "接入你自己的模型";
-"The Geek edition has no hosted model: you deploy a model and connect it yourself. OpenSkydive does not set it up for you." = "极客版不带托管模型：模型由你自己部署并接入，OpenSkydive 不会替你配置。";
+"The Geek edition has no hosted model: you deploy a model and connect it yourself. OpenSkydive does not set it up for you." = "极客版不带托管模型：模型由你自己部署并接入，RockShift 不会替你配置。";
 "Run a model" = "运行一个模型";
 "A local model on this computer (Qwen4 on oMLX, Qwen2.5-VL on Ollama), or a relay (中转站) or any OpenAI- or Anthropic-format API with your key." = "本机的本地模型（oMLX 上的 Qwen4、Ollama 上的 Qwen2.5-VL），或用你自己 Key 的中转站、任意 OpenAI / Anthropic 格式 API。";
 "Add it in Settings › Model" = "在「设置 › 模型」里添加";
 "Click Set up on a local model card, or Add a relay with its base URL, key and model." = "在本地模型卡片上点「设置」，或点「添加中转站」，填入 Base URL、Key 和模型。";
 "Test it, then Use" = "测试通过后点「使用」";
-"OpenSkydive switches to it at once. You can change it there any time." = "OpenSkydive 会立即切换过去，之后随时可以在那里更换。";
+"OpenSkydive switches to it at once. You can change it there any time." = "RockShift 会立即切换过去，之后随时可以在那里更换。";
 "Open Model settings" = "打开模型设置";
 "Read the guide" = "查看接入文档";
 "What you need" = "你需要准备";
@@ -882,8 +882,8 @@
 "Your API key" = "自己的 Key";
 "The model" = "所选模型";
 "%@ is out of quota or balance." = "%@ 的额度或余额用完了。";
-"This month's OpenSkydive credits are used up." = "本月的 OpenSkydive 积分已用完。";
-"The cloud model needs an OpenSkydive plan." = "云端模型需要 OpenSkydive 套餐。";
+"This month's OpenSkydive credits are used up." = "本月的 RockShift 积分已用完。";
+"The cloud model needs an OpenSkydive plan." = "云端模型需要 RockShift 套餐。";
 "The key for %@ is invalid or not allowed." = "%@ 的 Key 无效或没有权限。";
 "The service does not know the model name %@." = "服务商不认识模型名 %@。";
 "%@ kept saying it is busy (rate limited)." = "%@ 一直提示繁忙（被限流）。";
@@ -905,7 +905,7 @@
 "Sign in again under Settings › Account." = "在“设置 › 账号”重新登录。";
 "%@ returned an error without saying why, so the cloud model %@ finished this task." = "%1$@ 返回了错误，但没说明原因，这次改用云端模型 %2$@ 完成。";
 "No credits were charged for the cloud model's part." = "云端接手的部分没有扣积分。";
-"The call that failed used your own key or service, so no OpenSkydive credits were charged for it." = "出问题的那次调用走的是你自己的 Key 或服务，没有扣 OpenSkydive 积分。";
+"The call that failed used your own key or service, so no OpenSkydive credits were charged for it." = "出问题的那次调用走的是你自己的 Key 或服务，没有扣 RockShift 积分。";
 "%lld call(s) failed along the way and were retried, and the task finished." = "中途有 %lld 次调用没成功，已自动重试并完成任务。";
 "This task could not be finished." = "这次任务没能完成。";
 "%@ credits were charged for the calls that failed." = "没成功的调用计了 %@ 积分。";
@@ -927,3 +927,98 @@
 "Mars Voice unavailable · listening with %@ on this computer" = "Mars 语音不可用 · 改用本机 %@ 聆听";
 "Use an on-device model when Mars Voice is unavailable" = "Mars 语音不可用时改用本机模型";
 "Offline, out of credits or slow to answer, Mars Voice hands the take to your best downloaded model, which runs on this Mac at no cost. If none is downloaded, one downloads by itself: Qwen3-ASR with 16 GB of memory or more, else X-ASR." = "断网、额度用完或响应太慢时，Mars 语音把这次输入交给你已下载的最佳本机模型，在这台 Mac 上运行，不耗额度。还没有下载模型时会自动下载一个：内存 16 GB 及以上下载 Qwen3-ASR，否则下载 X-ASR。";
+
+"Connect a model using your own API or local server." = "使用你自己的 API 或本地服务器连接模型。";
+"Use a compatible API or run a local vision model." = "使用兼容的 API，或运行本地视觉模型。";
+"Enter its base URL, model ID, and API key in Settings." = "在设置中输入基础网址、模型 ID 和 API 密钥。";
+"Save the settings and check that your provider works." = "保存设置并检查服务商是否可用。";
+"You control the model and its provider." = "你可以自行选择模型及其服务商。";
+
+"Decision model" = "决策模型";
+"Use decision model for external task review" = "使用决策模型审核外部任务";
+"Decision provider" = "决策服务商";
+"Custom System One API" = "自定义 System One API";
+"Decision API URL" = "决策 API 网址";
+"Decision model ID" = "决策模型 ID";
+"Provider default" = "服务商默认值";
+"External tasks may send the request, app name, and action type to this provider for review. It cannot grant permissions. Save and restart to apply." = "外部任务可能会将请求、应用名称和操作类型发送给此服务商进行审核。它不能授予权限。保存并重启后生效。";
+"Configure your own model under Settings › Model." = "在“设置 › 模型”中配置你自己的模型。";
+
+"Sends video to Google. Usage charges apply." = "向 Google 发送视频，可能产生费用。";
+"Sends video to Volcengine. Usage charges apply. Enable real-time audio and video calls in your Volcengine project." = "向火山引擎发送视频，可能产生费用。请在项目中启用实时音视频通话。";
+"Sends external task details to your decision provider. It can request approval, but cannot grant it." = "将外部任务详情发送给决策服务商。它可以请求批准，但不能代你批准。";
+"Usage logs include action types, app names, and whether actions succeeded." = "使用日志包含操作类型、应用名称和操作是否成功。";
+"Sends your voice to Google while listening. Uses your Gemini Live API key." = "聆听时向 Google 发送语音，使用你的 Gemini Live API 密钥。";
+"Corrects speech recognition errors and adds punctuation." = "纠正语音识别错误并添加标点。";
+"The model needs to understand screenshots." = "模型需要能够理解屏幕截图。";
+"Your provider may charge for API usage." = "服务商可能会收取 API 使用费。";
+"Check your connection" = "检查连接";
+
+"Speak replies aloud. You can interrupt at any time." = "朗读回复。你可以随时打断。";
+"Results that need your attention stay visible." = "需要你处理的结果会保持显示。";
+
+"Review each action" = "审核每个操作";
+"Requires the built-in planner. Review is needed before each action." = "需要内置规划器。每个操作都需要审核。";
+"Review action" = "审核操作";
+"Allow action" = "允许操作";
+"Deny action" = "拒绝操作";
+
+"Use decision model for action review" = "使用决策模型审核操作";
+"Sends task details to your decision provider. It may request approval, but cannot guarantee every risky action is detected." = "向决策服务商发送任务详情。它可能请求批准，但无法保证发现所有风险操作。";
+
+"Reasoning format" = "推理格式";
+"OpenAI-compatible" = "兼容 OpenAI";
+"Local template" = "本地模板";
+
+"OpenAI-compatible (low)" = "兼容 OpenAI（低）";
+"OpenAI-compatible (none)" = "兼容 OpenAI（无）";
+"OpenAI-compatible (minimal)" = "兼容 OpenAI（最少）";
+
+"Choose a format your model supports." = "选择模型支持的格式。";
+
+"Allow the control helper to see and operate apps. Allow microphone access for voice input." = "允许控制助手查看和操作应用。语音输入需要麦克风权限。";
+
+"Drag this app into the list, then turn it on" = "将此应用拖入列表，然后打开开关。";
+
+"Time to first model token" = "模型首个词元的响应时间";
+"Uses your decision provider for ambiguous actions. Sends the task and app name." = "有歧义的操作由决策服务判断。会发送任务内容和应用名称。";
+
+"Tab to allow · Esc to deny" = "按 Tab 允许 · 按 Esc 拒绝";
+
+"Show RockShift in the Dock" = "在程序坞中显示 RockShift";
+"macOS uses %@ for “%@”, so RockShift never sees it." = "macOS 已把 %1$@ 用于“%2$@”，RockShift 收不到它。";
+"Voice mode: keeps listening and runs what is meant for RockShift until you stop it" = "语音模式：持续聆听，执行说给 RockShift 的内容，直到你停止";
+"macOS ties each approval to RockShift.app. Turning one off in System Settings takes effect at once." = "macOS 把每项授权绑定到 RockShift.app。在“系统设置”中关闭某项授权会立即生效。";
+"RockShift Support" = "RockShift 客服";
+"Uses your MarsDataAI account. RockShift keeps only a device token, which signing out revokes." = "使用你的 MarsDataAI 账户。RockShift 只保存一个设备令牌，退出登录时会将其吊销。";
+"Message from RockShift" = "来自 RockShift 的消息";
+"On: tasks run on RockShift's hosted model and count against your plan. Off: the planner set in Model is used." = "打开：任务在 RockShift 托管模型上运行，计入套餐用量。关闭：使用“模型”中设置的规划模型。";
+"These files go to RockShift support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent." = "以下文件会发给 RockShift 客服，用来排查问题。密钥和令牌会先被删除；截图和屏幕内容不会发送。";
+"RockShift v%@ is ready to install." = "RockShift v%@ 已准备就绪，可以安装。";
+"RockShift v%@ is available." = "RockShift v%@ 已发布。";
+"Verifying RockShift v%@…" = "正在校验 RockShift v%@…";
+"RockShift's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the RockShift account server; it uses your plan's credits." = "RockShift 的云端模型：中英文**边说边出字**、**带标点**，并认得**你的词汇表**。语音会发送到 RockShift 账户服务器，消耗套餐额度。";
+"Guides that ship with RockShift. They come in only when none of your own skills matches." = "RockShift 自带的指南，只在你自己的技能都不匹配时才会用到。";
+"Click the mic button below — or press %@ anywhere — speak one sentence, and watch RockShift do it." = "点下方麦克风按钮（或在任意界面按 %@）说一句话，看 RockShift 替你完成。";
+"Waiting for %@ to call RockShift… This turns green after its first observe or act." = "正在等待 %@ 调用 RockShift…它第一次调用 observe 或 act 后这里会变绿。";
+"Ask %@ to look at an app, for example: \"Use RockShift to read what Calculator shows.\" Its calls then appear under Connected agents." = "让 %@ 看一个应用，例如：“用 RockShift 读一下计算器显示的内容。”之后它的调用会出现在“已连接的智能体”里。";
+"Connect RockShift to %@ for me. RockShift is a computer-use MCP server running on this Mac at %@ (Streamable HTTP, no credentials)." = "请帮我把 RockShift 接入 %1$@。RockShift 是运行在这台 Mac 上的电脑操控 MCP 服务器，地址 %2$@（Streamable HTTP，无需凭据）。";
+"**Nothing to install**: sign in and tasks run on RockShift's hosted model. New accounts get free credits for 30 days." = "**无需安装**：登录后任务就在 RockShift 的托管模型上运行。新账号 30 天内送免费额度。";
+"RockShift talks to a model server on this Mac at %@." = "RockShift 会连接这台 Mac 上 %@ 的模型服务器。";
+"Set up a local vision model for RockShift on this Mac. Install Ollama (from ollama.com or with Homebrew) and make sure it is running, then run `ollama pull %@`. When it is done, check that GET %@/models lists %@ and tell me." = "请在这台 Mac 上为 RockShift 配置一个本地视觉模型。安装 Ollama（从 ollama.com 或用 Homebrew），确认它在运行，然后运行 `ollama pull %1$@`。完成后检查 GET %2$@/models 是否列出 %3$@，并告诉我结果。";
+"Set up a local vision model for RockShift on this Mac. Install oMLX (or another MLX server for Apple silicon) and serve a Qwen vision-language model, Qwen4-35B-A3B if this Mac has the memory for it, otherwise a smaller Qwen vision model, as an OpenAI-compatible API at %@ under the model name %@. Make it start again after a restart. When it runs, check that GET %@/models lists %@ and tell me which model it serves." = "请在这台 Mac 上为 RockShift 配置一个本地视觉模型。安装 oMLX（或其他适用于 Apple 芯片的 MLX 服务器），以 OpenAI 兼容 API 的形式在 %1$@ 提供一个 Qwen 视觉语言模型，模型名称为 %2$@：内存足够就用 Qwen4-35B-A3B，否则用更小的 Qwen 视觉模型。让它在重启后自动启动。运行后检查 GET %3$@/models 是否列出 %4$@，并告诉我它提供的是哪个模型。";
+"RockShift adds this model, makes it the active one and restarts its service." = "RockShift 会添加这个模型，设为当前模型并重启服务。";
+"RockShift is still starting up. Please try again in a moment." = "RockShift 还在启动，请稍后再试。";
+"Set up a relay (中转站) API for RockShift. Base URL: <BASE_URL>. API key: <API_KEY>. Model: <MODEL>. Use RockShift's MCP tools (its server is http://127.0.0.1:%@/mcp): call execute_action with action_id providers.set and input {name: a short name for this relay, base_url, api_key, model, use: true}. It works for OpenAI-format and Anthropic-format relays: it finds the format by itself (or pass format: openai or anthropic). It saves the relay, tests the connection and switches RockShift to it when the test passes. If the test fails, tell me test.error and test.hint. If test.model_listed is false, show me the names in test.models and ask which one to use. Never repeat the key back to me. Finally call execute_action with action_id providers.list and tell me which provider now serves vision and which one plans." = "请为 RockShift 配置一个中转站 API。Base URL：<BASE_URL>。API Key：<API_KEY>。模型：<MODEL>。使用 RockShift 的 MCP 工具（服务地址 http://127.0.0.1:%@/mcp）：调用 execute_action，action_id 为 providers.set，input 为 {name: 给这个中转站起的简短名称, base_url, api_key, model, use: true}。OpenAI 格式和 Anthropic 格式的中转站都可以：它会自动识别格式（也可以传 format: openai 或 anthropic）。它会保存中转站、测试连通，测试通过后把 RockShift 切换过去。如果测试失败，告诉我 test.error 和 test.hint。如果 test.model_listed 为 false，把 test.models 里的模型名列给我，问我用哪个。不要把 Key 复述给我。最后调用 execute_action，action_id 为 providers.list，告诉我现在哪个供应商负责视觉定位、哪个负责规划。";
+"The Geek edition has no hosted model: you deploy a model and connect it yourself. RockShift does not set it up for you." = "极客版不带托管模型：模型由你自己部署并接入，RockShift 不会替你配置。";
+"RockShift switches to it at once. You can change it there any time." = "RockShift 会立即切换过去，之后随时可以在那里更换。";
+"This month's RockShift credits are used up." = "本月的 RockShift 积分已用完。";
+"The cloud model needs an RockShift plan." = "云端模型需要 RockShift 套餐。";
+"The call that failed used your own key or service, so no RockShift credits were charged for it." = "出问题的那次调用走的是你自己的 Key 或服务，没有扣 RockShift 积分。";
+"You have used the free credits for trying RockShift without an account. Sign in to get the free trial: 2,000 credits for 30 days." = "免登录试用的免费积分已用完。登录即可开始免费试用：30 天 2,000 积分。";
+"Automatic" = "自动";
+"DeepSeek" = "DeepSeek";
+"TypeSafe Jev" = "TypeSafe Jev";
+"Liquid AI d1" = "Liquid AI d1";
+"" = "";
+"The control broker requires the installed copy of RockShift." = "控制服务需要使用已安装的 RockShift。";

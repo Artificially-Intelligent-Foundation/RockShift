@@ -18,7 +18,7 @@ import { writeAtomic } from "../provider-keys.js";
 import { DOUBAO_MODEL } from "./doubao.js";
 import { reasoningLevels, reasoningLevel, CLAUDE_MODELS, CLAUDE_EFFORTS, DEFAULT_CLAUDE_EFFORT } from "./reasoning.js";
 import { isLocal } from "../status.js";
-import { isCloud, LIVE_PROVIDER } from "../account/index.js";
+import { isCloud, LIVE_PROVIDER } from "../legacy-provider.js";
 
 // Where a model runs, for the menu: cloud (the plan's hosted models), local (a server on this computer), key (an
 // API key the user gave: an official API or a relay), live (a live video service).

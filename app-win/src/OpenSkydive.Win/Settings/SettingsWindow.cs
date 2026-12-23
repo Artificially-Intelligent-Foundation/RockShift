@@ -91,7 +91,7 @@ public sealed class SettingsWindow : Window
         searchBox.TextChanged += (_, _) =>
         {
             _query = searchBox.Text;
-            var first = SettingsPanes.All.FirstOrDefault(p => !p.IsAction && p.Matches(_query));
+            var first = SettingsPanes.All.FirstOrDefault(p => SettingsPanes.Groups.Any(g => g.Contains(p.Id)) && p.Matches(_query));
             if (first != null && !SettingsPanes.Get(_selected).Matches(_query))
                 _selected = first.Id;
             RebuildNav();
@@ -303,7 +303,7 @@ public sealed class SettingsWindow : Window
 
         UIElement body = _selected switch
         {
-            SettingsPaneId.Account => AccountPane.Build(),
+            SettingsPaneId.Account => GeneralPanes.BuildGeneral(_updates, _openSupport, _applyScale),
             SettingsPaneId.General => GeneralPanes.BuildGeneral(_updates, _openSupport, _applyScale),
             SettingsPaneId.Shortcuts => GeneralPanes.BuildShortcuts(),
             SettingsPaneId.Voice => VoicePane.Build(this),

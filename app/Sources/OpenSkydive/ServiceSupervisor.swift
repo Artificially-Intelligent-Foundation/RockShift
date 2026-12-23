@@ -85,6 +85,7 @@ final class ServiceSupervisor: ObservableObject {
     /// shows "starting…" for a second, not eight).
     private func locateOrSpawn() async {
         mode = .probing
+        if ControlBroker.enabled { spawn(); return }
         var refusals = 0
         for _ in 0..<10 {
             let answer = await probeAnswer()
@@ -114,7 +115,16 @@ final class ServiceSupervisor: ObservableObject {
 
     private func spawn() {
         guard child == nil else { return }
-        guard let node = Self.nodeBinary(), let script = Self.serviceScript() else {
+        let secure = ControlBroker.enabled
+        if secure && !ControlBroker.trustedInstallation {
+            NSLog("OpenSkydive: rejected broker installation at %@", Bundle.main.bundleURL.path)
+            mode = .down(String(ui: "The control broker requires the installed copy of RockShift."))
+            return
+        }
+        let resource = Bundle.main.resourceURL
+        let nodeURL = secure ? resource?.appendingPathComponent("runtime/node") : Self.nodeBinary()
+        let scriptURL = secure ? resource?.appendingPathComponent("service/bin/openskydive.js") : Self.serviceScript()
+        guard let node = nodeURL, let script = scriptURL else {
             mode = .down(String(ui: "Node.js or the service files were not found"))
             return
         }
@@ -122,7 +132,17 @@ final class ServiceSupervisor: ObservableObject {
         p.executableURL = node
         p.arguments = [script.path, "serve", "--port", String(port)]
         p.currentDirectoryURL = script.deletingLastPathComponent().deletingLastPathComponent()
-        var env = ProcessInfo.processInfo.environment
+        let channel: (child: FileHandle, broker: FileHandle)?
+        do { channel = secure ? try ControlBroker.descriptor() : nil }
+        catch { mode = .down(error.localizedDescription); return }
+        if let channel { p.standardInput = channel.child }
+        var env = secure ? ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"] : ProcessInfo.processInfo.environment
+        if secure {
+            p.arguments?.insert("--disable-sigusr1", at: 0)
+            p.arguments?.append("--control-broker")
+            env["OPENSKYDIVE_EXECUTOR"] = "native"
+            env["OPENSKYDIVE_HELPER_LAUNCH"] = "child"
+        }
         env["OPENSKYDIVE_PORT"] = String(port)
         ModelKeys.add(to: &env, config: ConfigFile.defaultURL) // keys pasted in Settings > Model (Keychain)
         p.environment = env
@@ -134,6 +154,7 @@ final class ServiceSupervisor: ObservableObject {
         }
         do {
             try p.run()
+            if let channel { try? channel.child.close(); ControlBroker.start(channel.broker) }
             child = p
             mode = .starting
             Task {
@@ -144,6 +165,7 @@ final class ServiceSupervisor: ObservableObject {
                 if child != nil { mode = .down(String(ui: "started, but /health does not answer")) }
             }
         } catch {
+            NSLog("OpenSkydive: service launch failed: %@", error.localizedDescription)
             mode = .down(String(ui: "could not start: \(error.localizedDescription)"))
         }
     }
@@ -154,6 +176,7 @@ final class ServiceSupervisor: ObservableObject {
     private func childExited(_ proc: Process) {
         guard proc === child else { return }
         let status = proc.terminationStatus
+        NSLog("OpenSkydive: service exited (%d)", status)
         child = nil
         guard !stopping else { return }
         mode = .down(String(ui: "exited with status \(String(status))"))
@@ -214,7 +237,7 @@ final class ServiceSupervisor: ObservableObject {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "content-type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        _ = try? await URLSession.shared.data(for: req)
+        _ = try? await ControlBroker.session.data(for: req)
         if let h = await probe() { health = h }
     }
 

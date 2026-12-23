@@ -16,9 +16,13 @@ const DEFAULT_WIDTH = 1024;
 export class VideoPump {
   // send(base64, mime) -> true when the frame went into the session; capture(app, maxWidth, after)
   // -> a base64 PNG string, or {data, mime, seq} / {seq, unchanged: true} from a stream.
-  constructor({ send, capture, reset = async () => {}, fps = DEFAULT_FPS, maxWidth = DEFAULT_WIDTH, log = () => {}, timers = globalThis }) {
+  constructor({ send, capture, reset = async () => {}, fps = DEFAULT_FPS, pollFps = 30, maxWidth = DEFAULT_WIDTH, log = () => {}, timers = globalThis, now = Date.now }) {
     Object.assign(this, { send, capture, reset, maxWidth, log, timers });
-    this.intervalMs = Math.max(250, Math.round(1000 / Math.min(fps, 4)));
+    // Poll the native stream quickly for fresh state; throttle the paid model stream separately.
+    // ScreenCaptureKit itself is capped at 30 fps, so higher configured values cannot increase load.
+    this.intervalMs = Math.max(17, Math.round(1000 / Math.min(Math.max(1, pollFps), 30)));
+    this.sendIntervalMs = Math.max(250, Math.round(1000 / Math.min(Math.max(1, fps), 4)));
+    this.now = now;
     this.app = null;
     this.apps = new Set();
     this.seenAt = new Map(); // lowercased app -> when its newest frame went into the session (verify.js sawLive)
@@ -28,6 +32,7 @@ export class VideoPump {
     this.failed = 0;
     this.streamed = 0; // frames that came from the helper's stream
     this.seq = null;
+    this.lastSentAt = 0;
     this.timer = null;
     this.stopped = false;
   }
@@ -35,7 +40,7 @@ export class VideoPump {
   // Follow `app` from now on: the newest app the run touched is the one on screen for the model.
   watch(app) {
     if (this.stopped || !app) return;
-    if (app !== this.app) { this.last = null; this.seq = null; }
+    if (app !== this.app) { this.last = null; this.seq = null; this.lastSentAt = 0; }
     this.app = app;
     this.apps.add(app);
     if (!this.timer) {
@@ -65,12 +70,15 @@ export class VideoPump {
     const app = this.app;
     try {
       const r = await this.capture(app, this.maxWidth, this.seq ?? undefined);
-      if (this.stopped || app !== this.app || !r || r.unchanged) return;
+      if (this.stopped || app !== this.app || !r) return;
+      if (typeof r === "object" && r.seq) this.seq = r.seq;
+      if (r.unchanged) return;
       const { data, mime = "image/png", seq } = typeof r === "string" ? { data: r } : r;
       // A stream numbers its frames; a single-shot capture (seq 0 or none) is compared by content.
       const key = seq ? `#${seq}` : data;
-      if (!data || key === this.last) return;
-      if (this.send(data, mime)) { this.last = key; this.seq = seq || null; this.sent++; this.streamed += seq ? 1 : 0; this.seenAt.set(app.toLowerCase(), Date.now()); }
+      const now = this.now();
+      if (!data || key === this.last || now - this.lastSentAt < this.sendIntervalMs) return;
+      if (this.send(data, mime)) { this.last = key; this.lastSentAt = now; this.sent++; this.streamed += seq ? 1 : 0; this.seenAt.set(app.toLowerCase(), now); }
     } catch (e) {
       // A window that closed or an app that quit stops the frames until the run touches an app again.
       if (this.failed++ === 0) this.log(`video: frame of ${app} failed: ${e.message}`);
@@ -96,11 +104,11 @@ export function videoFor(brain, rt) {
   return new VideoPump({
     send: (data, mime) => brain.sendFrame(data, mime),
     capture: async (app, maxWidth, after) => {
-      const r = await x.op("frame", { app, max_width: maxWidth, stream: true, fps: cfg.fps, ...(cfg.minTiles != null && { min_tiles: cfg.minTiles }), ...(after != null && { after }) });
+      const r = await x.op("frame", { app, max_width: maxWidth, stream: true, fps: cfg.pollFps ?? 30, ...(cfg.minTiles != null && { min_tiles: cfg.minTiles }), ...(after != null && { after }) });
       return r.data || r.unchanged ? r : r.png; // a helper built before streams ignores stream and returns png
     },
     reset: (app) => x.reset(app),
-    fps: cfg.fps, maxWidth: cfg.maxWidth,
+    fps: cfg.fps, pollFps: cfg.pollFps ?? 30, maxWidth: cfg.maxWidth,
     log: (m) => rt.log?.(m),
   });
 }

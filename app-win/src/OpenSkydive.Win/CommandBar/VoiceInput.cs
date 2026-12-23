@@ -60,9 +60,6 @@ public sealed class VoiceInput : IDisposable
         }
         if (prefs.SpeechEngine == "doubao" && DoubaoToken.Credentials(prefs.DoubaoAppId) is { } creds)
             return ("doubao", "", creds);
-        // Mars Voice while the account includes it; signed out or after the plan, Windows speech below.
-        if (prefs.SpeechEngine == MarsVoice.Engine && MarsVoice.Available)
-            return (MarsVoice.Engine, SpeechLanguages.Resolve(prefs.SpeechLanguage), null);
         return ("windows", SpeechLanguages.Resolve(prefs.SpeechLanguage), null);
     }
 
@@ -76,7 +73,6 @@ public sealed class VoiceInput : IDisposable
         return prefs.SpeechEngine switch
         {
             "doubao" => Loc.T("Voice_DoubaoName"),
-            MarsVoice.Engine => Loc.T("Voice_MarsName"),
             _ => null,
         };
     }
@@ -157,7 +153,6 @@ public sealed class VoiceInput : IDisposable
         }
 
         if (kind == "local") { Stream(arg, "", Loc.Format("Voice_ListeningLocal", LocalVoiceModels.Shared.Model(arg)?.DisplayName ?? arg)); return; }
-        if (kind == MarsVoice.Engine) { Stream(MarsVoice.Engine, arg, Loc.T("Voice_ListeningMars")); return; }
         if (kind == "doubao" && creds is not null) { Stream("doubao", "", Loc.T("Voice_ListeningDoubao")); return; }
 
         // The menu still ticks the picked engine: say that this take falls back to Windows speech, and why.
@@ -227,7 +222,6 @@ public sealed class VoiceInput : IDisposable
             // A local model or Mars Voice cannot hear either when the microphone itself is the problem.
             if (trouble is SpeechTrouble.MicDenied or SpeechTrouble.NoMic) return false;
             if (InstalledModel() is { } model) { Stream(model.Id, "", Loc.Format("Voice_WindowsFallbackLocal", model.DisplayName)); return true; }
-            if (MarsVoice.Available) { Stream(MarsVoice.Engine, arg, Loc.T("Voice_WindowsFallbackMars")); return true; }
             return false;
         }
     }

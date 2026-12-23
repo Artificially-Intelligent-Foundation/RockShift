@@ -1,6 +1,6 @@
 # Builds the Windows release: the app, the native helper, a pinned Node runtime and the service, staged in the
-# layout the installed app expects, then OpenSkydive-Setup-<version>.exe (Inno Setup) and the same file as
-# OpenSkydive-Setup.exe. Every exe is signed first when signing is configured (sign.ps1); the result says so.
+# layout the installed app expects, then RockShift-Setup-<version>.exe (Inno Setup) and the same file as
+# RockShift-Setup.exe. Every exe is signed first when signing is configured (sign.ps1); the result says so.
 #   .\app-win\package.ps1 -Version 0.1.1 [-OutDir <dir>] [-RequireSigning]
 # Layout under %LOCALAPPDATA%\Programs\OpenSkydive:
 #   OpenSkydive.exe (+ .NET and Windows App SDK files)   app-win, self-contained
@@ -119,8 +119,8 @@ if ($signing) {
 }
 & $iscc @isccArgs (Join-Path $appWin "installer\OpenSkydive.iss")
 Check-Exit "ISCC"
-$setup = Join-Path $OutDir "OpenSkydive-Setup-$Version.exe"
-$stable = Join-Path $OutDir "OpenSkydive-Setup.exe"
+$setup = Join-Path $OutDir "RockShift-Setup-$Version.exe"
+$stable = Join-Path $OutDir "RockShift-Setup.exe"
 Copy-Item $setup $stable -Force
 
 $signedAll = $signing -and ((Get-AuthenticodeSignature $setup).Status -eq "Valid")

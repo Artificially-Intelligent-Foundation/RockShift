@@ -53,7 +53,7 @@ final class LiveAudioInput: StreamingRecognizer, @unchecked Sendable {
         self.onError = onError
         var url = URLComponents(string: "ws://127.0.0.1:\(port)/agent/audio")!
         if pushToTalk { url.queryItems = [URLQueryItem(name: "ptt", value: "1")] }
-        task = URLSession.shared.webSocketTask(with: url.url!)
+        task = ControlBroker.session.webSocketTask(with: url.url!)
         task.resume()
         if let context, let data = try? JSONSerialization.data(withJSONObject: ["type": "context", "context": context]),
            let text = String(data: data, encoding: .utf8) {

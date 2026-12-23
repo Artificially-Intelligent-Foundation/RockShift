@@ -65,7 +65,7 @@ struct PermissionDemo: View {
                 listRow(icon: Color(hex: 0x9aa4b5), name: nil, on: 0)
                 if added > 0 {
                     Divider()
-                    listRow(icon: nil, name: "OpenSkydive", on: on * reset)
+                    listRow(icon: nil, name: "RockShift", on: on * reset)
                         .opacity(added)
                         .background(Onb.ember.opacity(0.12 * (1 - ramp(t, 4.4, 5.4)) * added))
                 }
@@ -101,7 +101,7 @@ struct PermissionDemo: View {
     /// The drag helper as it docks under System Settings: what to do, and the tile to drag.
     private var helperPanel: some View {
         HStack(spacing: 10) {
-            Text("Drop **OpenSkydive** onto the list above, then switch it on")
+            Text("Drop **RockShift** onto the list above, then switch it on")
                 .font(.system(size: 10)).foregroundStyle(.white.opacity(0.85))
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
@@ -126,7 +126,7 @@ private struct DemoTile: View {
     var body: some View {
         HStack(spacing: 5) {
             BrandBadge(size: 18)
-            Text(verbatim: "OpenSkydive").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
+            Text(verbatim: "RockShift").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
         }
         .padding(.horizontal, 7)
         .frame(height: 28)

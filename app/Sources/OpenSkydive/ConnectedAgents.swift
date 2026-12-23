@@ -29,7 +29,7 @@ enum ConnectedAgents {
     static func parse(_ text: String) -> [AgentUsage] {
         var byClient: [String: AgentUsage] = [:]
         var builtInRuns: [String: Bool] = [:] // run id -> finished ok
-        var builtIn = AgentUsage(client: String(ui: "OpenSkydive command bar (built-in agent)"))
+        var builtIn = AgentUsage(client: String(ui: "RockShift command bar (built-in agent)"))
         for line in text.split(separator: "\n") {
             let s = String(line)
             let f = line.split(separator: " ", maxSplits: 6).map(String.init)

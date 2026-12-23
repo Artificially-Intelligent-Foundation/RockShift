@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Prints the appdmg specification for the OpenSkydive disk image: the app on the left, the Applications link on the
-// right, over design/dmg/background.png (appdmg adds background@2x.png beside it as a Retina TIFF), toolbar hidden.
+// Prints the appdmg specification for the RockShift disk image: the app on the left, the Applications link on the
+// right, over design/dmg/rockshift-background.png (appdmg adds rockshift-background@2x.png beside it as a Retina TIFF), toolbar hidden.
 //
 //   node app/dmg-spec.js <path to OpenSkydive.app>
 import { dirname, join, resolve } from 'node:path';
@@ -16,9 +16,9 @@ if (!app) {
 const appPath = resolve(app);
 
 console.log(JSON.stringify({
-  title: 'OpenSkydive',
+  title: 'RockShift',
   icon: join(appPath, 'Contents/Resources/AppIcon.icns'),
-  background: join(root, 'design/dmg/background.png'),
+  background: join(root, 'design/dmg/rockshift-background.png'),
   'icon-size': DMG.iconSize,
   format: 'UDZO',
   window: { position: DMG.position, size: { width: DMG.width, height: DMG.height } },

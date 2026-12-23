@@ -4,14 +4,14 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="AppTitle" xml:space="preserve"><value>OpenSkydive</value></data>
+  <data name="AppTitle" xml:space="preserve"><value>RockShift</value></data>
   <data name="Menu_OpenCommandBar" xml:space="preserve"><value>Open Command Bar  ({0})</value></data>
   <data name="Menu_Stop" xml:space="preserve"><value>Stop  ({0})</value></data>
   <data name="Menu_Requirements" xml:space="preserve"><value>Requirements…</value></data>
   <data name="Menu_WhatsNew" xml:space="preserve"><value>What's New</value></data>
   <data name="Menu_Settings" xml:space="preserve"><value>Settings…</value></data>
   <data name="Menu_ContactSupport" xml:space="preserve"><value>Contact Support…</value></data>
-  <data name="Menu_Quit" xml:space="preserve"><value>Quit OpenSkydive</value></data>
+  <data name="Menu_Quit" xml:space="preserve"><value>Quit RockShift</value></data>
   <data name="Service_Summary" xml:space="preserve"><value>Service: {0}</value></data>
   <data name="Service_Probing" xml:space="preserve"><value>checking service…</value></data>
   <data name="Service_ProbingPort" xml:space="preserve"><value>looking for it on port {0}…</value></data>
@@ -34,7 +34,7 @@
   <data name="Service_OpenLog" xml:space="preserve"><value>Open log folder</value></data>
   <data name="Service_OwnedNote" xml:space="preserve"><value>The app hosts this service and stops it when you quit.</value></data>
   <data name="Service_ExternalNote" xml:space="preserve"><value>Another process runs this service; restart it there to apply changes.</value></data>
-  <data name="Settings_Title" xml:space="preserve"><value>OpenSkydive Settings</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>RockShift Settings</value></data>
   <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>Search</value></data>
   <data name="Pane_Account" xml:space="preserve"><value>Account</value></data>
   <data name="Pane_Account_Summary" xml:space="preserve"><value>Optional: hosted models, plans, sending logs to support and long-term memory across PCs.</value></data>
@@ -42,9 +42,9 @@
   <data name="Sidebar_Starting" xml:space="preserve"><value>Service starting…</value></data>
   <data name="Sidebar_Running" xml:space="preserve"><value>Service running</value></data>
   <data name="Sidebar_Stopped" xml:space="preserve"><value>Service stopped</value></data>
-  <data name="WhatsNew_Subtitle" xml:space="preserve"><value>What we changed in OpenSkydive, newest first.</value></data>
+  <data name="WhatsNew_Subtitle" xml:space="preserve"><value>What we changed in RockShift, newest first.</value></data>
   <data name="Pane_General" xml:space="preserve"><value>General</value></data>
-  <data name="Pane_General_Summary" xml:space="preserve"><value>How OpenSkydive appears on your PC and how it behaves while it controls apps.</value></data>
+  <data name="Pane_General_Summary" xml:space="preserve"><value>How RockShift appears on your PC and how it behaves while it controls apps.</value></data>
   <data name="Pane_Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
   <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>The keys that open the command bar, start voice input and stop a running task.</value></data>
   <data name="Pane_Voice" xml:space="preserve"><value>Voice</value></data>
@@ -52,18 +52,18 @@
   <data name="Pane_Model" xml:space="preserve"><value>Model</value></data>
   <data name="Pane_Model_Summary" xml:space="preserve"><value>The models that see the screen and plan each step, how the agent decides and what it remembers.</value></data>
   <data name="Pane_Agents" xml:space="preserve"><value>Connected Agents</value></data>
-  <data name="Pane_Agents_Summary" xml:space="preserve"><value>The Windows command bar decider (Antigravity) and agents calling this PC's OpenSkydive service over MCP.</value></data>
+  <data name="Pane_Agents_Summary" xml:space="preserve"><value>The Windows command bar decider (Antigravity) and agents calling this PC's RockShift service over MCP.</value></data>
   <data name="Pane_Service" xml:space="preserve"><value>Service</value></data>
   <data name="Pane_Service_Summary" xml:space="preserve"><value>The local service that does the work: its status, endpoint, version and log.</value></data>
   <data name="Pane_Requirements" xml:space="preserve"><value>Permissions</value></data>
-  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>The Windows runtime checks OpenSkydive needs to see and control apps for you.</value></data>
+  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>The Windows runtime checks RockShift needs to see and control apps for you.</value></data>
   <data name="Pane_Support" xml:space="preserve"><value>Contact Support</value></data>
   <data name="General_AppSection" xml:space="preserve"><value>App</value></data>
-  <data name="General_StartAtLogin" xml:space="preserve"><value>Start OpenSkydive at sign-in</value></data>
+  <data name="General_StartAtLogin" xml:space="preserve"><value>Start RockShift at sign-in</value></data>
   <data name="General_StartAtLoginDetail" xml:space="preserve"><value>Opt-in user startup entry; runs quietly in the system tray.</value></data>
   <data name="General_Language" xml:space="preserve"><value>Interface language</value></data>
   <data name="General_LanguageNote" xml:space="preserve"><value>Follows Windows display language unless overridden here.</value></data>
-  <data name="General_LanguageRelaunch" xml:space="preserve"><value>Saved. Relaunch OpenSkydive to apply the new language.</value></data>
+  <data name="General_LanguageRelaunch" xml:space="preserve"><value>Saved. Relaunch RockShift to apply the new language.</value></data>
   <data name="Lang_System" xml:space="preserve"><value>System default</value></data>
   <data name="General_BehaviorSection" xml:space="preserve"><value>While it works</value></data>
   <data name="General_BarSize" xml:space="preserve"><value>Command bar size</value></data>
@@ -81,7 +81,7 @@
   <data name="General_MouseSpeedNote" xml:space="preserve"><value>Reserved: today every click happens in the background and the pointer never moves.</value></data>
   <data name="General_HelpSection" xml:space="preserve"><value>Help</value></data>
   <data name="General_HelpPrompt" xml:space="preserve"><value>Questions or problems?</value></data>
-  <data name="General_HelpDetail" xml:space="preserve"><value>Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a visitor.</value></data>
+  <data name="General_HelpDetail" xml:space="preserve"><value>Chat with the RockShift team. Signed in, support sees your account; otherwise you chat as a visitor.</value></data>
   <data name="Shortcuts_Section" xml:space="preserve"><value>Shortcuts</value></data>
   <data name="Shortcuts_Launcher" xml:space="preserve"><value>Open or close the command bar</value></data>
   <data name="Shortcuts_Stop" xml:space="preserve"><value>Stop the current task</value></data>
@@ -128,7 +128,7 @@
   <data name="Agents_NotInstalled" xml:space="preserve"><value>Not found</value></data>
   <data name="Agents_McpSection" xml:space="preserve"><value>MCP clients</value></data>
   <data name="Agents_Empty" xml:space="preserve"><value>No agent has called the service yet.</value></data>
-  <data name="Agents_BuiltIn" xml:space="preserve"><value>OpenSkydive command bar (built-in agent)</value></data>
+  <data name="Agents_BuiltIn" xml:space="preserve"><value>RockShift command bar (built-in agent)</value></data>
   <data name="Agents_Unnamed" xml:space="preserve"><value>Unnamed MCP client</value></data>
   <data name="Agents_Runs" xml:space="preserve"><value>{0} runs</value></data>
   <data name="Agents_Calls" xml:space="preserve"><value>{0} calls</value></data>
@@ -137,7 +137,7 @@
   <data name="Requirements_Checking" xml:space="preserve"><value>Checking Windows environment…</value></data>
   <data name="Req_Helper" xml:space="preserve"><value>Native helper (openskydive-native.exe)</value></data>
   <data name="Req_HelperAnswering" xml:space="preserve"><value>Found and answering on named pipe</value></data>
-  <data name="Req_HelperMissing" xml:space="preserve"><value>Not found next to the service or in %LOCALAPPDATA%\Programs\OpenSkydive</value></data>
+  <data name="Req_HelperMissing" xml:space="preserve"><value>Not found next to the service or in %LOCALAPPDATA%\Programs\RockShift</value></data>
   <data name="Req_Session" xml:space="preserve"><value>Interactive desktop session</value></data>
   <data name="Req_SessionOk" xml:space="preserve"><value>Active desktop session {0}</value></data>
   <data name="Req_SessionFail" xml:space="preserve"><value>Non-interactive session (Session 0); launch from the signed-in desktop</value></data>
@@ -149,22 +149,22 @@
   <data name="Req_AntigravityMissing" xml:space="preserve"><value>Optional: install agy to use Antigravity as the command bar decider</value></data>
   <data name="Requirements_Recheck" xml:space="preserve"><value>Re-check</value></data>
   <data name="Requirements_ReviewOnboarding" xml:space="preserve"><value>Open welcome guide…</value></data>
-  <data name="Requirements_NoTccNote" xml:space="preserve"><value>Windows needs no per-app accessibility or screen recording grants. Keep OpenSkydive running in your signed-in desktop session at normal integrity.</value></data>
+  <data name="Requirements_NoTccNote" xml:space="preserve"><value>Windows needs no per-app accessibility or screen recording grants. Keep RockShift running in your signed-in desktop session at normal integrity.</value></data>
   <data name="Status_Ready" xml:space="preserve"><value>Ready</value></data>
   <data name="Status_Check" xml:space="preserve"><value>Check</value></data>
-  <data name="Onboarding_Title" xml:space="preserve"><value>Welcome to OpenSkydive</value></data>
+  <data name="Onboarding_Title" xml:space="preserve"><value>Welcome to RockShift</value></data>
   <data name="Onb_WelcomeTitle" xml:space="preserve"><value>Hand it the busywork</value></data>
-  <data name="Onb_WelcomeSubtitle" xml:space="preserve"><value>Say or type a task. OpenSkydive does it in the apps you already use, while you keep working.</value></data>
+  <data name="Onb_WelcomeSubtitle" xml:space="preserve"><value>Say or type a task. RockShift does it in the apps you already use, while you keep working.</value></data>
   <data name="Onb_Feature1" xml:space="preserve"><value>Ask in your own words, by voice or by typing</value></data>
   <data name="Onb_Feature2" xml:space="preserve"><value>Works in apps behind your windows</value></data>
   <data name="Onb_Feature3" xml:space="preserve"><value>Your pointer and keyboard stay yours</value></data>
-  <data name="Onb_DemoBarPrompt" xml:space="preserve"><value>Ask OpenSkydive…</value></data>
+  <data name="Onb_DemoBarPrompt" xml:space="preserve"><value>Ask RockShift…</value></data>
   <data name="Onb_DemoTask" xml:space="preserve"><value>Add oat milk, lemons and basil to my groceries</value></data>
   <data name="Onb_DemoStatus" xml:space="preserve"><value>Background automation keeps your cursor and active window undisturbed.</value></data>
   <data name="Onb_Next" xml:space="preserve"><value>Next</value></data>
-  <data name="Onb_GiveHand" xml:space="preserve"><value>Give OpenSkydive a hand</value></data>
+  <data name="Onb_GiveHand" xml:space="preserve"><value>Give RockShift a hand</value></data>
   <data name="Onb_ReqTitle" xml:space="preserve"><value>Ready on Windows</value></data>
-  <data name="Onb_ReqSubtitle" xml:space="preserve"><value>No privacy prompts needed. OpenSkydive verifies its native helper, interactive desktop session and normal integrity.</value></data>
+  <data name="Onb_ReqSubtitle" xml:space="preserve"><value>No privacy prompts needed. RockShift verifies its native helper, interactive desktop session and normal integrity.</value></data>
   <data name="Onb_Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="Onb_SetUpLater" xml:space="preserve"><value>Set up later</value></data>
   <data name="Onb_ShortcutsTitle" xml:space="preserve"><value>Call it from anywhere</value></data>
@@ -172,12 +172,12 @@
   <data name="Onb_KeyOpen" xml:space="preserve"><value>Open or close the command bar from any app</value></data>
   <data name="Onb_KeyVoice" xml:space="preserve"><value>Tap to talk and tap again to send, or hold it while you speak</value></data>
   <data name="Onb_KeyStop" xml:space="preserve"><value>Stop a running task at once</value></data>
-  <data name="Onb_StartUsing" xml:space="preserve"><value>Start using OpenSkydive</value></data>
+  <data name="Onb_StartUsing" xml:space="preserve"><value>Start using RockShift</value></data>
   <data name="WhatsNew_Title" xml:space="preserve"><value>What's New</value></data>
   <data name="WhatsNew_New" xml:space="preserve"><value>New</value></data>
   <data name="WhatsNew_Improved" xml:space="preserve"><value>Improved</value></data>
   <data name="WhatsNew_Fixed" xml:space="preserve"><value>Fixed</value></data>
-  <data name="Support_Title" xml:space="preserve"><value>OpenSkydive Support</value></data>
+  <data name="Support_Title" xml:space="preserve"><value>RockShift Support</value></data>
   <data name="Support_Loading" xml:space="preserve"><value>Connecting to support…</value></data>
   <data name="Support_SignedIn" xml:space="preserve"><value>Signed-in account</value></data>
   <data name="Support_Visitor" xml:space="preserve"><value>Visitor</value></data>
@@ -206,10 +206,10 @@
   <data name="Update_VerifyingTitle" xml:space="preserve"><value>Verifying Update…</value></data>
   <data name="Update_InstallingTitle" xml:space="preserve"><value>Installing Update…</value></data>
   <data name="Update_FailedTitle" xml:space="preserve"><value>Update Failed</value></data>
-  <data name="Update_ReadyDetail" xml:space="preserve"><value>OpenSkydive v{0} is ready to install.</value></data>
-  <data name="Update_AvailableDetail" xml:space="preserve"><value>OpenSkydive v{0} is available.</value></data>
+  <data name="Update_ReadyDetail" xml:space="preserve"><value>RockShift v{0} is ready to install.</value></data>
+  <data name="Update_AvailableDetail" xml:space="preserve"><value>RockShift v{0} is available.</value></data>
   <data name="Update_DownloadingDetail" xml:space="preserve"><value>Downloading v{0} ({1}%)…</value></data>
-  <data name="Update_VerifyingDetail" xml:space="preserve"><value>Verifying OpenSkydive v{0}…</value></data>
+  <data name="Update_VerifyingDetail" xml:space="preserve"><value>Verifying RockShift v{0}…</value></data>
   <data name="Update_RestartingDetail" xml:space="preserve"><value>Restarting into v{0}…</value></data>
   <data name="Update_Later" xml:space="preserve"><value>Later</value></data>
   <data name="Update_InstallAndRestart" xml:space="preserve"><value>Update &amp; Restart</value></data>
@@ -220,11 +220,11 @@
   <data name="Update_ChecksumFailed" xml:space="preserve"><value>The downloaded installer failed checksum verification.</value></data>
   <data name="Update_Blocked" xml:space="preserve"><value>Windows blocked the installer. Download it from the release page instead.</value></data>
   <data name="Update_InstallFailed" xml:space="preserve"><value>Could not install the update.</value></data>
-  <data name="Update_UpToDate" xml:space="preserve"><value>OpenSkydive is up to date</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>RockShift is up to date</value></data>
   <data name="Update_UpToDateDetail" xml:space="preserve"><value>Version {0} is the newest release.</value></data>
   <data name="Update_Failed" xml:space="preserve"><value>Could not check for updates</value></data>
   <data name="Update_FailedDetail" xml:space="preserve"><value>Check your connection and try again.</value></data>
-  <data name="Bar_Placeholder" xml:space="preserve"><value>Tell OpenSkydive what to do</value></data>
+  <data name="Bar_Placeholder" xml:space="preserve"><value>Tell RockShift what to do</value></data>
   <data name="Bar_Ears" xml:space="preserve"><value>I'm all ears…</value></data>
   <data name="Bar_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Bar_CaptionSteer" xml:space="preserve"><value>Steering the running task</value></data>
@@ -274,10 +274,10 @@
   <data name="Voice_ListeningDoubao" xml:space="preserve"><value>Listening · Doubao (Volcengine)</value></data>
   <data name="Voice_ListeningIn" xml:space="preserve"><value>Listening in {0} · on this PC</value></data>
   <data name="Voice_FallbackWindows" xml:space="preserve"><value>{0} isn't ready · listening in {1} with Windows speech</value></data>
-  <data name="Voice_MicDenied" xml:space="preserve"><value>OpenSkydive cannot use the microphone: in Windows Settings › Privacy &amp; security › Microphone, turn on Microphone access and Let desktop apps access your microphone</value></data>
+  <data name="Voice_MicDenied" xml:space="preserve"><value>RockShift cannot use the microphone: in Windows Settings › Privacy &amp; security › Microphone, turn on Microphone access and Let desktop apps access your microphone</value></data>
   <data name="Voice_NoMic" xml:space="preserve"><value>No microphone found: connect or enable a microphone, then pick it in Windows Settings › System › Sound › Input</value></data>
-  <data name="Voice_OnlineSpeechOffLocal" xml:space="preserve"><value>Windows speech needs Online speech recognition: turn it on in Settings › Privacy &amp; security › Speech, or download X-ASR in OpenSkydive Settings › Voice to work offline</value></data>
-  <data name="Voice_NoRecognizer" xml:space="preserve"><value>Windows has no speech recognition for {0}: download the X-ASR local model in OpenSkydive Settings › Voice (offline, nothing else to install), or add Speech recognition for {0} in Windows Settings › Time &amp; language › Language &amp; region</value></data>
+  <data name="Voice_OnlineSpeechOffLocal" xml:space="preserve"><value>Windows speech needs Online speech recognition: turn it on in Settings › Privacy &amp; security › Speech, or download X-ASR in RockShift Settings › Voice to work offline</value></data>
+  <data name="Voice_NoRecognizer" xml:space="preserve"><value>Windows has no speech recognition for {0}: download the X-ASR local model in RockShift Settings › Voice (offline, nothing else to install), or add Speech recognition for {0} in Windows Settings › Time &amp; language › Language &amp; region</value></data>
   <data name="Voice_WindowsFallbackLocal" xml:space="preserve"><value>Windows speech is unavailable · listening with {0}</value></data>
   <data name="Voice_WindowsFallbackMars" xml:space="preserve"><value>Windows speech is unavailable · listening with Mars Voice</value></data>
   <data name="Voice_ListeningOffline" xml:space="preserve"><value>Listening offline in {0} · for better accuracy, download X-ASR in Settings › Voice</value></data>
@@ -361,7 +361,7 @@
   <data name="Voice_LocalError" xml:space="preserve"><value>Local voice model: {0}</value></data>
   <data name="Voice_ServiceTooOld" xml:space="preserve"><value>The running service has no local voice models yet. Restart it in Settings &gt; Service.</value></data>
   <data name="Voice_ServiceRefused" xml:space="preserve"><value>The service refused the request</value></data>
-  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>The OpenSkydive service is not reachable</value></data>
+  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>The RockShift service is not reachable</value></data>
   <data name="Voice_ModelsTitle" xml:space="preserve"><value>Voice models</value></data>
   <data name="Voice_ModelsNote" xml:space="preserve"><value>Pick the model that hears you. Local models stay on this computer; online models send audio to their provider.</value></data>
   <data name="Voice_ModelsOnlineNote" xml:space="preserve"><value>Online models run in the provider's cloud: strong accuracy, but they need the network and send your audio there.</value></data>
@@ -434,11 +434,11 @@
   <data name="Voice_ChoosePlan" xml:space="preserve"><value>Choose a plan</value></data>
   <data name="Voice_ListeningMars" xml:space="preserve"><value>Listening · Mars Voice · cloud</value></data>
   <data name="Voice_MarsBadge" xml:space="preserve"><value>Included with your plan</value></data>
-  <data name="Voice_MarsDetail" xml:space="preserve"><value>OpenSkydive's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the OpenSkydive account server; it uses your plan's credits.</value></data>
+  <data name="Voice_MarsDetail" xml:space="preserve"><value>RockShift's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the RockShift account server; it uses your plan's credits.</value></data>
   <data name="Voice_PrefixedError" xml:space="preserve"><value>{0}: {1}</value></data>
-  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>Sign in to OpenSkydive to use Mars Voice</value></data>
-  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>Sign in to OpenSkydive again to use Mars Voice</value></data>
-  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars Voice needs an OpenSkydive plan</value></data>
+  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>Sign in to RockShift to use Mars Voice</value></data>
+  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>Sign in to RockShift again to use Mars Voice</value></data>
+  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars Voice needs an RockShift plan</value></data>
   <data name="Rt_Thismonthscreditsareusedup" xml:space="preserve"><value>This month's credits are used up</value></data>
   <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars Voice is unavailable right now</value></data>
   <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>Mars Voice could not be reached</value></data>
@@ -447,7 +447,7 @@
   <data name="Account_Waiting" xml:space="preserve"><value>Waiting for the browser…</value></data>
   <data name="Account_SignInWebsite" xml:space="preserve"><value>Sign in with the website</value></data>
   <data name="Account_SeePlans" xml:space="preserve"><value>See plans</value></data>
-  <data name="Account_TokenNote" xml:space="preserve"><value>Uses your MarsDataAI account. OpenSkydive keeps only a device token, which signing out revokes.</value></data>
+  <data name="Account_TokenNote" xml:space="preserve"><value>Uses your MarsDataAI account. RockShift keeps only a device token, which signing out revokes.</value></data>
   <data name="Account_Section" xml:space="preserve"><value>Account</value></data>
   <data name="Account_SignedInAs" xml:space="preserve"><value>Signed in as</value></data>
   <data name="Account_Plan" xml:space="preserve"><value>Plan</value></data>
@@ -459,7 +459,7 @@
   <data name="Account_Refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="Account_SignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="Account_UseHosted" xml:space="preserve"><value>Use the hosted model for the agent</value></data>
-  <data name="Account_UseHostedNote" xml:space="preserve"><value>On: tasks run on OpenSkydive's hosted model and count against your plan. Off: the planner set in Model is used.</value></data>
+  <data name="Account_UseHostedNote" xml:space="preserve"><value>On: tasks run on RockShift's hosted model and count against your plan. Off: the planner set in Model is used.</value></data>
   <data name="Account_Troubleshooting" xml:space="preserve"><value>Troubleshooting</value></data>
   <data name="Account_UserId" xml:space="preserve"><value>User ID</value></data>
   <data name="Account_Copy" xml:space="preserve"><value>Copy</value></data>
@@ -467,7 +467,7 @@
   <data name="Account_UsageLog" xml:space="preserve"><value>Share usage log</value></data>
   <data name="Account_SendLogsEllipsis" xml:space="preserve"><value>Send logs to support…</value></data>
   <data name="Account_SendLogs" xml:space="preserve"><value>Send logs to support</value></data>
-  <data name="Account_TroubleshootingNote" xml:space="preserve"><value>Give support your User ID to have a problem looked at. The usage log records which kind of action ran on which app and whether it worked; it never sends what you type or say, what is on screen, or any file.</value></data>
+  <data name="Account_TroubleshootingNote" xml:space="preserve"><value>Usage logs include action types, app names, and whether actions succeeded.</value></data>
   <data name="Account_PlanWord" xml:space="preserve"><value>plan</value></data>
   <data name="Account_NoPlan" xml:space="preserve"><value>No plan</value></data>
   <data name="Account_FreeTrial" xml:space="preserve"><value>Free trial</value></data>
@@ -480,7 +480,7 @@
   <data name="Account_ChoosePaymentMethod" xml:space="preserve"><value>Choose a payment method</value></data>
   <data name="Account_WeChatPay" xml:space="preserve"><value>WeChat Pay</value></data>
   <data name="Account_Alipay" xml:space="preserve"><value>Alipay</value></data>
-  <data name="Account_LogsIntro" xml:space="preserve"><value>These files go to OpenSkydive support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent.</value></data>
+  <data name="Account_LogsIntro" xml:space="preserve"><value>These files go to RockShift support so they can find what went wrong. Keys and tokens are removed first; screenshots and screen contents are never sent.</value></data>
   <data name="Account_LogsNote" xml:space="preserve"><value>What happened? (optional)</value></data>
   <data name="Account_Send" xml:space="preserve"><value>Send</value></data>
   <data name="Account_Sending" xml:space="preserve"><value>Sending…</value></data>
@@ -506,7 +506,7 @@
   <data name="Model_LiveKey" xml:space="preserve"><value>Gemini API key</value></data>
   <data name="Model_LiveModel" xml:space="preserve"><value>Live model</value></data>
   <data name="Model_LiveNeedsKey" xml:space="preserve"><value>Paste a Gemini API key to use live video.</value></data>
-  <data name="Model_LiveNote" xml:space="preserve"><value>The built-in agent plans with Gemini Live and sees the window it works on as video, at most 1 frame per second. Google bills every frame to your key, signed in or not. Use Save and restart service to apply.</value></data>
+  <data name="Model_LiveNote" xml:space="preserve"><value>Sends video to Google. Usage charges apply.</value></data>
   <data name="Model_LiveCloud" xml:space="preserve"><value>Cloud</value></data>
   <data name="Model_LiveNeedsPlan" xml:space="preserve"><value>Sign in with a plan that includes Mars-Live to use it.</value></data>
   <data name="Model_LiveNoteHosted" xml:space="preserve"><value>The built-in agent plans with Mars-Live 1.0 and sees the window it works on as video, at most 1 frame per second. It uses your plan's credits; no API key is needed. Use Save and restart service to apply.</value></data>
@@ -515,7 +515,7 @@
   <data name="Model_LiveServiceDoubao" xml:space="preserve"><value>Doubao Seed-Realtime (Volcengine)</value></data>
   <data name="Model_LiveKeyDoubao" xml:space="preserve"><value>Doubao speech API key</value></data>
   <data name="Model_LiveNeedsKeyDoubao" xml:space="preserve"><value>Paste a Doubao speech API key to use live video.</value></data>
-  <data name="Model_LiveNoteDoubao" xml:space="preserve"><value>The built-in agent plans with Doubao Seed-Realtime and sees the window it works on as video, at most 2 frames per second. Volcengine bills vision and voice minutes to your key, signed in or not; its project needs Real-time audio and video calls turned on in the Doubao speech console. Use Save and restart service to apply.</value></data>
+  <data name="Model_LiveNoteDoubao" xml:space="preserve"><value>Sends video to Volcengine. Usage charges apply. Enable real-time audio and video calls in your Volcengine project.</value></data>
   <data name="Account_Ends" xml:space="preserve"><value>{0}, ends {1}</value></data>
   <data name="Account_TrialGift" xml:space="preserve"><value>New accounts get 2,000 free credits for the hosted models, for 30 days. No payment needed.</value></data>
   <data name="Account_SignInTrial" xml:space="preserve"><value>Sign in and start free trial</value></data>
@@ -530,7 +530,7 @@
   <data name="Account_PlanCredits" xml:space="preserve"><value>{0} credits</value></data>
   <data name="Account_AddsOnly" xml:space="preserve"><value>Adds only {0} credits to the {1} you have.</value></data>
   <data name="Account_Adds" xml:space="preserve"><value>Adds {0} credits to the {1} you have.</value></data>
-  <data name="Notice_Title" xml:space="preserve"><value>Message from OpenSkydive</value></data>
+  <data name="Notice_Title" xml:space="preserve"><value>Message from RockShift</value></data>
   <data name="Notice_Later" xml:space="preserve"><value>Later</value></data>
   <data name="Notice_Support" xml:space="preserve"><value>Chat with support</value></data>
   <data name="Notice_OK" xml:space="preserve"><value>OK</value></data>
@@ -560,18 +560,18 @@
   <data name="Onb_SetupAllReadyNote" xml:space="preserve"><value>Microphone and Windows helper are ready. You can try your first voice command next.</value></data>
   <data name="Onb_SetupMicNeededTitle" xml:space="preserve"><value>Microphone needs attention</value></data>
   <data name="Onb_SetupFixNeededTitle" xml:space="preserve"><value>Setup check needed</value></data>
-  <data name="Onb_SetupFixNeededNote" xml:space="preserve"><value>Fix the highlighted item so OpenSkydive can control Windows apps without wasting credits.</value></data>
+  <data name="Onb_SetupFixNeededNote" xml:space="preserve"><value>Fix the highlighted item so RockShift can control Windows apps without wasting credits.</value></data>
   <data name="Req_Microphone" xml:space="preserve"><value>Microphone access</value></data>
   <data name="Req_MicReady" xml:space="preserve"><value>Microphone detected and allowed</value></data>
   <data name="Req_MicPrivacyOff" xml:space="preserve"><value>Blocked in Windows Privacy settings. Enable microphone access for desktop apps.</value></data>
   <data name="Req_MicNoDevice" xml:space="preserve"><value>No microphone detected. Connect one for voice, or continue to type tasks.</value></data>
   <data name="Req_OpenMicSettings" xml:space="preserve"><value>Open Mic Settings</value></data>
   <data name="Onb_VoiceTitle" xml:space="preserve"><value>Try your first voice task</value></data>
-  <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>Click the mic button below — or press {0} anywhere — speak one sentence, and watch OpenSkydive do it.</value></data>
+  <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>Click the mic button below — or press {0} anywhere — speak one sentence, and watch RockShift do it.</value></data>
   <data name="Onb_VoiceTryPrompts" xml:space="preserve"><value>Guaranteed Windows examples — speak one or click Try:</value></data>
   <data name="Onb_Prompt1" xml:space="preserve"><value>Open Calculator and compute 128 times 36</value></data>
   <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows Calculator</value></data>
-  <data name="Onb_Prompt2" xml:space="preserve"><value>Open Notepad and type Hello OpenSkydive</value></data>
+  <data name="Onb_Prompt2" xml:space="preserve"><value>Open Notepad and type Hello RockShift</value></data>
   <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows Notepad</value></data>
   <data name="Onb_Prompt3" xml:space="preserve"><value>Open Settings and check the current system version</value></data>
   <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows Settings</value></data>
@@ -599,7 +599,7 @@
   <data name="Onb_VoiceSkip" xml:space="preserve"><value>Skip demo</value></data>
   <data name="Onb_AdvancedMcpLink" xml:space="preserve"><value>Advanced: Connect your own MCP agent (Claude Code, Codex, Antigravity) ›</value></data>
   <data name="Bar_CheckSetup" xml:space="preserve"><value>Check setup</value></data>
-  <data name="Agent_NotReady" xml:space="preserve"><value>OpenSkydive's Windows helper is not ready. Open Setup to fix it before running tasks.</value></data>
+  <data name="Agent_NotReady" xml:space="preserve"><value>RockShift's Windows helper is not ready. Open Setup to fix it before running tasks.</value></data>
   <data name="Onb_VoiceNoMicDetail" xml:space="preserve"><value>Type a task above, or click Try next to any example. Nothing runs until you start.</value></data>
   <data name="Onb_VoiceTypePlaceholder" xml:space="preserve"><value>Type a task, e.g. Open Calculator…</value></data>
   <data name="Credits_Plans" xml:space="preserve"><value>Plans</value></data>
@@ -613,11 +613,11 @@
   <data name="Credits_Left" xml:space="preserve"><value>{0}% of credits left</value></data>
   <data name="Relay_Title" xml:space="preserve"><value>Relays and custom APIs</value></data>
   <data name="Relay_Intro" xml:space="preserve"><value>Use a relay (中转站) or any OpenAI- or Anthropic-format API: its base URL, your key and a model. Switch between them here, or ask any connected agent to do it. A Geek edition feature: you deploy and connect it yourself.</value></data>
-  <data name="Relay_NoService" xml:space="preserve"><value>Start the OpenSkydive service to manage relays here.</value></data>
+  <data name="Relay_NoService" xml:space="preserve"><value>Start the RockShift service to manage relays here.</value></data>
   <data name="Relay_Empty" xml:space="preserve"><value>No relay yet. Add one with its base URL, API key and model, or let an agent set it up.</value></data>
   <data name="Relay_Add" xml:space="preserve"><value>Add a relay</value></data>
   <data name="Relay_AgentSetup" xml:space="preserve"><value>Let an agent set it up</value></data>
-  <data name="Relay_AgentIntro" xml:space="preserve"><value>Paste this into Claude Code, Codex or any agent connected to OpenSkydive, with your relay's details in place of &lt;BASE_URL&gt;, &lt;API_KEY&gt; and &lt;MODEL&gt;. The agent adds the relay, tests it and switches to it.</value></data>
+  <data name="Relay_AgentIntro" xml:space="preserve"><value>Paste this into Claude Code, Codex or any agent connected to RockShift, with your relay's details in place of &lt;BASE_URL&gt;, &lt;API_KEY&gt; and &lt;MODEL&gt;. The agent adds the relay, tests it and switches to it.</value></data>
   <data name="Relay_CopyPrompt" xml:space="preserve"><value>Copy prompt</value></data>
   <data name="Relay_Copied" xml:space="preserve"><value>Copied</value></data>
   <data name="Relay_InUse" xml:space="preserve"><value>In use</value></data>
@@ -635,7 +635,7 @@
   <data name="Relay_Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Relay_Use" xml:space="preserve"><value>Use</value></data>
   <data name="Relay_Remove" xml:space="preserve"><value>Remove</value></data>
-  <data name="Relay_NoAnswer" xml:space="preserve"><value>The OpenSkydive service did not answer.</value></data>
+  <data name="Relay_NoAnswer" xml:space="preserve"><value>The RockShift service did not answer.</value></data>
   <data name="Relay_NotListed" xml:space="preserve"><value>This relay does not list {0}. It lists: {1}</value></data>
   <data name="Relay_EditTitle" xml:space="preserve"><value>Edit {0}</value></data>
   <data name="Relay_SheetIntro" xml:space="preserve"><value>Any OpenAI- or Anthropic-format API: a relay (中转站), a gateway or your own server.</value></data>
@@ -653,13 +653,13 @@
   <data name="Relay_Coordinates" xml:space="preserve"><value>Coordinates</value></data>
   <data name="Relay_Fallback" xml:space="preserve"><value>If it fails, use</value></data>
   <data name="Relay_FallbackNone" xml:space="preserve"><value>Nothing else</value></data>
-  <data name="Relay_KeyNote" xml:space="preserve"><value>The key is kept on this PC for OpenSkydive only, never in config.json or a log. Coordinates: pixels suits most hosted models; Qwen models answer in norm1000.</value></data>
+  <data name="Relay_KeyNote" xml:space="preserve"><value>The key is kept on this PC for RockShift only, never in config.json or a log. Coordinates: pixels suits most hosted models; Qwen models answer in norm1000.</value></data>
   <data name="Relay_TestConnection" xml:space="preserve"><value>Test connection</value></data>
   <data name="Relay_ConnectedIn" xml:space="preserve"><value>Connected in {0} ms</value></data>
   <data name="Relay_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Relay_Save" xml:space="preserve"><value>Save</value></data>
   <data name="Relay_SaveUse" xml:space="preserve"><value>Save and use</value></data>
-  <data name="Relay_AgentPrompt" xml:space="preserve"><value>Set up a relay (中转站) API for OpenSkydive. Base URL: &lt;BASE_URL&gt;. API key: &lt;API_KEY&gt;. Model: &lt;MODEL&gt;. Use OpenSkydive's MCP tools (its server is http://127.0.0.1:{0}/mcp): call execute_action with action_id providers.set and input {{name: a short name for this relay, base_url, api_key, model, use: true}}. It works for OpenAI-format and Anthropic-format relays: it finds the format by itself (or pass format: openai or anthropic). It saves the relay, tests the connection and switches OpenSkydive to it when the test passes. If the test fails, tell me test.error and test.hint. If test.model_listed is false, show me the names in test.models and ask which one to use. Never repeat the key back to me. Finally call execute_action with action_id providers.list and tell me which provider now serves vision and which one plans.</value></data>
+  <data name="Relay_AgentPrompt" xml:space="preserve"><value>Set up a relay (中转站) API for RockShift. Base URL: &lt;BASE_URL&gt;. API key: &lt;API_KEY&gt;. Model: &lt;MODEL&gt;. Use RockShift's MCP tools (its server is http://127.0.0.1:{0}/mcp): call execute_action with action_id providers.set and input {{name: a short name for this relay, base_url, api_key, model, use: true}}. It works for OpenAI-format and Anthropic-format relays: it finds the format by itself (or pass format: openai or anthropic). It saves the relay, tests the connection and switches RockShift to it when the test passes. If the test fails, tell me test.error and test.hint. If test.model_listed is false, show me the names in test.models and ask which one to use. Never repeat the key back to me. Finally call execute_action with action_id providers.list and tell me which provider now serves vision and which one plans.</value></data>
   <data name="Onb_Back" xml:space="preserve"><value>Back</value></data>
   <data name="Edition_Geek" xml:space="preserve"><value>Geek edition</value></data>
   <data name="Edition_Convenient" xml:space="preserve"><value>Convenient edition</value></data>
@@ -667,7 +667,7 @@
   <data name="Onb_EditionSubtitle" xml:space="preserve"><value>Pick one. You can come back and switch at any time.</value></data>
   <data name="Onb_EditionConvenientBody" xml:space="preserve"><value>The model and voice are ready for you: sign in and start. Nothing to install.</value></data>
   <data name="Onb_EditionConvenientEx1" xml:space="preserve"><value>Open Calculator and multiply 1024 by 1024</value></data>
-  <data name="Onb_EditionConvenientEx2" xml:space="preserve"><value>In Notepad, write: Hello OpenSkydive</value></data>
+  <data name="Onb_EditionConvenientEx2" xml:space="preserve"><value>In Notepad, write: Hello RockShift</value></data>
   <data name="Onb_EditionConvenientEx3" xml:space="preserve"><value>Rename the screenshots on my desktop by date</value></data>
   <data name="Onb_EditionConvenientNext" xml:space="preserve"><value>Next: sign in</value></data>
   <data name="Onb_EditionGeekBody" xml:space="preserve"><value>Needs a local model or a relay that you deploy and connect yourself. No sign-in needed.</value></data>
@@ -678,13 +678,13 @@
   <data name="Onb_EditionExamples" xml:space="preserve"><value>Examples</value></data>
   <data name="Onb_EditionCurrent" xml:space="preserve"><value>Current</value></data>
   <data name="Onb_GeekTitle" xml:space="preserve"><value>Connect your own model</value></data>
-  <data name="Onb_GeekSubtitle" xml:space="preserve"><value>The Geek edition has no hosted model: you deploy a model and connect it yourself. OpenSkydive does not set it up for you.</value></data>
+  <data name="Onb_GeekSubtitle" xml:space="preserve"><value>The Geek edition has no hosted model: you deploy a model and connect it yourself. RockShift does not set it up for you.</value></data>
   <data name="Onb_GeekStep1Title" xml:space="preserve"><value>Run a model</value></data>
   <data name="Onb_GeekStep1Body" xml:space="preserve"><value>A local model on this PC (for example Qwen2.5-VL on Ollama), or a relay (中转站) or any OpenAI- or Anthropic-format API with your key.</value></data>
   <data name="Onb_GeekStep2Title" xml:space="preserve"><value>Add it in Settings › Model</value></data>
   <data name="Onb_GeekStep2Body" xml:space="preserve"><value>Add a relay with its base URL, key and model, or add a provider by hand.</value></data>
   <data name="Onb_GeekStep3Title" xml:space="preserve"><value>Test it, then Use</value></data>
-  <data name="Onb_GeekStep3Body" xml:space="preserve"><value>OpenSkydive switches to it at once. You can change it there any time.</value></data>
+  <data name="Onb_GeekStep3Body" xml:space="preserve"><value>RockShift switches to it at once. You can change it there any time.</value></data>
   <data name="Onb_GeekOpenModel" xml:space="preserve"><value>Open Model settings</value></data>
   <data name="Onb_GeekGuide" xml:space="preserve"><value>Read the guide</value></data>
   <data name="Onb_GeekNeedsTitle" xml:space="preserve"><value>What you need</value></data>
@@ -701,8 +701,8 @@
   <data name="Agent_SourceKey" xml:space="preserve"><value>Your API key</value></data>
   <data name="Fallback_TheModel" xml:space="preserve"><value>The model</value></data>
   <data name="Fallback_Failed_quota" xml:space="preserve"><value>{0} is out of quota or balance.</value></data>
-  <data name="Fallback_Failed_credits" xml:space="preserve"><value>This month's OpenSkydive credits are used up.</value></data>
-  <data name="Fallback_Failed_plan" xml:space="preserve"><value>The cloud model needs an OpenSkydive plan.</value></data>
+  <data name="Fallback_Failed_credits" xml:space="preserve"><value>This month's RockShift credits are used up.</value></data>
+  <data name="Fallback_Failed_plan" xml:space="preserve"><value>The cloud model needs an RockShift plan.</value></data>
   <data name="Fallback_Failed_key" xml:space="preserve"><value>The key for {0} is invalid or not allowed.</value></data>
   <data name="Fallback_Failed_model" xml:space="preserve"><value>The service does not know the model name {0}.</value></data>
   <data name="Fallback_Failed_busy" xml:space="preserve"><value>{0} kept saying it is busy (rate limited).</value></data>
@@ -724,7 +724,7 @@
   <data name="Fallback_Next_signin" xml:space="preserve"><value>Sign in again under Settings › Account.</value></data>
   <data name="Fallback_TookOver_error" xml:space="preserve"><value>{0} returned an error without saying why, so the cloud model {1} finished this task.</value></data>
   <data name="Fallback_CloudFree" xml:space="preserve"><value>No credits were charged for the cloud model's part.</value></data>
-  <data name="Fallback_OwnKeyFree" xml:space="preserve"><value>The call that failed used your own key or service, so no OpenSkydive credits were charged for it.</value></data>
+  <data name="Fallback_OwnKeyFree" xml:space="preserve"><value>The call that failed used your own key or service, so no RockShift credits were charged for it.</value></data>
   <data name="Fallback_Retried" xml:space="preserve"><value>{0} call(s) failed along the way and were retried, and the task finished.</value></data>
   <data name="Fallback_NotFinished" xml:space="preserve"><value>This task could not be finished.</value></data>
   <data name="Fallback_FailedCharged" xml:space="preserve"><value>{0} credits were charged for the calls that failed.</value></data>
@@ -739,7 +739,7 @@
   <data name="Fallback_Details" xml:space="preserve"><value>Details: {0}</value></data>
   <data name="Word_Switching" xml:space="preserve"><value>Switched to</value></data>
   <data name="Word_Retrying" xml:space="preserve"><value>Retrying</value></data>
-  <data name="Agent_FreeUsed" xml:space="preserve"><value>You have used the free credits for trying OpenSkydive without an account. Sign in to get the free trial: 2,000 credits for 30 days.</value></data>
+  <data name="Agent_FreeUsed" xml:space="preserve"><value>You have used the free credits for trying RockShift without an account. Sign in to get the free trial: 2,000 credits for 30 days.</value></data>
   <data name="Credits_SignInTip" xml:space="preserve"><value>Sign in to get the free trial: 2,000 credits for 30 days</value></data>
   <data name="Credits_FreeUsedUp" xml:space="preserve"><value>Free credits used up · sign in to keep going</value></data>
   <data name="Credits_FreeLeft" xml:space="preserve"><value>{0} free credits left</value></data>
@@ -750,4 +750,10 @@
   <data name="Rt_MostaccurateonmixedChineseandEnglishandusesyourvocabularyforproductnamesthetextappearsaftereachpauseneedsabout2GBofmemor" xml:space="preserve"><value>**Most accurate on mixed Chinese and English**, and **uses your vocabulary** for product names; the text appears after each pause; needs about 2 GB of memory</value></data>
   <data name="Rt_Fastandaccurate" xml:space="preserve"><value>Fast and accurate</value></data>
   <data name="Rt_AccurateonmixedChineseandEnglishwithpunctuationlightonmemorythetextappearsaftereachpauseint8" xml:space="preserve"><value>**Accurate on mixed Chinese and English** with **punctuation**, light on memory; the text appears after each pause; int8</value></data>
+  <data name="Model_ReasoningStyle" xml:space="preserve"><value>Reasoning format</value></data>
+  <data name="Model_ReasoningAuto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Model_ReasoningOpenAI" xml:space="preserve"><value>OpenAI-compatible (low)</value></data>
+  <data name="Model_ReasoningTemplate" xml:space="preserve"><value>Local template</value></data>
+  <data name="Model_ReasoningOpenAINone" xml:space="preserve"><value>OpenAI-compatible (none)</value></data>
+  <data name="Model_ReasoningOpenAIMinimal" xml:space="preserve"><value>OpenAI-compatible (minimal)</value></data>
 </root>

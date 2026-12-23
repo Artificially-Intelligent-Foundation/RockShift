@@ -5,15 +5,8 @@
 //   POST /voice/models/remove   {id}        delete a downloaded model, forget an added one
 //   POST /voice/models/add      {name, url, sha256?} | {name, path}   add a model by link or folder
 //   POST /voice/models/load     {id}        load the model now, so the first take starts without a wait
-//   WS   /voice/stream?model=<id>           binary frames: Float32 LE samples, 16 kHz mono; text "Done"
-//                                           ends the audio. Text frames back: {text, segment, is_final,
-//                                           is_eof} as sherpa-onnx's server sends, or {error}. model=mars
-//                                           is Mars Voice (mars.js), with &locale= and &phrases=; with
-//                                           &fallback=auto|<id> it moves to an on-device model when Mars
-//                                           Voice fails (fallback.js), announced by one {notice, model} frame.
+//   WS   /voice/stream?model=<id>           binary Float32 LE samples; sends transcription results.
 import { acceptWebSocket } from "./ws.js";
-import { MARS_VOICE, openMarsVoice } from "./mars.js";
-import { openWithFallback, pickFallback } from "./fallback.js";
 import { level } from "./gate.js";
 
 // Speech onset and the first words of a take, logged once each, so the time from speaking to the first text
@@ -51,11 +44,13 @@ export async function voiceRoute(req, res, url, voice) {
 }
 
 /** The HTTP server's "upgrade" handler for /voice/stream. Returns false for any other path. */
-export function voiceUpgrade(req, socket, url, voice, log = () => {}, account = null) {
+export function voiceUpgrade(req, socket, url, voice, log = () => {}) {
   if (url.pathname !== "/voice/stream") return false;
   const ws = acceptWebSocket(req, socket);
   if (!ws) return true;
   const id = url.searchParams.get("model") ?? "";
+  // Retired provider IDs should fail immediately for clients with older settings.
+  if (id === "mars") { ws.send(JSON.stringify({ error: "This voice provider is no longer available." })); ws.close(); return true; }
   let stream = null, closed = false, onset = 0, worded = false;
   const pending = [];
   const opened = Date.now();
@@ -70,9 +65,7 @@ export function voiceUpgrade(req, socket, url, voice, log = () => {}, account = 
     if (!onset && level(samples) > ONSET_LEVEL) { onset = Date.now(); log(`voice: speech began on ${id || "?"} ${onset - opened} ms into the take`); }
     stream ? stream.feed(samples) : pending.push(samples);
   });
-  const fallbackId = id === MARS_VOICE ? pickFallback(voice, url.searchParams.get("fallback"), log) : null;
-  const open = fallbackId ? (cb) => openWithFallback({ account, params: url.searchParams, voice, fallbackId, onResult: cb, log })
-    : id === MARS_VOICE ? (cb) => openMarsVoice(account, url.searchParams, cb, log) : (cb) => voice.open(id, cb, { hotwords: url.searchParams.get("phrases") ?? "" });
+  const open = (cb) => voice.open(id, cb, { hotwords: url.searchParams.get("phrases") ?? "" });
   open((r) => {
     if (r.type === "error") { ws.send(JSON.stringify({ error: r.message })); ws.close(); return; }
     if (r.type === "notice") { ws.send(JSON.stringify({ notice: r.message, model: r.model })); return; }

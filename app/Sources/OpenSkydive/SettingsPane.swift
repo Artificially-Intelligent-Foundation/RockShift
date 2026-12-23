@@ -14,7 +14,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     var isAction: Bool { self == .support }
 
     /// Sidebar groups by meaning, one tone each, separated by a gap as in System Settings.
-    static let groups: [[SettingsPane]] = [[.account], [.general, .shortcuts], [.voice, .skills, .memory, .model], [.agents, .service], [.permissions], [.support]]
+    static let groups: [[SettingsPane]] = [[.general, .shortcuts], [.voice, .model], [.agents, .service], [.permissions]]
 
     /// `--settings-tab <pane>` picks the first pane (for scripted screenshots); unknown names open General.
     static var initial: SettingsPane {
@@ -58,16 +58,16 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     var summary: String {
         switch self {
         case .account: return String(ui: "Optional: hosted models, plans, sending logs to support, and the skills and memory that follow you across Macs.")
-        case .general: return String(ui: "How OpenSkydive appears on your Mac and how it behaves while it controls apps.")
+        case .general: return String(ui: "How RockShift appears on your Mac and how it behaves while it controls apps.")
         case .shortcuts: return String(ui: "The keys that open the command bar, start voice input and stop a running task.")
         case .voice: return String(ui: "Voice models to download and use, your vocabulary and how what you say is cleaned up.")
         case .skills: return String(ui: "Step-by-step guides the agent follows when your words name a task: your own, your account's and the built-in ones.")
         case .memory: return String(ui: "What the agent remembers about you across sessions and Macs, kept in your account.")
         case .model: return String(ui: "The models that see the screen and plan each step, how the agent decides, and what it remembers.")
-        case .agents: return String(ui: "Connect DeepSeek Harness, WorkBuddy, Doubao and other agents to OpenSkydive, and see which ones have called it.")
+        case .agents: return String(ui: "Connect DeepSeek Harness, WorkBuddy, Doubao and other agents to RockShift, and see which ones have called it.")
         case .service: return String(ui: "The local service that does the work: its status, endpoint, version and log.")
-        case .permissions: return String(ui: "The macOS approvals OpenSkydive needs to see and control apps for you.")
-        case .support: return String(ui: "Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a guest.")
+        case .permissions: return String(ui: "The macOS approvals RockShift needs to see and control apps for you.")
+        case .support: return String(ui: "Chat with the RockShift team. Signed in, support sees your account; otherwise you chat as a guest.")
         }
     }
 

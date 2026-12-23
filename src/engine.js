@@ -71,7 +71,7 @@ function preview(text) {
 const brief = (step) => ("draw" in step || "strokes" in step ? { ["draw" in step ? "draw" : "strokes"]: `${(step.draw ?? step.strokes)?.length ?? 0} stroke(s)` } : step);
 
 export class Engine {
-  constructor(executor, vision, { pollMs = 250, typeChunkSize = DEFAULT_TYPE_CHUNK_SIZE } = {}) {
+  constructor(executor, vision, { pollMs = 25, typeChunkSize = DEFAULT_TYPE_CHUNK_SIZE } = {}) {
     this.x = executor;
     this.vision = vision;
     this.pollMs = pollMs;
@@ -141,7 +141,8 @@ export class Engine {
       if (step.hold_ms != null && !(Number.isFinite(step.hold_ms) && step.hold_ms >= 0 && step.hold_ms <= 5000)) throw new Error("hold_ms must be 0-5000");
       if (step.option != null && (typeof step.option !== "string" || Array.isArray(t))) throw new Error("option takes the title of a menu item, with an element index of a pop-up or menu button");
       if (step.count != null && ![1, 2].includes(step.count)) throw new Error("count must be 1 or 2");
-      const opts = { ...(step.count === 2 && { count: 2 }), ...(step.hold_ms != null && { holdMs: step.hold_ms }), ...(modifiersOf(step) && { modifiers: modifiersOf(step) }), ...(step.option != null && { option: step.option }), ...(hooks.captureId && { captureId: hooks.captureId }) };
+      if (step.button != null && !["left", "right"].includes(step.button)) throw new Error('button must be "left" or "right"');
+      const opts = { ...(step.button && { button: step.button }), ...(step.count === 2 && { count: 2 }), ...(step.hold_ms != null && { holdMs: step.hold_ms }), ...(modifiersOf(step) && { modifiers: modifiersOf(step) }), ...(step.option != null && { option: step.option }), ...(hooks.captureId && { captureId: hooks.captureId }) };
       const r = await this.x.click(app, t, Object.keys(opts).length ? opts : undefined);
       return typeof r === "string" && r.startsWith("clicked; ") ? r : "clicked";
     }
@@ -196,7 +197,7 @@ export class Engine {
       checkAbort(sig);
       await on("click", r.point, r.size, step.locate_click);
       checkAbort(sig);
-      await this.x.click(app, r.point);
+      await this.x.click(app, r.point, step.button === "right" ? { button: "right" } : undefined);
       return `clicked ${q(r.point)} from vision in ${r.ms} ms${r.aborted ? " (stream stopped early)" : ""}`;
     }
     if ("fill" in step) { checkAbort(sig); return fillStep(app, step.fill, { signal: sig, onStep: on }); }
@@ -221,14 +222,24 @@ export class Engine {
       } else if ("vision" in cond) {
         const frame = await this.x.frame(app);
         checkAbort(signal);
-        const r = await raceAbort(this.vision.check(frame, cond.vision, { signal }), signal);
+        const left = end - Date.now();
+        if (left <= 0) throw new Error(`condition ${q(cond)} not met in ${timeoutMs} ms (${polls} polls)`);
+        const deadline = AbortSignal.timeout(Math.ceil(left));
+        const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
+        let r;
+        try { r = await raceAbort(this.vision.check(frame, cond.vision, { signal: combined }), combined); }
+        catch (e) {
+          if (signal?.aborted) throw e;
+          if (deadline.aborted) throw new Error(`condition ${q(cond)} not met in ${timeoutMs} ms (${polls} polls)`);
+          throw e;
+        }
         last = r.raw;
         if (r.yes) return `vision yes after ${polls} poll(s)`;
       } else {
         throw new Error(`unknown condition ${q(cond)}`);
       }
       if (Date.now() >= end) throw new Error(`condition ${q(cond)} not met in ${timeoutMs} ms (${polls} polls)${last ? `; vision said: ${last}` : ""}`);
-      await sleep(this.pollMs, signal);
+      await sleep(Math.min(this.pollMs, Math.max(0, end - Date.now())), signal);
     }
   }
 

@@ -42,6 +42,8 @@ reports whether the app is usable. Keep this true: do not make the executor depe
   AppKit goes through `String(ui:)`, never `String(localized:)`, so a language change applies live (a word the service sends, through `localizedLookup`, in Runtime.strings).
   Add every new key to both `app/Resources/zh-Hans.lproj` and `zh-Hant.lproj` (Taiwan wording); `app/build.sh`
   prints `l10n: … missing` for any it lacks. Never test UI logic against displayed text.
+- User-facing text is concise and describes what people can do, what is sent to a provider, and any costs or consequences relevant to their choice. Keep implementation details in developer documentation.
+- Write comments, tests, and documentation for a reader who has not seen the conversation. Do not reference the chat or include abandoned approaches that do not explain the current behavior. Prefer direct language and avoid filler.
 - Original work only. Use Skydive's interaction patterns (permission onboarding with a drag-into-list helper,
   a hotkey-summoned "talk or type" bar, a listening state, stop, a cursor companion, settings) as a reference,
   but never copy OpenAI's assets, icons, exact copy or visuals. The brand mark is an infinity loop made of

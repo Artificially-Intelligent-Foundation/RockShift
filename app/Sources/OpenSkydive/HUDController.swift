@@ -49,6 +49,7 @@ final class HUDPanel: NSPanel {
 final class HUDController {
     let model: HUDModel
     let companion = CursorCompanion()
+    let annotations = ScreenAnnotations()
     /// The other tasks acting on the Mac (MCP agents, runs of other clients), listed under the bar.
     let board = TaskBoard()
     /// Set by AppDelegate: the gear capsule in the status row opens the Settings window.
@@ -74,7 +75,6 @@ final class HUDController {
     static let menuSide: CGFloat = 170
     private var expandSub: AnyCancellable?
     private var boardSub: AnyCancellable?
-    private var creditsSub: AnyCancellable?
     private var scaleSub: AnyCancellable?
     /// Top-left corner the app last placed the bar at; a move away from it, outside a flight, is a user drag.
     private var placedTopLeft: NSPoint?
@@ -131,15 +131,12 @@ final class HUDController {
         boardSub = board.$items.map(TaskBoard.height(for:)).removeDuplicates().sink { [weak self] rows in
             Task { @MainActor in self?.resize(rows: rows) }
         }
-        creditsSub = CreditsWatch.shared.$left.map { $0 != nil }.removeDuplicates().sink { [weak self] shown in
-            Task { @MainActor in self?.resize(credits: shown) }
-        }
         scaleSub = settings.$hudScale.removeDuplicates().sink { [weak self] s in
             Task { @MainActor in self?.resize(scale: s) }
         }
         model.onStep = { [weak self] id, agent, point, label in
             guard let self else { return }
-            self.companion.follow(id: id, agent: agent, point: point, label: label)
+            self.companion.follow(id: id, agent: agent, point: point, label: label, keepVisible: id.hasPrefix("run:"))
             // A direct MCP agent (`mcp:<client>`) is always its own task; any other step while the bar
             // runs is the bar's run (its planner or delegated agent), shown in the output card.
             if self.model.phase == .running, !id.hasPrefix("mcp:") {
@@ -149,8 +146,8 @@ final class HUDController {
                 self.board.step(id: id, agent: agent, line: label)
             }
         }
-        model.openAccount = { [weak self] in SettingsView.request(.account); self?.onOpenSettings?() }
-        CreditsWatch.shared.openAccount = { [weak self] in SettingsView.request(.account); self?.onOpenSettings?() }
+        model.onCursorClick = { [weak self] id, arrived in self?.companion.click(id: id, arrived: arrived) }
+        model.onAnnotation = { [weak self] shape, x, y, width, height, text in self?.annotations.show(shape: shape, x: x, y: y, width: width, height: height, text: text) }
         model.onRunStarted = { [weak self] in self?.collapse() }
         model.onSteered = { [weak self] in self?.collapse() }
         model.onRunEnded = { [weak self] id in
@@ -205,7 +202,6 @@ final class HUDController {
     func hide() {
         flight.land(panel) { [panel, weak self] in
             panel.orderOut(nil)
-            CreditsWatch.shared.barClosed()
             DockTile.show(open: false)
             self?.badge.sync()
             self?.output.barChanged()
@@ -284,17 +280,16 @@ final class HUDController {
     }
 
     /// The bar, its status row (taller while the Agent menu is open), the credits strip and one row per other task, times the bar's scale.
-    private func panelSize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil, credits: Bool? = nil) -> NSSize {
+    private func panelSize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) -> NSSize {
         let s = CGFloat(scale ?? settings.hudScale)
         let h = Self.size.height + ((expanded ?? model.expanded) ? Self.menuExtra : 0) + (rows ?? TaskBoard.height(for: board.items))
-            + ((credits ?? (CreditsWatch.shared.left != nil)) ? CreditsWatch.rowHeight : 0)
         let w = Self.size.width + ((expanded ?? model.expanded) && model.menuOpen ? 2 * Self.menuSide : 0)
         return NSSize(width: (w * s).rounded(), height: (h * s).rounded())
     }
 
     /// The top stays put; a new width (a new scale) keeps the bar's horizontal centre.
-    private func resize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil, credits: Bool? = nil) {
-        let size = panelSize(expanded: expanded, rows: rows, scale: scale, credits: credits)
+    private func resize(expanded: Bool? = nil, rows: CGFloat? = nil, scale: Double? = nil) {
+        let size = panelSize(expanded: expanded, rows: rows, scale: scale)
         contentScale.set(scale ?? settings.hudScale)
         var f = panel.frame
         guard abs(f.height - size.height) > 0.5 || abs(f.width - size.width) > 0.5 else { return }

@@ -34,6 +34,8 @@ final class Router {
 
     private func dispatch(op: String, req: [String: Any]) async throws -> [String: Any] {
         switch op {
+        case "capabilities":
+            return ["protocolVersion": 1, "operations": ["health", "reset", "pid", "quit", "ax", "frame", "hash", "window", "element", "menu_list", "menu_select", "click", "drag", "scroll", "type", "typetarget", "key"], "features": ["streaming_frames", "menu_paths", "mouse_buttons", "keyboard_chords"]]
         case "ping", "health":
             return [
                 "accessibility": AXIsProcessTrusted(),
@@ -117,6 +119,13 @@ final class Router {
                 return ["x": pt.x, "y": pt.y, "label": pt.label]
             }
             throw NativeError.invalidArgs("element requires index or want")
+        case "menu_list", "menu_select":
+            let app = try await requireApp(req)
+            let path = req["path"] as? [String] ?? [req["menu"] as? String, req["item"] as? String].compactMap { $0 }
+            guard path.count <= 8, path.allSatisfy({ !$0.isEmpty && $0.count <= 200 }) else { throw NativeError.invalidArgs("invalid menu path") }
+            if op == "menu_list" { return try NativeMenu.list(pid: app.pid, path: path) }
+            guard path.count >= 2 else { throw NativeError.invalidArgs("menu selection requires a menu and item") }
+            return try NativeMenu.select(pid: app.pid, path: path)
         case "click":
             let app = try await requireApp(req)
             let button = (req["button"] as? String) ?? "left"

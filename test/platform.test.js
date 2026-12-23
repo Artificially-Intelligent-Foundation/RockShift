@@ -52,7 +52,7 @@ test("Windows: the helper is spawned detached, hidden and unref'd; a custom pipe
   await assert.rejects(w.launchHelper("C:\\missing.exe"), /could not launch C:\\missing\.exe: ENOENT/);
 });
 
-test("Windows: the port's listener comes from netstat; restart asks the app that hosts the service", async () => {
+test("Windows: the port's listener comes from netstat; restart asks the app that hosts the service", async (t) => {
   const out = [
     "  Proto  Local Address          Foreign Address        State           PID",
     "  TCP    127.0.0.1:18790        127.0.0.1:50000        ESTABLISHED     11",
@@ -72,7 +72,8 @@ test("Windows: the port's listener comes from netstat; restart asks the app that
   const err = console.error;
   const said = [];
   console.error = (m) => said.push(m);
-  // No service ever answers on the port in this test: restart asks, waits, and says so.
+  // Simulate a refused connection even when the desktop app owns this port.
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("connection refused"); });
   try { assert.equal(await restart(18790, { os: w, waitMs: 300 }), 1); } finally { console.error = err; }
   assert.deepEqual(spawned[0], ["C:\\Apps\\OpenSkydive\\OpenSkydive.exe", ["openskydive://restart?port=18790"], true]);
   assert.match(said[0], /asked pid 4242 to stop.*is OpenSkydive\.exe running and hosting the service/);

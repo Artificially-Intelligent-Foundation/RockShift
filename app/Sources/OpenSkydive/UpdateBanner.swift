@@ -92,20 +92,20 @@ private struct UpdateBannerView: View {
         case .verifying: return String(ui: "Verifying Update…")
         case .installing: return String(ui: "Installing Update…")
         case .failed: return String(ui: "Update Failed")
-        case .upToDate: return String(ui: "OpenSkydive is up to date")
+        case .upToDate: return String(ui: "RockShift is up to date")
         }
     }
 
     private var subtitle: String {
         switch updater.state {
         case .ready(let r, _):
-            return String(ui: "OpenSkydive v\(r.version) is ready to install.")
+            return String(ui: "RockShift v\(r.version) is ready to install.")
         case .available(let r):
-            return String(ui: "OpenSkydive v\(r.version) is available.")
+            return String(ui: "RockShift v\(r.version) is available.")
         case .downloading(let r, let p):
             return String(ui: "Downloading v\(r.version) (\(Int((p * 100).rounded()))%)…")
         case .verifying(let r):
-            return String(ui: "Verifying OpenSkydive v\(r.version)…")
+            return String(ui: "Verifying RockShift v\(r.version)…")
         case .installing(let r):
             return String(ui: "Restarting into v\(r.version)…")
         case .failed(_, let msg):

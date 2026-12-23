@@ -31,7 +31,6 @@ final class OnboardingVoiceModel: ObservableObject {
     private var runID: String?
 
     var engineName: String {
-        if case .mars = SpeechEngine.preferred(AppSettings.shared) { return String(ui: "Mars Voice") }
         return String(ui: "Apple dictation")
     }
 
@@ -136,7 +135,7 @@ final class OnboardingVoiceModel: ObservableObject {
             case .refused:
                 running = false
                 set(String(ui: "Task could not run"),
-                    String(ui: "Allow Screen Recording and Accessibility first: without them OpenSkydive cannot see or click, and no credits are used until then."), .warn)
+                    String(ui: "Allow Screen Recording and Accessibility first: without them RockShift cannot see or click, and no credits are used until then."), .warn)
                 fallback = .permissions
             case .unavailable(let why):
                 running = false
@@ -148,7 +147,7 @@ final class OnboardingVoiceModel: ObservableObject {
 
     private func handle(_ event: AgentEvent) {
         switch event {
-        case .step(let id, _, _, let app, let action, let label, _):
+        case .step(let id, _, _, let app, let action, let label, _, _):
             guard runID == nil || id == runID else { return }
             running = true
             set(String(ui: "Working in your Mac apps…"), HUDModel.describe(action: action, app: app, label: label), .working)

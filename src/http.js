@@ -12,17 +12,11 @@ import { RunManager } from "./agent/runs.js";
 import { agentRoute } from "./agent/http.js";
 import { platform } from "./platform/index.js";
 import { mcpLine } from "./mcplog.js";
-import { modelStatus, noteClient, isLocal } from "./status.js";
-import { Account } from "./account/index.js";
-import { UsageLog } from "./telemetry/usage.js";
-import { deviceInfo } from "./telemetry/device.js";
-import { startTraces, startLifecycle } from "./telemetry/wire.js";
-import { Cloud } from "./account/cloud.js";
-import { accountRoute, accountCallback } from "./account/routes.js";
+import { modelStatus, noteClient } from "./status.js";
+import { startTraces } from "./telemetry/wire.js";
 import { VoiceModels } from "./voice/models.js";
 import { voiceRoute, voiceUpgrade } from "./voice/routes.js";
 import { audioUpgrade } from "./agent/audio.js";
-import { doctorLines } from "./executor/native/doctor.js";
 import { guidesRoute } from "./guides.js";
 import { providersRoute } from "./provider-ops.js";
 import { TokenStore, authenticateRequest, defaultTokensPath, httpErrorJson } from "./tokens.js";
@@ -58,6 +52,15 @@ export function resolveHttpClient(req, url, body, sessions, seen) {
   return { client: seen.lastClient?.name ?? "unknown", sessionId: null };
 }
 
+// Report the permissions of the process that performs computer input and capture.
+export async function helperPermissions(client) {
+  if (!client?.call) return { available: false };
+  try {
+    const health = await client.call("health", {}, { timeoutMs: 3000 });
+    return { available: true, accessibility: health.accessibility === true, screenRecording: health.screenRecording === true };
+  } catch { return { available: false }; }
+}
+
 // Exit status of a service whose port another program holds (ServiceSupervisor.swift portInUse).
 export const PORT_IN_USE = 98;
 
@@ -77,36 +80,12 @@ export function authorizeHttp(req, res, url, { masterToken = null, store = null 
   return auth;
 }
 
-export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN, tokensFile = defaultTokensPath() } = {}) {
+export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN, broker = false, tokensFile = defaultTokensPath() } = {}) {
   const rt = new Runtime(undefined, { desk: "front" }); // foreground requests hold the host-wide desk (desk.js)
-  // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
-  rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
-  // No local vision model (a fresh install): ground clicks on the account's hosted model instead.
-  if (rt.engine?.vision) rt.engine.vision.fallback = () => (isLocal(rt.cfg.provider) ? rt.account.hostedVision() : null);
-  rt.cloud = new Cloud(rt.account, { logDir: rt.cfg.logDir, version: VERSION, doctor: () => doctorLines(rt.cfg.executor) });
-  // Local run traces (docs/run-traces.md); runs is set below, before the first run.
   let runs = null;
   const traces = startTraces(rt, { version: VERSION, lookup: (id) => runs?.runs.get(id) });
-  // The usage log of a signed-in device (docs/usage-log.md): kinds and codes, never text.
-  rt.usage = new UsageLog({
-    account: rt.account, file: join(rt.cfg.logDir, "usage-queue.jsonl"), log: rt.log, traces, pending: join(rt.cfg.logDir, "usage-pending.jsonl"),
-    device: deviceInfo({ version: VERSION, executor: rt.cfg.executor.backend }),
-    deps: { everyMs: Number(process.env.OPENSKYDIVE_USAGE_FLUSH_MS) || undefined },
-  });
-  rt.account.usage = rt.usage;
-  rt.usage.start();
-  rt.account.orders.resume(); // a checkout still waiting from before a restart
-  rt.account.refresh()
-    .then(() => Promise.all([rt.cloud.pullMemory(), rt.cloud.pullSkills()]))
-    .catch((e) => rt.log(`account: not refreshed: ${e.message}`));
-  const skillsPollMs = Math.max(1000, Number(process.env.OPENSKYDIVE_SKILLS_POLL_MS) || 5 * 60_000);
-  const skillsTimer = setInterval(() => {
-    if (rt.account.token) rt.cloud.pullSkills().catch((e) => rt.log(`account: skills sync failed: ${e.message}`));
-  }, skillsPollMs);
-  skillsTimer.unref?.();
   runs = new RunManager(rt);
   if (traces) runs.subscribe((ev) => traces.event(ev));
-  rt.lifecycle = startLifecycle(rt, { version: VERSION, check: () => doctorLines(rt.cfg.executor) });
   const voice = new VoiceModels({ dir: process.env.OPENSKYDIVE_VOICE_DIR || join(platform.stateDir(), "voice"), log: (m) => rt.log(m) });
   const started = new Date().toISOString();
   const seen = {};
@@ -116,16 +95,16 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   const http = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
     if (url.pathname === "/health") {
-      const ax = await platform.axTrusted();
+      const control = broker ? await helperPermissions(rt.executor.client) : null;
+      const ax = control ? control.accessibility === true : await platform.axTrusted();
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ name: "openskydive", version: VERSION, started, provider: rt.cfg.provider.name, model: rt.cfg.provider.model,
         mcp_output_mode: rt.cfg.mcpOutputMode ?? "compatible",
         agent: { provider: rt.cfg.agent?.provider ?? rt.cfg.provider.name, active_run: runs.active && !runs.active.result ? runs.active.id : null },
-        models: modelStatus(rt, seen, runs.channel), decider: runs.deciderInfo(), lanes: rt.lanes.detail(), ax_trusted: ax }));
+        models: modelStatus(rt, seen, runs.channel), decider: runs.deciderInfo(), lanes: rt.lanes.detail(), ax_trusted: ax, ...(control && { control }) }));
       return;
     }
-    if (url.pathname === "/account/callback" && req.method === "GET") return accountCallback(req, res, url, rt.account, rt.cloud);
-    const auth = authorizeHttp(req, res, url, { masterToken: token, store: tokenStore });
+    const auth = authorizeHttp(req, res, url, { masterToken: token, store: broker ? null : tokenStore });
     if (!auth) return;
     if (url.pathname === "/shutdown" && req.method === "POST") {
       res.writeHead(200, { "content-type": "application/json" });
@@ -133,7 +112,11 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       setImmediate(stop);
       return;
     }
-    if (url.pathname === "/account" || url.pathname.startsWith("/account/")) return accountRoute(req, res, url, { account: rt.account, cloud: rt.cloud });
+    if (url.pathname === "/helper/permissions" && req.method === "GET") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(await helperPermissions(rt.executor?.client)));
+      return;
+    }
     if (url.pathname === "/events" || url.pathname.startsWith("/agent")) return agentRoute(req, res, url, runs);
     if (url.pathname.startsWith("/channel/")) return runs.channel.route(req, res, url);
     if (url.pathname.startsWith("/voice/")) return voiceRoute(req, res, url, voice);
@@ -167,11 +150,11 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
 
   http.on("upgrade", (req, socket) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
-    const auth = authenticateRequest(req, url, { masterToken: token, store: tokenStore, allowQueryToken: true });
+    const auth = authenticateRequest(req, url, { masterToken: token, store: broker ? null : tokenStore, allowQueryToken: !broker });
     if (!auth.ok) { socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
     if (auth.kind === "client") { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
     const log = (m) => rt.log(m);
-    if (!voiceUpgrade(req, socket, url, voice, log, rt.account) && !audioUpgrade(req, socket, url, runs, log)) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
+    if (!voiceUpgrade(req, socket, url, voice, log) && !audioUpgrade(req, socket, url, runs, log)) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
   });
   // Another program on the port: say so and exit with PORT_IN_USE, so the app picks a free port
   // (ServiceSupervisor) instead of restarting into the same wall.
@@ -180,7 +163,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
     process.exit(e.code === "EADDRINUSE" ? PORT_IN_USE : 1);
   });
   http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
-  const stop = async () => { clearInterval(skillsTimer); voice.stop(); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
+  const stop = async () => { voice.stop(); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
   return http;
 }

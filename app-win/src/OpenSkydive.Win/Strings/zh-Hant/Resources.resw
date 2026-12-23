@@ -4,14 +4,14 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="AppTitle" xml:space="preserve"><value>OpenSkydive</value></data>
+  <data name="AppTitle" xml:space="preserve"><value>RockShift</value></data>
   <data name="Menu_OpenCommandBar" xml:space="preserve"><value>開啟命令列  ({0})</value></data>
   <data name="Menu_Stop" xml:space="preserve"><value>停止  ({0})</value></data>
   <data name="Menu_Requirements" xml:space="preserve"><value>執行環境…</value></data>
   <data name="Menu_WhatsNew" xml:space="preserve"><value>最新動態</value></data>
   <data name="Menu_Settings" xml:space="preserve"><value>設定…</value></data>
   <data name="Menu_ContactSupport" xml:space="preserve"><value>聯絡客服…</value></data>
-  <data name="Menu_Quit" xml:space="preserve"><value>結束 OpenSkydive</value></data>
+  <data name="Menu_Quit" xml:space="preserve"><value>結束 RockShift</value></data>
   <data name="Service_Summary" xml:space="preserve"><value>服務：{0}</value></data>
   <data name="Service_Probing" xml:space="preserve"><value>正在檢查服務…</value></data>
   <data name="Service_ProbingPort" xml:space="preserve"><value>正在連接埠 {0} 上尋找服務…</value></data>
@@ -34,7 +34,7 @@
   <data name="Service_OpenLog" xml:space="preserve"><value>開啟記錄資料夾</value></data>
   <data name="Service_OwnedNote" xml:space="preserve"><value>應用程式負責代管此服務，並在結束時自動停止。</value></data>
   <data name="Service_ExternalNote" xml:space="preserve"><value>此服務由外部程序執行；變更設定後請在該處重新啟動。</value></data>
-  <data name="Settings_Title" xml:space="preserve"><value>OpenSkydive 設定</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>RockShift 設定</value></data>
   <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>搜尋</value></data>
   <data name="Pane_Account" xml:space="preserve"><value>帳號</value></data>
   <data name="Pane_Account_Summary" xml:space="preserve"><value>選用：託管模型、方案、向支援傳送記錄以及跨裝置長期記憶。</value></data>
@@ -42,9 +42,9 @@
   <data name="Sidebar_Starting" xml:space="preserve"><value>服務正在啟動…</value></data>
   <data name="Sidebar_Running" xml:space="preserve"><value>服務執行中</value></data>
   <data name="Sidebar_Stopped" xml:space="preserve"><value>服務已停止</value></data>
-  <data name="WhatsNew_Subtitle" xml:space="preserve"><value>OpenSkydive 的更新內容，由新到舊排列。</value></data>
+  <data name="WhatsNew_Subtitle" xml:space="preserve"><value>RockShift 的更新內容，由新到舊排列。</value></data>
   <data name="Pane_General" xml:space="preserve"><value>一般</value></data>
-  <data name="Pane_General_Summary" xml:space="preserve"><value>OpenSkydive 在這台電腦上的外觀與操控應用程式時的行為。</value></data>
+  <data name="Pane_General_Summary" xml:space="preserve"><value>RockShift 在這台電腦上的外觀與操控應用程式時的行為。</value></data>
   <data name="Pane_Shortcuts" xml:space="preserve"><value>快速鍵</value></data>
   <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>開啟命令列、開始語音輸入與立即停止任務的按鍵。</value></data>
   <data name="Pane_Voice" xml:space="preserve"><value>語音</value></data>
@@ -56,14 +56,14 @@
   <data name="Pane_Service" xml:space="preserve"><value>服務</value></data>
   <data name="Pane_Service_Summary" xml:space="preserve"><value>本機執行服務的狀態、端點、版本與記錄檔。</value></data>
   <data name="Pane_Requirements" xml:space="preserve"><value>權限</value></data>
-  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>OpenSkydive 查看和操控應用程式所需的 Windows 執行檢查。</value></data>
+  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>RockShift 查看和操控應用程式所需的 Windows 執行檢查。</value></data>
   <data name="Pane_Support" xml:space="preserve"><value>聯絡客服</value></data>
   <data name="General_AppSection" xml:space="preserve"><value>應用程式</value></data>
   <data name="General_StartAtLogin" xml:space="preserve"><value>登入 Windows 時自動啟動</value></data>
   <data name="General_StartAtLoginDetail" xml:space="preserve"><value>選用的使用者啟動項目，啟動後靜默常駐系統匣。</value></data>
   <data name="General_Language" xml:space="preserve"><value>介面語言</value></data>
   <data name="General_LanguageNote" xml:space="preserve"><value>預設跟隨 Windows 顯示語言，也可在此單獨指定。</value></data>
-  <data name="General_LanguageRelaunch" xml:space="preserve"><value>已儲存，重新啟動 OpenSkydive 後套用。</value></data>
+  <data name="General_LanguageRelaunch" xml:space="preserve"><value>已儲存，重新啟動 RockShift 後套用。</value></data>
   <data name="Lang_System" xml:space="preserve"><value>跟隨系統</value></data>
   <data name="General_BehaviorSection" xml:space="preserve"><value>工作時</value></data>
   <data name="General_BarSize" xml:space="preserve"><value>命令列大小</value></data>
@@ -81,7 +81,7 @@
   <data name="General_MouseSpeedNote" xml:space="preserve"><value>保留選項：目前所有點按都在背景進行，指標不會移動。</value></data>
   <data name="General_HelpSection" xml:space="preserve"><value>說明</value></data>
   <data name="General_HelpPrompt" xml:space="preserve"><value>有疑問或遇到問題？</value></data>
-  <data name="General_HelpDetail" xml:space="preserve"><value>與 OpenSkydive 支援團隊對話。已登入時支援端可見帳號資訊，否則以訪客身分對話。</value></data>
+  <data name="General_HelpDetail" xml:space="preserve"><value>與 RockShift 支援團隊對話。已登入時支援端可見帳號資訊，否則以訪客身分對話。</value></data>
   <data name="Shortcuts_Section" xml:space="preserve"><value>快速鍵</value></data>
   <data name="Shortcuts_Launcher" xml:space="preserve"><value>打開或關閉命令列</value></data>
   <data name="Shortcuts_Stop" xml:space="preserve"><value>停止目前的任務</value></data>
@@ -128,7 +128,7 @@
   <data name="Agents_NotInstalled" xml:space="preserve"><value>找不到</value></data>
   <data name="Agents_McpSection" xml:space="preserve"><value>MCP 用戶端</value></data>
   <data name="Agents_Empty" xml:space="preserve"><value>尚無代理程式呼叫本機服務。</value></data>
-  <data name="Agents_BuiltIn" xml:space="preserve"><value>OpenSkydive 命令列（內建代理程式）</value></data>
+  <data name="Agents_BuiltIn" xml:space="preserve"><value>RockShift 命令列（內建代理程式）</value></data>
   <data name="Agents_Unnamed" xml:space="preserve"><value>未命名 MCP 用戶端</value></data>
   <data name="Agents_Runs" xml:space="preserve"><value>{0} 次執行</value></data>
   <data name="Agents_Calls" xml:space="preserve"><value>{0} 次呼叫</value></data>
@@ -137,7 +137,7 @@
   <data name="Requirements_Checking" xml:space="preserve"><value>正在檢查 Windows 執行環境…</value></data>
   <data name="Req_Helper" xml:space="preserve"><value>原生助手（openskydive-native.exe）</value></data>
   <data name="Req_HelperAnswering" xml:space="preserve"><value>已找到並透過具名管線正常回應</value></data>
-  <data name="Req_HelperMissing" xml:space="preserve"><value>在服務目錄或 %LOCALAPPDATA%\Programs\OpenSkydive 中找不到</value></data>
+  <data name="Req_HelperMissing" xml:space="preserve"><value>在服務目錄或 %LOCALAPPDATA%\Programs\RockShift 中找不到</value></data>
   <data name="Req_Session" xml:space="preserve"><value>互動式桌面工作階段</value></data>
   <data name="Req_SessionOk" xml:space="preserve"><value>作用中桌面工作階段 {0}</value></data>
   <data name="Req_SessionFail" xml:space="preserve"><value>非互動式工作階段（Session 0）；請從已登入的桌面啟動</value></data>
@@ -152,19 +152,19 @@
   <data name="Requirements_NoTccNote" xml:space="preserve"><value>Windows 不需要逐一授予輔助使用或螢幕錄製權限，只需在已登入的桌面工作階段中以一般權限執行即可。</value></data>
   <data name="Status_Ready" xml:space="preserve"><value>就緒</value></data>
   <data name="Status_Check" xml:space="preserve"><value>需檢查</value></data>
-  <data name="Onboarding_Title" xml:space="preserve"><value>歡迎使用 OpenSkydive</value></data>
+  <data name="Onboarding_Title" xml:space="preserve"><value>歡迎使用 RockShift</value></data>
   <data name="Onb_WelcomeTitle" xml:space="preserve"><value>瑣事交給它</value></data>
-  <data name="Onb_WelcomeSubtitle" xml:space="preserve"><value>說出或輸入一項任務。OpenSkydive 會在你常用的 App 裡把它做完，你照常做自己的事。</value></data>
+  <data name="Onb_WelcomeSubtitle" xml:space="preserve"><value>說出或輸入一項任務。RockShift 會在你常用的 App 裡把它做完，你照常做自己的事。</value></data>
   <data name="Onb_Feature1" xml:space="preserve"><value>用你自己的話說，開口或打字都行</value></data>
   <data name="Onb_Feature2" xml:space="preserve"><value>被遮住的視窗裡照樣工作</value></data>
   <data name="Onb_Feature3" xml:space="preserve"><value>指標和鍵盤始終歸你</value></data>
-  <data name="Onb_DemoBarPrompt" xml:space="preserve"><value>問問 OpenSkydive…</value></data>
+  <data name="Onb_DemoBarPrompt" xml:space="preserve"><value>問問 RockShift…</value></data>
   <data name="Onb_DemoTask" xml:space="preserve"><value>把燕麥奶、檸檬和羅勒加進購物清單</value></data>
   <data name="Onb_DemoStatus" xml:space="preserve"><value>背景自動化不會搶佔你的游標與目前視窗。</value></data>
   <data name="Onb_Next" xml:space="preserve"><value>下一步</value></data>
-  <data name="Onb_GiveHand" xml:space="preserve"><value>幫 OpenSkydive 一把</value></data>
+  <data name="Onb_GiveHand" xml:space="preserve"><value>幫 RockShift 一把</value></data>
   <data name="Onb_ReqTitle" xml:space="preserve"><value>Windows 執行環境就緒</value></data>
-  <data name="Onb_ReqSubtitle" xml:space="preserve"><value>不需系統隱私授權視窗。OpenSkydive 會自動驗證原生助手、互動式桌面工作階段與一般完整性層級。</value></data>
+  <data name="Onb_ReqSubtitle" xml:space="preserve"><value>不需系統隱私授權視窗。RockShift 會自動驗證原生助手、互動式桌面工作階段與一般完整性層級。</value></data>
   <data name="Onb_Continue" xml:space="preserve"><value>繼續</value></data>
   <data name="Onb_SetUpLater" xml:space="preserve"><value>稍後設定</value></data>
   <data name="Onb_ShortcutsTitle" xml:space="preserve"><value>隨時隨地喚起它</value></data>
@@ -172,12 +172,12 @@
   <data name="Onb_KeyOpen" xml:space="preserve"><value>在任何 App 中打開或關閉命令列</value></data>
   <data name="Onb_KeyVoice" xml:space="preserve"><value>輕點開始說話，再點一下傳送；也可以按住說話</value></data>
   <data name="Onb_KeyStop" xml:space="preserve"><value>立即停止執行中的任務</value></data>
-  <data name="Onb_StartUsing" xml:space="preserve"><value>開始使用 OpenSkydive</value></data>
+  <data name="Onb_StartUsing" xml:space="preserve"><value>開始使用 RockShift</value></data>
   <data name="WhatsNew_Title" xml:space="preserve"><value>最新動態</value></data>
   <data name="WhatsNew_New" xml:space="preserve"><value>新增</value></data>
   <data name="WhatsNew_Improved" xml:space="preserve"><value>改善</value></data>
   <data name="WhatsNew_Fixed" xml:space="preserve"><value>修正</value></data>
-  <data name="Support_Title" xml:space="preserve"><value>OpenSkydive 客服</value></data>
+  <data name="Support_Title" xml:space="preserve"><value>RockShift 客服</value></data>
   <data name="Support_Loading" xml:space="preserve"><value>正在連線支援服務…</value></data>
   <data name="Support_SignedIn" xml:space="preserve"><value>已登入帳號</value></data>
   <data name="Support_Visitor" xml:space="preserve"><value>訪客</value></data>
@@ -206,10 +206,10 @@
   <data name="Update_VerifyingTitle" xml:space="preserve"><value>正在驗證更新…</value></data>
   <data name="Update_InstallingTitle" xml:space="preserve"><value>正在安裝更新…</value></data>
   <data name="Update_FailedTitle" xml:space="preserve"><value>更新失敗</value></data>
-  <data name="Update_ReadyDetail" xml:space="preserve"><value>OpenSkydive v{0} 已準備就緒，可以安裝。</value></data>
-  <data name="Update_AvailableDetail" xml:space="preserve"><value>OpenSkydive v{0} 已發布。</value></data>
+  <data name="Update_ReadyDetail" xml:space="preserve"><value>RockShift v{0} 已準備就緒，可以安裝。</value></data>
+  <data name="Update_AvailableDetail" xml:space="preserve"><value>RockShift v{0} 已發布。</value></data>
   <data name="Update_DownloadingDetail" xml:space="preserve"><value>正在下載 v{0}（{1}%）…</value></data>
-  <data name="Update_VerifyingDetail" xml:space="preserve"><value>正在驗證 OpenSkydive v{0}…</value></data>
+  <data name="Update_VerifyingDetail" xml:space="preserve"><value>正在驗證 RockShift v{0}…</value></data>
   <data name="Update_RestartingDetail" xml:space="preserve"><value>正在重新啟動以升級至 v{0}…</value></data>
   <data name="Update_Later" xml:space="preserve"><value>稍後</value></data>
   <data name="Update_InstallAndRestart" xml:space="preserve"><value>更新並重新啟動</value></data>
@@ -220,11 +220,11 @@
   <data name="Update_ChecksumFailed" xml:space="preserve"><value>下載的安裝檔雜湊值驗證失敗。</value></data>
   <data name="Update_Blocked" xml:space="preserve"><value>Windows 封鎖了安裝程式，請前往發布頁面手動下載。</value></data>
   <data name="Update_InstallFailed" xml:space="preserve"><value>無法安裝更新。</value></data>
-  <data name="Update_UpToDate" xml:space="preserve"><value>OpenSkydive 已是最新版本</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>RockShift 已是最新版本</value></data>
   <data name="Update_UpToDateDetail" xml:space="preserve"><value>版本 {0} 是目前最新的發布版本。</value></data>
   <data name="Update_Failed" xml:space="preserve"><value>無法檢查更新</value></data>
   <data name="Update_FailedDetail" xml:space="preserve"><value>請檢查網路連線後再試。</value></data>
-  <data name="Bar_Placeholder" xml:space="preserve"><value>告訴 OpenSkydive 要做什麼</value></data>
+  <data name="Bar_Placeholder" xml:space="preserve"><value>告訴 RockShift 要做什麼</value></data>
   <data name="Bar_Ears" xml:space="preserve"><value>我在聽…</value></data>
   <data name="Bar_Settings" xml:space="preserve"><value>設定</value></data>
   <data name="Bar_CaptionSteer" xml:space="preserve"><value>正在修正執行中的任務</value></data>
@@ -274,10 +274,10 @@
   <data name="Voice_ListeningDoubao" xml:space="preserve"><value>聆聽中 · 豆包（火山引擎）</value></data>
   <data name="Voice_ListeningIn" xml:space="preserve"><value>正在以{0}聆聽 · 在這台 PC 上</value></data>
   <data name="Voice_FallbackWindows" xml:space="preserve"><value>{0} 未就緒 · 改用 Windows 語音以{1}聆聽</value></data>
-  <data name="Voice_MicDenied" xml:space="preserve"><value>OpenSkydive 無法使用麥克風：請開啟 Windows 設定 › 隱私權與安全性 › 麥克風，開啟「麥克風存取」和「讓桌面應用程式存取您的麥克風」</value></data>
+  <data name="Voice_MicDenied" xml:space="preserve"><value>RockShift 無法使用麥克風：請開啟 Windows 設定 › 隱私權與安全性 › 麥克風，開啟「麥克風存取」和「讓桌面應用程式存取您的麥克風」</value></data>
   <data name="Voice_NoMic" xml:space="preserve"><value>找不到麥克風：請連接或啟用麥克風，然後在 Windows 設定 › 系統 › 音效 › 輸入 中選擇它</value></data>
-  <data name="Voice_OnlineSpeechOffLocal" xml:space="preserve"><value>Windows 語音辨識需要「線上語音辨識」：請在 設定 › 隱私權與安全性 › 語音 中開啟；或在 OpenSkydive 設定 › 語音 下載 X-ASR，離線也能使用</value></data>
-  <data name="Voice_NoRecognizer" xml:space="preserve"><value>這台電腦的 Windows 沒有{0}語音辨識：請在 OpenSkydive 設定 › 語音 下載 X-ASR 本機模型（離線可用，不需安裝系統元件）；或在 Windows 設定 › 時間與語言 › 語言與地區 中為{0}安裝「語音辨識」</value></data>
+  <data name="Voice_OnlineSpeechOffLocal" xml:space="preserve"><value>Windows 語音辨識需要「線上語音辨識」：請在 設定 › 隱私權與安全性 › 語音 中開啟；或在 RockShift 設定 › 語音 下載 X-ASR，離線也能使用</value></data>
+  <data name="Voice_NoRecognizer" xml:space="preserve"><value>這台電腦的 Windows 沒有{0}語音辨識：請在 RockShift 設定 › 語音 下載 X-ASR 本機模型（離線可用，不需安裝系統元件）；或在 Windows 設定 › 時間與語言 › 語言與地區 中為{0}安裝「語音辨識」</value></data>
   <data name="Voice_WindowsFallbackLocal" xml:space="preserve"><value>Windows 語音無法使用 · 改用 {0} 聆聽</value></data>
   <data name="Voice_WindowsFallbackMars" xml:space="preserve"><value>Windows 語音無法使用 · 改用 Mars Voice 聆聽</value></data>
   <data name="Voice_ListeningOffline" xml:space="preserve"><value>正在以{0}離線聆聽 · 辨識不準可在 設定 › 語音 下載 X-ASR</value></data>
@@ -361,7 +361,7 @@
   <data name="Voice_LocalError" xml:space="preserve"><value>本機語音模型：{0}</value></data>
   <data name="Voice_ServiceTooOld" xml:space="preserve"><value>正在執行的服務還不支援本機語音模型。請在「設定 &gt; 服務」中重新啟動服務。</value></data>
   <data name="Voice_ServiceRefused" xml:space="preserve"><value>服務拒絕了這個請求</value></data>
-  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>無法連線到 OpenSkydive 服務</value></data>
+  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>無法連線到 RockShift 服務</value></data>
   <data name="Voice_ModelsTitle" xml:space="preserve"><value>語音模型</value></data>
   <data name="Voice_ModelsNote" xml:space="preserve"><value>選擇聽你說話的模型。本機模型只在這台電腦上執行；線上模型會把語音傳送給服務商。</value></data>
   <data name="Voice_ModelsOnlineNote" xml:space="preserve"><value>線上模型在服務商的雲端執行：準確度高，但需要連網，語音會傳送給服務商。</value></data>
@@ -434,11 +434,11 @@
   <data name="Voice_ChoosePlan" xml:space="preserve"><value>選擇方案</value></data>
   <data name="Voice_ListeningMars" xml:space="preserve"><value>聆聽中 · Mars 語音 · 雲端</value></data>
   <data name="Voice_MarsBadge" xml:space="preserve"><value>方案內含</value></data>
-  <data name="Voice_MarsDetail" xml:space="preserve"><value>OpenSkydive 的雲端模型：中英文**邊說邊出字**、**附標點**，並認得**你的詞彙表**。語音會傳送到 OpenSkydive 帳號伺服器，消耗方案額度。</value></data>
+  <data name="Voice_MarsDetail" xml:space="preserve"><value>RockShift 的雲端模型：中英文**邊說邊出字**、**附標點**，並認得**你的詞彙表**。語音會傳送到 RockShift 帳號伺服器，消耗方案額度。</value></data>
   <data name="Voice_PrefixedError" xml:space="preserve"><value>{0}：{1}</value></data>
-  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>登入 OpenSkydive 後即可使用 Mars 語音</value></data>
-  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>請重新登入 OpenSkydive 以使用 Mars 語音</value></data>
-  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars 語音需要 OpenSkydive 方案</value></data>
+  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>登入 RockShift 後即可使用 Mars 語音</value></data>
+  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>請重新登入 RockShift 以使用 Mars 語音</value></data>
+  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars 語音需要 RockShift 方案</value></data>
   <data name="Rt_Thismonthscreditsareusedup" xml:space="preserve"><value>本月額度已用完</value></data>
   <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars 語音暫時無法使用</value></data>
   <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>無法連線至 Mars 語音</value></data>
@@ -447,7 +447,7 @@
   <data name="Account_Waiting" xml:space="preserve"><value>正在等待瀏覽器⋯</value></data>
   <data name="Account_SignInWebsite" xml:space="preserve"><value>前往官網登入</value></data>
   <data name="Account_SeePlans" xml:space="preserve"><value>查看方案</value></data>
-  <data name="Account_TokenNote" xml:space="preserve"><value>使用你的 MarsDataAI 帳號。OpenSkydive 只保存一個裝置權杖，登出時會將其撤銷。</value></data>
+  <data name="Account_TokenNote" xml:space="preserve"><value>使用你的 MarsDataAI 帳號。RockShift 只保存一個裝置權杖，登出時會將其撤銷。</value></data>
   <data name="Account_Section" xml:space="preserve"><value>帳號</value></data>
   <data name="Account_SignedInAs" xml:space="preserve"><value>目前帳號</value></data>
   <data name="Account_Plan" xml:space="preserve"><value>方案</value></data>
@@ -459,7 +459,7 @@
   <data name="Account_Refresh" xml:space="preserve"><value>重新整理</value></data>
   <data name="Account_SignOut" xml:space="preserve"><value>登出</value></data>
   <data name="Account_UseHosted" xml:space="preserve"><value>代理程式使用託管模型</value></data>
-  <data name="Account_UseHostedNote" xml:space="preserve"><value>開啟：任務在 OpenSkydive 託管模型上執行，計入方案用量。關閉：使用「模型」中設定的規劃模型。</value></data>
+  <data name="Account_UseHostedNote" xml:space="preserve"><value>開啟：任務在 RockShift 託管模型上執行，計入方案用量。關閉：使用「模型」中設定的規劃模型。</value></data>
   <data name="Account_Troubleshooting" xml:space="preserve"><value>疑難排解</value></data>
   <data name="Account_UserId" xml:space="preserve"><value>使用者 ID</value></data>
   <data name="Account_Copy" xml:space="preserve"><value>複製</value></data>
@@ -467,7 +467,7 @@
   <data name="Account_UsageLog" xml:space="preserve"><value>分享使用記錄</value></data>
   <data name="Account_SendLogsEllipsis" xml:space="preserve"><value>傳送記錄檔給客服⋯</value></data>
   <data name="Account_SendLogs" xml:space="preserve"><value>傳送記錄檔給客服</value></data>
-  <data name="Account_TroubleshootingNote" xml:space="preserve"><value>把使用者 ID 提供給客服，即可排查問題。使用記錄只記下在哪個 App 上執行了哪類操作、是否成功；不會傳送你輸入或說的話、螢幕內容或任何檔案。</value></data>
+  <data name="Account_TroubleshootingNote" xml:space="preserve"><value>使用記錄包含操作類型、App 名稱和操作是否成功。</value></data>
   <data name="Account_PlanWord" xml:space="preserve"><value>方案</value></data>
   <data name="Account_NoPlan" xml:space="preserve"><value>未訂閱</value></data>
   <data name="Account_FreeTrial" xml:space="preserve"><value>免費試用</value></data>
@@ -480,7 +480,7 @@
   <data name="Account_ChoosePaymentMethod" xml:space="preserve"><value>選擇付款方式</value></data>
   <data name="Account_WeChatPay" xml:space="preserve"><value>微信支付</value></data>
   <data name="Account_Alipay" xml:space="preserve"><value>支付寶</value></data>
-  <data name="Account_LogsIntro" xml:space="preserve"><value>以下檔案會傳給 OpenSkydive 客服，用來排查問題。金鑰和權杖會先被移除；截圖和螢幕內容不會傳送。</value></data>
+  <data name="Account_LogsIntro" xml:space="preserve"><value>以下檔案會傳給 RockShift 客服，用來排查問題。金鑰和權杖會先被移除；截圖和螢幕內容不會傳送。</value></data>
   <data name="Account_LogsNote" xml:space="preserve"><value>發生了什麼事？（選填）</value></data>
   <data name="Account_Send" xml:space="preserve"><value>傳送</value></data>
   <data name="Account_Sending" xml:space="preserve"><value>正在傳送⋯</value></data>
@@ -506,7 +506,7 @@
   <data name="Model_LiveKey" xml:space="preserve"><value>Gemini API 金鑰</value></data>
   <data name="Model_LiveModel" xml:space="preserve"><value>即時模型</value></data>
   <data name="Model_LiveNeedsKey" xml:space="preserve"><value>請貼上 Gemini API 金鑰後再使用即時影像。</value></data>
-  <data name="Model_LiveNote" xml:space="preserve"><value>內建代理程式改用 Gemini Live 規劃，並以影像方式看到它正在操作的視窗，每秒最多 1 格。無論是否登入，Google 都按格向你的金鑰計費。按「儲存並重新啟動服務」後生效。</value></data>
+  <data name="Model_LiveNote" xml:space="preserve"><value>將影片傳送給 Google，可能產生費用。</value></data>
   <data name="Model_LiveCloud" xml:space="preserve"><value>雲端</value></data>
   <data name="Model_LiveNeedsPlan" xml:space="preserve"><value>登入並擁有包含 Mars-Live 的方案後才能使用。</value></data>
   <data name="Model_LiveNoteHosted" xml:space="preserve"><value>內建代理程式改用 Mars-Live 1.0 規劃，並以影像方式看到它正在操作的視窗，每秒最多 1 格。使用方案點數，無需 API 金鑰。按「儲存並重新啟動服務」後生效。</value></data>
@@ -515,7 +515,7 @@
   <data name="Model_LiveServiceDoubao" xml:space="preserve"><value>豆包即時影音（火山引擎）</value></data>
   <data name="Model_LiveKeyDoubao" xml:space="preserve"><value>豆包語音 API 金鑰</value></data>
   <data name="Model_LiveNeedsKeyDoubao" xml:space="preserve"><value>請貼上豆包語音 API 金鑰後再使用即時影像。</value></data>
-  <data name="Model_LiveNoteDoubao" xml:space="preserve"><value>內建代理程式改用豆包即時影音規劃，並以影像方式看到它正在操作的視窗，每秒最多 2 格。無論是否登入，火山引擎都按視覺與語音處理時長向你的金鑰計費；金鑰所屬專案需先在豆包語音主控台開通「即時影音通話」。按「儲存並重新啟動服務」後生效。</value></data>
+  <data name="Model_LiveNoteDoubao" xml:space="preserve"><value>將影片傳送給火山引擎，可能產生費用。請在專案中啟用即時音視訊通話。</value></data>
   <data name="Account_Ends" xml:space="preserve"><value>{0}，{1} 到期</value></data>
   <data name="Account_TrialGift" xml:space="preserve"><value>新帳號贈送 2,000 點數，30 天內可用於託管模型，無需付款。</value></data>
   <data name="Account_SignInTrial" xml:space="preserve"><value>登入並開始免費試用</value></data>
@@ -530,7 +530,7 @@
   <data name="Account_PlanCredits" xml:space="preserve"><value>{0} 點數</value></data>
   <data name="Account_AddsOnly" xml:space="preserve"><value>只會在你現有的 {1} 點數上增加 {0} 點數。</value></data>
   <data name="Account_Adds" xml:space="preserve"><value>在你現有的 {1} 點數上增加 {0} 點數。</value></data>
-  <data name="Notice_Title" xml:space="preserve"><value>來自 OpenSkydive 的訊息</value></data>
+  <data name="Notice_Title" xml:space="preserve"><value>來自 RockShift 的訊息</value></data>
   <data name="Notice_Later" xml:space="preserve"><value>稍後</value></data>
   <data name="Notice_Support" xml:space="preserve"><value>聯絡客服</value></data>
   <data name="Notice_OK" xml:space="preserve"><value>好</value></data>
@@ -567,11 +567,11 @@
   <data name="Req_MicNoDevice" xml:space="preserve"><value>未偵測到麥克風裝置。連接麥克風後可語音控制，也可繼續使用打字輸入。</value></data>
   <data name="Req_OpenMicSettings" xml:space="preserve"><value>開啟麥克風設定</value></data>
   <data name="Onb_VoiceTitle" xml:space="preserve"><value>用語音完成第一個任務</value></data>
-  <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>按下方麥克風按鈕（或在任意畫面按 {0}）說一句話，看 OpenSkydive 替你完成。</value></data>
+  <data name="Onb_VoiceSubtitle" xml:space="preserve"><value>按下方麥克風按鈕（或在任意畫面按 {0}）說一句話，看 RockShift 替你完成。</value></data>
   <data name="Onb_VoiceTryPrompts" xml:space="preserve"><value>推薦示範指令（開口說一句，或按右側「試跑」）：</value></data>
   <data name="Onb_Prompt1" xml:space="preserve"><value>打開小算盤，算一下 128 乘以 36</value></data>
   <data name="Onb_Prompt1Sub" xml:space="preserve"><value>Windows 小算盤</value></data>
-  <data name="Onb_Prompt2" xml:space="preserve"><value>打開記事本，寫一句你好 OpenSkydive</value></data>
+  <data name="Onb_Prompt2" xml:space="preserve"><value>打開記事本，寫一句你好 RockShift</value></data>
   <data name="Onb_Prompt2Sub" xml:space="preserve"><value>Windows 記事本</value></data>
   <data name="Onb_Prompt3" xml:space="preserve"><value>打開系統設定，查看目前系統版本</value></data>
   <data name="Onb_Prompt3Sub" xml:space="preserve"><value>Windows 設定</value></data>
@@ -613,11 +613,11 @@
   <data name="Credits_Left" xml:space="preserve"><value>點數剩餘 {0}%</value></data>
   <data name="Relay_Title" xml:space="preserve"><value>中轉站與自訂 API</value></data>
   <data name="Relay_Intro" xml:space="preserve"><value>使用中轉站或任何 OpenAI 格式、Anthropic 格式的 API：填入 Base URL、你的金鑰和模型。可在這裡切換，也可以讓任何已連線的 Agent 代勞。這是極客版功能：需要你自行部署和連接。</value></data>
-  <data name="Relay_NoService" xml:space="preserve"><value>啟動 OpenSkydive 服務後即可在此管理中轉站。</value></data>
+  <data name="Relay_NoService" xml:space="preserve"><value>啟動 RockShift 服務後即可在此管理中轉站。</value></data>
   <data name="Relay_Empty" xml:space="preserve"><value>還沒有中轉站。填入 Base URL、API 金鑰和模型新增一個，或讓 Agent 幫你設定。</value></data>
   <data name="Relay_Add" xml:space="preserve"><value>新增中轉站</value></data>
   <data name="Relay_AgentSetup" xml:space="preserve"><value>讓 Agent 設定</value></data>
-  <data name="Relay_AgentIntro" xml:space="preserve"><value>把這段話貼到 Claude Code、Codex 或任何已連線 OpenSkydive 的 Agent，並把 &lt;BASE_URL&gt;、&lt;API_KEY&gt; 和 &lt;MODEL&gt; 換成你的中轉站資訊。Agent 會新增中轉站、測試連線並切換過去。</value></data>
+  <data name="Relay_AgentIntro" xml:space="preserve"><value>把這段話貼到 Claude Code、Codex 或任何已連線 RockShift 的 Agent，並把 &lt;BASE_URL&gt;、&lt;API_KEY&gt; 和 &lt;MODEL&gt; 換成你的中轉站資訊。Agent 會新增中轉站、測試連線並切換過去。</value></data>
   <data name="Relay_CopyPrompt" xml:space="preserve"><value>複製提示詞</value></data>
   <data name="Relay_Copied" xml:space="preserve"><value>已複製</value></data>
   <data name="Relay_InUse" xml:space="preserve"><value>使用中</value></data>
@@ -635,7 +635,7 @@
   <data name="Relay_Edit" xml:space="preserve"><value>編輯</value></data>
   <data name="Relay_Use" xml:space="preserve"><value>使用</value></data>
   <data name="Relay_Remove" xml:space="preserve"><value>移除</value></data>
-  <data name="Relay_NoAnswer" xml:space="preserve"><value>OpenSkydive 服務沒有回應。</value></data>
+  <data name="Relay_NoAnswer" xml:space="preserve"><value>RockShift 服務沒有回應。</value></data>
   <data name="Relay_NotListed" xml:space="preserve"><value>此中轉站沒有列出 {0}。它列出的是：{1}</value></data>
   <data name="Relay_EditTitle" xml:space="preserve"><value>編輯 {0}</value></data>
   <data name="Relay_SheetIntro" xml:space="preserve"><value>任何 OpenAI 格式或 Anthropic 格式的 API：中轉站、閘道或你自己的伺服器。</value></data>
@@ -653,13 +653,13 @@
   <data name="Relay_Coordinates" xml:space="preserve"><value>座標</value></data>
   <data name="Relay_Fallback" xml:space="preserve"><value>失敗時改用</value></data>
   <data name="Relay_FallbackNone" xml:space="preserve"><value>不切換</value></data>
-  <data name="Relay_KeyNote" xml:space="preserve"><value>金鑰只儲存在這台電腦上供 OpenSkydive 使用，不會寫入 config.json 或記錄檔。座標：多數雲端模型用 pixels；Qwen 模型用 norm1000。</value></data>
+  <data name="Relay_KeyNote" xml:space="preserve"><value>金鑰只儲存在這台電腦上供 RockShift 使用，不會寫入 config.json 或記錄檔。座標：多數雲端模型用 pixels；Qwen 模型用 norm1000。</value></data>
   <data name="Relay_TestConnection" xml:space="preserve"><value>測試連線</value></data>
   <data name="Relay_ConnectedIn" xml:space="preserve"><value>已連線，耗時 {0} 毫秒</value></data>
   <data name="Relay_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Relay_Save" xml:space="preserve"><value>儲存</value></data>
   <data name="Relay_SaveUse" xml:space="preserve"><value>儲存並使用</value></data>
-  <data name="Relay_AgentPrompt" xml:space="preserve"><value>請為 OpenSkydive 設定一個中轉站 API。Base URL：&lt;BASE_URL&gt;。API 金鑰：&lt;API_KEY&gt;。模型：&lt;MODEL&gt;。使用 OpenSkydive 的 MCP 工具（服務位址 http://127.0.0.1:{0}/mcp）：呼叫 execute_action，action_id 為 providers.set，input 為 {{name: 為這個中轉站取的簡短名稱, base_url, api_key, model, use: true}}。OpenAI 格式和 Anthropic 格式的中轉站都可以：它會自動辨識格式（也可以傳 format: openai 或 anthropic）。它會儲存中轉站、測試連線，測試通過後將 OpenSkydive 切換過去。如果測試失敗，告訴我 test.error 和 test.hint。如果 test.model_listed 為 false，把 test.models 裡的模型名稱列給我，問我要用哪個。不要把金鑰複述給我。最後呼叫 execute_action，action_id 為 providers.list，告訴我現在哪個供應商負責視覺定位、哪個負責規劃。</value></data>
+  <data name="Relay_AgentPrompt" xml:space="preserve"><value>請為 RockShift 設定一個中轉站 API。Base URL：&lt;BASE_URL&gt;。API 金鑰：&lt;API_KEY&gt;。模型：&lt;MODEL&gt;。使用 RockShift 的 MCP 工具（服務位址 http://127.0.0.1:{0}/mcp）：呼叫 execute_action，action_id 為 providers.set，input 為 {{name: 為這個中轉站取的簡短名稱, base_url, api_key, model, use: true}}。OpenAI 格式和 Anthropic 格式的中轉站都可以：它會自動辨識格式（也可以傳 format: openai 或 anthropic）。它會儲存中轉站、測試連線，測試通過後將 RockShift 切換過去。如果測試失敗，告訴我 test.error 和 test.hint。如果 test.model_listed 為 false，把 test.models 裡的模型名稱列給我，問我要用哪個。不要把金鑰複述給我。最後呼叫 execute_action，action_id 為 providers.list，告訴我現在哪個供應商負責視覺定位、哪個負責規劃。</value></data>
   <data name="Onb_Back" xml:space="preserve"><value>返回</value></data>
   <data name="Edition_Geek" xml:space="preserve"><value>極客版</value></data>
   <data name="Edition_Convenient" xml:space="preserve"><value>便捷版</value></data>
@@ -667,7 +667,7 @@
   <data name="Onb_EditionSubtitle" xml:space="preserve"><value>選一個。之後隨時可以回來切換。</value></data>
   <data name="Onb_EditionConvenientBody" xml:space="preserve"><value>模型和語音已為你準備好：登入就能用，無需安裝。</value></data>
   <data name="Onb_EditionConvenientEx1" xml:space="preserve"><value>打開小算盤，算 1024 乘 1024</value></data>
-  <data name="Onb_EditionConvenientEx2" xml:space="preserve"><value>在記事本裡寫下：你好 OpenSkydive</value></data>
+  <data name="Onb_EditionConvenientEx2" xml:space="preserve"><value>在記事本裡寫下：你好 RockShift</value></data>
   <data name="Onb_EditionConvenientEx3" xml:space="preserve"><value>把桌面上的截圖按日期重新命名</value></data>
   <data name="Onb_EditionConvenientNext" xml:space="preserve"><value>下一步：登入</value></data>
   <data name="Onb_EditionGeekBody" xml:space="preserve"><value>需要你自行部署並連接本機模型或中轉站，無需登入。</value></data>
@@ -678,13 +678,13 @@
   <data name="Onb_EditionExamples" xml:space="preserve"><value>用途範例</value></data>
   <data name="Onb_EditionCurrent" xml:space="preserve"><value>目前</value></data>
   <data name="Onb_GeekTitle" xml:space="preserve"><value>連接你自己的模型</value></data>
-  <data name="Onb_GeekSubtitle" xml:space="preserve"><value>極客版不含託管模型：模型由你自行部署並連接，OpenSkydive 不會替你設定。</value></data>
+  <data name="Onb_GeekSubtitle" xml:space="preserve"><value>極客版不含託管模型：模型由你自行部署並連接，RockShift 不會替你設定。</value></data>
   <data name="Onb_GeekStep1Title" xml:space="preserve"><value>執行一個模型</value></data>
   <data name="Onb_GeekStep1Body" xml:space="preserve"><value>本機的本機模型（例如 Ollama 上的 Qwen2.5-VL），或用你自己金鑰的中轉站、任何 OpenAI / Anthropic 格式 API。</value></data>
   <data name="Onb_GeekStep2Title" xml:space="preserve"><value>在「設定 › 模型」裡新增</value></data>
   <data name="Onb_GeekStep2Body" xml:space="preserve"><value>按「新增中轉站」，填入 Base URL、金鑰和模型；或手動新增供應商。</value></data>
   <data name="Onb_GeekStep3Title" xml:space="preserve"><value>測試通過後按「使用」</value></data>
-  <data name="Onb_GeekStep3Body" xml:space="preserve"><value>OpenSkydive 會立即切換過去，之後隨時可以在那裡更換。</value></data>
+  <data name="Onb_GeekStep3Body" xml:space="preserve"><value>RockShift 會立即切換過去，之後隨時可以在那裡更換。</value></data>
   <data name="Onb_GeekOpenModel" xml:space="preserve"><value>打開模型設定</value></data>
   <data name="Onb_GeekGuide" xml:space="preserve"><value>查看連接文件</value></data>
   <data name="Onb_GeekNeedsTitle" xml:space="preserve"><value>你需要準備</value></data>
@@ -701,8 +701,8 @@
   <data name="Agent_SourceKey" xml:space="preserve"><value>自己的金鑰</value></data>
   <data name="Fallback_TheModel" xml:space="preserve"><value>所選模型</value></data>
   <data name="Fallback_Failed_quota" xml:space="preserve"><value>{0} 的額度或餘額用完了。</value></data>
-  <data name="Fallback_Failed_credits" xml:space="preserve"><value>本月的 OpenSkydive 點數已用完。</value></data>
-  <data name="Fallback_Failed_plan" xml:space="preserve"><value>雲端模型需要 OpenSkydive 方案。</value></data>
+  <data name="Fallback_Failed_credits" xml:space="preserve"><value>本月的 RockShift 點數已用完。</value></data>
+  <data name="Fallback_Failed_plan" xml:space="preserve"><value>雲端模型需要 RockShift 方案。</value></data>
   <data name="Fallback_Failed_key" xml:space="preserve"><value>{0} 的金鑰無效或沒有權限。</value></data>
   <data name="Fallback_Failed_model" xml:space="preserve"><value>服務商不認得模型名稱 {0}。</value></data>
   <data name="Fallback_Failed_busy" xml:space="preserve"><value>{0} 一直提示忙碌（被限流）。</value></data>
@@ -724,7 +724,7 @@
   <data name="Fallback_Next_signin" xml:space="preserve"><value>在「設定 › 帳號」重新登入。</value></data>
   <data name="Fallback_TookOver_error" xml:space="preserve"><value>{0} 回傳了錯誤，但沒有說明原因，這次改用雲端模型 {1} 完成。</value></data>
   <data name="Fallback_CloudFree" xml:space="preserve"><value>雲端接手的部分沒有扣點數。</value></data>
-  <data name="Fallback_OwnKeyFree" xml:space="preserve"><value>出問題的那次呼叫走的是你自己的金鑰或服務，沒有扣 OpenSkydive 點數。</value></data>
+  <data name="Fallback_OwnKeyFree" xml:space="preserve"><value>出問題的那次呼叫走的是你自己的金鑰或服務，沒有扣 RockShift 點數。</value></data>
   <data name="Fallback_Retried" xml:space="preserve"><value>途中有 {0} 次呼叫沒成功，已自動重試並完成任務。</value></data>
   <data name="Fallback_NotFinished" xml:space="preserve"><value>這次任務沒能完成。</value></data>
   <data name="Fallback_FailedCharged" xml:space="preserve"><value>沒成功的呼叫計了 {0} 點數。</value></data>
@@ -750,4 +750,10 @@
   <data name="Rt_MostaccurateonmixedChineseandEnglishandusesyourvocabularyforproductnamesthetextappearsaftereachpauseneedsabout2GBofmemor" xml:space="preserve"><value>**中英混說最準**，並**用你的詞彙表**認出產品名；每次停頓後出字；約需 2 GB 記憶體</value></data>
   <data name="Rt_Fastandaccurate" xml:space="preserve"><value>又快又準</value></data>
   <data name="Rt_AccurateonmixedChineseandEnglishwithpunctuationlightonmemorythetextappearsaftereachpauseint8" xml:space="preserve"><value>**中英混說辨識準**，**附標點**，占用記憶體少；每次停頓後出字；int8</value></data>
+  <data name="Model_ReasoningStyle" xml:space="preserve"><value>推理格式</value></data>
+  <data name="Model_ReasoningAuto" xml:space="preserve"><value>自動</value></data>
+  <data name="Model_ReasoningOpenAI" xml:space="preserve"><value>相容 OpenAI（低）</value></data>
+  <data name="Model_ReasoningTemplate" xml:space="preserve"><value>本機範本</value></data>
+  <data name="Model_ReasoningOpenAINone" xml:space="preserve"><value>相容 OpenAI（無）</value></data>
+  <data name="Model_ReasoningOpenAIMinimal" xml:space="preserve"><value>相容 OpenAI（最少）</value></data>
 </root>

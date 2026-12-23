@@ -25,7 +25,7 @@ test("the build task runs package.ps1 with the version and records its exit code
 });
 
 test("draft notes name the Windows installer only when one was built", () => {
-  assert.match(draftNotes("0.1.2", [], "https://x", { windows: true }), /OpenSkydive-Setup-0\.1\.2\.exe/);
+  assert.match(draftNotes("0.1.2", [], "https://x", { windows: true }), /RockShift-Setup-0\.1\.2\.exe/);
   assert.doesNotMatch(draftNotes("0.1.2", [], "https://x"), /Setup/);
 });
 
@@ -33,7 +33,7 @@ test("publish refuses an unsigned or changed Windows installer", async () => {
   process.env.OPENSKYDIVE_RELEASE_DIR = mkdtempSync(join(tmpdir(), "osd-rel-"));
   const { windowsAssets } = await import(`../src/release/run.js?${Date.now()}`);
   const dir = mkdtempSync(join(tmpdir(), "osd-win-"));
-  const setup = join(dir, "OpenSkydive-Setup-0.1.2.exe");
+  const setup = join(dir, "RockShift-Setup-0.1.2.exe");
   writeFileSync(setup, "installer");
   const sha = createHash("sha256").update("installer").digest("hex");
   const c = { version: "0.1.2", windows: { setup, setup_sha256: sha, signed: false } };
@@ -41,7 +41,7 @@ test("publish refuses an unsigned or changed Windows installer", async () => {
   assert.throws(() => windowsAssets(c), /not signed/);
   const assets = windowsAssets(c, { unsignedWindows: true });
   assert.equal(assets[0], setup);
-  assert.match(assets[1], /OpenSkydive-Setup\.exe$/);
+  assert.match(assets[1], /RockShift-Setup\.exe$/);
   assert.throws(() => windowsAssets({ ...c, windows: { ...c.windows, signed: true, setup_sha256: "0" } }), /changed since prepare/);
 });
 

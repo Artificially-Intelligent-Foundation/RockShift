@@ -43,7 +43,7 @@ final class UpdateCheck: ObservableObject {
 
     private static var feed: URL {
         if let custom = ProcessInfo.processInfo.environment["OPENSKYDIVE_UPDATE_FEED"], let url = URL(string: custom) { return url }
-        return URL(string: "https://api.github.com/repos/Mars-CRM-Agent/OpenSkydive/releases/latest")!
+        return URL(string: "https://api.github.com/repos/Artificially-Intelligent-Foundation/RockShift/releases/latest")!
     }
 
     static var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
@@ -84,6 +84,7 @@ final class UpdateCheck: ObservableObject {
     /// Reads the feed; true when it answered. A failure keeps the last result.
     @discardableResult
     func check(allowAutoDownload: Bool = true) async -> Bool {
+        guard !ControlBroker.enabled else { return false }
         guard !checking, !isBusy else { return false }
         checking = true
         defer { checking = false }
@@ -147,6 +148,7 @@ final class UpdateCheck: ObservableObject {
     }
 
     func installAndRestart() {
+        guard !ControlBroker.enabled else { return }
         guard case .ready(let release, let staged) = state else { return }
         state = .installing(release)
         UpdateBanner.shared.dismiss()
@@ -212,7 +214,7 @@ final class UpdateCheck: ObservableObject {
                     return
                 }
                 let alert = NSAlert()
-                alert.messageText = answered ? String(ui: "OpenSkydive is up to date") : String(ui: "Could not check for updates")
+                alert.messageText = answered ? String(ui: "RockShift is up to date") : String(ui: "Could not check for updates")
                 alert.informativeText = answered ? String(ui: "Version \(Self.current) is the newest release.")
                     : String(ui: "Check your connection and try again.")
                 NSApp.activate(ignoringOtherApps: true)
@@ -247,16 +249,16 @@ final class UpdateCheck: ObservableObject {
         case .checksum: return String(ui: "The downloaded update failed checksum verification.")
         case .extract: return String(ui: "Could not extract the update archive.")
         case .signature: return String(ui: "The update failed code signature verification.")
-        case .notWritable: return String(ui: "Move OpenSkydive to Applications to install updates automatically.")
+        case .notWritable: return String(ui: "Move RockShift to Applications to install updates automatically.")
         case .install: return String(ui: "Could not install the update.")
         }
     }
 
     private static func resolveRelease(_ rel: FeedRelease, version: String, page: URL) async -> UpdateRelease {
         let assets = rel.assets ?? []
-        let exact = "OpenSkydive-\(version).zip"
+        let exact = "RockShift-\(version).zip"
         guard let asset = assets.first(where: { $0.name == exact })
-                ?? assets.first(where: { $0.name.hasPrefix("OpenSkydive-") && $0.name.hasSuffix(".zip") }),
+                ?? assets.first(where: { $0.name.hasPrefix("RockShift-") && $0.name.hasSuffix(".zip") }),
               let assetURL = URL(string: asset.browser_download_url) else {
             return UpdateRelease(version: version, tag: rel.tag_name, page: page, assetName: nil, assetURL: nil, sha256: nil)
         }

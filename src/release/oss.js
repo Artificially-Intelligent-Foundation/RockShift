@@ -95,7 +95,7 @@ export function buildLatestManifest({ version, publishedAt, dmg, zip, exe }) {
   };
   if (exe) {
     manifest.windows = {
-      exe: `OpenSkydive-Setup-${version}.exe`,
+      exe: `RockShift-Setup-${version}.exe`,
       exe_sha256: exe.sha256,
       exe_size: exe.size,
     };
@@ -119,7 +119,7 @@ export async function uploadReleaseToOss(cfg, { version, publishedAt, dmgPath, z
   };
   const dmg = await uploadFile(dmgPath, `OpenSkydive-${version}.dmg`, "application/x-apple-diskimage");
   const zip = zipPath ? await uploadFile(zipPath, `OpenSkydive-${version}.zip`, "application/zip") : null;
-  const exe = exePath ? await uploadFile(exePath, `OpenSkydive-Setup-${version}.exe`, "application/vnd.microsoft.portable-executable") : null;
+  const exe = exePath ? await uploadFile(exePath, `RockShift-Setup-${version}.exe`, "application/vnd.microsoft.portable-executable") : null;
   const manifest = buildLatestManifest({ version, publishedAt, dmg, zip, exe });
   const manifestRes = await putObject(cfg, {
     key: "latest.json",

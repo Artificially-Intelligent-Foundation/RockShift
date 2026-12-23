@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HighRiskError, highRiskApp, highRiskRefusal, highRiskText, knownHighRisk, clearHighRiskCache } from "../src/executor/highrisk.js";
+import { HighRiskError, highRiskApp, highRiskRefusal, highRiskText, knownHighRisk, clearHighRiskCache, withApprovedCodexInput } from "../src/executor/highrisk.js";
 import { guardInputs } from "../src/executor/guard.js";
 import { NativeExecutor } from "../src/executor/native.js";
 import { createExecutor } from "../src/executor/native/backend.js";
@@ -127,4 +127,42 @@ test("the stop text follows the user's words", () => {
   assert.match(highRiskText(hit, ["ターミナルを開いて"]), /^Terminal is a terminal/);
   assert.equal(highRiskStop([{ text: "ok" }, { failed: { error: "x" } }], ["hi"]), null);
   assert.match(highRiskStop([{ failed: { highRisk: hit } }], ["hi"]), /^Terminal is a terminal/);
+});
+
+test("approved Codex input stays scoped to the reviewed app and execution", async () => {
+  const sent = [];
+  const executor = guardInputs({ async type(app, text) { sent.push([app, text]); } }, { resolve: null });
+  const codex = "com.openai.codex";
+  const steps = [{ type: "hello" }];
+  await assert.rejects(executor.type(codex, "before"), /high-risk: Codex/);
+  assert.ok(await highRiskRefusal(codex, steps, executor));
+  await withApprovedCodexInput(async () => {
+    assert.equal(await highRiskRefusal(codex, steps, executor), null);
+    await executor.type(codex, "approved");
+    await assert.rejects(executor.type("Terminal", "no"), /high-risk: Terminal/);
+    await assert.rejects(executor.type("OpenSkydive", "no"), /high-risk: OpenSkydive/);
+  });
+  await assert.rejects(executor.type(codex, "after"), /high-risk: Codex/);
+  assert.deepEqual(sent, [[codex, "approved"]]);
+});
+
+test("a command-bar Codex step reaches the executor only after review", async () => {
+  const x = guardInputs(new FakeExecutor(), { resolve: null });
+  const rt = { run: (fn) => fn(), engine: new Engine(x, null, { pollMs: 20 }), log() {} };
+  const decisions = ["the action was not approved", null];
+  const run = new AgentRun({
+    id: "reviewed-codex",
+    instruction: "Draft hello in Codex",
+    brain: { convention: "pixels" },
+    rt,
+    emit() {},
+    reviewCodex: async () => null,
+    gate: async () => decisions.shift(),
+  });
+  const toolCall = { function: { name: "type_text", arguments: JSON.stringify({ app: "Codex", text: "hello" }) } };
+  const signal = new AbortController().signal;
+  assert.match((await run.exec(toolCall, signal)).text, /not approved/);
+  assert.deepEqual(x.log, []);
+  assert.match((await run.exec(toolCall, signal)).text, /^ok:/);
+  assert.deepEqual(x.log, [["type", "hello"]]);
 });

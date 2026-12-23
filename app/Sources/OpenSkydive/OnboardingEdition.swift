@@ -22,7 +22,7 @@ struct EditionPage: View {
                 EditionCard(edition: .convenient, chosen: settings.edition,
                             summary: String(ui: "The model and voice are ready for you: sign in and start. Nothing to install."),
                             examples: [String(ui: "Open Calculator and multiply 1024 by 1024"),
-                                       String(ui: "In Notes, write: Hello OpenSkydive"),
+                                       String(ui: "In Notes, write: Hello RockShift"),
                                        String(ui: "Rename the screenshots on my desktop by date")],
                             next: String(ui: "Next: sign in"), action: { choose(.convenient) })
                 EditionCard(edition: .geek, chosen: settings.edition,

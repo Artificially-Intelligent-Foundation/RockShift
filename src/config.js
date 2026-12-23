@@ -97,6 +97,7 @@ export function loadConfig(env = process.env) {
     provider,
     providers: providers.map((p) => (p.name === provider.name ? provider : p)),
     agent: agentCfg,
+    decision: fromFile.decision ?? {},
     // OPENSKYDIVE_PROVIDER names the active provider on purpose, so even the built-in preset counts as the user's pick.
     ...(env.OPENSKYDIVE_PROVIDER && { explicitProvider: true }),
     mcpOutputMode,
@@ -105,15 +106,11 @@ export function loadConfig(env = process.env) {
     // backend: native (default, OpenSkydive's own helper app; founder 2026-12-16) or chatgpt (the
     // ChatGPT desktop app's computer-use runtime, at `app`); see src/executor/native/backend.js.
     executor: executorConfig(env, fromFile),
-    pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
+    pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 25),
     logDir: env.OPENSKYDIVE_LOG_DIR || platform.stateDir(),
     // Local run traces (docs/run-traces.md): the folder, or null when "traces": false.
     traces: env.OPENSKYDIVE_TRACES_DIR || (fromFile.traces === false ? null : join(env.OPENSKYDIVE_LOG_DIR || platform.stateDir(), "traces")),
-    // Optional MarsDataAI account (docs/account.md): its server and where the device token is kept.
-    account: {
-      api: String(env.OPENSKYDIVE_ACCOUNT_API || fromFile.account?.api || "https://marsdata.ai").replace(/\/+$/, ""),
-      file: env.OPENSKYDIVE_ACCOUNT_FILE || join(platform.stateDir(), "account.json"),
-    },
+
   };
 }
 
@@ -128,6 +125,9 @@ export function executorConfig(env, fromFile = {}) {
   };
   const nativeApp = env.OPENSKYDIVE_NATIVE_APP || f.nativeApp;
   const socket = env.OPENSKYDIVE_NATIVE_SOCKET || f.socket;
+  const helperLaunch = env.OPENSKYDIVE_HELPER_LAUNCH || f.helperLaunch;
+  if (helperLaunch && !["child", "independent"].includes(helperLaunch)) throw new Error("helperLaunch must be child or independent");
+  if (helperLaunch) cfg.helperLaunch = helperLaunch;
   if (nativeApp) cfg.nativeApp = nativeApp;
   if (socket) cfg.socket = socket;
   if (!["chatgpt", "native"].includes(cfg.backend)) {

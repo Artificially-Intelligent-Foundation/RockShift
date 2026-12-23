@@ -6,22 +6,22 @@ import SwiftUI
 struct GeekPage: View {
     var next: () -> Void
     var openModelSettings: () -> Void
-    static let guide = URL(string: "https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/models.md")!
+    static let guide = URL(string: "https://github.com/Artificially-Intelligent-Foundation/RockShift/blob/main/docs/models.md")!
 
     var body: some View {
         HStack(alignment: .center, spacing: 48) {
             needs.frame(width: 440, height: 440)
             VStack(alignment: .leading, spacing: 0) {
                 OnbColumnHeader(title: String(ui: "Connect your own model"),
-                                subtitle: String(ui: "The Geek edition has no hosted model: you deploy a model and connect it yourself. OpenSkydive does not set it up for you."))
+                                subtitle: String(ui: "Connect a model using your own API or local server."))
                 OnbCard {
                     VStack(alignment: .leading, spacing: 14) {
                         GeekStep(number: 1, title: String(ui: "Run a model"),
-                                 detail: String(ui: "A local model on this computer (Qwen4 on oMLX, Qwen2.5-VL on Ollama), or a relay (中转站) or any OpenAI- or Anthropic-format API with your key."))
+                                 detail: String(ui: "Use a compatible API or run a local vision model."))
                         GeekStep(number: 2, title: String(ui: "Add it in Settings › Model"),
-                                 detail: String(ui: "Click Set up on a local model card, or Add a relay with its base URL, key and model."))
-                        GeekStep(number: 3, title: String(ui: "Test it, then Use"),
-                                 detail: String(ui: "OpenSkydive switches to it at once. You can change it there any time."))
+                                 detail: String(ui: "Enter its base URL, model ID, and API key in Settings."))
+                        GeekStep(number: 3, title: String(ui: "Check your connection"),
+                                 detail: String(ui: "Save the settings and check that your provider works."))
                         HStack(spacing: 10) {
                             ActionPill(title: String(ui: "Open Model settings"), action: openModelSettings)
                             ActionPill(title: String(ui: "Read the guide"), accent: false) { NSWorkspace.shared.open(Self.guide) }
@@ -45,14 +45,13 @@ struct GeekPage: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 8) {
                 Text("What you need").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
-                EditionTag(title: Edition.geek.title)
-            }
+                }
             BenefitRow(symbol: "eye", title: String(ui: "A model that can see the screen"),
-                       detail: String(ui: "It reads screenshots to find what to click. Qwen4 and Qwen2.5-VL have ready-made cards."))
+                       detail: String(ui: "The model needs to understand screenshots."))
             BenefitRow(symbol: "key", title: String(ui: "Your own server or key"),
-                       detail: String(ui: "A local model runs free on this computer; a relay or API bills you directly."))
+                       detail: String(ui: "Your provider may charge for API usage."))
             BenefitRow(symbol: "wrench.and.screwdriver", title: String(ui: "Your own deployment"),
-                       detail: String(ui: "You install, run and update the model. Want it ready-made? Go back and pick the Convenient edition."))
+                       detail: String(ui: "You control the model and its provider."))
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

@@ -5,13 +5,11 @@
 // while the model is still writing the next one. A call is complete when its arguments parse
 // as a JSON object, when the next call index starts, or when the stream ends.
 
+import { setTimeout as delay } from "node:timers/promises";
 import { resolveApiKey } from "../config.js";
-import { FREE_USED_TEXT } from "../account/free.js";
 import { postChat } from "../relay/transport.js";
 import { fallbacksOf, switchesOn, unanswered } from "../relay/chain.js";
 import { quotaGone } from "./failure.js";
-import { newCallId } from "./receipts.js";
-import { isCloud } from "../account/index.js";
 
 // A provider that failed is skipped for this long while it has fallbacks, so each turn does not wait on it again.
 const COOL_MS = 60000;
@@ -30,7 +28,6 @@ export class ChatBrain {
     this.cfg = cfg;
     this.fallbacks = fallbacksOf(cfg);
     this.cool = new Map(); // provider name -> time it may be tried again
-    this.calls = []; // receipt ids of the hosted calls this brain made (receipts.js)
     this.troubles = 0; // model calls that failed, were retried or moved on
     // Ask for the usage chunk at the end of each stream (stream_options.include_usage); a server
     // that refuses the field gets the request again without it, and is not asked again.
@@ -56,6 +53,7 @@ export class ChatBrain {
   async turn({ messages, tools, toolChoice, signal, onText, onThought, onToolCall, onRetry }) {
     const t0 = Date.now();
     const ctl = new AbortController();
+    let releaseRace = () => {};
     const timer = setTimeout(() => ctl.abort(new Error(`model timeout after ${this.timeoutMs} ms`)), this.timeoutMs);
     const relay = () => ctl.abort(signal.reason);
     signal?.addEventListener("abort", relay, { once: true });
@@ -71,13 +69,17 @@ export class ChatBrain {
         if (this.streamUsage && body.stream_options === undefined) body.stream_options = { include_usage: true };
         return body;
       };
-      const res = await this.post(build, ctl.signal, onRetry);
+      const requested = this.cfg.raceRequests;
+      const racers = requested === true ? 2 : Number.isInteger(requested) ? Math.max(1, Math.min(4, requested)) : 1;
+      const raced = racers > 1 ? await this.racePost(build, ctl.signal, onRetry, racers, tools) : null;
+      if (raced) releaseRace = raced.release;
+      const res = raced?.response ?? await this.post(build, ctl.signal, onRetry);
       const acc = new ToolCallAccumulator(onToolCall);
       let text = "";
       let finishReason = null;
-      let firstTokenMs = null;
+      let firstTokenMs = raced?.firstTokenAt != null ? raced.firstTokenAt - t0 : null;
       let reported = null;
-      for await (const data of sseData(res.body)) {
+      for await (const data of raced?.stream ?? sseData(res.body)) {
         if (data === "[DONE]") break;
         const chunk = JSON.parse(data);
         if (chunk.usage) reported = chunk.usage; // the last chunk, often with no choices
@@ -100,11 +102,88 @@ export class ChatBrain {
       this.troubles++;
       throw e;
     } finally {
+      releaseRace();
       clearTimeout(timer);
       signal?.removeEventListener("abort", relay);
     }
   }
 }
+
+// Buffer candidates until visible output or a complete offered tool call. Only the
+// winner reaches the callbacks, and only its remaining stream is consumed.
+ChatBrain.prototype.racePost = async function racePost(build, signal, onRetry, count, tools) {
+  const attempts = Array.from({ length: count }, () => new AbortController());
+  const abort = () => attempts.forEach((c) => c.abort(signal.reason));
+  signal.addEventListener("abort", abort, { once: true });
+  if (signal.aborted) abort();
+  const release = () => {
+    signal.removeEventListener("abort", abort);
+    attempts.forEach((c) => c.abort());
+  };
+  const interval = Number.isFinite(this.cfg.raceDelayMs) ? Math.max(0, Math.min(2000, this.cfg.raceDelayMs)) : 0;
+  const allowed = new Map((tools ?? []).map((t) => [t.function?.name, t.function?.parameters?.required ?? []]));
+  let empty = null;
+  const candidates = attempts.map(async (c, index) => {
+    if (index && interval) await delay(index * interval, undefined, { signal: c.signal });
+    const response = await this.post(build, c.signal, onRetry);
+    const source = sseData(response.body);
+    const buffered = [];
+    const toolCalls = new ToolCallAccumulator();
+    let selected = false;
+    let thinking = false;
+    let firstTokenAt = null;
+    try {
+      for (;;) {
+        const { value, done } = await source.next();
+        if (done || value === "[DONE]") break;
+        buffered.push(value);
+        const d = JSON.parse(value).choices?.[0]?.delta ?? {};
+        if (d.content || d.tool_calls || d.reasoning_content || d.reasoning) firstTokenAt ??= Date.now();
+        for (const frag of d.tool_calls ?? []) toolCalls.add(frag);
+        const callable = toolCalls.calls.some((call) => {
+          const required = allowed.get(call.function.name);
+          if (!required || !complete(call)) return false;
+          const args = JSON.parse(call.function.arguments);
+          return required.every((key) => Object.hasOwn(args, key));
+        });
+        const visible = typeof d.content === "string" && !isThought(d.extra_content)
+          && d.content.split(/(<\/?thought>)/).some((part) => {
+            if (part === "<thought>") { thinking = true; return false; }
+            if (part === "</thought>") { thinking = false; return false; }
+            return !thinking && part.trim().length > 0;
+          });
+        if (!visible && !callable) continue;
+        selected = true;
+        return { response, index, firstTokenAt, close: () => source.return(), stream: (async function* () {
+          try {
+            yield* buffered;
+            yield* source;
+          } finally { await source.return(); }
+        })() };
+      }
+      empty ??= { response, index, firstTokenAt, stream: buffered };
+      throw new Error("model stream ended before usable output");
+    } finally {
+      if (!selected) await source.return();
+    }
+  });
+  try {
+    const winner = await Promise.any(candidates).catch((error) => {
+      if (signal.aborted) throw signal.reason;
+      if (empty) return empty;
+      throw error.errors?.[0] ?? error;
+    });
+    attempts.forEach((c, index) => {
+      if (index === winner.index) return;
+      c.abort();
+      candidates[index].then((other) => other.close?.()).catch(() => {});
+    });
+    return { ...winner, release };
+  } catch (error) {
+    release();
+    throw error;
+  }
+};
 
 // Rate limits and overloads are retried with the server's delay (Retry-After, or Google's
 // retryDelay), else exponential backoff; the wait is interruptible by stop and steer.
@@ -139,14 +218,8 @@ ChatBrain.prototype.postTo = async function postTo(c, body, signal, onRetry, max
   const target = self ? { ...c, baseUrl: this.baseUrl } : c;
   for (let attempt = 0; ; attempt++) {
     let res;
-    // A hosted call carries a receipt id: the server tells what it cost, failed ones included (receipts.js).
-    const id = isCloud(c.name) ? newCallId() : null;
-    if (id) this.calls.push(id);
     try {
-      // The id rides in the query: the account server's gateway forwards the query, not unlisted headers. A fallback
-      // brain's calls say so (osd_fallback=1): the server does not bill them, up to a daily cap (fallback.js). Each call
-      // names its task (osd_task) so an unfinished task can be refunded (refund.js).
-      res = await postChat(target, body, { key, signal, ...(id && { query: `osd_call=${id}${this.task ? `&osd_task=${this.task}` : ""}${this.fallbackCalls ? "&osd_fallback=1" : ""}`, headers: { "x-openskydive-call": id } }) });
+      res = await postChat(target, body, { key, signal });
     } catch (e) {
       if (signal?.aborted) throw signal.reason;
       this.troubles++;
@@ -169,8 +242,6 @@ ChatBrain.prototype.postTo = async function postTo(c, body, signal, onRetry, max
       attempt--;
       continue;
     }
-    // Signed out, the install's free credits are spent (account/free.js): the run asks for sign-in, no retry.
-    if (res.status === 402 && /sign_in_required/.test(text)) throw Object.assign(new Error(FREE_USED_TEXT), { status: 402, code: "free_used" });
     this.troubles++;
     // failFast: a used-up quota is told to the user at once (fallback.js), so it is not retried.
     if (!RETRY.has(res.status) || attempt >= maxRetries || (this.failFast && quotaGone(res.status, text))) throw Object.assign(new Error(`${c.name}: HTTP ${res.status} ${text.slice(0, 400)}`), { status: res.status, switches: switchesOn(res.status) });

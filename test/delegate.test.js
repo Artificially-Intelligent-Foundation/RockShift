@@ -119,13 +119,13 @@ test("decider: auto without an agent and local use the built-in planner; mcp wit
   const run = strict.start("anything");
   assert.ok(run instanceof DelegateRun);
   await held(run.closed);
-  assert.equal(run.result.code, "no_model"); // signed out: the apps tell the user to sign in or add a model
-  assert.match(run.result.text, /Sign in to use the default model/);
+  assert.equal(run.result.code, "no_agent");
+  assert.match(run.result.text, /Configure your own model/);
   const signed = new RunManager({ ...fakeRuntime({ decider: "mcp" }), account: { token: "t", hostedProvider: () => null } });
   const run2 = signed.start("anything");
   await held(run2.closed);
   assert.equal(run2.result.code, "no_agent");
-  assert.match(run2.result.text, /No agent is connected/);
+  assert.match(run2.result.text, /Configure your own model/);
 });
 
 test("openskydive claude loads only the channel bridge and pre-allows its tools", () => {

@@ -57,15 +57,9 @@ extension HUDModel {
 
     /// Ends voice mode. `send` delivers the take in progress (stop button, voice key); Esc discards it.
     func endVoice(send: Bool) {
-        let pushToTalk = !voice.continuous
         voice.continuous = false
         guard isListening else { return }
-        // A take that has heard nothing yet is dropped: finishing it only earns a "no audio" error. A push-to-talk
-        // take on Mars Voice is finished anyway: its text comes after the speech (the service opens the dictation
-        // when it hears speech), and a take without speech ends there with no text and no error.
-        var marsHold = false
-        if pushToTalk, case .mars = engine { marsHold = true }
-        if send, marsHold || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { voice.speech.finishNow(); return }
+        if send, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { voice.speech.finishNow(); return }
         if !send { voice.early.drop(client: client) }
         voice.speech.stop()
         isListening = false
@@ -74,7 +68,6 @@ extension HUDModel {
     private var languageLine: String {
         if settings.speechEngine == LiveAudio.engine { return String(ui: "Listening · Realtime audio · Gemini Live") }
         if case .doubao = engine { return String(ui: "Listening · Doubao (Volcengine)") }
-        if case .mars = engine { return String(ui: "Listening · Mars Voice · cloud") }
         if case .local(let id, _) = engine {
             return String(ui: "Listening · \(LocalVoiceModels.shared.model(id)?.displayName ?? id) · on this computer")
         }
@@ -103,10 +96,6 @@ extension SpeechEngine {
         }
         if settings.speechEngine == "doubao", let credentials = DoubaoASR.credentials(appID: settings.doubaoAppID) {
             return .doubao(credentials)
-        }
-        // Mars Voice while the account includes it; signed out or after the plan, Apple below.
-        if settings.speechEngine == MarsVoice.engine, MarsVoice.shared.available {
-            return .mars(port: settings.servicePort, locale: SpeechLanguage.locale(for: settings.speechLanguage) ?? Locale(identifier: "en-US"))
         }
         return .apple(SpeechLanguage.locale(for: settings.speechLanguage) ?? Locale(identifier: "en-US"))
     }
@@ -186,7 +175,7 @@ extension HUDModel {
             }
             return
         }
-        listeningLanguage = String(ui: "Checking: \(heard)")
+        listeningLanguage = ""
         let previous = voice.delivery
         voice.delivery = Task {
             await previous?.value

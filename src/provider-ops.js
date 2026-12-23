@@ -3,7 +3,6 @@
 // config.json into the running service, so a switch applies to the next click and the next task without
 // a restart. Log lines name the operation and provider only; keys never reach a log or a result.
 import { loadConfig } from "./config.js";
-import { isCloud } from "./account/index.js";
 import { Vision } from "./vision/index.js";
 import { listProviders, setProvider, useProvider, removeProvider, readRoot, redact } from "./providers.js";
 import { testProvider } from "./provider-test.js";
@@ -14,16 +13,14 @@ export const PROVIDER_OPS = ["list", "set", "use", "test", "remove"];
 export function reloadProviders(rt) {
   if (!rt.cfg?.file) return;
   const fresh = loadConfig({ ...process.env, OPENSKYDIVE_CONFIG: rt.cfg.file });
-  const cloud = (rt.cfg.providers ?? []).filter((p) => isCloud(p.name));
-  rt.cfg.providers = [...fresh.providers.filter((p) => !isCloud(p.name)), ...cloud];
+  rt.cfg.providers = fresh.providers;
   rt.cfg.provider = fresh.provider;
   rt.cfg.agent = fresh.agent;
   const v = rt.engine?.vision;
   if (v instanceof Vision) rt.engine.vision = new Vision(fresh.provider, { fallback: v.fallback });
 }
 
-const hostedPlanner = (rt) => { try { return rt.account?.hostedProvider?.() ?? null; } catch { return null; } };
-const list = (rt) => listProviders(rt.cfg.file, { hosted: hostedPlanner(rt) });
+const list = (rt) => listProviders(rt.cfg.file);
 
 // A saved provider with this input's unsaved changes, for a test before or without saving.
 function testTarget(rt, input) {

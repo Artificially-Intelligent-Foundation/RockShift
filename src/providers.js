@@ -7,7 +7,7 @@
 // No function here logs or returns a key: results say only where a key comes from.
 import { existsSync, readFileSync } from "node:fs";
 import { storedKeyVar, DEFAULT_PROVIDER } from "./config.js";
-import { isCloud } from "./account/index.js";
+import { isCloud } from "./legacy-provider.js";
 
 import { readKeys, writeKeys, writeAtomic, savedKey } from "./provider-keys.js";
 

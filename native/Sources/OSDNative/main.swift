@@ -32,6 +32,8 @@ private func acquireInstanceLock(at path: String) -> Int32? {
     return fd
 }
 
+private let controlMode = Bundle.main.bundleIdentifier == "fun.brezza.openskydive.control"
+
 final class HelperDelegate: NSObject, NSApplicationDelegate {
     private var server: SocketServer?
     private let router = Router()
@@ -39,12 +41,23 @@ final class HelperDelegate: NSObject, NSApplicationDelegate {
     private var sigIntSource: DispatchSourceSignal?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let sockPath = ProcessInfo.processInfo.environment["OPENSKYDIVE_NATIVE_SOCK"]
-            ?? (stateDir() as NSString).appendingPathComponent("native.sock")
-        let srv = SocketServer(path: sockPath) { [router] req in
-            await router.handle(req)
-        }
+        let sockPath = controlMode
+            ? (stateDir() as NSString).appendingPathComponent("control.sock")
+            : ProcessInfo.processInfo.environment["OPENSKYDIVE_NATIVE_SOCK"]
+                ?? (stateDir() as NSString).appendingPathComponent("native.sock")
         do {
+            let srv: SocketServer
+            if controlMode {
+                _ = try SocketPeer.brokerRequirement()
+                srv = SocketServer(path: sockPath, authorize: { fd in
+                    guard let requirement = try? SocketPeer.brokerRequirement() else { return false }
+                    return SocketPeer.matches(fd, requirement: requirement)
+                }) { [router] req in
+                    await router.handle(req)
+                }
+            } else {
+                srv = SocketServer(path: sockPath) { [router] req in await router.handle(req) }
+            }
             try srv.start()
             server = srv
             fputs("OSDNative listening on \(sockPath) (pid \(ProcessInfo.processInfo.processIdentifier))\n", stderr)
@@ -81,8 +94,10 @@ final class HelperDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-let lockPath = ProcessInfo.processInfo.environment["OPENSKYDIVE_NATIVE_LOCK"]
-    ?? (stateDir() as NSString).appendingPathComponent("native.lock")
+let lockPath = controlMode
+    ? (stateDir() as NSString).appendingPathComponent("control.lock")
+    : ProcessInfo.processInfo.environment["OPENSKYDIVE_NATIVE_LOCK"]
+        ?? (stateDir() as NSString).appendingPathComponent("native.lock")
 guard let lockFD = acquireInstanceLock(at: lockPath) else {
     // Another instance is already running; exit cleanly per contract.
     exit(0)

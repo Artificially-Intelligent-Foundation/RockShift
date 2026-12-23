@@ -34,7 +34,9 @@ const flag = (name, dflt) => { const i = rest.indexOf(`--${name}`); return i >= 
 
 if (cmd === "serve") {
   const { serve } = await import("../src/http.js");
-  serve({ port: Number(flag("port", process.env.OPENSKYDIVE_PORT || 18790)) });
+  const broker = rest.includes("--control-broker");
+  const token = broker ? await (await import("../src/executor/native/broker.js")).openControlBroker() : process.env.OPENSKYDIVE_TOKEN;
+  serve({ port: Number(flag("port", process.env.OPENSKYDIVE_PORT || 18790)), token, broker });
 } else if (cmd === "mcp") {
   const { runStdio } = await import("../src/stdio.js");
   const port = process.env.OPENSKYDIVE_PORT || 18790;
@@ -87,5 +89,5 @@ if (cmd === "serve") {
   const { tracesCommand } = await import("../src/telemetry/cli.js");
   process.exitCode = tracesCommand(loadConfig(), rest);
 } else {
-  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [--app <bundle id>]... [-- <command>] | claude [-- <claude args>] | antigravity [-- <agy args>] | channel [--tools-only] | doctor | jianying schedule|plan|rebuild <source> | trust allow|revoke <app> | trust list | token create|list|grant|revoke-app|revoke | traces [show <run id> | path]");
+  console.log("usage: rockshift serve [--port 18790] | mcp | restart | queue [--app <bundle id>]... [-- <command>] | claude [-- <claude args>] | antigravity [-- <agy args>] | channel [--tools-only] | doctor | jianying schedule|plan|rebuild <source> | trust allow|revoke <app> | trust list | token create|list|grant|revoke-app|revoke | traces [show <run id> | path]");
 }

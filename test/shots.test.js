@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { Shots, encodeShot, quotesPixels, SHOT_WIDTH } from "../src/agent/shots.js";
+import { Shots, encodeShot, quotesPixels, SHOT_WIDTH, FAST_SHOT_WIDTH } from "../src/agent/shots.js";
 import { ChatBrain, netCause } from "../src/agent/chat.js";
 import { imageSize } from "../src/vision/grounding.js";
 import { encodePng } from "../src/executor/native/png.js";
@@ -19,6 +19,26 @@ function pngHeader(width, height, bytes = 1024 * 1024) {
   return b;
 }
 const fakeEncode = (png, width) => Promise.resolve(pngHeader(width, Math.round((imageSize(png).height * width) / imageSize(png).width), 1000));
+
+test("fast screenshots use a smaller image and map coordinates back", async () => {
+  let settings;
+  const shots = new Shots({ maxWidth: FAST_SHOT_WIDTH, quality: 60, encode: async (png, width, quality) => { settings = { width, quality }; return fakeEncode(png, width); } });
+  await shots.fit("Calculator", pngHeader(1920, 1200));
+  assert.deepEqual(settings, { width: 960, quality: 60 });
+  assert.deepEqual(shots.toFrame("click", { app: "Calculator", x: 400, y: 200 }), { app: "Calculator", x: 800, y: 400 });
+  await shots.fit("Calculator", pngHeader(1920, 1200), { keepSize: true });
+  assert.equal(settings.width, 1920);
+});
+
+test("drag maps both endpoints for resized and normalized screenshots", async () => {
+  const pixels = new Shots({ maxWidth: 960, encode: fakeEncode });
+  await pixels.fit("Finder", pngHeader(1920, 1200));
+  assert.deepEqual(pixels.toFrame("drag", { app: "Finder", from: [10, 20], to: [300, 400] }), { app: "Finder", from: [20, 40], to: [600, 800] });
+  const normalized = new Shots({ norm: true, encode: fakeEncode });
+  await normalized.fit("Finder", pngHeader(1920, 1200));
+  assert.deepEqual(normalized.toFrame("drag", { app: "Finder", from: [0, 0], to: [1000, 1000] }), { app: "Finder", from: [0, 0], to: [1919, 1199] });
+  assert.match(normalized.tools([{ function: { name: "drag" } }])[0].function.description, /0-1000/);
+});
 
 test("a wide frame reaches the model at SHOT_WIDTH, and its pixels map back to the full frame", async () => {
   const shots = new Shots({ encode: fakeEncode });

@@ -27,7 +27,7 @@ struct AgentSpec: Identifiable {
     }
 
     var guideURL: URL? {
-        guide.flatMap { URL(string: "https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/clients/\($0).md") }
+        guide.flatMap { URL(string: "https://github.com/Artificially-Intelligent-Foundation/RockShift/blob/main/docs/clients/\($0).md") }
     }
 }
 
@@ -110,18 +110,18 @@ enum AgentCatalog {
     private static var orca: AgentSpec {
         let cmd = "orca plugin install https://github.com/Mars-CRM-Agent/openskydive-orca"
         return AgentSpec(id: "orca", name: "Orca", kind: .desktop, tile: tile("O", 0x38BDF8, 0x0369A1),
-                         summary: String(ui: "Orca's plugin offers OpenSkydive to every agent Orca launches."), detects: false, guide: "orca",
+                         summary: String(ui: "Orca's plugin offers RockShift to every agent Orca launches."), detects: false, guide: "orca",
                          prompt: P.compose(P.intro("Orca", "http://127.0.0.1:\(AppSettings.shared.servicePort)/mcp"), [P.command(P.fenced("sh", cmd)),
                             String(ui: "Then tell me to open Orca Settings → MCP servers → From plugins and choose the agents openskydive is on for.")]),
                          pasteHint: String(ui: "Paste it into an agent running in Orca, or run the command yourself."),
-                         hand: [String(ui: "In Orca, open Settings → Plugins and install OpenSkydive from the community catalog, or run:"),
+                         hand: [String(ui: "In Orca, open Settings → Plugins and install RockShift from the community catalog, or run:"),
                                 String(ui: "Settings → MCP servers → From plugins: choose the agents and workspaces it is on for.")], snippet: cmd)
     }
 
     private static var grokBot: AgentSpec {
         AgentSpec(id: "grok-bot", name: "Grok Bot", kind: .desktop, tile: tile("G", 0x52525B, 0x18181B),
                   summary: String(ui: "Runs in the cloud and reaches this Mac through \"Execution on this computer\"."), detects: false, guide: "grok-bot",
-                  prompt: String(ui: "Read https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/clients/grok-bot.md and follow its \"For Grok Bot\" part to use OpenSkydive on my local computer. Then: <your task>"),
+                  prompt: String(ui: "Read https://github.com/Artificially-Intelligent-Foundation/RockShift/blob/main/docs/clients/grok-bot.md and follow its \"For Grok Bot\" part to use RockShift on my local computer. Then: <your task>"),
                   pasteHint: String(ui: "Start a Grok Bot chat with it, with your task in place of <your task>. Approve each command card after reading it."),
                   hand: [String(ui: "In Grok Bot, keep Settings → Computer → Execution on this computer at \"Ask every time\".")])
     }

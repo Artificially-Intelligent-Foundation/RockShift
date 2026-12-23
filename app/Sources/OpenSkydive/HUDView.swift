@@ -10,8 +10,6 @@ struct HUDView: View {
     @ObservedObject var supervisor: ServiceSupervisor
     /// The other tasks acting on the Mac, one row each under the status row (TaskList).
     @ObservedObject var board: TaskBoard
-    /// The credits left on the plan, under the status row below half (CreditsStrip).
-    @ObservedObject var credits = CreditsWatch.shared
     /// Opens the Settings window (the gear capsule in the status row).
     var openSettings: () -> Void = {}
     @FocusState private var focused: Bool
@@ -20,7 +18,6 @@ struct HUDView: View {
         VStack(spacing: 8) {
             bar
             status
-            CreditsStrip(watch: credits)
             TaskList(board: board)
         }
         // Liquid Glass is drawn by the compositor, so the panel's own pixels under a glass capsule are
@@ -30,7 +27,7 @@ struct HUDView: View {
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { focused = true }
-        .onChange(of: model.focusRequest) { focused = true; credits.poke() }
+        .onChange(of: model.focusRequest) { focused = true }
     }
 
     private var bar: some View {
@@ -50,8 +47,7 @@ struct HUDView: View {
     @ViewBuilder private var input: some View {
         if model.isListening {
             // One line: the field, which shows the take being recognised and takes typing too (a keystroke
-            // ends voice mode and keeps what is in the field); between takes, the voice status ("Sent: …",
-            // "Checking: …") on the right, vertically centred.
+            // ends voice mode and keeps what is in the field). The voice status sits on the right.
             HStack(spacing: 12) {
                 TextField(text: Binding(get: { model.text }, set: { model.typed($0) }),
                           prompt: Text("I'm all ears… or type").foregroundStyle(.primary)) { EmptyView() }
@@ -103,7 +99,7 @@ struct HUDView: View {
         switch model.mode {
         case .steer: return String(ui: "Add a correction, or press Esc to stop")
         case .continueLast: return String(ui: "Follow up on the last task")
-        case .fresh: return String(ui: "Tell OpenSkydive what to do")
+        case .fresh: return String(ui: "Tell RockShift what to do")
         }
     }
 
@@ -124,7 +120,7 @@ struct HUDView: View {
                     .background(Circle().fill(Color.white.opacity(0.14)))
             }
             .buttonStyle(.plain)
-            .help("Voice mode: keeps listening and runs what is meant for OpenSkydive until you stop it")
+            .help("Voice mode: keeps listening and runs what is meant for RockShift until you stop it")
         }
     }
 
@@ -154,6 +150,13 @@ struct HUDView: View {
             } else {
                 capsule(statusSymbol, statusText)
                 Spacer(minLength: 0)
+            }
+            if let ms = model.modelLatencyMs {
+                Text(verbatim: "\(ms) ms")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .help("Time to first model token")
             }
             SpeakerToggle(model: model, settings: model.settings)
             settingsCapsule

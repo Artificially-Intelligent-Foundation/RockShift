@@ -15,10 +15,12 @@ test("the pump sends a frame only when it changed, follows the newest app and st
   const frames = { a: ["A1", "A1", "A2"], b: ["B1"] };
   const sent = [];
   const resets = [];
+  let now = 0;
   const p = new VideoPump({
     send: (png) => { sent.push(png); return true; },
     capture: async (app) => frames[app].shift() ?? "same",
     reset: async (app) => { resets.push(app); },
+    fps: 4, now: () => (now += 300),
     timers: manual(),
   });
   p.watch("a"); await p.tick(); // watch() already started a tick, so this one is skipped as busy
@@ -184,7 +186,8 @@ test("from a helper stream the pump sends each new seq once, skips unchanged and
   const replies = [{ seq: 1, data: "J1", mime: "image/jpeg" }, { seq: 1, unchanged: true }, { seq: 2, data: "J2", mime: "image/jpeg" }, { seq: 0, data: "P0" }];
   const sent = [];
   const afters = [];
-  const p = new VideoPump({ send: (d, m) => { sent.push([d, m]); return true; }, capture: async (_a, _w, after) => { afters.push(after); return replies.shift(); }, timers: manual() });
+  let now = 0;
+  const p = new VideoPump({ send: (d, m) => { sent.push([d, m]); return true; }, capture: async (_a, _w, after) => { afters.push(after); return replies.shift(); }, fps: 4, now: () => (now += 300), timers: manual() });
   p.watch("a");
   await new Promise((r) => setImmediate(r));
   for (let i = 0; i < 3; i++) await p.tick();
@@ -199,7 +202,28 @@ test("videoFor pulls stream frames and falls back to a helper's png", async () =
   const pump = videoFor(new RealtimeBrain({ name: "rt", model: "m" }), { engine: { x }, log() {} });
   assert.deepEqual(await pump.capture("a", 1024), { seq: 3, data: "J", mime: "image/jpeg" });
   assert.equal(await pump.capture("a", 1024, 3), "P");
-  assert.deepEqual(calls[1], { app: "a", max_width: 1024, stream: true, fps: 1, after: 3 });
+  assert.deepEqual(calls[1], { app: "a", max_width: 1024, stream: true, fps: 30, after: 3 });
+});
+
+test("local frame polling stays fast while model frames respect the provider rate", async () => {
+  let now = 1000;
+  const sent = [];
+  const afters = [];
+  let seq = 0;
+  const p = new VideoPump({ send: (d) => { sent.push(d); return true; }, capture: async (_app, _width, after) => { afters.push(after); return { seq: ++seq, data: `F${seq}` }; }, fps: 1, pollFps: 60, now: () => now, timers: manual() });
+  assert.equal(p.intervalMs, 33, "the helper poll tops out at 30 fps");
+  p.watch("app");
+  await new Promise((r) => setImmediate(r));
+  now += 50;
+  await p.tick();
+  assert.equal(sent.length, 1, "a second remote frame is not sent inside the one-second provider interval");
+  assert.equal(afters[1], 1, "local polling advances past frames the model rate limit skips");
+  now += 1000;
+  await p.tick();
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent, ["F1", "F3"], "the model receives the newest frame available at its next send window");
+  assert.equal(afters[2], 2);
+  await p.stop();
 });
 
 test("sendFrame passes the frame's mime type", () => {

@@ -1,4 +1,4 @@
-// Windows release step (docs/releasing.md, "Windows"): builds OpenSkydive-Setup-<version>.exe from one commit on a
+// Windows release step (docs/releasing.md, "Windows"): builds RockShift-Setup-<version>.exe from one commit on a
 // Windows build host reached over SSH, and copies the installer and its windows.json back.
 //   OPENSKYDIVE_WIN_HOST  SSH alias of the Windows build host (required)
 //   OPENSKYDIVE_WIN_DIR   work directory there (default: %USERPROFILE%\openskydive-release)
@@ -92,7 +92,7 @@ export async function buildWindows({ src, rev = "HEAD", version, outDir, host = 
   // A task that is already gone is not an error: Unregister-ScheduledTask still fails the PowerShell exit code.
   await retry("remove task", () => remotePs(host, removeTaskScript(task)));
   if (code !== 0) throw new Error(`windows build failed (exit ${code}); see ${buildLog}`);
-  const files = [`OpenSkydive-Setup-${version}.exe`, "windows.json"];
+  const files = [`RockShift-Setup-${version}.exe`, "windows.json"];
   for (const f of files) {
     await retry(`download ${f}`, () => sh("scp", ["-q", "-o", "BatchMode=yes", `${host}:${dir.replace(/\\/g, "/")}/out/${f}`, join(outDir, f)], { timeout: 600_000 }));
   }

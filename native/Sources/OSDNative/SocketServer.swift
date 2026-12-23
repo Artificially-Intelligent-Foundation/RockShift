@@ -4,12 +4,14 @@ import Foundation
 /// Unix domain socket server speaking newline-delimited JSON requests and replies.
 final class SocketServer {
     private let path: String
+    private let authorize: (Int32) -> Bool
     private let handler: ([String: Any]) async -> [String: Any]
     private var listenFD: Int32 = -1
     private let acceptQueue = DispatchQueue(label: "fun.brezza.openskydive.native.accept")
 
-    init(path: String, handler: @escaping ([String: Any]) async -> [String: Any]) {
+    init(path: String, authorize: @escaping (Int32) -> Bool = { _ in true }, handler: @escaping ([String: Any]) async -> [String: Any]) {
         self.path = path
+        self.authorize = authorize
         self.handler = handler
     }
 
@@ -79,6 +81,7 @@ final class SocketServer {
                 if errno == EINTR { continue }
                 break
             }
+            guard authorize(clientFD) else { close(clientFD); continue }
             var one: Int32 = 1
             setsockopt(clientFD, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in

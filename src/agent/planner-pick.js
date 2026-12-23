@@ -1,22 +1,7 @@
-// Which planner decides a command-bar task when the run names none (founder 2026-12-21, docs/account.md
-// "Default model"): the product default is the hosted Mars-2.0 Flare. Signed out it runs on the install's 200 free
-// credits (account/free.js); once they are spent, or none could be had, the task asks for sign-in. In order:
-//   1. live video on the user's own key (Settings > Model > Live video), signed in or not; then a model pinned in
-//      the command bar (agent.plannerPinned, decider.js);
-//   2. signed in with a plan and "Use the hosted model" on: the hosted model the user picked, else the default
-//      (a saved local pick does not override it, founder 2026-12-18);
-//   3. signed out: a hosted model the user picked in the Agent menu, while free credits are left;
-//   4. a model the user set up: a pick in the Agent menu or Model settings (agent.provider), an active
-//      provider that is not the built-in Qwen4 preset (their own key, Ollama, a relay, an edited preset,
-//      OPENSKYDIVE_PROVIDER), or the preset itself while its server answers (they installed and run it);
-//   5. signed out: the hosted default on the free credits, else the hosted default as a name only, so the run
-//      asks for sign-in (code no_model, delegate.js noAgent); signed in without a hosted model: the configured provider.
-import { CLOUD_PROVIDER, isCloud } from "../account/index.js";
+// Select a user-configured planner, with a streaming provider taking precedence when enabled.
+import { isCloud } from "../legacy-provider.js";
 import { DEFAULT_PROVIDER } from "../config.js";
 import { livePlanner } from "./settings.js";
-
-// The hosted default's product name, shown before sign-in; signed in, the server's gateway names it.
-export const HOSTED_DEFAULT_MODEL = "Mars-2.0 Flare";
 
 // The built-in local preset exactly as shipped (name, server and model), which the apps write into a fresh
 // config: being there is not a choice. Any edit to it makes it the user's own.
@@ -34,17 +19,7 @@ export function ownPlanner(cfg, settings = {}, reach) {
   return reach?.known?.(p) === true ? p.name : undefined;
 }
 
-// True while the planner is the hosted default as a name only (signed out, no free credits left): the task needs sign-in.
-export const needsSignIn = (rt, name) => name === CLOUD_PROVIDER && !!rt.account && !rt.account.token && !rt.cfg.providers?.some((p) => p.name === name);
-
 export function plannerName(rt, settings = {}, reach) {
-  const { cfg, account } = rt;
-  const live = livePlanner(settings, cfg.providers);
-  if (live) return live;
-  // A model picked in the command bar wins over the hosted default and the free credits (decider.js plannerPinned).
-  if (settings.plannerPinned && cfg.providers?.some((x) => x.name === settings.provider && !x.realtime)) return settings.provider;
-  if (account?.token) return account.hostedProvider?.(settings.provider) ?? ownPlanner(cfg, settings, reach) ?? cfg.provider.name;
-  const pick = settings.provider ?? cfg.agent?.provider;
-  const hostedPick = isCloud(pick) ? account?.hostedProvider?.(pick) : null;
-  return hostedPick ?? ownPlanner(cfg, settings, reach) ?? account?.hostedProvider?.() ?? (account ? CLOUD_PROVIDER : cfg.provider.name);
+  const { cfg } = rt;
+  return livePlanner(settings, cfg.providers) ?? ownPlanner(cfg, settings, reach) ?? cfg.provider.name;
 }

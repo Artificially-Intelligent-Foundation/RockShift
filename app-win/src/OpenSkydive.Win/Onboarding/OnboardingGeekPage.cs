@@ -15,7 +15,7 @@ namespace OpenSkydive.Win.Onboarding;
 /// </summary>
 internal static class OnboardingGeekPage
 {
-    private const string GuideUrl = "https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/models.md";
+    private const string GuideUrl = "https://github.com/Artificially-Intelligent-Foundation/RockShift/blob/main/docs/models.md";
 
     public static UIElement Build(Action onContinue, Action? onOpenModel)
     {

@@ -43,12 +43,6 @@ public sealed partial class VoiceMenuCard : Grid
         rows.Children.Clear();
         rows.Children.Add(MenuRows.Header(Loc.T("VoiceMenu_Model")));
         rows.Children.Add(Pick(Loc.T("VoiceMenu_Windows"), "windows"));
-        var mars = MarsVoice.Available;
-        rows.Children.Add(MenuRows.Row(Loc.T("VoiceMenu_Mars"), engine == MarsVoice.Engine, () =>
-        {
-            if (mars) Set(MarsVoice.Engine);
-            else { onClose(); openAccountSettings(); }
-        }, Loc.T(mars ? "VoiceMenu_PlanCredits" : "VoiceMenu_SignIn")));
         rows.Children.Add(MenuRows.Row(Loc.T("VoiceMenu_Doubao"), engine == "doubao", () =>
         {
             Set("doubao");
@@ -102,8 +96,6 @@ public sealed partial class VoiceMenuCard : Grid
         }
         if (prefs.SpeechEngine == "doubao")
             return Loc.T(DoubaoToken.IsReady(prefs.DoubaoAppId) ? "VoiceMenu_Doubao20" : "VoiceMenu_DoubaoNotSetUp");
-        if (prefs.SpeechEngine == MarsVoice.Engine)
-            return Loc.T(MarsVoice.Available ? "Voice_MarsName" : "VoiceMenu_MarsSignInTitle");
         return prefs.SpeechLanguage.Length == 0 ? "Windows" : "Windows · " + SpeechLanguages.Name(prefs.SpeechLanguage);
     }
 

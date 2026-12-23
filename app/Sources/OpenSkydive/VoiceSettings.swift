@@ -15,17 +15,17 @@ struct VoiceSettingsSection: View {
             Toggle("Send my voice straight to the agent (Gemini Live)", isOn: Binding(
                 get: { settings.speechEngine == LiveAudio.engine },
                 set: { settings.speechEngine = $0 ? LiveAudio.engine : "apple" }))
-            Text("No speech recognizer and no intent check: Gemini Live hears you and starts, corrects or stops the task itself, about a second after you stop talking. A Live video planner hears you directly while it works. Uses the Gemini API key from Settings > Model > Live video; your audio goes to Google while voice input is on.")
+            Text("Sends your voice to Google while listening. Uses your Gemini Live API key.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         Section("Voice") {
             Toggle("Start listening when the command bar opens", isOn: $settings.listenOnOpen)
             Toggle("Voice feedback", isOn: $settings.speakReplies)
-            Text("Tasks you start by voice answer by voice: what is starting, how it goes and the result, with what it cost. Typed tasks speak only the result. Talk over it to interrupt; say \"stop talking\" or use the speaker button in the command bar to turn it off.")
+            Text("Speak replies aloud. You can interrupt at any time.")
                 .font(.caption).foregroundStyle(.secondary)
             VocabularyRow(settings: settings)
             Toggle("Rewrite what I say before sending", isOn: $settings.voiceRewrite)
-            Text("The agent's model fixes misheard words against the vocabulary, adds punctuation and drops filler words, in the same call that checks a take is meant for the agent.")
+            Text("Corrects speech recognition errors and adds punctuation.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         }

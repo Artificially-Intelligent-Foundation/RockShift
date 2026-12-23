@@ -38,7 +38,7 @@ struct WhatsNewView: View {
         VStack(spacing: 8) {
             AppIconTile(size: 52)
             Text("What's New").font(.system(size: 24, weight: .bold))
-            Text("What we changed in OpenSkydive, newest first.")
+            Text("What we changed in RockShift, newest first.")
                 .font(.system(size: 13)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)

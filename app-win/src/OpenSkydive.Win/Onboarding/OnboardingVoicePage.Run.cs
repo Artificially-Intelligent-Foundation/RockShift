@@ -177,10 +177,7 @@ internal sealed partial class OnboardingVoicePage
     private void ShowRunFallbacks(string? code)
     {
         _fallbackActions.Children.Clear();
-        if (code is "no_model" or "no_plan")
-            _fallbackActions.Children.Add(OnboardingWindow.MakeActionPill(Loc.T("Onb_GoSignIn"), _onGoToAccount));
-        else
-            _fallbackActions.Children.Add(OnboardingWindow.MakeActionPill(Loc.T("Update_Retry"), () => _ = RunPromptAsync(Loc.T("Onb_Prompt1"))));
+        _fallbackActions.Children.Add(OnboardingWindow.MakeActionPill(Loc.T("Update_Retry"), () => _ = RunPromptAsync(Loc.T("Onb_Prompt1"))));
     }
 
     private void UpdateMicButton()

@@ -11,7 +11,7 @@ import { Engine } from "../src/engine.js";
 import { elementLine } from "../src/agent/tasks.js";
 
 async function service(llmUrl, { providers } = {}) {
-  const provider = { name: "fake", baseUrl: llmUrl, model: "m" };
+  const provider = { name: "fake", baseUrl: llmUrl, model: "m", raceRequests: false };
   const x = new FakeExecutor();
   const rt = { cfg: { provider, providers: providers ?? [provider], agent: {}, logDir: mkdtempSync(join(tmpdir(), "osd-")) }, run: (fn) => fn(), engine: new Engine(x, null, { pollMs: 20 }), log() {} };
   const runs = new RunManager(rt);

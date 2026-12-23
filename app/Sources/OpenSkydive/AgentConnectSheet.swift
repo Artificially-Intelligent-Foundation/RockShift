@@ -61,11 +61,11 @@ struct AgentConnectSheet: View {
         } else if spec.detects {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Waiting for \(spec.name) to call OpenSkydive… This turns green after its first observe or act.")
+                Text("Waiting for \(spec.name) to call RockShift… This turns green after its first observe or act.")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         } else {
-            Text("Ask \(spec.name) to look at an app, for example: \"Use OpenSkydive to read what Calculator shows.\" Its calls then appear under Connected agents.")
+            Text("Ask \(spec.name) to look at an app, for example: \"Use RockShift to read what Calculator shows.\" Its calls then appear under Connected agents.")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }

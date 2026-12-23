@@ -13,18 +13,25 @@ ROOT=${NATIVE_DIR:h}
 OUT="$NATIVE_DIR/build/OpenSkydiveNative.app"
 IDENTITY=""
 INSTALL=0
+CONTROL=0
 OPEN=0
 
 while (( $# )); do
   case "$1" in
     --identity) IDENTITY="$2"; shift ;;
     --adhoc) IDENTITY="-" ;;
+    --control) CONTROL=1 ;;
     --install) INSTALL=1 ;;
     --open) OPEN=1 ;;
     *) print -u2 "unknown option $1"; exit 2 ;;
   esac
   shift
 done
+
+if (( CONTROL )); then
+  OUT="$NATIVE_DIR/build/OpenSkydiveControl.app"
+  (( ! INSTALL && ! OPEN )) || { print -u2 "Use install-helper.sh to stage the control helper."; exit 2; }
+fi
 
 # 1. Compile through cpu-build-gate when available.
 BUILD=(swift build -c release --package-path "$NATIVE_DIR")
@@ -38,6 +45,10 @@ rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN" "$OUT/Contents/MacOS/OSDNative"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NO/" "$NATIVE_DIR/Support/Info.plist" > "$OUT/Contents/Info.plist"
+if (( CONTROL )); then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier fun.brezza.openskydive.control" "$OUT/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName OpenSkydive Control" "$OUT/Contents/Info.plist"
+fi
 
 # 3. Developer ID sign with hardened runtime so TCC grants survive rebuilds.
 if [[ -z "$IDENTITY" ]]; then

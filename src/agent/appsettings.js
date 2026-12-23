@@ -1,4 +1,4 @@
-// change_settings: the deciders' way to change OpenSkydive's own app settings in place, the ones the
+// change_settings: the deciders' way to change RockShift's own app settings in place, the ones the
 // Settings window holds as switches and pickers: the interface language, the Dock icon, the bar's
 // focus and voice options. The macOS app applies them from openskydive://set (app/, SettingsLink.swift),
 // the Windows app likewise (app-win, SettingsLink.cs). On macOS a new interface language shows at once,
@@ -10,7 +10,7 @@ export const LANGUAGES = { system: "the macOS language", en: "English", "zh-Hans
 
 /** change_settings' description for this system (os: "darwin" or "win32"): Windows follows its own language, has no
  * Dock and shows a new language once the app is opened again. */
-export const appSettingsHelp = (os = platform.name, win = os === "win32") => "Change OpenSkydive's own settings in place, without opening the Settings window: " +
+export const appSettingsHelp = (os = platform.name, win = os === "win32") => "Change RockShift's own settings in place, without opening the Settings window: " +
   `language (the interface language; system follows ${win ? "Windows" : "macOS"}, for 跟随系统, 自适应 or automatic), ${win ? "" : "show_in_dock, "}` +
   "listen_on_open (start listening when the bar opens), " +
   "speak_replies (speak command bar replies aloud), " +
@@ -18,8 +18,8 @@ export const appSettingsHelp = (os = platform.name, win = os === "win32") => "Ch
   "message_seconds (how long a finished task's result stays on screen before it disappears, 2 to 60 seconds; for \"消息保留久一点\" or \"来不及看\" as a setting) " +
   "and results_at_bar (show results under the command bar, where the user looks, or off: next to where the task acted). " +
   "To see the last reply again (\"再说一遍\", \"刚才说什么\") the apps reshow it themselves: that is not a settings change. " +
-  "Use it when the user asks to change one of these for OpenSkydive, this app or this command bar (\"把 OpenSkydive 的语言换成中文\") and names no other app. " +
-  `Give only the settings the user asked for. ${win ? "A new language shows once OpenSkydive is opened again" : "A new language shows at once, without a relaunch"}. ` +
+  "Use it when the user asks to change one of these for RockShift, this app or this command bar (\"把 RockShift 的语言换成中文\") and names no other app. " +
+  `Give only the settings the user asked for. ${win ? "A new language shows once RockShift is opened again" : "A new language shows at once, without a relaunch"}. ` +
   "The command bar's size or text size is resize_bar.";
 export const APP_SETTINGS_HELP = appSettingsHelp();
 
@@ -29,7 +29,7 @@ const BOOL = (what) => ({ type: "boolean", description: what });
 /** change_settings' arguments for this system: no show_in_dock on Windows. */
 export const appSettingsProperties = (os = platform.name, win = os === "win32") => ({
   language: { type: "string", enum: Object.keys(LANGUAGES), description: `interface language; system follows ${win ? "Windows" : "macOS"}` },
-  ...(!win && { show_in_dock: BOOL("show OpenSkydive in the Dock and the app switcher") }),
+  ...(!win && { show_in_dock: BOOL("show RockShift in the Dock and the app switcher") }),
   listen_on_open: BOOL("start listening when the command bar opens"),
   speak_replies: BOOL("speak command bar replies aloud"),
   voice_rewrite: BOOL("rewrite what the user says before sending"),
@@ -78,9 +78,9 @@ export function settingsChange(a = {}, os = platform.name) {
 export const settingsLink = (c) => `openskydive://set?${new URLSearchParams(c.query)}`;
 
 export function settingsNote(c, os = platform.name) {
-  const shows = os === "win32" ? "; OpenSkydive shows the new language once it is opened again (Quit from the tray icon, then start it)" : "; the interface shows the new language now";
+  const shows = os === "win32" ? "; RockShift shows the new language once it is opened again (Quit from the tray icon, then start it)" : "; the interface shows the new language now";
   const live = "language" in c.query ? shows : "";
-  return `ok: OpenSkydive settings changed (${c.said.join(", ")})${live}`;
+  return `ok: RockShift settings changed (${c.said.join(", ")})${live}`;
 }
 
 // Runs the tool: the result text for the model; throws when the app cannot be reached.

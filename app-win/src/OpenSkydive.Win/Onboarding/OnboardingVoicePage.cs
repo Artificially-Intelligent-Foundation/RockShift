@@ -107,7 +107,7 @@ internal sealed partial class OnboardingVoicePage : IDisposable
         Grid.SetColumn(leftStack, 0);
         mid.Children.Add(leftStack);
 
-        var engineName = MarsVoice.Available ? Loc.T("Voice_MarsName") : Loc.T("VoiceMenu_Windows");
+        var engineName = Loc.T("VoiceMenu_Windows");
         var topRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         topRow.Children.Add(OnboardingWindow.MakeTrialPill(engineName));
         topRow.Children.Add(OnboardingWindow.MakeKeyChip(voiceKeyLabel));

@@ -1,6 +1,7 @@
 // OpenSkydive's native executor: talks to the macOS (native/) or Windows (native-win/) helper over
 // JSON lines (docs/native-executor.md, docs/windows-executor.md). Same methods as OpenSkydiveExecutor.
 // Both helpers serve overlapping requests per app (`concurrent`), keyed by process (`laneKey`).
+import { brokerSocket } from "./native/broker.js";
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
@@ -20,12 +21,16 @@ const NO_LAUNCH = new Set(["pid", "reset", "quit"]);
 const PID_TTL_MS = 10000;
 
 export class NativeExecutor {
-  constructor({ socket = DEFAULT_SOCKET, nativeApp, timeoutMs = 30000, launchWaitMs = 15000 } = {}, log = () => {}, deps = {}) {
+  constructor({ socket = DEFAULT_SOCKET, nativeApp, helperLaunch, timeoutMs = 30000, launchWaitMs = 15000 } = {}, log = () => {}, deps = {}) {
+    if (helperLaunch === "independent" && (!nativeApp || !String(nativeApp).replace(/\/+$/, "").endsWith(".app"))) {
+      throw new Error("independent helper requires executor.nativeApp to name a separately installed app bundle");
+    }
     this.log = log;
     this.timeoutMs = timeoutMs;
-    this.canDraw = deps.draw ?? platform.draw;
+    const broker = brokerSocket();
+    this.canDraw = broker ? false : (deps.draw ?? platform.draw);
     this.pen = deps.pen ?? (platform.name === "win32" ? drawFrontWin : drawFront);
-    this.canvasClick = deps.canvasClick !== undefined ? deps.canvasClick : (platform.name === "darwin" ? canvasClick : null); // canvas-click.js
+    this.canvasClick = broker ? null : (deps.canvasClick !== undefined ? deps.canvasClick : (platform.name === "darwin" ? canvasClick : null)); // canvas-click.js
     // Windows: open_app front: true raises the running app's window (macOS activates the app itself).
     if (platform.name === "win32" || deps.raiseWin) this.raise = async (app) => (deps.raiseWin ?? raiseWin)((await this.op("window", { app }, 15000)).windowId);
     this.sizes = new Map(); this.blanks = new Map(); // app -> size of the last frame; whether it was blank
@@ -46,6 +51,7 @@ export class NativeExecutor {
     this.findApp = deps.findApp ?? platform.findApp ?? null;
     this.client = deps.client ?? new NativeClient({
       path: socket,
+      broker,
       log,
       launchWaitMs,
       // macOS: a helper older than its executable (the app was updated under it) is restarted.
@@ -54,7 +60,7 @@ export class NativeExecutor {
         const app = (deps.findHelper ?? findHelper)(nativeApp);
         if (!app) throw new Error(`${platform.helperName} not found (looked in ${helperCandidates(nativeApp).join(", ")})`);
         this.log(`native: launching ${app}`);
-        await (deps.launchHelper ?? ((p) => launchHelper(p, undefined, { socket })))(app);
+        await (deps.launchHelper ?? ((p) => launchHelper(p, undefined, { socket, independent: helperLaunch === "independent" })))(app);
       },
     });
   }

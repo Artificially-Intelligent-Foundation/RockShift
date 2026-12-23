@@ -38,7 +38,7 @@ struct WelcomePage: View {
             let t = loopTime(ctx.date, since: start, period: WelcomeScene.period)
             VStack(spacing: 0) {
                 OnbHeader(title: String(ui: "Hand it the busywork"),
-                          subtitle: String(ui: "Say or type a task. OpenSkydive does it in the apps you already use, while you keep working."))
+                          subtitle: String(ui: "Say or type a task. RockShift does it in the apps you already use, while you keep working."))
                 Spacer(minLength: 20)
                 HStack(alignment: .center, spacing: 44) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -55,7 +55,6 @@ struct WelcomePage: View {
                 }
                 Spacer(minLength: 20)
                 HStack {
-                    TrialPill(title: String(ui: "30-day free trial · 2,000 credits · Mars Voice & Mars-2.0 Flare"))
                     Spacer()
                     OnbPrimaryButton(title: String(ui: "Get started"), action: next)
                 }
@@ -132,7 +131,7 @@ struct WelcomeDemo: View {
     @ViewBuilder private var commandBar: some View {
         let shown = ramp(t, 0.1, 0.5) * (1 - ramp(t, 3.0, 3.3))
         let typed = Int((Double(task.count) * ramp(t, 0.6, 2.8)).rounded())
-        DemoBar(text: typed == 0 ? String(ui: "Ask OpenSkydive…") : String(task.prefix(typed)), placeholder: typed == 0)
+        DemoBar(text: typed == 0 ? String(ui: "Ask RockShift…") : String(task.prefix(typed)), placeholder: typed == 0)
             .scaleEffect(0.9 + 0.1 * shown)
             .opacity(shown)
             .position(x: Self.size.width / 2, y: 38)

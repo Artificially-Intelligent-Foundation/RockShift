@@ -5,22 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TraceLog, dayOf } from "../src/telemetry/traces.js";
 import { Lifecycle, permissionsOf } from "../src/telemetry/lifecycle.js";
-import { UsageLog } from "../src/telemetry/usage.js";
 import { eventRecord, runRecord } from "../src/telemetry/record.js";
-import { AccountStore } from "../src/account/store.js";
 import { tracesCommand, findTrace } from "../src/telemetry/cli.js";
 
 const SECRETS = ["删除相册最后一张照片", "王小明", "/Users/alice", "hunter2", "Invoice"];
 const tick = () => new Promise((r) => setImmediate(r));
 const jsonl = (f) => readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const ID = "11111111-2222-4333-8444-555555555555";
-
-function account(token = "osd_t") {
-  const dir = mkdtempSync(join(tmpdir(), "osd-tr-"));
-  const store = new AccountStore(join(dir, "account.json"));
-  if (token) store.save({ token });
-  return { dir, account: { store, get token() { return store.load().token ?? null; }, api: { base: "https://example.invalid" } } };
-}
 
 // One built-in run as RunManager.publish sends it.
 function play(tr, run) {
@@ -61,63 +52,11 @@ test("traces: a run's events, header and index land locally with the user's word
   assert.ok(out.some((s) => /press_key failed/.test(s)));
 });
 
-test("traces: the uploaded run carries the trajectory as codes only, under the run's id", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "osd-traces-"));
-  const { account: acc, dir: adir } = account();
-  const run = { id: ID };
-  const tr = new TraceLog({ dir, lookup: () => ({ instruction: SECRETS[0], kind: "agent", result: run.result }) });
-  const usage = new UsageLog({ account: acc, file: join(adir, "q.jsonl"), device: () => ({}), traces: tr });
-  play(tr, run);
-  usage.run({ result: run.result, message: "", apps: ["com.apple.Photos"], planner: "hosted:Mars-1.8 Ember", at: Date.now() });
-  const [rec] = usage.read();
-  assert.equal(rec.id, ID);
-  assert.deepEqual(rec.trace, [
-    { t: "tool", n: 1, tool: "observe", app: "com.apple.photos", ok: true, error_code: null, ms: 120 },
-    { t: "turn", n: 1, model_ms: 900, first_token_ms: 300, calls: 1 },
-    { t: "tool", n: 2, tool: "press_key", app: "com.apple.photos", ok: false, error_code: "not_found", ms: 40 },
-    { t: "turn", n: 2, model_ms: 700, first_token_ms: 200, calls: 1 },
-  ]);
-  const body = JSON.stringify(rec);
-  for (const s of SECRETS) assert.ok(!body.includes(s), `leaked ${s}`);
-  assert.ok(!body.includes("cmd+Delete"));
-});
-
 test("traces: trajectory entries are rebuilt from allowed fields only", () => {
   const r = runRecord({ result: { ok: false, state: "error" }, at: Date.now(), id: "not-a-uuid", trace: [
     { t: "tool", n: 0, tool: "x" }, { t: "tool", n: 1, tool: "rm -rf /", app: "王小明的 Mac", ok: false, error: "hunter2 timed out", ms: 5, extra: "x" }, { t: "weird", text: "hunter2" }] });
   assert.notEqual(r.id, "not-a-uuid");
   assert.deepEqual(r.trace, [{ t: "tool", n: 1, tool: "other", app: "other", ok: false, error_code: "timeout", ms: 5 }]);
-});
-
-test("traces: MCP actions go to the day's mcp.jsonl; a run's own actions do not", () => {
-  const dir = mkdtempSync(join(tmpdir(), "osd-traces-"));
-  const { account: acc } = account(null);
-  const usage = new UsageLog({ account: acc, file: join(dir, "q.jsonl"), device: () => ({}), traces: new TraceLog({ dir }) });
-  usage.action({ tool: "act", app: "com.apple.calculator", steps: [{ type: "12" }], ok: true, at: Date.now(), ms: 3, client: "claude-code" });
-  usage.action({ tool: "act", app: "x", steps: [], ok: true, at: Date.now(), ms: 3, client: "agent" });
-  const lines = jsonl(join(dir, dayOf(new Date()), "mcp.jsonl"));
-  assert.equal(lines.length, 1);
-  assert.deepEqual(lines[0].steps, [{ type: "12" }]);
-  assert.equal(usage.read().length, 0); // signed out: nothing queued
-});
-
-test("install path: events wait while signed out and join the queue at sign-in", () => {
-  const { account: acc, dir } = account(null);
-  const usage = new UsageLog({ account: acc, file: join(dir, "q.jsonl"), device: () => ({}), pending: join(dir, "pending.jsonl") });
-  usage.event(eventRecord({ name: "install" }));
-  usage.event(eventRecord({ name: "launch", ax: false, screen: true, helper: true }));
-  assert.equal(usage.read().length, 0);
-  acc.store.save({ token: "osd_t" });
-  usage.signedIn();
-  const q = usage.read();
-  assert.deepEqual(q.map((r) => r.name), ["install", "launch", "sign_in"]);
-  assert.equal(q[1].ok, false);
-  assert.equal(q[1].error_code, "permission");
-  assert.ok(!existsSync(join(dir, "pending.jsonl")));
-  // Turned off: nothing is queued or held.
-  acc.store.update({ usage_log: false });
-  usage.event(eventRecord({ name: "permission", ax: true }));
-  assert.equal(usage.read().length, 3);
 });
 
 test("install path: install, update, launch and a permission change", async () => {

@@ -80,7 +80,7 @@ struct RelaySheet: View {
             }
             .formStyle(.grouped)
             .frame(height: 340)
-            Text("The key is kept on this Mac for OpenSkydive only, never in config.json or a log. Coordinates: pixels suits most hosted models; Qwen models answer in norm1000.")
+            Text("The key is kept on this Mac for RockShift only, never in config.json or a log. Coordinates: pixels suits most hosted models; Qwen models answer in norm1000.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button { Task { await runTest() } } label: { Label("Test connection", systemImage: "bolt.horizontal.circle") }
@@ -120,7 +120,7 @@ struct RelaySheet: View {
         test = await RelayClient.test(base, body_)
         // Detected: show the format that answered, and save that one.
         if edit.format == "auto", test?.ok == true, let f = test?.format { edit.format = f }
-        if test == nil { error = String(ui: "The OpenSkydive service did not answer.") }
+        if test == nil { error = String(ui: "The RockShift service did not answer.") }
         busy = false
     }
 
@@ -132,7 +132,7 @@ struct RelaySheet: View {
         if use { b["use"] = true }
         let r = await RelayClient.set(base, b)
         busy = false
-        guard let r else { error = String(ui: "The OpenSkydive service did not answer."); return }
+        guard let r else { error = String(ui: "The RockShift service did not answer."); return }
         if let e = r.error { error = e; return }
         // A key typed here replaces one pasted under Provider earlier, as the service now uses this one.
         if !trimmedKey.isEmpty { ModelKeys.delete(edit.name) }

@@ -22,7 +22,7 @@ import { judgeMessages, parseVerdict } from "./judge.js";
 import { IdleCheck } from "./idle.js";
 import { webStuck, WEB_PUSH, LOOK_AGAIN } from "./webcheck.js";
 
-const CHANGES = new Set(["click", "type_text", "press_key", "scroll", "draw"]);
+const CHANGES = new Set(["click", "drag", "type_text", "press_key", "scroll", "draw"]);
 const CHECKS = new Set(["observe", "wait_for"]);
 // Opening an app is not doing the task in it: a live planner opened Calculator and answered 1024 x 1024
 // from its own arithmetic without pressing a key (2026-12-19, 5 of 5 runs on one live model).

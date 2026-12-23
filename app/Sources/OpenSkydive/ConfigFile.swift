@@ -11,6 +11,10 @@ struct ProviderEntry: Identifiable, Equatable {
     var model: String { get { raw["model"] as? String ?? "" } set { raw["model"] = newValue } }
     var convention: String { get { raw["convention"] as? String ?? "norm1000" } set { raw["convention"] = newValue } }
     var stream: Bool { get { raw["stream"] as? Bool ?? true } set { raw["stream"] = newValue } }
+    var reasoningStyle: String {
+        get { raw["reasoningStyle"] as? String ?? "" }
+        set { if newValue.isEmpty { raw.removeValue(forKey: "reasoningStyle") } else { raw["reasoningStyle"] = newValue } }
+    }
     var apiKeyEnv: String {
         get { raw["apiKeyEnv"] as? String ?? "" }
         set { if newValue.isEmpty { raw.removeValue(forKey: "apiKeyEnv") } else { raw["apiKeyEnv"] = newValue } }
@@ -39,8 +43,14 @@ final class ConfigFile: ObservableObject {
     @Published var decider = "auto"
     @Published var agentProvider = ""
     @Published var claudeModel = ""
-    @Published var speed = "balanced"
+    @Published var speed = "fast"
     @Published var instructions = ""
+    @Published var actionApproval = false
+    @Published var decisionEnabled = false
+    @Published var decisionProvider = "typesafe"
+    @Published var decisionURL = ""
+    @Published var decisionModel = ""
+    @Published var decisionKeyEnv = ""
     /// Settings > Model > Live video: agent.realtime with a realtime provider as agent.provider (LiveVideo.swift).
     @Published var liveOn = false
     /// The picked live video service: the provider's "realtime" value, gemini-live or doubao, or mars-live (LiveVideo.hosted).
@@ -89,8 +99,15 @@ final class ConfigFile: ObservableObject {
         decider = agent["decider"] as? String ?? "auto"
         agentProvider = agent["provider"] as? String ?? ""
         claudeModel = agent["claudeModel"] as? String ?? ""
-        speed = agent["speed"] as? String ?? "balanced"
+        speed = agent["speed"] as? String ?? "fast"
         instructions = agent["instructions"] as? String ?? ""
+        actionApproval = agent["actionApproval"] as? Bool ?? false
+        let decision = root["decision"] as? [String: Any] ?? [:]
+        decisionEnabled = decision["enabled"] as? Bool ?? false
+        decisionProvider = decision["provider"] as? String ?? "typesafe"
+        decisionURL = decision["url"] as? String ?? ""
+        decisionModel = decision["model"] as? String ?? ""
+        decisionKeyEnv = decision["apiKeyEnv"] as? String ?? ""
         LiveVideo.load(into: self, agent: agent)
         stored = snapshot()
     }
@@ -100,7 +117,8 @@ final class ConfigFile: ObservableObject {
 
     private func snapshot() -> NSDictionary {
         ["providers": providers.map(\.raw), "active": active, "decider": decider, "agentProvider": agentProvider,
-         "claudeModel": claudeModel, "speed": speed, "instructions": instructions, "liveOn": liveOn, "liveService": liveService, "liveModel": liveModel]
+         "claudeModel": claudeModel, "speed": speed, "instructions": instructions, "actionApproval": actionApproval, "liveOn": liveOn, "liveService": liveService, "liveModel": liveModel, "decisionEnabled": decisionEnabled, "decisionProvider": decisionProvider,
+         "decisionURL": decisionURL, "decisionModel": decisionModel, "decisionKeyEnv": decisionKeyEnv]
     }
 
     /// Reads the file again when another writer changed it and nothing here is unsaved.
@@ -148,8 +166,11 @@ final class ConfigFile: ObservableObject {
         if claudeModel.isEmpty { agent.removeValue(forKey: "claudeModel") } else { agent["claudeModel"] = claudeModel }
         agent["speed"] = speed
         agent["instructions"] = instructions
-        if liveOn { agent["realtime"] = true } else if liveWasOn { agent.removeValue(forKey: "realtime") }
+        agent["actionApproval"] = actionApproval
+        if liveOn { agent["realtime"] = true } else { agent.removeValue(forKey: "realtime") }
         root["agent"] = agent
+        root["decision"] = ["enabled": decisionEnabled, "provider": decisionProvider, "url": decisionURL,
+                            "model": decisionModel, "apiKeyEnv": decisionKeyEnv]
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])

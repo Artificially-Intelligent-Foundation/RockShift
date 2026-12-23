@@ -1,12 +1,5 @@
-// Before the built-in agent spends hosted-model credits on macOS, the native helper must hold Accessibility
-// and Screen Recording: without them every step fails with `permission` after a paid planner turn (a paying
-// user lost 9 of 17 actions that way on 2026-12-18). The check asks the helper's health, which never prompts.
-// macOS caches the Screen Recording answer per process, so a helper started before the grant still reports
-// false: it is restarted once and asked again, so a task right after the grant runs. Windows has no such
-// approvals, and a backend without a helper (chatgpt) or a helper that does not answer in time passes.
+// Check the control helper before starting a task.
 import { platform } from "../platform/index.js";
-import { agentSettings } from "./settings.js";
-import { isCloud } from "../account/index.js";
 
 const HEALTH_MS = 3000;
 
@@ -35,15 +28,8 @@ export async function permissionGap(client, os = platform) {
   return missing.length ? missing : null;
 }
 
-// Throws PermissionError when a run started now would plan on a hosted model without the approvals it needs.
-// `provider`: the provider the request names, if any. Runs an attached MCP agent decides spend no credits.
-export async function assertCanRun(runs, provider, os = platform) {
-  const rt = runs.rt;
-  const settings = agentSettings(rt);
-  if (runs.channel?.delegates?.(settings, provider)) return;
-  let name;
-  try { name = runs.provider(provider, settings).name; } catch { return; }
-  if (!isCloud(name)) return;
-  const missing = await permissionGap(rt.executor?.client, os);
+// Require known missing helper permissions to be granted before starting a task.
+export async function assertCanRun(runs, _provider, os = platform) {
+  const missing = await permissionGap(runs.rt.executor?.client, os);
   if (missing) throw new PermissionError(missing);
 }

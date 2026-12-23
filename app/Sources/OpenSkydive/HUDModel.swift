@@ -3,6 +3,7 @@
 // going steers it; after a run ends it continues the same thread until the user starts a new task
 // (⌘N). Esc, the stop button or the stop hotkey stops listening first, then the run.
 import Foundation
+import AppKit
 import CoreGraphics
 
 @MainActor
@@ -11,11 +12,9 @@ final class HUDModel: ObservableObject {
     /// What the next message does: steer the run, continue the last one, or start afresh.
     enum Mode: Equatable { case fresh, steer, continueLast }
 
+    private var seenApprovals = Set<String>()
     @Published var phase: Phase = .idle
     /// The run ended because nothing can decide (signed out, no model): the output card offers Sign in.
-    @Published var offersSignIn = false
-    /// Opens Settings > Account (HUDController).
-    var openAccount: (() -> Void)?
     /// A hosted run was refused for missing approvals: the card offers Allow, which opens the permissions page.
     @Published var offersPermissions = false
     var openPermissions: (() -> Void)?
@@ -23,6 +22,7 @@ final class HUDModel: ObservableObject {
     @Published var text = ""
     @Published var levels: [CGFloat] = Array(repeating: 0.12, count: 5)
     @Published var activity = ""
+    @Published var modelLatencyMs: Int?
     /// What the run did, newest last: the output card shows it when expanded. Reset by each new run.
     @Published private(set) var transcript: [String] = []
     /// The floating output card shows the whole transcript (OutputFloat grows its panel downward).
@@ -58,6 +58,8 @@ final class HUDModel: ObservableObject {
     let settings: AppSettings
     /// `(agentID, agentName, screenPoint, stepDescription)` for every acting agent.
     var onStep: ((String, String, CGPoint?, String) -> Void)?
+    var onAnnotation: ((String, Double, Double, Double, Double, String) -> Void)?
+    var onCursorClick: ((String, @escaping () -> Void) -> Void)?
     /// Passes the active agent id for this command bar's run when it finishes.
     var onRunEnded: ((String?) -> Void)?
     var onRunStarted: (() -> Void)?
@@ -65,6 +67,7 @@ final class HUDModel: ObservableObject {
     var onSteered: (() -> Void)?
     let voice = VoiceSession()
     private var runID: String?
+    private var approvalTask: Task<Void, Never>?
     private var activeAgentID: String?
     /// Corrections typed after a run was requested but before its run_id arrived.
     private var pending: [(text: String, context: [String: Any]?)] = []
@@ -82,12 +85,6 @@ final class HUDModel: ObservableObject {
         // Instructions queued while the service or its agent loop was unavailable go out once it answers.
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.flushQueue() }
-        }
-        // A Mars Voice take that moved to an on-device model says so in the listening line.
-        NotificationCenter.default.addObserver(forName: MarsVoice.fallbackNotice, object: nil, queue: .main) { [weak self] note in
-            let id = note.object as? String ?? ""
-            let name = LocalVoiceModels.shared.model(id)?.displayName ?? id
-            Task { @MainActor in self?.listeningLanguage = String(ui: "Mars Voice unavailable · listening with \(name) on this computer") }
         }
         // Subscribe to /events on launch so direct MCP agents show their cursors even before the bar opens.
         followEvents()
@@ -163,7 +160,6 @@ final class HUDModel: ObservableObject {
         if !expired { SpeechOutput.shared.stop() }
         recall.release()
         queued.removeAll()
-        offersSignIn = false
         offersPermissions = false
         phase = .idle
         activity = ""
@@ -173,7 +169,6 @@ final class HUDModel: ObservableObject {
 
     /// A reply shown again (ReplyRecall): the result card comes back with its own countdown.
     func showRecalled(_ line: String, ok: Bool) {
-        offersSignIn = false
         offersPermissions = false
         activity = line
         transcript = [line]
@@ -188,8 +183,8 @@ final class HUDModel: ObservableObject {
         // A run this one replaces (a new task while running) must not finish it with its late events.
         if let runID { ended.insert(runID) }
         pending.removeAll()
-        offersSignIn = false
         offersPermissions = false
+        modelLatencyMs = nil
         phase = .running
         runID = nil
         activity = line
@@ -217,7 +212,7 @@ final class HUDModel: ObservableObject {
             guard phase == .running, runID == nil else { return }
             pending.removeAll()
             offersPermissions = true
-            activity = String(ui: "Allow Screen Recording and Accessibility first: without them OpenSkydive cannot see or click, and no credits are used until then.")
+            activity = String(ui: "Allow Screen Recording and Accessibility first: without them RockShift cannot see or click, and no credits are used until then.")
             phase = .failed(activity)
             onRunEnded?(activeAgentID)
             activeAgentID = nil
@@ -306,10 +301,14 @@ final class HUDModel: ObservableObject {
     private func handle(_ event: AgentEvent) {
         // Step events drive the on-screen cursors for every agent, including direct MCP clients and
         // runs started by other callers; only this bar's own active run updates `activity`.
-        if case .step(let run, let agentID, let agent, let app, let action, let label, let point) = event {
+        if case .step(let run, let agentID, let agent, let app, let action, let label, let point, let cursorID) = event {
+            if let run, ended.contains(run) { return }
             let line = Self.describe(action: action, app: app, label: label)
             let name = Self.displayAgent(agent)
-            let key = agentID ?? name
+            let isOwnRun = run.map { mine($0) && phase == .running } ?? false
+            let key = isOwnRun && !(agentID ?? "").hasPrefix("mcp:")
+                ? "run:\(run ?? "")"
+                : agentID ?? name
             if let run, phase != .running, run != runID, run != lastRunID, !ended.contains(run) {
                 foreign.insert(run)
                 if foreign.count > 200 { foreign.removeAll() }
@@ -319,6 +318,12 @@ final class HUDModel: ObservableObject {
                 note(line)
             }
             onStep?(key, name, point, line)
+            if action == "click", point != nil {
+                onCursorClick?(key) { [weak self] in
+                    guard let self, let run, let cursorID, self.mine(run), self.phase == .running else { return }
+                    Task { await self.client.cursorArrived(runID: run, cursorID: cursorID) }
+                }
+            }
             return
         }
         if phase != .running, let run = event.runID, run != runID, run != lastRunID, !ended.contains(run) {
@@ -327,12 +332,30 @@ final class HUDModel: ObservableObject {
             return
         }
         switch event {
+        case .annotation(let run, let shape, let x, let y, let width, let height, let text):
+            guard mine(run), phase == .running else { return }
+            onAnnotation?(shape, x, y, width, height, text)
+        case .approval(let run, let id, let action, let app, let target, let summary):
+            guard let run, mine(run), phase == .running, seenApprovals.insert(id).inserted else { return }
+            let previous = approvalTask
+            approvalTask = Task { @MainActor [weak self] in
+                await previous?.value
+                guard let self, mine(run), phase == .running else { return }
+                let allow = ActionApprovalPrompt.show(action: action, app: app, target: target, summary: summary)
+                await client.approve(runID: run, id: id, allow: allow)
+            }
+        case .modelLatency(let run, let milliseconds):
+            if mine(run), phase == .running { modelLatencyMs = milliseconds }
         case .status(let run, let state, let message):
             guard mine(run), phase == .running else { return }
             if ["stopped", "error", "done"].contains(state) { finish(run, ok: state == "done", text: message ?? state); return }
             guard !activity.hasPrefix(String(ui: "Steering: \("")")) || message != "steered" else { return }
             let label = localizedLookup(state.capitalized)
-            activity = message.map { "\(label) · \($0)" } ?? label
+            if state == "planning", message == nil, let modelLatencyMs {
+                activity = "\(label) · \(modelLatencyMs) ms"
+            } else {
+                activity = message.map { "\(label) · \($0)" } ?? label
+            }
             note(activity)
         case .step:
             break
@@ -344,7 +367,6 @@ final class HUDModel: ObservableObject {
             if streaming, !transcript.isEmpty { transcript[transcript.count - 1] += delta } else { transcript.append(delta); streaming = true }
         case .final(let run, let ok, let text, let code):
             guard mine(run) else { return }
-            offersSignIn = code == "no_model" || code == "no_plan" || code == "free_used" // all fixed under Settings › Account
             finish(run, ok: ok, text: text)
         }
     }

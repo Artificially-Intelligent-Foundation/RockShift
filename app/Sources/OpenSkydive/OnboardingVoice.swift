@@ -14,14 +14,14 @@ struct VoicePage: View {
     private var voiceKey: String { (VoiceKey(rawValue: settings.voiceKey) ?? .standard).symbol }
     private var prompts: [(String, String)] {
         [(String(ui: "Open Calculator and compute 128 times 36"), String(ui: "macOS Calculator")),
-         (String(ui: "Open Notes and type Hello OpenSkydive"), String(ui: "macOS Notes")),
+         (String(ui: "Open Notes and type Hello RockShift"), String(ui: "macOS Notes")),
          (String(ui: "Open System Settings and check the current system version"), String(ui: "macOS System Settings"))]
     }
 
     var body: some View {
         VStack(spacing: 0) {
             OnbHeader(title: String(ui: "Try your first voice task"),
-                      subtitle: String(ui: "Click the mic button below — or press \(voiceKey) anywhere — speak one sentence, and watch OpenSkydive do it."))
+                      subtitle: String(ui: "Click the mic button below — or press \(voiceKey) anywhere — speak one sentence, and watch RockShift do it."))
             Spacer(minLength: 16)
             HStack(alignment: .center, spacing: 36) {
                 examples.frame(width: 410)
@@ -61,10 +61,7 @@ struct VoicePage: View {
                 .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.06)))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.09)))
             }
-            Text("Mars Voice bills 0.08 credits/sec only while listening. Listening stops automatically when you finish or after 12 s of silence.")
-                .font(.system(size: 11)).foregroundStyle(Onb.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 2).padding(.top, 4)
+
         }
     }
 

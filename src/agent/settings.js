@@ -1,7 +1,6 @@
 // Per-run agent settings, re-read from config.json at the start of every run so the app's
 // Settings take effect without a restart:
-//   agent.speed         fast | balanced | thorough: planner reasoning effort and the hard cap on
-//                       model turns (a run that stalls ends sooner; see budget.js)
+//   agent.speed         fast | balanced | thorough: planner reasoning effort
 //   agent.instructions  custom instructions appended to the system prompt
 //   agent.memoryProvider  provider for the observer and reflector (default: the planner's)
 // and the agent memory (~/.local/state/openskydive/agent-memory.json): the last runs and the
@@ -9,15 +8,14 @@
 import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadConfig } from "../config.js";
-import { isCloud } from "../account/index.js";
-import { SYSTEM_PROMPT } from "./tools.js";
+import { SYSTEM_PROMPT, fastSystemPromptFor } from "./tools.js";
 import { reasoningLevel, withReasoning, checkLevel, CLAUDE_EFFORTS } from "./reasoning.js";
 
 export const DECIDERS = ["auto", "mcp", "local"];
 export const SPEEDS = {
-  fast: { reasoning: "off", maxTurns: 40 },
-  balanced: { reasoning: "low", maxTurns: 60 },
-  thorough: { reasoning: "high", maxTurns: 100 },
+  fast: { reasoning: "off", maxTurns: Infinity },
+  balanced: { reasoning: "low", maxTurns: Infinity },
+  thorough: { reasoning: "high", maxTurns: Infinity },
 };
 const MEMORY_RUNS = 8;
 
@@ -49,8 +47,7 @@ function refreshProviders(rt, fresh) {
   let listed = false;
   try { listed = JSON.parse(readFileSync(rt.cfg.file, "utf8").replace(/^\uFEFF/, "")).providers?.length > 0; } catch { /* unreadable */ }
   if (!listed) return;
-  const cloud = rt.cfg.providers.filter((p) => isCloud(p.name));
-  rt.cfg.providers = [...fresh.providers.filter((p) => !isCloud(p.name)), ...cloud];
+  rt.cfg.providers = fresh.providers;
   rt.cfg.provider = fresh.provider;
 }
 
@@ -120,7 +117,9 @@ export function plannerConfig(p, settings) {
   const level = reasoningLevel(p, settings);
   // A provider's own default level (hosted models: low) thinks too, so it gets the same room as a pick.
   const picked = (settings.reasoningBy?.[p.name] !== undefined && level === settings.reasoningBy[p.name]) || (level !== null && level === p.reasoningDefault);
-  return withReasoning(p, level, { picked });
+  const local = /^https?:\/\/(?:localhost|127(?:\.\d+){3}|\[::1\])(?::\d+)?(?:\/|$)/i.test(p.baseUrl ?? "");
+  const tuned = settings.speed === "fast" ? { ...p, streamUsage: p.streamUsage ?? false, raceRequests: p.raceRequests ?? (local ? 2 : 3) } : p;
+  return withReasoning(tuned, level, { picked });
 }
 
 // The agent memory file: the last runs of every thread (instruction, steers, answer, state) and
@@ -158,7 +157,7 @@ export class AgentMemory {
 const sameWords = (a, b) => String(a).trim().toLowerCase().replace(/\s+/g, " ") === String(b).trim().toLowerCase().replace(/\s+/g, " ");
 
 export function systemPrompt(settings, past = [], current = "") {
-  let s = SYSTEM_PROMPT;
+  let s = settings.speed === "fast" ? fastSystemPromptFor() : SYSTEM_PROMPT;
   const runs = (Array.isArray(past) ? past : past.load()).filter((r) => !current || !sameWords(r.instruction, current));
   if (runs.length) {
     s += `\n\nRecent tasks, newest last (context only: an answer is what was said then, not the screen now; do not redo them unless asked. What blocked them, such as a locked screen or a missing window, may have changed since: look again with a tool before you answer from them):\n` +

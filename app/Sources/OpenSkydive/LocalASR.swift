@@ -22,7 +22,6 @@ final class LocalASR: StreamingRecognizer, @unchecked Sendable {
     private var finished = false
     private var lastSegment = -1
     /// Mars Voice moved to an on-device model: its "…" placeholder would hide the bar's note saying so.
-    private var movedOnDevice = false
     /// What errors are prefixed with: the local model, or Mars Voice.
     private let label: String
 
@@ -39,7 +38,7 @@ final class LocalASR: StreamingRecognizer, @unchecked Sendable {
         var url = URLComponents(string: "ws://127.0.0.1:\(port)/voice/stream")!
         url.queryItems = [URLQueryItem(name: "model", value: model)]
             + query.sorted { $0.key < $1.key }.filter { !$0.value.isEmpty }.map { URLQueryItem(name: $0.key, value: $0.value) }
-        task = URLSession.shared.webSocketTask(with: url.url!)
+        task = ControlBroker.session.webSocketTask(with: url.url!)
         task.resume()
         receive()
     }
@@ -116,13 +115,6 @@ final class LocalASR: StreamingRecognizer, @unchecked Sendable {
     private func handle(_ message: String) -> Bool {
         guard let r = try? JSONDecoder().decode(Result.self, from: Data(message.utf8)) else { return true }
         if let error = r.error { onError("\(label): \(localizedLookup(error))"); return false }
-        // Mars Voice moved this take to an on-device model (src/voice/fallback.js): the bar says so.
-        if r.notice != nil {
-            movedOnDevice = true
-            let model = r.model ?? ""
-            DispatchQueue.main.async { NotificationCenter.default.post(name: MarsVoice.fallbackNotice, object: model) }
-            return true
-        }
         let text = (r.text ?? "").trimmingCharacters(in: .whitespaces)
         if r.is_final == true {
             if !text.isEmpty, (r.segment ?? 0) != lastSegment || r.is_eof != true {
@@ -131,7 +123,7 @@ final class LocalASR: StreamingRecognizer, @unchecked Sendable {
             }
             if r.is_eof == true { onFinished(); return false }
             onPartial("")
-        } else if !(movedOnDevice && text == "…") {
+        } else {
             onPartial(text)
         }
         return true

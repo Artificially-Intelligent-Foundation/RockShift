@@ -28,7 +28,7 @@ enum UpdateError: LocalizedError, Equatable {
         case .checksum: return "Checksum verification failed."
         case .extract: return "Could not extract the update archive."
         case .signature: return "Code signature verification failed."
-        case .notWritable: return "OpenSkydive cannot be updated in its current folder."
+        case .notWritable: return "RockShift cannot be updated in its current folder."
         case .install: return "Could not install the update."
         }
     }

@@ -11,8 +11,9 @@ export class ConnectionLost extends Error {
 }
 
 export class NativeClient {
-  constructor({ path, launch = null, verify = null, killPid = (pid) => process.kill(pid, "SIGTERM"), log = () => {}, launchWaitMs = 15000, retryMs = 150 }) {
+  constructor({ path, broker = null, launch = null, verify = null, killPid = (pid) => process.kill(pid, "SIGTERM"), log = () => {}, launchWaitMs = 15000, retryMs = 150 }) {
     this.path = path;
+    this.broker = broker;
     this.launch = launch;
     this.verify = verify;
     this.killPid = killPid;
@@ -32,6 +33,10 @@ export class NativeClient {
   // Connect, launching the helper once when nothing listens.
   async open({ launch = true } = {}) {
     if (this.connected) return this.sock;
+    if (this.broker) {
+      if (this.broker.destroyed) throw new ConnectionLost("control broker disconnected");
+      return this.attach(this.broker);
+    }
     this.opening ??= (async () => {
       const s = await this.connect(launch);
       if (!this.verify || !(await this.verify(this))) return s;
@@ -129,6 +134,7 @@ export class NativeClient {
   async restartForScreenGrant(sock) {
     let pid;
     try { pid = (await this.send(sock, "health", {}, 3000)).pid; } catch { return false; }
+    if (this.broker) return false;
     if (!Number.isInteger(pid) || pid <= 0 || this.screenRetriedPids.has(pid)) return false;
     this.screenRetriedPids.add(pid);
     this.log(`native: helper pid ${pid} reported permission: screen-recording; restarting once to refresh TCC grant`);

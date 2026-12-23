@@ -34,6 +34,9 @@ internal static class ModelPane
         var modelBox = WindowChrome.MakeMacTextField(active?.Model ?? "", "", 220);
         var convIdx = Math.Max(0, Array.IndexOf(ConfigStore.Conventions, active?.Convention ?? "norm1000"));
         var convPopup = WindowChrome.MakeMacPopup(ConfigStore.Conventions, convIdx, i => convIdx = i);
+        string[] styles = ["", "openai", "openai-none", "openai-minimal", "deepseek", "template"];
+        var reasoningIdx = Math.Max(0, Array.IndexOf(styles, active?.ReasoningStyle ?? ""));
+        var reasoningPopup = WindowChrome.MakeMacPopup([Loc.T("Model_ReasoningAuto"), Loc.T("Model_ReasoningOpenAI"), Loc.T("Model_ReasoningOpenAINone"), Loc.T("Model_ReasoningOpenAIMinimal"), "DeepSeek", Loc.T("Model_ReasoningTemplate")], reasoningIdx, i => reasoningIdx = i);
         var streamVal = active?.Stream ?? true;
         var streamSwitch = WindowChrome.MakeMacSwitch(streamVal, on => streamVal = on);
         var envBox = WindowChrome.MakeMacTextField(active?.ApiKeyEnv ?? "", Loc.T("Model_ApiKeyPlaceholder"), 220);
@@ -49,6 +52,7 @@ internal static class ModelPane
             cur.Model = modelBox.Text.Trim();
             cur.Convention = ConfigStore.Conventions[Math.Max(0, convIdx)];
             cur.Stream = streamVal;
+            cur.ReasoningStyle = styles[Math.Max(0, reasoningIdx)];
             cur.ApiKeyEnv = envBox.Text.Trim();
             if (cur.Name.Length > 0) ModelKeys.Rename(oldName, cur.Name);
             if (keyBox.Password.Trim().Length > 0) ModelKeys.Save(cur.Name.Length > 0 ? cur.Name : oldName, keyBox.Password);
@@ -78,6 +82,7 @@ internal static class ModelPane
             WindowChrome.MakeLabeledRow(Loc.T("Model_ModelName"), modelBox),
             WindowChrome.MakeLabeledRow(Loc.T("Model_Coordinates"), convPopup),
             WindowChrome.MakeLabeledRow(Loc.T("Model_Stream"), streamSwitch),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_ReasoningStyle"), reasoningPopup),
             WindowChrome.MakeLabeledRow(Loc.T("Model_ApiKey"), keyRow),
             WindowChrome.MakeLabeledRow(Loc.T("Model_ApiKeyEnv"), envBox),
             providerBtns

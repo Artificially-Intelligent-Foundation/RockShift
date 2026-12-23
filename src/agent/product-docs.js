@@ -1,6 +1,6 @@
-// product_docs: OpenSkydive's self-knowledge lookup over docs/product/*.md (Mars product-docs
+// product_docs: RockShift's self-knowledge lookup over docs/product/*.md (Mars product-docs
 // pattern). Both the built-in command-bar planner and external channel deciders read the same
-// curated sections when a user asks what OpenSkydive can do, how its virtual cursors work, how to
+// curated sections when a user asks what RockShift can do, how its virtual cursors work, how to
 // set up permissions/shortcuts/models/MCP, or why something is not responding.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 const DOCS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "docs", "product");
 const FILES = ["openskydive-guide.md", "openskydive-settings.md"];
 
-export const PRODUCT_DOCS_HELP = "Look up OpenSkydive's own official feature, cursor, permission, shortcut, model, MCP and troubleshooting documentation. " +
-  "Use it when the user asks what OpenSkydive can do, why they cannot see the virtual cursor, how permissions/shortcuts/voice/MCP/models work, or how to fix an OpenSkydive issue. " +
+export const PRODUCT_DOCS_HELP = "Look up RockShift's own official feature, cursor, permission, shortcut, model, MCP and troubleshooting documentation. " +
+  "Use it when the user asks what RockShift can do, why they cannot see the virtual cursor, how permissions/shortcuts/voice/MCP/models work, or how to fix an RockShift issue. " +
   "Omit query (or pass list: true) to list all section titles.";
 
 export const PRODUCT_DOCS_PROPERTIES = {
@@ -87,7 +87,7 @@ export function lookupProductDocs(args = {}, { dir = DOCS_DIR } = {}) {
   if (!sections.length) return "error: product documentation not found";
   if (args.list || !String(args.query ?? "").trim()) {
     const lines = sections.map((s) => `- ${s.doc} › ${s.heading}`);
-    return `ok: OpenSkydive documentation sections:\n${lines.join("\n")}`;
+    return `ok: RockShift documentation sections:\n${lines.join("\n")}`;
   }
   const hits = searchProductDocs(args.query, { dir, limit: 2 });
   if (!hits.length) {
@@ -97,7 +97,7 @@ export function lookupProductDocs(args = {}, { dir = DOCS_DIR } = {}) {
   return `ok:\n${hits.map((s) => `[${s.doc} › ${s.heading}]\n${s.body}`).join("\n\n---\n\n")}`;
 }
 
-// Offer product_docs to the built-in planner when the user asks about OpenSkydive itself, its
+// Offer product_docs to the built-in planner when the user asks about RockShift itself, its
 // cursors, permissions, shortcuts, models, MCP, voice or troubleshooting.
-const SELF_HELP = /openskydive|你能做什么|你能做什麼|有什么功能|有什麼功能|怎么用|怎麼用|使用说明|使用說明|功能介绍|功能介紹|虚拟鼠标|虛擬滑鼠|看不到.{0,4}(鼠标|滑鼠|光标|游标|游標)|看不见.{0,4}(鼠标|滑鼠|光标|游标|游標)|看不見.{0,4}(鼠标|滑鼠|光标|游标|游標)|没有.{0,4}(鼠标|滑鼠|光标|游标|游標)|沒有.{0,4}(鼠标|滑鼠|光标|游标|游標)|多个鼠标|多個滑鼠|辅助功能|輔助使用|录屏|錄影|屏幕录制|螢幕錄製|权限|權限|快捷键|快捷鍵|mcp|上下文中枢|上下文中樞|免费|免費|收费|收費|付费|付費|要钱|要錢|多少钱|多少錢|价格|價格|套餐|充值|儲值|额度|額度|积分|點數|doctor|为什么不能|為什麼不能|\b(what can you do|how do i use|how does openskydive|virtual cursor|cannot see.*cursor|permissions?|accessibility|screen recording|shortcuts?|hotkeys?|troubleshoot|wiki|help|pricing|price|credits?|top.?up|subscription|free trial|is (it|openskydive|this) free)\b/i;
+const SELF_HELP = /rockshift|openskydive|你能做什么|你能做什麼|有什么功能|有什麼功能|怎么用|怎麼用|使用说明|使用說明|功能介绍|功能介紹|虚拟鼠标|虛擬滑鼠|看不到.{0,4}(鼠标|滑鼠|光标|游标|游標)|看不见.{0,4}(鼠标|滑鼠|光标|游标|游標)|看不見.{0,4}(鼠标|滑鼠|光标|游标|游標)|没有.{0,4}(鼠标|滑鼠|光标|游标|游標)|沒有.{0,4}(鼠标|滑鼠|光标|游标|游標)|多个鼠标|多個滑鼠|辅助功能|輔助使用|录屏|錄影|屏幕录制|螢幕錄製|权限|權限|快捷键|快捷鍵|mcp|上下文中枢|上下文中樞|免费|免費|收费|收費|付费|付費|要钱|要錢|多少钱|多少錢|价格|價格|套餐|充值|儲值|额度|額度|积分|點數|doctor|为什么不能|為什麼不能|\b(what can you do|how do i use|how does openskydive|virtual cursor|cannot see.*cursor|permissions?|accessibility|screen recording|shortcuts?|hotkeys?|troubleshoot|wiki|help|pricing|price|credits?|top.?up|subscription|free trial|is (it|openskydive|this) free)\b/i;
 export const wantsProductDocs = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && SELF_HELP.test(m.content));

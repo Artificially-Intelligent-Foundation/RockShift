@@ -90,7 +90,7 @@ final class LocalVoiceModels: ObservableObject {
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         }
         do {
-            let (data, response) = try await URLSession.shared.data(for: req)
+            let (data, response) = try await ControlBroker.session.data(for: req)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if status == 404 {
                 // A service started before local models existed: it answers every /voice path with 404.
@@ -108,7 +108,7 @@ final class LocalVoiceModels: ObservableObject {
             schedulePoll()
             return (try? JSONDecoder().decode(Added.self, from: data))?.id ?? ""
         } catch {
-            problem = String(ui: "The OpenSkydive service is not reachable")
+            problem = String(ui: "The RockShift service is not reachable")
             retryLater()
             return nil
         }

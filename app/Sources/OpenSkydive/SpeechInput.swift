@@ -21,8 +21,6 @@ enum SpeechEngine {
     case doubao(DoubaoASR.Credentials)
     /// A local model (src/voice), streamed to the service on this port.
     case local(model: String, port: Int)
-    /// Mars Voice (MarsVoice): streamed to the service like a local model, which relays it to the account server.
-    case mars(port: Int, locale: Locale)
     /// Realtime audio (LiveAudio): raw audio to the executing agent; `onEvent` says what the service did with it.
     case live(port: Int, pushToTalk: Bool, context: [String: Any]?, onEvent: (LiveAudioEvent) -> Void)
 }
@@ -89,7 +87,7 @@ final class SpeechInput {
             var isApple = false
             if case .apple = choice { isApple = true }
             guard await Self.authorized(speech: isApple) else {
-                end(error: String(ui: "Allow Microphone and Speech Recognition in Settings to talk to OpenSkydive"))
+                end(error: String(ui: "Allow Microphone and Speech Recognition in Settings to talk to RockShift"))
                 return
             }
             guard take == generation else { return } // stopped while macOS asked for access
@@ -101,12 +99,6 @@ final class SpeechInput {
             case .local(let model, let port):
                 recognizer = LocalASR(model: model, port: port, query: ["phrases": vocabulary.joined(separator: ",")], onPartial: partial, onUtterance: utterance,
                                       onFinished: finished, onError: failed)
-                streamingUtterances = continuous
-            case .mars(let port, let locale):
-                recognizer = LocalASR(model: MarsVoice.engine, port: port, label: String(ui: "Mars Voice"),
-                                      query: ["locale": locale.identifier(.bcp47), "phrases": vocabulary.joined(separator: ","),
-                                              "fallback": AppSettings.shared.voiceFallback ? "auto" : "off"],
-                                      onPartial: partial, onUtterance: utterance, onFinished: finished, onError: failed)
                 streamingUtterances = continuous
             case .live(let port, let pushToTalk, let context, let onEvent):
                 recognizer = LiveAudioInput(port: port, pushToTalk: pushToTalk, context: context, onPartial: partial,

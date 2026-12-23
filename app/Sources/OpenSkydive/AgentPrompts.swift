@@ -11,7 +11,7 @@ enum AgentPrompts {
     }
 
     static func intro(_ name: String, _ url: String) -> String {
-        String(ui: "Connect OpenSkydive to \(name) for me. OpenSkydive is a computer-use MCP server running on this Mac at \(url) (Streamable HTTP, no credentials).")
+        String(ui: "Connect RockShift to \(name) for me. RockShift is a computer-use MCP server running on this Mac at \(url) (Streamable HTTP, no credentials).")
     }
 
     static func file(_ path: String, _ snippet: String) -> String {

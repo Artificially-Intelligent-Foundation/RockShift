@@ -82,7 +82,6 @@ struct VoiceLocalSection: View {
         .onAppear { local.refresh() }
         ForEach(models.filter { $0.recommended == true && shows(traits($0)) }) { localCard($0) }
         if shows(appleTraits) { appleCard }
-        if shows(marsTraits) { marsCard }
         if shows(doubaoTraits) { doubaoCard }
         ForEach(models.filter { $0.recommended != true && shows(traits($0)) }) { localCard($0) }
         if filter == .all || filter == .local {

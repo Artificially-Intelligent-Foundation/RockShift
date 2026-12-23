@@ -45,14 +45,16 @@ export function helperExecutable(path) {
 // Accessibility and one Screen Recording grant cover both the app and the helper. Detached and
 // unref'd so it survives a service restart (`openskydive restart`); quit and update stop it via
 // ServiceSupervisor.stopNestedHelper / UpdateInstaller.
-function launchHelper(path, { socket } = {}, spawnFn = nodeSpawn) {
-  const exe = helperExecutable(path);
+function launchHelper(path, { socket, independent = false } = {}, spawnFn = nodeSpawn) {
+  if (independent && !String(path).replace(/\/+$/, "").endsWith(".app")) throw new Error("independent helper must be an app bundle");
+  const exe = independent ? "/usr/bin/open" : helperExecutable(path);
   return new Promise((ok, fail) => {
     const defaultSock = join(home(), ".local/state/openskydive/native.sock");
     const extra = socket && socket !== defaultSock ? { OPENSKYDIVE_NATIVE_SOCK: socket } : {};
     let child;
     try {
-      child = spawnFn(exe, [], { detached: true, stdio: "ignore", env: { ...process.env, ...extra } });
+      const args = independent ? ["-g", "-j", ...(extra.OPENSKYDIVE_NATIVE_SOCK ? ["--env", `OPENSKYDIVE_NATIVE_SOCK=${socket}`] : []), "-a", path] : [];
+      child = spawnFn(exe, args, { detached: true, stdio: "ignore", env: { ...process.env, ...extra } });
     } catch (e) { fail(new Error(`could not launch ${path}: ${e.message}`)); return; }
     child.once("error", (e) => fail(new Error(`could not launch ${path}: ${e.message}`)));
     child.once("spawn", () => { child.unref(); ok(); });

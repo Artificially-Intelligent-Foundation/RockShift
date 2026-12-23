@@ -21,28 +21,28 @@
 
 [Setup]
 AppId={{6C1F3E0B-7A57-4E0C-9D7B-5B0A2E61C0D5}
-AppName=OpenSkydive
+AppName=RockShift
 AppVersion={#AppVersion}
-AppVerName=OpenSkydive {#AppVersion}
-AppPublisher=OpenSkydive
-AppPublisherURL=https://openskydive.bot
-AppSupportURL=https://github.com/Mars-CRM-Agent/OpenSkydive/issues
-AppUpdatesURL=https://github.com/Mars-CRM-Agent/OpenSkydive/releases
+AppVerName=RockShift {#AppVersion}
+AppPublisher=Artificially Intelligent Foundation
+AppPublisherURL=https://github.com/Artificially-Intelligent-Foundation/RockShift
+AppSupportURL=https://github.com/Artificially-Intelligent-Foundation/RockShift/issues
+AppUpdatesURL=https://github.com/Artificially-Intelligent-Foundation/RockShift/releases
 VersionInfoVersion={#AppVersion}
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=
 DefaultDirName={userpf}\OpenSkydive
 DisableDirPage=yes
-DefaultGroupName=OpenSkydive
+DefaultGroupName=RockShift
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
 OutputDir={#OutDir}
-OutputBaseFilename=OpenSkydive-Setup-{#AppVersion}
+OutputBaseFilename=RockShift-Setup-{#AppVersion}
 SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\OpenSkydive.exe
-UninstallDisplayName=OpenSkydive
+UninstallDisplayName=RockShift
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -60,15 +60,15 @@ Name: "zhhans"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 Name: "zhhant"; MessagesFile: "compiler:Languages\ChineseTraditional.isl"
 
 [CustomMessages]
-en.StartAtLogin=Start OpenSkydive when I sign in
-zhhans.StartAtLogin=登录时启动 OpenSkydive
-zhhant.StartAtLogin=登入時啟動 OpenSkydive
+en.StartAtLogin=Start RockShift when I sign in
+zhhans.StartAtLogin=登录时启动 RockShift
+zhhant.StartAtLogin=登入時啟動 RockShift
 en.DesktopIcon=Create a desktop shortcut
 zhhans.DesktopIcon=创建桌面快捷方式
 zhhant.DesktopIcon=建立桌面捷徑
-en.LaunchApp=Open OpenSkydive
-zhhans.LaunchApp=打开 OpenSkydive
-zhhant.LaunchApp=打開 OpenSkydive
+en.LaunchApp=Open RockShift
+zhhans.LaunchApp=打开 RockShift
+zhhant.LaunchApp=打開 RockShift
 
 [Tasks]
 Name: "startatlogin"; Description: "{cm:StartAtLogin}"
@@ -83,8 +83,8 @@ Type: filesandordirs; Name: "{app}\service"
 Type: filesandordirs; Name: "{app}\runtime"
 
 [Icons]
-Name: "{userprograms}\OpenSkydive"; Filename: "{app}\OpenSkydive.exe"
-Name: "{userdesktop}\OpenSkydive"; Filename: "{app}\OpenSkydive.exe"; Tasks: desktopicon
+Name: "{userprograms}\RockShift"; Filename: "{app}\OpenSkydive.exe"
+Name: "{userdesktop}\RockShift"; Filename: "{app}\OpenSkydive.exe"; Tasks: desktopicon
 
 [Registry]
 ; The same keys and quoting as ProtocolRegistrar.cs and StartupRegistrar.cs, which also keep them current.

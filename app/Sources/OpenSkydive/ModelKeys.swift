@@ -65,6 +65,8 @@ enum ModelKeys {
         guard let data = try? Data(contentsOf: url),
               let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let providers = root["providers"] as? [[String: Any]] else { return }
+        if let decision = root["decision"] as? [String: Any], let provider = decision["provider"] as? String,
+           let key = read("decision-" + provider) { env[envVar("decision-" + provider)] = key }
         for name in providers.compactMap({ $0["name"] as? String }) {
             if let key = read(name) { env[envVar(name)] = key }
         }

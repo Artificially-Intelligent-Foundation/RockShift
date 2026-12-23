@@ -23,7 +23,7 @@ struct RelayCardsSection: View {
     var body: some View {
         Section {
             if list == nil {
-                Text("Start the OpenSkydive service to manage relays here.").foregroundStyle(.secondary).font(.callout)
+                Text("Start the RockShift service to manage relays here.").foregroundStyle(.secondary).font(.callout)
             } else if relays.isEmpty {
                 Text("No relay yet. Add one with its base URL, API key and model, or let an agent set it up.").foregroundStyle(.secondary).font(.callout)
             }
@@ -59,7 +59,7 @@ struct RelayCardsSection: View {
     private var agentPrompt: some View {
         let prompt = RelayClient.agentPrompt(port: supervisor.port)
         return VStack(alignment: .leading, spacing: 6) {
-            Text("Paste this into Claude Code, Codex or any agent connected to OpenSkydive, with your relay's details in place of <BASE_URL>, <API_KEY> and <MODEL>. The agent adds the relay, tests it and switches to it.")
+            Text("Paste this into Claude Code, Codex or any agent connected to RockShift, with your relay's details in place of <BASE_URL>, <API_KEY> and <MODEL>. The agent adds the relay, tests it and switches to it.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             SnippetBox(text: prompt, maxHeight: 110)
             CopyButton(text: prompt, title: "Copy prompt")
@@ -118,7 +118,7 @@ struct RelayCardsSection: View {
     private func test(_ p: RelayProvider) async {
         testing.insert(p.name)
         tests[p.name] = await RelayClient.test(supervisor.baseURL, ["name": p.name]) ?? RelayTest(ok: false, status: nil, ms: nil, reply: nil,
-            error: String(ui: "The OpenSkydive service did not answer."), hint: nil, models: nil, model_listed: nil)
+            error: String(ui: "The RockShift service did not answer."), hint: nil, models: nil, model_listed: nil)
         testing.remove(p.name)
     }
 

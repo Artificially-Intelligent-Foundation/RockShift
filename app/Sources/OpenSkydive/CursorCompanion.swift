@@ -1,6 +1,4 @@
-// On-screen agent cursors: one click-through small rounded pointer with an agent-name tag per
-// active agent. Several agents can operate on screen at once, each moving independently and
-// disappearing a few seconds after its last step. The real pointer never moves.
+// Click-through cursor markers that follow agent actions.
 import AppKit
 import SwiftUI
 
@@ -8,12 +6,23 @@ import SwiftUI
 final class CursorCompanion {
     private var cursors: [String: AgentCursor] = [:]
     private let idleTimeout: Double = 3.5
+    static var lastPosition: NSPoint?
+    private static let clickSound = Bundle.main.url(forResource: "button_click", withExtension: "wav")
+        .flatMap { NSSound(contentsOf: $0, byReference: true) }
+
+    static func playClick() {
+        clickSound?.stop()
+        clickSound?.play()
+    }
 
     /// Moves or creates the cursor for `id` so its pointer tip lands on `point` (top-left main-screen points).
-    func follow(id: String, agent: String, point: CGPoint?, label: String) {
+    func follow(id: String, agent: String, point: CGPoint?, label: String, keepVisible: Bool = false) {
+        if keepVisible, point == nil, cursors[id] == nil { return }
         let cursor = cursors[id] ?? makeCursor(id: id, agent: agent)
-        cursor.follow(agent: agent, point: point, idleTimeout: idleTimeout)
+        cursor.follow(agent: agent, point: point, idleTimeout: keepVisible ? nil : idleTimeout)
     }
+
+    func click(id: String, arrived: @escaping () -> Void) { cursors[id]?.click(arrived: arrived) }
 
     /// Shortens the dismiss timer for one agent's cursor without disturbing other active agents.
     func dismiss(id: String, after seconds: Double) {
@@ -62,9 +71,13 @@ private final class AgentCursor {
     private let onDismiss: () -> Void
     private var hideWork: DispatchWorkItem?
     private var cleanupWork: DispatchWorkItem?
+    private var motionTimer: Timer?
+    private var moving = false
+    private var clickArrival: (() -> Void)?
+    private var releaseWork: DispatchWorkItem?
 
     static let glyphSize = NSSize(width: 210, height: 64)
-    /// Transparent margin around the glyph so the coloured bottom glow and blur fade-out never clip.
+    /// Transparent margin around the marker.
     static let pad: CGFloat = 32
     static let size = NSSize(width: glyphSize.width + pad * 2, height: glyphSize.height + pad * 2)
     /// Pointer tip offset from the panel's top-left corner (matches AgentCursorView layout).
@@ -92,12 +105,18 @@ private final class AgentCursor {
         panel.contentView = NSHostingView(rootView: LocalizedRoot { AgentCursorView(state: state) })
     }
 
-    func follow(agent: String, point: CGPoint?, idleTimeout: Double) {
+    func follow(agent: String, point: CGPoint?, idleTimeout: Double?) {
         hideWork?.cancel()
         cleanupWork?.cancel()
         state.agent = agent
         let wasVisible = panel.isVisible
         if let point {
+            if !wasVisible {
+                let initial = NSEvent.mouseLocation
+                panel.setFrameOrigin(NSPoint(x: initial.x - Self.tipOffset.x,
+                                             y: initial.y - Self.size.height + Self.tipOffset.y))
+                panel.orderFrontRegardless()
+            }
             let flippedY = (NSScreen.screens.first?.frame.height ?? 0) - point.y
             move(to: NSPoint(x: point.x, y: flippedY))
         } else if !wasVisible {
@@ -105,9 +124,9 @@ private final class AgentCursor {
             let step = CGFloat(slot % 4)
             move(to: NSPoint(x: m.x + 36 + step * 24, y: m.y - 36 - step * 28))
         }
-        panel.orderFrontRegardless()
         if !wasVisible {
-            // Commit the initial blurred/hidden frame first so SwiftUI animates the appear transition.
+            panel.orderFrontRegardless()
+            // Commit the initial frame before fading in.
             panel.layoutIfNeeded()
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.state.presence == .hidden else { return }
@@ -116,22 +135,94 @@ private final class AgentCursor {
         } else if state.presence != .visible {
             state.presence = .visible
         }
-        dismiss(after: idleTimeout)
+        if let idleTimeout { dismiss(after: idleTimeout) }
     }
 
     /// Places the pointer tip on `p` (AppKit bottom-left coordinates).
     private func move(to p: NSPoint) {
         let origin = NSPoint(x: p.x - Self.tipOffset.x, y: p.y - Self.size.height + Self.tipOffset.y)
-        let frame = NSRect(origin: origin, size: Self.size)
-        if panel.isVisible {
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.28
-                ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                panel.animator().setFrame(frame, display: true)
-            }
-        } else {
-            panel.setFrame(frame, display: true)
+        motionTimer?.invalidate()
+        motionTimer = nil
+        moving = false
+        clickArrival = nil
+        let start = panel.frame.origin
+        let dx = origin.x - start.x, dy = origin.y - start.y
+        let distance = hypot(dx, dy)
+        guard panel.isVisible, distance > 2, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            panel.setFrameOrigin(origin)
+            CursorCompanion.lastPosition = p
+            state.trail = []
+            return
         }
+
+        // Vary the bend and occasionally trace a small loop during a long move. The envelope
+        // reaches zero at both ends, so every path lands exactly on the target before clicking.
+        let bend = min(distance * CGFloat.random(in: 0.08...0.18), 42) * (Bool.random() ? 1 : -1)
+        let normal = CGPoint(x: -dy / distance * bend, y: dx / distance * bend)
+        let first = CGPoint(x: start.x + dx * 0.25 + normal.x,
+                            y: start.y + dy * 0.25 + normal.y)
+        let second = CGPoint(x: origin.x - dx * 0.18 - normal.x * 0.22,
+                             y: origin.y - dy * 0.18 - normal.y * 0.22)
+        let startTime = ProcessInfo.processInfo.systemUptime
+        let duration = min(0.47, max(0.19, 0.18 + distance / 2600))
+        let loopRadius: CGFloat = distance > 120 && Int.random(in: 0..<5) == 0 ? CGFloat.random(in: 5...12) : 0
+        let loopDirection: CGFloat = Bool.random() ? 1 : -1
+        var samples: [CGPoint] = [start]
+        let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
+            MainActor.assumeIsolated {
+                guard let self, self.motionTimer === timer else { timer.invalidate(); return }
+                let elapsed = ProcessInfo.processInfo.systemUptime - startTime
+                let t = CGFloat(min(1, elapsed / duration))
+                let u = t * t * t * (t * (6 * t - 15) + 10)
+                let v = 1 - u
+                let envelope = sin(.pi * u) * loopRadius
+                let phase = 2 * CGFloat.pi * u * loopDirection
+                let x = v*v*v*start.x + 3*v*v*u*first.x + 3*v*u*u*second.x + u*u*u*origin.x + envelope * cos(phase)
+                let y = v*v*v*start.y + 3*v*v*u*first.y + 3*v*u*u*second.y + u*u*u*origin.y + envelope * sin(phase)
+                let position = CGPoint(x: x, y: y)
+                self.panel.setFrameOrigin(position)
+                CursorCompanion.lastPosition = CGPoint(x: x + Self.tipOffset.x,
+                                                       y: y + Self.size.height - Self.tipOffset.y)
+                if t < 1 {
+                    samples.append(position)
+                    if samples.count > 7 { samples.removeFirst() }
+                } else if !samples.isEmpty {
+                    samples.removeFirst()
+                }
+                self.state.trail = samples.dropLast().compactMap { sample in
+                    let offset = CGPoint(x: sample.x - x, y: y - sample.y)
+                    return (2...32).contains(hypot(offset.x, offset.y)) ? offset : nil
+                }
+                if t >= 1, self.moving {
+                    self.moving = false
+                    let action = self.clickArrival
+                    self.clickArrival = nil
+                    action?()
+                }
+                if t >= 1, samples.isEmpty {
+                    timer.invalidate()
+                    self.motionTimer = nil
+                }
+            }
+        }
+        moving = true
+        motionTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func click(arrived: @escaping () -> Void) {
+        let press = { [weak self] in
+            guard let self else { return }
+            self.releaseWork?.cancel()
+            self.state.pressed = true
+            CursorCompanion.playClick()
+            let release = DispatchWorkItem { [weak self] in self?.state.pressed = false }
+            self.releaseWork = release
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14, execute: release)
+            arrived()
+        }
+        if moving { clickArrival = press }
+        else { press() }
     }
 
     func dismiss(after seconds: Double) {
@@ -142,6 +233,8 @@ private final class AgentCursor {
             self.state.presence = .disappearing
             let finish = DispatchWorkItem { [weak self] in
                 guard let self, self.state.presence == .disappearing else { return }
+                self.motionTimer?.invalidate()
+                self.motionTimer = nil
                 self.panel.orderOut(nil)
                 self.onDismiss()
             }
@@ -160,6 +253,8 @@ private enum CursorPresence {
 }
 
 private final class AgentCursorState: ObservableObject {
+    @Published var trail: [CGPoint] = []
+    @Published var pressed = false
     @Published var agent: String
     /// Multi-colour fill (the rainbow tint); nil fills with `accent`.
     var fill: AnyShapeStyle?
@@ -176,26 +271,22 @@ private final class AgentCursorState: ObservableObject {
 
 private struct AgentCursorView: View {
     @ObservedObject var state: AgentCursorState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let panelTipAnchor = UnitPoint(x: AgentCursor.tipOffset.x / AgentCursor.size.width,
-                                                  y: AgentCursor.tipOffset.y / AgentCursor.size.height)
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || state.presence == .hidden)) { ctx in
-            let active = !reduceMotion && state.presence != .hidden
-            let t = ctx.date.timeIntervalSinceReferenceDate + state.phaseSeed
-            let pointerTilt: Double = active ? (sin(t * 2.8) * 3.8 + sin(t * 5.9 + 1.1) * 1.2) : 0
-            let glowPulse: Double = active ? (0.90 + 0.14 * sin(t * 2.6)) : 1.0
-
-            AgentCursorGlyph(agent: state.agent, accent: state.accent, fill: state.fill, glowIntensity: glowPulse, pointerTilt: pointerTilt)
-                .frame(width: AgentCursor.glyphSize.width, height: AgentCursor.glyphSize.height, alignment: .topLeading)
+        ZStack(alignment: .topLeading) {
+            Canvas { context, _ in
+                for (index, point) in state.trail.enumerated() {
+                    let factor = Double(index + 1) / Double(state.trail.count)
+                    let radius = 2 + factor * 3
+                    let x = AgentCursor.tipOffset.x + point.x
+                    let y = AgentCursor.tipOffset.y + point.y
+                    let dot = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
+                    context.fill(Path(ellipseIn: dot), with: .color(.white.opacity(factor * 0.32)))
+                }
+            }
+            AgentCursorGlyph(agent: state.agent, accent: state.accent, pressed: state.pressed)
+                .padding(AgentCursor.pad)
         }
-        .padding(AgentCursor.pad)
         .frame(width: AgentCursor.size.width, height: AgentCursor.size.height, alignment: .topLeading)
-        .scaleEffect(presenceScale, anchor: Self.panelTipAnchor)
-        .offset(y: presenceOffsetY)
-        .blur(radius: presenceBlur)
         .opacity(presenceOpacity)
         .animation(presenceAnimation, value: state.presence)
     }
@@ -204,35 +295,9 @@ private struct AgentCursorView: View {
         state.presence == .visible ? 1 : 0
     }
 
-    private var presenceBlur: CGFloat {
-        switch state.presence {
-        case .hidden: 9
-        case .visible: 0
-        case .disappearing: 12
-        }
-    }
-
-    private var presenceScale: CGFloat {
-        guard !reduceMotion else { return 1 }
-        return switch state.presence {
-        case .hidden: 0.72
-        case .visible: 1.0
-        case .disappearing: 0.86
-        }
-    }
-
-    private var presenceOffsetY: CGFloat {
-        guard !reduceMotion else { return 0 }
-        return switch state.presence {
-        case .hidden: 4
-        case .visible: 0
-        case .disappearing: -3
-        }
-    }
-
     private var presenceAnimation: Animation {
         switch state.presence {
-        case .visible: .spring(response: 0.34, dampingFraction: 0.78)
+        case .visible: .easeOut(duration: 0.14)
         case .disappearing: .easeInOut(duration: AgentCursor.disappearDuration)
         case .hidden: .linear(duration: 0.01)
         }

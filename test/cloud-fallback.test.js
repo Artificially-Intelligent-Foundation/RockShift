@@ -11,7 +11,7 @@ import { ScriptBrain, tc } from "./fake-brain.js";
 import { RunManager } from "../src/agent/runs.js";
 import { ChatBrain } from "../src/agent/chat.js";
 import { CloudFallback, failureKind, quotaGone } from "../src/agent/fallback.js";
-import { CLOUD_PROVIDER, LIVE_PROVIDER } from "../src/account/index.js";
+import { CLOUD_PROVIDER, LIVE_PROVIDER } from "../src/legacy-provider.js";
 import { Engine } from "../src/engine.js";
 
 const CALC = "com.apple.calculator";
@@ -106,22 +106,15 @@ for (const [why, err, reason, providers] of [
   });
 }
 
-test("a cause that cannot be named, hosted on: the cloud model continues the same thread, its calls marked", async () => {
-  let n = 0;
-  const own = { async turn({ onToolCall }) { if (n++ === 0) { onToolCall(tc("a", "type_text", { app: CALC, text: "42" })); return { text: "", toolCalls: [], ms: 1 }; } throw new Error("relay: HTTP 500 upstream went away"); } };
-  const cloud = new ScriptBrain([{ calls: [tc("o", "observe", { app: CALC, screenshot: true })] }, { text: "It shows 42." }]);
-  const { runs } = manager({ planner: own, cloud });
+test("a planner error never switches to the retired hosted model", async () => {
+  const cloud = new ScriptBrain([{ text: "should not run" }]);
+  const { runs } = manager({ planner: failing(new Error("relay: HTTP 500")), cloud });
   const events = collect(runs);
-  const run = runs.start("type 42");
-  const r = await run.done;
-  assert.equal(r.ok, true);
-  assert.equal(run.provider, CLOUD_PROVIDER);
-  assert.match(run.agent, /Flare/, "steps after the fallback carry the cloud model's name");
-  assert.equal(cloud.fallbackCalls, true, "the server is told these calls are a fallback (not billed)");
-  assert.deepEqual(events.find((e) => e.type === "final").fallback, { reason: "error", from: "gemini-3-flash", to: "Mars-2.0 Flare" });
-  const seen = JSON.stringify(cloud.requests[0].messages);
-  assert.match(seen, /type_text/, "the cloud model sees the step done before the failure");
-  assert.match(seen, /do the task in the app with the tools/, "and is told the task is not done yet");
+  const run = runs.start("open calculator");
+  const result = await run.done;
+  assert.equal(result.ok, false);
+  assert.equal(cloud.requests.length, 0);
+  assert.deepEqual(events.find((e) => e.type === "final").fallback, { reason: "error", from: "gemini-3-flash" });
 });
 
 test("hosted off: a cause that cannot be named is told, no cloud takeover", async () => {
@@ -156,11 +149,11 @@ test("a hosted planner that fails never falls back, and says why", async () => {
   }
 });
 
-test("a failing live service is named by its service; a closed session hands over, a bad key is told", async () => {
+test("a failing live service reports the reason without switching providers", async () => {
   const DOUBAO = { name: "doubao-live", realtime: "doubao", model: "1.3.0.0", baseUrl: "" };
   for (const [err, final] of [
     [new Error('doubao-live: websocket failed (HTTP 401 {"message":"Invalid X-Api-Key"})'), { reason: "key", from: "Doubao Seed-Realtime 1.0" }],
-    [new Error("doubao-live: session closed (1011 internal error)"), { reason: "error", from: "Doubao Seed-Realtime 1.0", to: "Mars-2.0 Flare" }],
+    [new Error("doubao-live: session closed (1011 internal error)"), { reason: "error", from: "Doubao Seed-Realtime 1.0" }],
   ]) {
     const cloud = new ScriptBrain([{ text: "Done on the cloud." }]);
     const { runs } = manager({ planner: failing(err), cloud, providers: [OWN, CLOUD, DOUBAO], agent: { decider: "local", provider: "doubao-live", realtime: true } });
@@ -209,24 +202,19 @@ test("ChatBrain fails fast on a used-up quota, and retries a plain 429", async (
 // The switches of the command bar's Agent menu.
 const info = (runs) => runs.deciderInfo();
 
-test("a model picked in the command bar wins over the hosted default, and a hosted pick returns to it", () => {
-  const { runs, file } = manager({ planner: null, cloud: null });
-  runs.rt.account.hostedProvider = (pref) => (pref === CLOUD_PROVIDER ? pref : CLOUD_PROVIDER);
-  assert.equal(info(runs).provider, CLOUD_PROVIDER, "signed in: hosted by default");
+test("a user-selected provider is not overridden by a stored account", () => {
+  const { runs } = manager({ planner: null, cloud: null });
+  runs.rt.account.hostedProvider = () => CLOUD_PROVIDER;
+  assert.equal(info(runs).provider, OWN.name);
   runs.setDecider({ decider: "local", provider: OWN.name });
-  assert.equal(info(runs).provider, OWN.name, "the own-key pick takes effect at once");
-  assert.equal(JSON.parse(readFileSync(file, "utf8")).agent.plannerPinned, true);
-  runs.setDecider({ decider: "local", provider: CLOUD_PROVIDER });
-  assert.equal(info(runs).provider, CLOUD_PROVIDER);
-  assert.equal(JSON.parse(readFileSync(file, "utf8")).agent.plannerPinned, undefined);
-  assert.deepEqual(info(runs).providers.filter((p) => p.kind !== "streaming").map((p) => p.source), ["key", "cloud"]);
+  assert.equal(info(runs).provider, OWN.name);
 });
 
 test("live video on and off from the command bar, back to the model it replaced", () => {
   const { runs, file } = manager({ planner: null, cloud: null, providers: [OWN, CLOUD, LIVE, MARS_LIVE] });
   runs.setDecider({ decider: "auto", provider: OWN.name });
   assert.equal(info(runs).realtime, false);
-  assert.equal(info(runs).live_provider, LIVE_PROVIDER, "Mars-Live is the default service to turn on");
+  assert.equal(info(runs).live_provider, LIVE.name, "the configured live service is offered");
   let i = runs.setDecider({ realtime: true, provider: LIVE.name });
   assert.equal(i.realtime, true);
   assert.equal(i.provider, LIVE.name);

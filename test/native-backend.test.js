@@ -144,3 +144,20 @@ test("visionDoctorLine sends Bearer auth when apiKey is configured and notes aut
   assert.match(unauthed, /HTTP 401 \(reachable, auth required\)/);
   assert.equal(seen[1].auth, null);
 });
+
+test("independent macOS helper uses Launch Services and a specified socket", async () => {
+  const calls = [];
+  const spawn = (exe, args, options) => {
+    const child = new EventEmitter();
+    child.unref = () => {};
+    calls.push({ exe, args, options });
+    setImmediate(() => child.emit("spawn"));
+    return child;
+  };
+  await launchHelper("/Applications/OpenSkydiveNative.app", spawn, { os: darwin, independent: true, socket: "/tmp/test.sock" });
+  assert.equal(calls[0].exe, "/usr/bin/open");
+  assert.deepEqual(calls[0].args, ["-g", "-j", "--env", "OPENSKYDIVE_NATIVE_SOCK=/tmp/test.sock", "-a", "/Applications/OpenSkydiveNative.app"]);
+  assert.throws(() => new NativeExecutor({ helperLaunch: "independent" }), /separately installed/);
+  assert.deepEqual(executorConfig({}, { executor: { helperLaunch: "independent", nativeApp: "/H.app" } }),
+    { backend: "native", app: "/Applications/ChatGPT.app", helperLaunch: "independent", nativeApp: "/H.app" });
+});

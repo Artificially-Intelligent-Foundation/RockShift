@@ -35,6 +35,7 @@
 // and POSTs that are not application/json (no CORS-simple form posts).
 
 import { assertCanRun } from "./permgate.js";
+import { agentSettings } from "./settings.js";
 import { isEcho, preVerdict } from "./voicecmd.js";
 
 const json = (res, code, v) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(v)); };
@@ -51,6 +52,7 @@ export async function agentRoute(req, res, url, runs) {
   if (req.method === "GET" && url.pathname === "/events") return events(req, res, url, runs);
   if (req.method === "GET" && url.pathname === "/agent/thread") return json(res, 200, runs.threadInfo());
   if (req.method === "GET" && url.pathname === "/agent/decider") return json(res, 200, runs.deciderInfo());
+  if (req.method === "GET" && url.pathname === "/agent/approvals") return json(res, 200, { pending: runs.approvals.list(url.searchParams.get("run_id")) });
   if (req.method === "GET" && url.pathname === "/agent/task") {
     const task = runs.tasks.read(url.searchParams.get("run_id"));
     return task ? json(res, 200, task) : json(res, 404, { error: "no such task" });
@@ -72,6 +74,14 @@ export async function agentRoute(req, res, url, runs) {
       const run = runs.tasks.start(body, client);
       return json(res, 200, { run_id: run.id });
     }
+    if (url.pathname === "/agent/cursor-arrived") {
+      const arrived = runs.cursorArrival?.arrive(body.run_id, body.cursor_id) ?? false;
+      return json(res, arrived ? 200 : 404, { arrived });
+    }
+    if (url.pathname === "/agent/approve") {
+      const done = runs.approvals.answer(body);
+      return done ? json(res, 200, done) : json(res, 404, { error: "no such approval" });
+    }
     if (url.pathname === "/agent/task/approve") {
       const done = runs.tasks.approve(body);
       return done ? json(res, 200, done) : json(res, 404, { error: "no such approval" });
@@ -89,7 +99,7 @@ export async function agentRoute(req, res, url, runs) {
       if (body.drop) { await runs.early.undo(body.take, "the take was dropped"); return json(res, 200, { app: null }); }
       // A partial that is the computer's own spoken feedback ("好的，正在打开相册") is never acted on early.
       if (typeof body.text === "string" && isEcho(body.text, runs.voicedLately(), runs.active?.said ?? [])) return json(res, 200, { app: null, echo: true });
-      const done = typeof body.text === "string" ? await runs.early.heard(body.take, body.text) : null;
+      const done = !agentSettings(runs.rt).actionApproval && runs.rt.cfg.decision?.enabled !== true && typeof body.text === "string" ? await runs.early.heard(body.take, body.text) : null;
       return json(res, 200, { app: done?.app ?? null });
     }
     if (url.pathname === "/agent/intent") {

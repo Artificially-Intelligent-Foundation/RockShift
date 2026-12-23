@@ -70,6 +70,7 @@ xcrun metal -std=metal3.1 -mmacosx-version-min=14.0 -O3 \
 # 3. Interface strings (en, zh-Hans, zh-Hant): app/Resources/<lang>.lproj. l10n.js warns about strings the
 #    code uses that a table lacks; it does not stop the build.
 cp -R "$APP_DIR"/Resources/*.lproj "$OUT/Contents/Resources/"
+cp "$APP_DIR/Resources/button_click.wav" "$OUT/Contents/Resources/"
 # Model makers' marks for the voice model cards (NOTICE.md: trademarks of their owners).
 cp -R "$APP_DIR/Resources/Brands" "$OUT/Contents/Resources/"
 node "$APP_DIR/l10n.js" "$LOC_KEYS" || print -u2 "note: the l10n check found a broken table (see above)"
@@ -117,10 +118,12 @@ SERVICE_SRC="$ROOT"
 if (( ! WORKTREE_SERVICE )); then
   SERVICE_SRC="$APP_DIR/build/service-head"
   rm -rf "$SERVICE_SRC"; mkdir -p "$SERVICE_SRC"
-  git -C "$ROOT" archive HEAD bin src skills package.json | tar -x -C "$SERVICE_SRC"
+  git -C "$ROOT" archive HEAD bin src skills docs/product package.json | tar -x -C "$SERVICE_SRC"
 fi
 rsync -a --delete --exclude test --exclude bench "$SERVICE_SRC/bin" "$SERVICE_SRC/src" "$SERVICE_SRC/skills" "$SERVICE_SRC/package.json" \
   "$ROOT/node_modules" "$OUT/Contents/Resources/service/"
+mkdir -p "$OUT/Contents/Resources/service/docs"
+rsync -a --delete "$SERVICE_SRC/docs/product/" "$OUT/Contents/Resources/service/docs/product/"
 if (( EMBED_NODE )); then
   NODE_BIN=${NODE:-$(command -v node)}
   mkdir -p "$OUT/Contents/Resources/runtime"
