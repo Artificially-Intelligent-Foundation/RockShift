@@ -1,6 +1,6 @@
 // Tasks another app hands to the built-in agent (docs/agent-task.md). Unlike a command-bar run, a
 // task never stops the run in progress (it is refused as busy), works on a thread of its own that is
-// not kept in agent memory, may touch only the apps the caller names, ends at its turn cap or its
+// not kept in agent memory, may touch only the apps the caller names, ends at its
 // deadline, and with approve "acts" holds every input step until the caller allows or denies it.
 // The command bar still wins: a run the user starts stops the task, as it stops any run.
 import { randomUUID } from "node:crypto";
@@ -15,7 +15,7 @@ import { decisionConfig, decisionReview } from "./decision.js";
 
 export const TASK_TOOLS = new Set(["observe", "click", "type_text", "press_key", "scroll", "wait_for", "open_app"]);
 const READS = new Set(["observe", "wait_for"]);
-const RANGE = { max_turns: [1, 40, 20], max_seconds: [10, 900, 300], approval_seconds: [5, 900, 300] };
+const RANGE = { max_seconds: [10, 900, 300], approval_seconds: [5, 900, 300] };
 const KEEP_STEPS = 30;
 
 export class TaskError extends Error {
@@ -51,8 +51,8 @@ export class Tasks {
     if (!Array.isArray(apps) || !apps.length || apps.length > 8 || !apps.every((a) => typeof a === "string" && a.trim())) throw new TaskError(400, "apps: 1 to 8 app bundle ids or names");
     const approve = body.approve ?? "acts";
     if (approve !== "acts" && approve !== "none") throw new TaskError(400, 'approve must be "acts" or "none"');
-    const maxTurns = bounded(body, "max_turns");
-    const maxSeconds = bounded(body, "max_seconds");
+    const maxTurns = Infinity;
+    const maxSeconds = body.max_seconds === undefined ? Infinity : bounded(body, "max_seconds");
     const approvalSeconds = bounded(body, "approval_seconds");
     const busy = runs.active && !runs.active.result ? runs.active : null;
     if (busy) throw new TaskError(409, "busy: another run is in progress; it is never stopped for a task", { run_id: busy.id });
@@ -71,8 +71,10 @@ export class Tasks {
     });
     run.provider = p.name;
     run.closed = run.start().then(() => { clearTimeout(info.timer); this.clearPending(info, "the task ended"); run.release(); });
-    info.timer = setTimeout(() => { info.timedOut = true; run.stop(); }, maxSeconds * 1000);
-    info.timer.unref?.();
+    if (Number.isFinite(maxSeconds)) {
+      info.timer = setTimeout(() => { info.timedOut = true; run.stop(); }, maxSeconds * 1000);
+      info.timer.unref?.();
+    }
     this.info.set(id, info);
     runs.runs.set(id, run);
     if (runs.runs.size > 50) runs.runs.delete(runs.runs.keys().next().value);

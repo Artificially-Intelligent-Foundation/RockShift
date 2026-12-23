@@ -756,4 +756,6 @@
   <data name="Model_ReasoningTemplate" xml:space="preserve"><value>本地模板</value></data>
   <data name="Model_ReasoningOpenAINone" xml:space="preserve"><value>兼容 OpenAI（无）</value></data>
   <data name="Model_ReasoningOpenAIMinimal" xml:space="preserve"><value>兼容 OpenAI（最少）</value></data>
+  <data name="Model_ContextTokens" xml:space="preserve"><value>上下文窗口（词元）</value></data>
+  <data name="Model_OutputTokens" xml:space="preserve"><value>最大输出（词元）</value></data>
 </root>

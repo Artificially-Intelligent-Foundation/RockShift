@@ -10,6 +10,14 @@ struct ProviderEntry: Identifiable, Equatable {
     var baseUrl: String { get { raw["baseUrl"] as? String ?? "" } set { raw["baseUrl"] = newValue } }
     var model: String { get { raw["model"] as? String ?? "" } set { raw["model"] = newValue } }
     var convention: String { get { raw["convention"] as? String ?? "norm1000" } set { raw["convention"] = newValue } }
+    var contextTokensText: String {
+        get { (raw["contextTokens"] as? Int).map(String.init) ?? "" }
+        set { if let n = Int(newValue), n > 0 { raw["contextTokens"] = n } else { raw.removeValue(forKey: "contextTokens") } }
+    }
+    var outputTokensText: String {
+        get { (raw["outputTokens"] as? Int).map(String.init) ?? "" }
+        set { if let n = Int(newValue), n > 0 { raw["outputTokens"] = n } else { raw.removeValue(forKey: "outputTokens") } }
+    }
     var stream: Bool { get { raw["stream"] as? Bool ?? true } set { raw["stream"] = newValue } }
     var reasoningStyle: String {
         get { raw["reasoningStyle"] as? String ?? "" }

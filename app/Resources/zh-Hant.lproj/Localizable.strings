@@ -1022,3 +1022,7 @@
 "Liquid AI d1" = "Liquid AI d1";
 "" = "";
 "The control broker requires the installed copy of RockShift." = "控制服務需要使用已安裝的 RockShift。";
+
+"Context window (tokens)" = "上下文視窗（詞元）";
+
+"Maximum output (tokens)" = "最大輸出（詞元）";

@@ -90,7 +90,7 @@ test("a task never stops the run in progress, and the user's own run stops a tas
 test("bad bodies, unknown tasks and a missing planner get clear answers", async () => {
   const s = await service("http://127.0.0.1:9/v1", { providers: [] });
   assert.equal((await s.post("/agent/task", { instruction: "x" })).status, 400);
-  assert.equal((await s.post("/agent/task", { ...TASK, max_turns: 99 })).status, 400);
+  assert.equal((await s.post("/agent/task", { ...TASK, max_turns: 99 })).status, 503);
   assert.equal((await s.post("/agent/task", { ...TASK, approve: "never" })).status, 400);
   const none = await s.post("/agent/task", TASK);
   assert.equal(none.status, 503);

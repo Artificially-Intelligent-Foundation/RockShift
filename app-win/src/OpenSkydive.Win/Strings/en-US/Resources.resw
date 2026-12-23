@@ -756,4 +756,6 @@
   <data name="Model_ReasoningTemplate" xml:space="preserve"><value>Local template</value></data>
   <data name="Model_ReasoningOpenAINone" xml:space="preserve"><value>OpenAI-compatible (none)</value></data>
   <data name="Model_ReasoningOpenAIMinimal" xml:space="preserve"><value>OpenAI-compatible (minimal)</value></data>
+  <data name="Model_ContextTokens" xml:space="preserve"><value>Context window (tokens)</value></data>
+  <data name="Model_OutputTokens" xml:space="preserve"><value>Maximum output (tokens)</value></data>
 </root>

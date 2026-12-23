@@ -15,8 +15,7 @@ the caller sets, so it is safe to start without the user watching the command ba
 3. **It has a smaller tool set.** `observe`, `click`, `type_text`, `press_key`, `scroll`, `wait_for`
    and `open_app`. Nothing that brings an app to the front, quits an app, draws, or changes
    OpenSkydive's own settings.
-4. **It ends on time.** `max_turns` caps model turns (1-40, default 20); `max_seconds` stops the
-   task (10-900, default 300) and its state becomes `timeout`.
+4. **Optional deadline.** `max_seconds` stops the task after 10 to 900 seconds and its state becomes `timeout`. Without it, the task has no deadline or model-turn limit.
 5. **Input steps wait for the caller.** With `approve: "acts"` (the default), every `click`,
    `type_text`, `press_key`, `scroll` and `open_app` is held before it runs. The caller allows or
    denies it; no answer within `approval_seconds` (5-900, default 300) denies it. Reads (`observe`,
@@ -32,7 +31,7 @@ The caller names itself with the `X-OpenSkydive-Client` header; the task's syste
 
 | Request | Body | Reply |
 |---|---|---|
-| `POST /agent/task` | `{instruction, apps, max_turns?, max_seconds?, approve?, approval_seconds?}` | `{run_id}`; `409 {error, run_id}` while a run is in progress; `503 {error, reason: "no_planner"}` when no planner model is set up |
+| `POST /agent/task` | `{instruction, apps, max_seconds?, approve?, approval_seconds?}` | `{run_id}`; `409 {error, run_id}` while a run is in progress; `503 {error, reason: "no_planner"}` when no planner model is set up |
 | `GET /agent/task?run_id=` | — | `{run_id, client, apps, state, text, turns, tool_calls, ms, pending, steps}` |
 | `POST /agent/task/approve` | `{run_id, approval_id, allow, reason?}` | `{run_id, approval_id, allow}`; `404` when that step is no longer waiting |
 | `POST /agent/stop` | `{run_id}` | Stops the task. |

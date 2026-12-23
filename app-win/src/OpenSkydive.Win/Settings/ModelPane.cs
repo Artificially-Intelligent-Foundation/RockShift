@@ -32,6 +32,8 @@ internal static class ModelPane
         var nameBox = WindowChrome.MakeMacTextField(active?.Name ?? "", "", 220);
         var urlBox = WindowChrome.MakeMacTextField(active?.BaseUrl ?? "", "", 250);
         var modelBox = WindowChrome.MakeMacTextField(active?.Model ?? "", "", 220);
+        var contextBox = WindowChrome.MakeMacTextField(active?.Raw["contextTokens"]?.ToString() ?? "", "", 120);
+        var outputBox = WindowChrome.MakeMacTextField(active?.Raw["outputTokens"]?.ToString() ?? "", "", 120);
         var convIdx = Math.Max(0, Array.IndexOf(ConfigStore.Conventions, active?.Convention ?? "norm1000"));
         var convPopup = WindowChrome.MakeMacPopup(ConfigStore.Conventions, convIdx, i => convIdx = i);
         string[] styles = ["", "openai", "openai-none", "openai-minimal", "deepseek", "template"];
@@ -50,6 +52,10 @@ internal static class ModelPane
             cur.Name = nameBox.Text.Trim();
             cur.BaseUrl = urlBox.Text.Trim();
             cur.Model = modelBox.Text.Trim();
+            if (int.TryParse(contextBox.Text, out var contextTokens) && contextTokens > 0) cur.Raw["contextTokens"] = contextTokens;
+            else cur.Raw.Remove("contextTokens");
+            if (int.TryParse(outputBox.Text, out var outputTokens) && outputTokens > 0) cur.Raw["outputTokens"] = outputTokens;
+            else cur.Raw.Remove("outputTokens");
             cur.Convention = ConfigStore.Conventions[Math.Max(0, convIdx)];
             cur.Stream = streamVal;
             cur.ReasoningStyle = styles[Math.Max(0, reasoningIdx)];
@@ -80,6 +86,8 @@ internal static class ModelPane
             WindowChrome.MakeLabeledRow(Loc.T("Model_Name"), nameBox),
             WindowChrome.MakeLabeledRow(Loc.T("Model_BaseUrl"), urlBox),
             WindowChrome.MakeLabeledRow(Loc.T("Model_ModelName"), modelBox),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_ContextTokens"), contextBox),
+            WindowChrome.MakeLabeledRow(Loc.T("Model_OutputTokens"), outputBox),
             WindowChrome.MakeLabeledRow(Loc.T("Model_Coordinates"), convPopup),
             WindowChrome.MakeLabeledRow(Loc.T("Model_Stream"), streamSwitch),
             WindowChrome.MakeLabeledRow(Loc.T("Model_ReasoningStyle"), reasoningPopup),

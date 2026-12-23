@@ -23,7 +23,6 @@ export class ChatBrain {
     this.apiKey = resolveApiKey(cfg);
     this.extraBody = cfg.agentExtraBody ?? cfg.extraBody ?? {};
     this.toolChoice = cfg.agentToolChoice ?? cfg.toolChoice;
-    this.maxTokens = cfg.agentMaxTokens ?? 1024;
     this.timeoutMs = cfg.timeoutMs ?? 120000;
     this.cfg = cfg;
     this.fallbacks = fallbacksOf(cfg);
@@ -44,8 +43,12 @@ export class ChatBrain {
 
   // The request body for candidate c: this brain's own settings for itself, c's model and extras for a fallback.
   bodyFor(c, base) {
-    if (c === this.cfg) return { model: this.model, ...base, max_tokens: this.maxTokens, ...this.extraBody };
-    return { model: c.model, ...base, max_tokens: this.maxTokens, ...(c.agentExtraBody ?? c.extraBody ?? {}) };
+    const extra = { ...(c === this.cfg ? this.extraBody : (c.agentExtraBody ?? c.extraBody ?? {})) };
+    delete extra.max_tokens;
+    delete extra.max_completion_tokens;
+    const outputTokens = c.outputTokens;
+    if (Number.isInteger(outputTokens) && outputTokens > 0) extra.max_tokens = outputTokens;
+    return { model: c === this.cfg ? this.model : c.model, ...base, ...extra };
   }
 
   // One model turn. Resolves { text, toolCalls, finishReason, ms, firstTokenMs, usage }; rejects with

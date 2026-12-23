@@ -9,3 +9,5 @@ To configure live video, turn on **Live video**, choose Gemini Live or Doubao Se
 The macOS app stores pasted keys in Keychain. A shell-started service can use an environment variable named by `apiKeyEnv`. Do not place keys in a shared configuration file. The configuration file is `~/.config/openskydive/config.json` on macOS and `%APPDATA%\OpenSkydive\config.json` on Windows.
 
 For action review, see [Decision models](decision-models.md). For the separate macOS helper, see [macOS control helper](macos-control-helper.md). Live and hosted providers receive the inputs needed for the configured task and may charge for usage.
+
+Set **Context window (tokens)** to the model’s supported context size. RockShift summarizes older conversation history as it approaches that size and keeps the latest tool exchange. Set **Maximum output (tokens)** when your provider requires or you want a limit; leave it blank for the provider default. Summaries can omit details, so review important results. Live providers manage their own session context.

@@ -1,5 +1,5 @@
 // HTTP routes of the built-in agent, for the HUD:
-//   POST /agent        {instruction, provider?, max_turns?, context?, thread?} -> {run_id, thread_id}
+//   POST /agent        {instruction, provider?, context?, thread?} -> {run_id, thread_id}
 //                      thread "continue" (default) joins the current thread unless it has been idle
 //                      for 15 min; "new" starts one. A run in progress is stopped first.
 //   POST /agent/steer  {run_id?, text, context?}            -> {run_id, thread_id}  (a finished run
@@ -20,7 +20,7 @@
 //   context: what the HUD saw when the user started speaking or typing, every field optional:
 //     {pointer: {x, y}, app, app_name, window_title, element: {role, label, value}} (screen points,
 //     top-left origin on the main display); rendered as one line before the user's words.
-//   POST /agent/task   {instruction, apps, max_turns?, max_seconds?, approve?, approval_seconds?} -> {run_id}
+//   POST /agent/task   {instruction, apps, max_seconds?, approve?, approval_seconds?} -> {run_id}
 //                      a task from another app (tasks.js, docs/agent-task.md): 409 while any run is in progress
 //   GET  /agent/task?run_id=  -> {run_id, state, text, turns, pending: [approval], steps}
 //   POST /agent/task/approve {run_id, approval_id, allow, reason?} -> {run_id, approval_id, allow}

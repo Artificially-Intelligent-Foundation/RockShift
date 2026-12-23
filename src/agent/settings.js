@@ -35,7 +35,7 @@ export function agentSettings(rt) {
   }
   const speed = SPEEDS[agent.speed] ? agent.speed : "fast";
   const reasoningBy = agent.reasoning && typeof agent.reasoning === "object" ? agent.reasoning : {};
-  return { ...agent, speed, ...SPEEDS[speed], reasoningBy, maxTurns: agent.maxTurns ?? SPEEDS[speed].maxTurns };
+  return { ...agent, speed, ...SPEEDS[speed], reasoningBy, maxTurns: Infinity };
 }
 
 // Providers saved in Settings without a restart (Windows "Save", a hand edit) reach the planner: the file's

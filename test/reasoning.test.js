@@ -34,7 +34,7 @@ test("a picked level reaches the planner request only, with room to think", () =
   const s = agentSettings(r);
   const d = plannerConfig(ds, s);
   assert.deepEqual(d.agentExtraBody, { thinking: { type: "enabled" }, reasoning_effort: "high" });
-  assert.equal(d.agentMaxTokens, 16384);
+  assert.equal(d.agentMaxTokens, undefined);
   assert.equal(ds.extraBody, undefined, "the provider's own extraBody (vision grounding) is untouched");
   assert.equal(plannerConfig(qwen, s).agentExtraBody.chat_template_kwargs.reasoning_effort, "medium");
   // Memory and intent brains ask for {reasoning: "off"} and get the provider as it was.

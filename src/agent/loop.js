@@ -28,7 +28,10 @@ import { observeApp } from "../screentext.js";
 import { laneOf } from "../tools.js";
 import { canvasNote } from "../canvas.js";
 import { retryStatus } from "./receipts.js";
+import { compactContext } from "./compact-context.js";
 import { showOpened } from "./front.js";
+
+export const emptyRetryDelay = (attempt) => Math.min(30000, 1000 * 2 ** Math.min(attempt, 5));
 
 const KEEP = { reset: false };
 // The built-in agent is one owner of the element indices it reads (tools.js Runtime.run).
@@ -133,6 +136,7 @@ export class AgentRun {
     t.push({ role: "user", content: (seen ? `${seen}\n` : "") + withContext(this.instruction, this.context) }, { kind: "instruction", run: this.id });
     this.status("planning");
     const budget = new Budget(this.maxTurns);
+    let emptyAttempts = 0;
     for (let turn = 1; ; turn++) {
       if (this.stopped) return this.finish(false, "Stopped.", "stopped");
       if (this.inbox.length) budget.reset();
@@ -144,6 +148,11 @@ export class AgentRun {
       }
       this.ctl = new AbortController();
       const signal = this.ctl.signal;
+      if (!this.stateful) {
+        try { await compactContext(t, this.brain, this.system, this.limits, signal); }
+        catch (e) { if (!signal.aborted) this.rt.log?.(`agent: context summary failed: ${e.message}`); }
+      }
+      if (signal.aborted) continue;
       if (turn > 1) this.status("planning");
       const execs = [];
       // Calls on one app run in order (a steer cancels the ones still waiting); calls on different
@@ -183,17 +192,23 @@ export class AgentRun {
       if (r) this.stats.model_ms += r.ms;
       this.emit({ type: "turn", n: turn, ms: r?.ms ?? null, first_token_ms: r?.firstTokenMs ?? null, tool_calls: results.map((x) => x.call.function.name), interrupted: signal.aborted });
       if (results.length) record(t, r?.text ?? "", results, this.seen, this.id);
+      if (err && !signal.aborted && !results.length && /no answer for/i.test(err.message)) { r = { text: "", ms: 0 }; err = null; }
       if (err && !signal.aborted) { if (shrinkOn413(err, t, this.rt.log) || this.fallback?.take(err, this)) continue; throw err; }
       if (signal.aborted) continue;
       budget.settle(results);
       this.verifier.note(results);
       const risky = highRiskStop(results, this.said); if (risky) return this.finish(false, risky, "error", "high-risk app"); // never driven: say why
-      if (!results.length && !r.text && !this.nudged) {
-        // An empty reply is neither an action nor an answer: ask once more.
-        this.nudged = true;
-        t.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." }, { kind: "nudge", run: this.id });
+      if (!results.length && !r.text?.trim()) {
+        if (!this.nudged) {
+          this.nudged = true;
+          t.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." }, { kind: "nudge", run: this.id });
+        }
+        const ms = emptyRetryDelay(emptyAttempts++);
+        this.status("retrying", `${Math.ceil(ms / 1000)} s`);
+        try { await waitForCursor(ms, undefined, { signal }); } catch (e) { if (!signal.aborted) throw e; }
         continue;
       }
+      emptyAttempts = 0;
       const back = !results.length && r.text ? await this.verifier.review(this.tools(), judgeOf(this, signal), r.text, this.video?.seenAt) : null;
       if (back?.push) { t.push({ role: "user", content: back.push }, { kind: "verify", run: this.id }); this.status("planning", "verifying"); continue; }
       if (back?.end) return this.finish(false, back.end, "error", "not verified");

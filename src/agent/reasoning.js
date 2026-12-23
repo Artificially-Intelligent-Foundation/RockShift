@@ -23,10 +23,6 @@ export const CLAUDE_MODELS = ["opus", "sonnet", "haiku"];
 export const CLAUDE_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 export const DEFAULT_CLAUDE_EFFORT = "low";
 
-// Output budget of a planner turn at a level: thinking tokens count against max_tokens, and a turn
-// cut off mid-thought never reaches its tool call.
-const MAX_TOKENS = { off: 1024, none: 1024, minimal: 1024, low: 4096, medium: 8192, high: 16384, max: 32768 };
-
 export function reasoningStyle(p) {
   if (STYLES[p?.reasoningStyle]) return p.reasoningStyle;
   const body = p?.agentExtraBody ?? p?.extraBody ?? {};
@@ -46,7 +42,7 @@ export function reasoningLevel(p, settings = {}) {
 }
 
 // Provider config with the level in agentExtraBody (and a turn budget that fits it).
-export function withReasoning(p, level, { picked = false } = {}) {
+export function withReasoning(p, level) {
   const style = reasoningStyle(p);
   if (!style || !level) return p;
   const body = { ...(p.agentExtraBody ?? p.extraBody ?? {}) };
@@ -57,8 +53,6 @@ export function withReasoning(p, level, { picked = false } = {}) {
     else body.reasoning_effort = level;
   } else body.reasoning_effort = level;
   const out = { ...p, agentExtraBody: body };
-  // A level the user picked gets room to think; the speed setting keeps the planner's own budget.
-  if (picked && p.agentMaxTokens === undefined) out.agentMaxTokens = MAX_TOKENS[level] ?? MAX_TOKENS.high;
   return out;
 }
 

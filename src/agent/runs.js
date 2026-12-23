@@ -121,7 +121,7 @@ export class RunManager {
     if (!this.plannerUsable(settings)) return null;
     const p = this.rt.cfg.providers.find((x) => x.name === (settings.memoryProvider ?? planner.name));
     if (!p || p.realtime) return null;
-    return new ChatBrain({ ...plannerConfig(p, { reasoning: "off" }), agentMaxTokens: 2048 });
+    return new ChatBrain({ ...plannerConfig(p, { reasoning: "off" }) });
   }
 
   // Start a run on a thread ("continue": the current one unless idle; "new"; "same": the current
@@ -165,7 +165,7 @@ export class RunManager {
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name), screen: this.rt.screen ?? null, judge: !!this.rt.judge,
       preflight: preflightFor(this.rt, !!this.brains.planner), fallback: this.brains.fallback?.(p) ?? fallback,
-      maxTurns: maxTurns ?? settings.maxTurns, fast: settings.speed === "fast",
+      maxTurns: Infinity, fast: settings.speed === "fast",
       cursorArrival: this.cursorArrival,
       reviewCodex: brokerSocket() ? (name, args, signal) => this.approvals.gate(run, name, args, signal) : null,
       gate: async (name, args, signal) => {
@@ -239,7 +239,7 @@ export class RunManager {
         const cfg = p && !p.realtime && this.reach.usable(p) ? plannerConfig(p, { reasoning: "off" }) : null;
         // temperature 0: the same take gets the same verdict (a sampled "false" once dropped a clear command).
         const extra = { ...(cfg?.agentExtraBody ?? cfg?.extraBody ?? {}), temperature: 0 };
-        if (cfg) brain = new ChatBrain({ ...cfg, agentExtraBody: extra, agentMaxTokens: options.rewrite ? 1024 : 256, timeoutMs: 10000 });
+        if (cfg) brain = new ChatBrain({ ...cfg, agentExtraBody: extra, timeoutMs: 10000 });
       } catch (e) { this.rt.log?.(`agent: intent check has no model: ${e.message}`); }
     }
     const a = this.active;

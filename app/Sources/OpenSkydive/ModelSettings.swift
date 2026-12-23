@@ -23,6 +23,8 @@ struct ModelSettings: View {
                     ))
                     TextField("Base URL", text: $config.providers[i].baseUrl)
                     TextField("Model", text: $config.providers[i].model)
+                    TextField("Context window (tokens)", text: $config.providers[i].contextTokensText, prompt: Text("Provider default"))
+                    TextField("Maximum output (tokens)", text: $config.providers[i].outputTokensText, prompt: Text("Provider default"))
                     Picker("Coordinates", selection: $config.providers[i].convention) {
                         ForEach(ConfigFile.conventions, id: \.self) { Text($0).tag($0) }
                     }
