@@ -1026,3 +1026,5 @@
 "Context window (tokens)" = "上下文窗口（词元）";
 
 "Maximum output (tokens)" = "最大输出（词元）";
+
+"Connect another agent with its MCP settings." = "通过 MCP 设置连接其他智能体。";

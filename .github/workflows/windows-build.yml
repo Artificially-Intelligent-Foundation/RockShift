@@ -1,0 +1,96 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-build.yml'
+      - 'app-win/**'
+      - 'native-win/**'
+      - 'app/Resources/Brands/**'
+      - 'app/WhatsNew/**'
+      - 'bin/**'
+      - 'src/**'
+      - 'skills/**'
+      - 'docs/product/**'
+      - 'test/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'LICENSE'
+      - 'LICENSES/**'
+      - 'NOTICE.md'
+  pull_request:
+    paths:
+      - '.github/workflows/windows-build.yml'
+      - 'app-win/**'
+      - 'native-win/**'
+      - 'app/Resources/Brands/**'
+      - 'app/WhatsNew/**'
+      - 'bin/**'
+      - 'src/**'
+      - 'skills/**'
+      - 'docs/product/**'
+      - 'test/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'LICENSE'
+      - 'LICENSES/**'
+      - 'NOTICE.md'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Run service tests
+        id: service_tests
+        continue-on-error: true
+        run: npm test -- --test-timeout=30000
+      - name: Run native helper tests
+        id: native_tests
+        continue-on-error: true
+        working-directory: native-win
+        run: cargo test --locked
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          ./app-win/package.ps1 -Version $version -OutDir "$env:RUNNER_TEMP\rockshift-windows"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload unsigned installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: rockshift-windows-x64-unsigned
+          path: |
+            ${{ runner.temp }}\rockshift-windows\RockShift-Setup-*.exe
+            ${{ runner.temp }}\rockshift-windows\windows.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Report test failures
+        if: always() && (steps.service_tests.outcome == 'failure' || steps.native_tests.outcome == 'failure')
+        shell: pwsh
+        run: exit 1

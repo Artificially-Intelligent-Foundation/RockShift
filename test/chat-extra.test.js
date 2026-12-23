@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { fakeLLM, text, call, finish } from "./fake-llm.js";
 import { ChatBrain, isThought, repairArgs } from "../src/agent/chat.js";
-import { errorCode } from "../src/telemetry/record.js";
 
 // The OpenSkydive gateway renames Google's extra_content.google to extra_content.mars: thought
 // parts stay out of the answer, and a tool call's signature goes back unchanged on the next turn.
@@ -50,7 +49,6 @@ test("ChatBrain rejects an empty model name before sending a request", async () 
     (err) => {
       assert.match(err.message, /provider-2: no model name configured/);
       assert.match(err.message, /Settings → Model/);
-      assert.equal(errorCode(err.message), "model");
       return true;
     },
   );
@@ -71,7 +69,6 @@ test("ChatBrain surfaces provider, URL, cause and hint on network fetch failure"
       assert.match(err.message, /fetch failed/i);
       assert.match(err.message, /ECONNREFUSED/i);
       assert.match(err.message, /Settings/);
-      assert.equal(errorCode(err.message), "model");
       assert.ok(err.cause instanceof Error);
       return true;
     },

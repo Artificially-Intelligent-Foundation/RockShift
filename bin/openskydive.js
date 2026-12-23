@@ -24,9 +24,6 @@
 //   openskydive token create|list|grant|revoke-app|revoke ...
 //                                     manage per-client MCP tokens and their app grants
 //                                     (docs/client-tokens.md)
-//   openskydive traces [show <run id> | path] [--limit 20] [--json]
-//                                     local run traces: newest runs, one run's events, or the folder
-//                                     (docs/run-traces.md)
 import { loadConfig } from "../src/config.js";
 
 const [cmd = "help", ...rest] = process.argv.slice(2);
@@ -85,9 +82,6 @@ if (cmd === "serve") {
 } else if (cmd === "token") {
   const { tokenCommand } = await import("../src/tokens-cli.js");
   process.exitCode = tokenCommand(rest);
-} else if (cmd === "traces") {
-  const { tracesCommand } = await import("../src/telemetry/cli.js");
-  process.exitCode = tracesCommand(loadConfig(), rest);
 } else {
-  console.log("usage: rockshift serve [--port 18790] | mcp | restart | queue [--app <bundle id>]... [-- <command>] | claude [-- <claude args>] | antigravity [-- <agy args>] | channel [--tools-only] | doctor | jianying schedule|plan|rebuild <source> | trust allow|revoke <app> | trust list | token create|list|grant|revoke-app|revoke | traces [show <run id> | path]");
+  console.log("usage: rockshift serve [--port 18790] | mcp | restart | queue [--app <bundle id>]... [-- <command>] | claude [-- <claude args>] | antigravity [-- <agy args>] | channel [--tools-only] | doctor | jianying schedule|plan|rebuild <source> | trust allow|revoke <app> | trust list | token create|list|grant|revoke-app|revoke");
 }

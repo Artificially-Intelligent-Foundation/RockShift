@@ -8,7 +8,7 @@ namespace OpenSkydive.Win.Shell;
 /// <summary>GET /account as the macOS AccountStatus (AccountClient.swift); fields the pane does not show are left out.</summary>
 public sealed record AccountStatus(
     bool SignedIn, string? UserId, string? Email, string? Plan, string? PlanEndsAt, double? CreditsUsed, double? CreditsLimit,
-    string? HostedModel, bool Voice, bool UseHosted, bool UsageLog, string? PendingPlan, string? PaidPlan)
+    string? HostedModel, bool Voice, bool UseHosted, string? PendingPlan, string? PaidPlan)
 {
     /// <summary>One-time notices from OpenSkydive not shown yet (NoticeWindow.cs); empty from an older service.</summary>
     public IReadOnlyList<AccountNotice> Notices { get; init; } = [];
@@ -23,7 +23,7 @@ public sealed record AccountStatus(
     /// <summary>The free trial runs and has credits left: buying now only adds a plan's credits to these.</summary>
     public double? TrialCreditsLeft => Plan == "trial" && CreditsLimit is > 0 && CreditsLimit.Value - (CreditsUsed ?? 0) is > 0 and var left ? left : null;
 
-    public static readonly AccountStatus SignedOut = new(false, null, null, null, null, null, null, null, false, true, false, null, null);
+    public static readonly AccountStatus SignedOut = new(false, null, null, null, null, null, null, null, false, true, null, null);
 
     public static AccountStatus Parse(JsonElement r)
     {
@@ -35,7 +35,7 @@ public sealed record AccountStatus(
         var paid = O("paid_order");
         return new(B("signed_in", false), S(r, "user_id"), S(r, "email"), S(r, "plan"), S(r, "plan_ends_at"),
             D(O("credits"), "used"), D(O("credits"), "limit"), S(r, "hosted_model"), B("voice", false), B("use_hosted", true),
-            B("usage_log", false), pending.ValueKind == JsonValueKind.Object ? S(pending, "plan") ?? "" : null,
+            pending.ValueKind == JsonValueKind.Object ? S(pending, "plan") ?? "" : null,
             paid.ValueKind == JsonValueKind.Object ? S(paid, "plan") ?? "" : null) { Notices = AccountNotice.ParseAll(O("notices")), Live = S(r, "live"), FreeUsed = D(O("free_credits"), "used"), FreeLimit = D(O("free_credits"), "limit") };
     }
 }
@@ -68,7 +68,6 @@ public sealed record AccountNotice(string Id, string Title, string Body, string?
     }
 }
 
-public sealed record AccountFile(string Name, long Bytes);
 
 public sealed class AccountException(string message) : Exception(message);
 
@@ -89,7 +88,6 @@ public static class AccountClient
     public static async Task<AccountStatus> Refresh() => await StatusCall("POST", "account/refresh", new JsonObject());
     public static async Task<AccountStatus> Logout() => await StatusCall("POST", "account/logout", new JsonObject());
     public static async Task<AccountStatus> UseHosted(bool on) => await StatusCall("POST", "account/hosted", new JsonObject { ["enabled"] = on });
-    public static async Task<AccountStatus> UsageLog(bool on) => await StatusCall("POST", "account/usage-log", new JsonObject { ["enabled"] = on });
     public static async Task<AccountStatus> NoticeSeen(string id) => await StatusCall("POST", "account/notices/seen", new JsonObject { ["id"] = id });
 
     public static async Task<string> LoginUrl(string? returnTo = null) =>
@@ -123,16 +121,6 @@ public static class AccountClient
         }
         return new(list, live, cnyMethods);
     }
-
-    public static async Task<List<AccountFile>> LogFiles()
-    {
-        using var doc = await Call("GET", "account/logs");
-        if (!doc.RootElement.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Array) return [];
-        return [.. files.EnumerateArray().Select(f => new AccountFile(Str(f, "name"), f.TryGetProperty("bytes", out var b) && b.ValueKind == JsonValueKind.Number ? b.GetInt64() : 0))];
-    }
-
-    public static async Task<string> SendLogs(string note) =>
-        await StrCall("id", "POST", "account/logs", new JsonObject { ["note"] = note, ["client"] = "Windows app" });
 
     static async Task<AccountStatus> StatusCall(string method, string path, JsonObject? body = null)
     {

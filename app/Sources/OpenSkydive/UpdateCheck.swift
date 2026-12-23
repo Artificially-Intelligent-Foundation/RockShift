@@ -75,10 +75,6 @@ final class UpdateCheck: ObservableObject {
             }
             return
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { Task { await self.check() } }
-        timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in
-            Task { @MainActor in await UpdateCheck.shared.check() }
-        }
     }
 
     /// Reads the feed; true when it answered. A failure keeps the last result.

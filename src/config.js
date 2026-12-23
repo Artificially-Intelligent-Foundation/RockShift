@@ -108,8 +108,6 @@ export function loadConfig(env = process.env) {
     executor: executorConfig(env, fromFile),
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 25),
     logDir: env.OPENSKYDIVE_LOG_DIR || platform.stateDir(),
-    // Local run traces (docs/run-traces.md): the folder, or null when "traces": false.
-    traces: env.OPENSKYDIVE_TRACES_DIR || (fromFile.traces === false ? null : join(env.OPENSKYDIVE_LOG_DIR || platform.stateDir(), "traces")),
 
   };
 }

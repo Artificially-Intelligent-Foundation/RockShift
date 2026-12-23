@@ -65,7 +65,6 @@ export class AgentRun {
     this.seen = new Map(); // app -> last AX state shown to the model
     this.latest = new Map(); // app -> newest AX state read, for naming element targets
     this.stats = { turns: 0, tool_calls: 0, model_ms: 0, started: Date.now() };
-    this.appsUsed = new Set(); // apps it acted on, for the usage log
     this.shots = new Shots({ norm: brain.convention === "norm1000yx", ...(fast && { maxWidth: FAST_SHOT_WIDTH, quality: 60 }) }); // screenshots as the model sees them, and its pixels mapped back (shots.js)
     // No answer before a look at what changed; a live planner also not before acting in the app it opened (verify.js).
     this.verifier = new Verifier({ enabled: verify, actFirst: this.stateful, said: () => this.said });
@@ -104,7 +103,6 @@ export class AgentRun {
     const u = this.brain?.usage;
     const usage = u?.turns || u?.requests ? { ...u } : null;
     this.result = { ok, text, state, ...(this.code && { code: this.code }), ...this.stats, ms, ...(usage && { usage }) };
-    this.endMessage = message; // classified into an error code by the usage log, never sent
     const final = { type: "final", ok, text, ...(this.code && { code: this.code }), ...this.fallback?.final(), turns: this.stats.turns, tool_calls: this.stats.tool_calls, ms, thread_id: t.id, ...(this.video && { video_frames: this.video.sent, video_streamed: this.video.streamed }), ...(usage && { usage }) };
     this.settled = Promise.resolve().then(() => { this.emit(final); this.status(state, message); });
     return this.result;
@@ -304,12 +302,6 @@ export class AgentRun {
     if (out.state) this.latest.set(out.app, out.state);
     const ok = !out.text.startsWith("error") && !out.text.startsWith("failed");
     if (ok && out.app) this.video?.watch(out.app);
-    const tool = p.observe ? "observe" : p.open ? "open_app" : p.plan ? "act" : null;
-    if (tool) {
-      const app = p.observe?.app ?? p.plan?.app ?? p.open;
-      this.appsUsed.add(app);
-      this.rt.usage?.action({ tool, app, steps: p.plan?.steps, ok, failed: out.failed, error: ok ? null : out.text, at: t0, ms: Date.now() - t0, client: "agent" });
-    }
     this.emit({ type: "tool", name, state: ok ? "done" : "failed", ms: Date.now() - t0, note: out.text.slice(0, 300) });
     return { call, ...out };
   }

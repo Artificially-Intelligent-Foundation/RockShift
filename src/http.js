@@ -13,7 +13,6 @@ import { agentRoute } from "./agent/http.js";
 import { platform } from "./platform/index.js";
 import { mcpLine } from "./mcplog.js";
 import { modelStatus, noteClient } from "./status.js";
-import { startTraces } from "./telemetry/wire.js";
 import { VoiceModels } from "./voice/models.js";
 import { voiceRoute, voiceUpgrade } from "./voice/routes.js";
 import { audioUpgrade } from "./agent/audio.js";
@@ -83,9 +82,7 @@ export function authorizeHttp(req, res, url, { masterToken = null, store = null 
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN, broker = false, tokensFile = defaultTokensPath() } = {}) {
   const rt = new Runtime(undefined, { desk: "front" }); // foreground requests hold the host-wide desk (desk.js)
   let runs = null;
-  const traces = startTraces(rt, { version: VERSION, lookup: (id) => runs?.runs.get(id) });
   runs = new RunManager(rt);
-  if (traces) runs.subscribe((ev) => traces.event(ev));
   const voice = new VoiceModels({ dir: process.env.OPENSKYDIVE_VOICE_DIR || join(platform.stateDir(), "voice"), log: (m) => rt.log(m) });
   const started = new Date().toISOString();
   const seen = {};

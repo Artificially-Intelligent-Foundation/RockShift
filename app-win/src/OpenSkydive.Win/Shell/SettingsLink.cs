@@ -85,13 +85,5 @@ public static class SettingsLink
         return false;
     }
 
-    private static void Log(string line)
-    {
-        try
-        {
-            Directory.CreateDirectory(AppPrefs.StateDir);
-            File.AppendAllText(Path.Combine(AppPrefs.StateDir, "service-host.log"), $"OpenSkydive: {line}{Environment.NewLine}");
-        }
-        catch { }
-    }
+    private static void Log(string line) { }
 }

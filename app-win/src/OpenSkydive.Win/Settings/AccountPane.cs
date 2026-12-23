@@ -206,13 +206,7 @@ internal sealed partial class AccountPane
             idRow.Children.Add(WindowChrome.MakeMacButton(Loc.T(copied ? "Account_Copied" : "Account_Copy"), () => _ = Copy(id)));
             rows.Add(WindowChrome.MakeLabeledRow(Loc.T("Account_UserId"), idRow));
         }
-        rows.Add(WindowChrome.MakeLabeledRow(Loc.T("Account_UsageLog"),
-            WindowChrome.MakeMacSwitch(status.UsageLog, on => _ = Run(() => AccountClient.UsageLog(on)))));
-        var send = WindowChrome.MakeMacButton(Loc.T("Account_SendLogsEllipsis"), () => _ = AccountDialogs.ShowLogs(host.XamlRoot));
-        send.HorizontalAlignment = HorizontalAlignment.Left;
-        rows.Add(send);
         host.Children.Add(WindowChrome.MakeGroupedCard(rows));
-        host.Children.Add(WindowChrome.MakeGroupFooter(Loc.T("Account_TroubleshootingNote")));
     }
 
     async Task Copy(string id)

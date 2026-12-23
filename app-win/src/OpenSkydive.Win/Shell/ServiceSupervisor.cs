@@ -177,15 +177,13 @@ public sealed partial class ServiceSupervisor : IDisposable
             ModelKeys.AddTo(psi.Environment); // keys pasted in Settings > Model (Credential Manager)
 
             var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-            var logPath = Path.Combine(AppPrefs.StateDir, "service-host.log");
             Directory.CreateDirectory(AppPrefs.StateDir);
-            AppendLog(logPath, $"[{DateTime.Now:O}] spawn: {node} \"{script}\" serve --port {Port}");
-            proc.OutputDataReceived += (_, e) => AppendLog(logPath, e.Data);
-            proc.ErrorDataReceived += (_, e) => AppendLog(logPath, e.Data);
             proc.Exited += (_, _) => OnChildExited(proc);
 
             proc.Start();
             ChildJob.Adopt(proc);
+            proc.OutputDataReceived += (_, _) => { };
+            proc.ErrorDataReceived += (_, _) => { };
             proc.BeginOutputReadLine();
             proc.BeginErrorReadLine();
             _child = proc;
@@ -207,14 +205,12 @@ public sealed partial class ServiceSupervisor : IDisposable
                 }
                 if (OwnsService)
                 {
-                    AppendLog(logPath, $"[{DateTime.Now:O}] health timeout on 127.0.0.1:{Port} (last probe: {_lastProbeError ?? "none"})");
                     SetState(ServiceMode.Down, Loc.T("Service_HealthTimeout"));
                 }
             });
         }
         catch (Exception ex)
         {
-            AppendLog(Path.Combine(AppPrefs.StateDir, "service-host.log"), $"[{DateTime.Now:O}] spawn failed: {ex.GetType().Name}: {ex.Message}");
             SetState(ServiceMode.Down, ex.Message);
         }
     }
@@ -227,7 +223,6 @@ public sealed partial class ServiceSupervisor : IDisposable
         try { code = proc.ExitCode; } catch { }
         _child = null;
         if (_cts.IsCancellationRequested) return;
-        AppendLog(Path.Combine(AppPrefs.StateDir, "service-host.log"), $"[{DateTime.Now:O}] exited: code {code}");
         SetState(ServiceMode.Down, Loc.Format("Service_Exited", code));
         if (code == PortInUse && MoveToFreePort()) return;
         var delay = code == 0 ? 0.3 : _restartDelaySec;
@@ -281,12 +276,6 @@ public sealed partial class ServiceSupervisor : IDisposable
         Mode = mode;
         DownReason = reason;
         StateChanged?.Invoke();
-    }
-
-    private static void AppendLog(string path, string? line)
-    {
-        if (line == null) return;
-        try { File.AppendAllText(path, line + Environment.NewLine); } catch { }
     }
 
     public static string? FindNodeBinary()

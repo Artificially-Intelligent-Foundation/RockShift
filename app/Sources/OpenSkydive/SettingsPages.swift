@@ -19,7 +19,6 @@ struct ServiceSettings: View {
             Section {
                 HStack {
                     Button("Restart service") { supervisor.restartOwnedService() }.disabled(!supervisor.ownsService)
-                    Button("Open service log") { NSWorkspace.shared.open(ConnectedAgents.logURL) }
                 }
             } footer: {
                 Text(supervisor.ownsService

@@ -9,8 +9,7 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { setProviderSource } from "./relay/chain.js";
 import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { loadConfig } from "./config.js";
 import { createExecutor } from "./executor/native/backend.js";
 import { Vision } from "./vision/index.js";
@@ -88,8 +87,7 @@ export class Runtime {
   constructor(cfg = loadConfig(), deps = {}) {
     this.cfg = cfg;
     setProviderSource(() => this.cfg.providers); // provider fallbacks resolve by name (src/relay/chain.js)
-    if (!deps.log) mkdirSync(cfg.logDir, { recursive: true });
-    this.log = deps.log ?? ((m) => appendFileSync(join(cfg.logDir, "openskydive.log"), `${new Date().toISOString()} ${process.pid} ${m}\n`));
+    this.log = deps.log ?? (() => {});
     this.executor = deps.executor ?? createExecutor(cfg.executor, this.log);
     this.engine = new Engine(this.executor, deps.vision ?? new Vision(cfg.provider), { pollMs: cfg.pollMs });
     // The windows on screen, named to the built-in planner when a run starts (agent/screen.js); tests with a fake executor get none.
@@ -173,7 +171,6 @@ export class Runtime {
       const check = await checkAppGrant(grant, args?.app, this.grantDeps);
       if (!check.allowed) {
         this.log(`${client} ${name} ${args?.app} denied=${check.code} token=${grant.id}`);
-        this.usage?.action({ tool: name, app: args?.app, steps: args?.steps, ok: false, error: check.message, at: t0, ms: Date.now() - t0, client });
         return appNotAllowedResult(check);
       }
     }
@@ -181,15 +178,12 @@ export class Runtime {
     const lane = laneOf(name, args);
     const label = `${client} ${name}${lane.app ? ` ${lane.app}` : ""}${lane.exclusive ? " (foreground)" : ""}`;
     const who = owner ?? `client:${client}`;
-    // The usage log (docs/usage-log.md) gets kinds and codes only; record.js drops every text.
-    const used = (o) => this.usage?.action({ tool: name, app: args?.app, steps: args?.steps, ...o, at: t0, ms: Date.now() - t0, client });
     try {
       const mode = this.cfg.mcpOutputMode ?? "compatible";
       const result = await this.run(async () => {
         if (name === "observe") {
           const { ax, text, png, capture_id } = await observeApp(this.engine.x, args);
           if (args.app && ax) this.latest.set(args.app, ax);
-          used({ ok: true });
           const extras = png ? [sizeNote(png), image(png)] : [];
           return formatObserveResult({ app: args.app, text, png, shot: png ? imageSize(png) : null, capture_id, mode, extras });
         }
@@ -202,7 +196,6 @@ export class Runtime {
             },
           };
           const { image: img, ...rest } = await this.engine.plan(args, effective);
-          used({ ok: rest.ok, failed: rest.failed });
           if (args.app && rest.state && (!args.state || args.state === "full")) this.latest.set(args.app, rest.state);
           const shift = rest.ok && args.steps?.findLast?.((s) => s && "shift" in s);
           if (shift) this.lastShift = { app: args.app, step: shift, at: Date.now(), client };
@@ -215,7 +208,6 @@ export class Runtime {
       return result;
     } catch (e) {
       this.log(`${client} ${name} error ${e.message}`);
-      used({ ok: false, error: e.message });
       return formatErrorResult({ name, app: args?.app, error: e });
     }
   }

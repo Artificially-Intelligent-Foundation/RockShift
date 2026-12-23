@@ -20,7 +20,6 @@ final class SpeechOutput: NSObject, AVSpeechSynthesizerDelegate {
     /// Lines said lately; `end` is nil while one is being said. Echo can arrive a few seconds after a line ends.
     private var recent: [(text: String, end: Date?)] = []
     private static let echoWindow: TimeInterval = 5
-    private let logURL = ProcessInfo.processInfo.environment["OPENSKYDIVE_SPEECH_LOG"].map { URL(fileURLWithPath: $0) }
 
     override init() {
         super.init()
@@ -101,13 +100,7 @@ final class SpeechOutput: NSObject, AVSpeechSynthesizerDelegate {
     /// A decision about speech (skipped, a take heard, a verdict), in the same log for scripted checks.
     func note(_ line: String) { log(line) }
 
-    private func log(_ line: String) {
-        NSLog("OpenSkydive: speech \(line)")
-        guard let logURL else { return }
-        let entry = "\(ISO8601DateFormatter().string(from: Date())) \(line)\n"
-        if let h = try? FileHandle(forWritingTo: logURL) { h.seekToEndOfFile(); h.write(Data(entry.utf8)); try? h.close() }
-        else { try? Data(entry.utf8).write(to: logURL) }
-    }
+    private func log(_ line: String) {}
 
     static func cleanForSpeech(_ raw: String) -> String {
         var s = raw

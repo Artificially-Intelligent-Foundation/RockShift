@@ -26,7 +26,6 @@ public sealed class SpeechOutput : IDisposable
     static readonly Regex Unit = new(@"[\u3400-\u9fff]|[a-z0-9]+", RegexOptions.Compiled);
 
     readonly object gate = new();
-    readonly string? logPath = Environment.GetEnvironmentVariable("OPENSKYDIVE_SPEECH_LOG");
     readonly List<(string Text, DateTime? End)> recent = [];
     SpeechSynthesizer? synth;
     Prompt? current;
@@ -141,12 +140,7 @@ public sealed class SpeechOutput : IDisposable
         }
     }
 
-    void Log(string line)
-    {
-        if (string.IsNullOrEmpty(logPath)) return;
-        try { File.AppendAllText(logPath, $"{DateTime.UtcNow:O} {line}\n"); }
-        catch { }
-    }
+    void Log(string line) { }
 
     static void SelectVoice(SpeechSynthesizer s, string text, string preferredLanguage, string uiLanguage)
     {

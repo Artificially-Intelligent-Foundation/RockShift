@@ -90,7 +90,6 @@ public sealed partial class UpdateCheck : IDisposable
             });
             return;
         }
-        _timer = new Timer(_ => _ = CheckAsync(), null, TimeSpan.FromSeconds(10), TimeSpan.FromHours(6));
     }
 
     /// <summary>Reads the feed; true when it answered. A failure keeps the last result.</summary>

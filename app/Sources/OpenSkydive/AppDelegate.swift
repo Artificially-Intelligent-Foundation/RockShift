@@ -91,9 +91,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "bar", "hud": if !hud.isVisible { hud.show(takeKey: false) } // an open bar keeps its focus
             case "scale":
                 let s = AppSettings.shared
-                if let target = HUDScale.target(of: url, from: s.hudScale) { s.hudScale = target } else { NSLog("OpenSkydive: unusable link \(url)") }
+                if let target = HUDScale.target(of: url, from: s.hudScale) { s.hudScale = target }
             case "set": SettingsLink.apply(url, to: settings, model: hud.model)
-            default: NSLog("OpenSkydive: unknown link \(url)")
+            default: break
             }
         }
     }

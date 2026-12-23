@@ -87,7 +87,6 @@ public sealed class ShellApp : IDisposable
         });
         Supervisor.Start();
         OpenSkydive.CommandBar.CreditsWatch.OpenPlans = () => _dispatcher.TryEnqueue(() => ShowSurface("plans", []));
-        if (!scripted) OpenSkydive.CommandBar.CreditsWatch.Start(_dispatcher);
         if (!scripted) NoticeWindow.StartPolling(_dispatcher, ShowSupport);
         _updates.OnPrepareQuit = () =>
         {
@@ -235,7 +234,6 @@ public sealed class ShellApp : IDisposable
                 OpenSkydive.CommandBar.CreditsWatch.Preview();
                 break;
             case "credits-live":
-                OpenSkydive.CommandBar.CreditsWatch.Start(_dispatcher);
                 CommandBar.Show(takeFocus: false);
                 break;
             case "notice":

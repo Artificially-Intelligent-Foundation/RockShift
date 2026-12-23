@@ -186,7 +186,7 @@ export class RunManager {
     return run;
   }
 
-  // One usage-log record per built-in run (docs/usage-log.md): its outcome and counts, never its words.
+  // Mark an unreachable local provider so the next selection can avoid it.
   recordRun(run, p) {
     if (!run.result) return;
     if (isLocal(p) && /fetch failed|ECONNREFUSED/i.test(run.result.text ?? "")) this.reach.mark(p, false);

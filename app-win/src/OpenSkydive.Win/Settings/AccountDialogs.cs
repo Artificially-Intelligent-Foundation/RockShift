@@ -165,42 +165,4 @@ internal static class AccountDialogs
         return new Border { Padding = new Thickness(14), CornerRadius = new CornerRadius(14), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(38, 10, 132, 255)), Child = grid };
     }
 
-    public static async Task ShowLogs(XamlRoot root)
-    {
-        var body = new StackPanel { Spacing = 10 };
-        body.Children.Add(WindowChrome.MakeCaption(Loc.T("Account_LogsIntro"), 13));
-        var list = new StackPanel { Spacing = 4 };
-        body.Children.Add(list);
-        var note = new TextBox { PlaceholderText = Loc.T("Account_LogsNote"), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
-        body.Children.Add(note);
-        var result = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, Foreground = new SolidColorBrush(WindowChrome.TextPrimary) };
-        body.Children.Add(result);
-        var dialog = Dialog(root, Loc.T("Account_SendLogs"), body, 440);
-        dialog.PrimaryButtonText = Loc.T("Account_Send");
-        dialog.DefaultButton = ContentDialogButton.Primary;
-        List<AccountFile> files;
-        try { files = await AccountClient.LogFiles(); }
-        catch (Exception e) { files = []; result.Text = e.Message; }
-        foreach (var f in files) list.Children.Add(WindowChrome.MakeLabeledRow(f.Name, WindowChrome.MakeCaption(Size(f.Bytes), 12)));
-        dialog.IsPrimaryButtonEnabled = files.Count > 0;
-        dialog.PrimaryButtonClick += async (d, args) =>
-        {
-            args.Cancel = true; // stay open to show the ticket
-            var deferral = args.GetDeferral();
-            d.IsPrimaryButtonEnabled = false;
-            d.PrimaryButtonText = Loc.T("Account_Sending");
-            try { result.Text = Loc.Format("Account_Sent", await AccountClient.SendLogs(note.Text)); }
-            catch (Exception e) { result.Text = e.Message; d.IsPrimaryButtonEnabled = true; }
-            d.PrimaryButtonText = Loc.T("Account_Send");
-            deferral.Complete();
-        };
-        await dialog.ShowAsync();
-    }
-
-    static string Size(long bytes) => bytes switch
-    {
-        < 1000 => $"{bytes} B",
-        < 1_000_000 => $"{bytes / 1000.0:0.#} KB",
-        _ => $"{bytes / 1_000_000.0:0.#} MB"
-    };
 }

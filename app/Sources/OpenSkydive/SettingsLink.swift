@@ -37,5 +37,5 @@ enum SettingsLink {
         if !changed { reject(url) }
     }
 
-    private static func reject(_ url: URL) { NSLog("OpenSkydive: unusable link \(url)") }
+    private static func reject(_ url: URL) {}
 }

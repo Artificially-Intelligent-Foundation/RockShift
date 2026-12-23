@@ -146,9 +146,8 @@ final class ServiceSupervisor: ObservableObject {
         env["OPENSKYDIVE_PORT"] = String(port)
         ModelKeys.add(to: &env, config: ConfigFile.defaultURL) // keys pasted in Settings > Model (Keychain)
         p.environment = env
-        let log = Self.logFile()
-        p.standardOutput = log
-        p.standardError = log
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
         p.terminationHandler = { [weak self] proc in
             Task { @MainActor in self?.childExited(proc) }
         }
@@ -266,13 +265,4 @@ final class ServiceSupervisor: ObservableObject {
         return candidates.first { fm.fileExists(atPath: $0.path) }
     }
 
-    static func logFile() -> FileHandle? {
-        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/OpenSkydive")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("service.log")
-        if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: nil) }
-        let h = try? FileHandle(forWritingTo: url)
-        h?.seekToEndOfFile()
-        return h
-    }
 }

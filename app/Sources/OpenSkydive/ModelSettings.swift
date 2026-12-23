@@ -155,7 +155,7 @@ struct ModelSettings: View {
             var req = URLRequest(url: supervisor.baseURL.appendingPathComponent("agent/memory/reset"))
             req.httpMethod = "POST"
             let status = (try? await ControlBroker.session.data(for: req))?.1 as? HTTPURLResponse
-            let file = ConnectedAgents.logURL.deletingLastPathComponent().appendingPathComponent("agent-memory.json")
+            let file = StateDir.url.appendingPathComponent("agent-memory.json")
             let removed = (try? FileManager.default.removeItem(at: file)) != nil
             memoryNote = status?.statusCode == 200 || removed ? String(ui: "Memory cleared") : String(ui: "Nothing to clear yet")
         }

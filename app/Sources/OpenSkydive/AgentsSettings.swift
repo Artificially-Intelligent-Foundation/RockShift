@@ -118,7 +118,7 @@ struct AgentsSettings: View {
         } footer: {
             let endpoint = "http://127.0.0.1:\(String(AppSettings.shared.servicePort))/mcp"
             HStack(alignment: .firstTextBaseline) {
-                Text("Another agent: point its MCP config at \(endpoint) (Streamable HTTP). From \(ConnectedAgents.logURL.path).")
+                (Text("Connect another agent with its MCP settings.") + Text(verbatim: " \(endpoint)"))
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 CopyButton(text: endpoint, title: "Copy URL").controlSize(.small)

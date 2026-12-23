@@ -58,12 +58,7 @@ static class LiquidGlass
     }
 
     /// <summary>Diagnostics for parity runs: <c>OPENSKYDIVE_GLASS_TRACE=1</c> appends to liquid-glass.log in the log dir.</summary>
-    public static void Trace(string line)
-    {
-        if (Environment.GetEnvironmentVariable("OPENSKYDIVE_GLASS_TRACE") != "1") return;
-        var dir = Environment.GetEnvironmentVariable("OPENSKYDIVE_LOG_DIR") ?? Path.GetTempPath();
-        try { File.AppendAllText(Path.Combine(dir, "liquid-glass.log"), $"{DateTime.Now:HH:mm:ss.fff} {line}{Environment.NewLine}"); } catch { }
-    }
+    public static void Trace(string line) { }
 
     /// <summary>
     /// The fill a <see cref="GlassBlob"/> draws over <see cref="Frost"/> during a morph: the same tint as

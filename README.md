@@ -57,6 +57,8 @@ Fast mode uses a shorter prompt, smaller planner screenshots, parallel planner r
 
 For configuration details see [Custom setup](docs/custom-setup.md). Developer material is under [docs](docs/).
 
+RockShift does not collect background telemetry or write activity traces. Update checks run when requested. Your model and decision providers receive the data needed for their configured features, and conversation memory is stored locally. Older logs are not deleted automatically.
+
 ## License and attribution
 
 RockShift is source-available. Zenith’s eligible new contributions are licensed under [MITNC Strict](LICENSE). The [upstream OpenSkydive MIT license](LICENSES/OpenSkydive-MIT.txt), earlier grants, and third-party licenses remain in force. See [license scope](docs/license-scope.md) and [NOTICE](NOTICE.md). The maintainer’s agent policy is in [CLAUDE.md](CLAUDE.md).

@@ -191,7 +191,6 @@ final class HUDModel: ObservableObject {
         transcript = [line]
         streaming = false
         outputOpen = false
-        NSLog("OpenSkydive: \(line.prefix(12)) run")
         followEvents()
         onRunStarted?()
     }

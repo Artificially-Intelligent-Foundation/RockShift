@@ -16,7 +16,6 @@ import { authorizeHttp, resolveHttpClient } from "../src/http.js";
 import { mcpLine } from "../src/mcplog.js";
 import { Runtime } from "../src/tools.js";
 import { Engine } from "../src/engine.js";
-import { errorCode } from "../src/telemetry/record.js";
 import { darwin } from "../src/platform/darwin.js";
 import { win32Platform } from "../src/platform/win32.js";
 import { FakeExecutor } from "./fake-llm.js";
@@ -61,7 +60,6 @@ test("checkAppGrant: macOS bundle ids, display-name resolution, fail-closed, and
   assert.equal(denied.allowed, false);
   assert.equal(denied.code, "app_not_allowed");
   assert.equal(denied.resolvedApp, "com.apple.Notes");
-  assert.equal(errorCode(denied.message), "permission");
 
   const unresolved = await checkAppGrant(grant, "UnknownApp", { os: darwin, resolveMacApp });
   assert.equal(unresolved.allowed, false);

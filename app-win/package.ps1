@@ -77,9 +77,12 @@ Copy-Item (Join-Path $unzipped "node-$nodeVersion-win-x64\LICENSE") (Join-Path $
 Step "Service"
 $service = Join-Path $stage "service"
 New-Item -ItemType Directory -Force $service | Out-Null
-foreach ($item in @("bin", "src", "skills", "package.json", "package-lock.json", "LICENSE", "NOTICE.md")) {
+foreach ($item in @("bin", "src", "skills", "package.json", "package-lock.json", "LICENSE", "LICENSES", "NOTICE.md")) {
     Copy-Item -Recurse (Join-Path $repo $item) $service
 }
+# Product documentation is read by the assistant's product_docs tool.
+New-Item -ItemType Directory -Force (Join-Path $service "docs") | Out-Null
+Copy-Item -Recurse (Join-Path $repo "docs\product") (Join-Path $service "docs\product")
 # The package's own version, so /health and the update check agree with the installer.
 $pkgPath = Join-Path $service "package.json"
 $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
