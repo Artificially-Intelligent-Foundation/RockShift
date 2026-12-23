@@ -8,6 +8,10 @@ The macOS app and service in this checkout are a customized fork. Some older dev
 
 ## Install on macOS
 
+The macOS disk image includes an **Install RockShift** command. Open it and follow the administrator prompt to install the app and enroll its separate control helper. If you dragged the app to Applications first, setup retains that copy as a backup. An existing enrolled helper is kept.
+
+The image is ad-hoc signed and is not notarized. macOS may block it. The installer has not yet been tested end to end on a clean Mac, so releases remain previews.
+
 The current checkout supports macOS 14 or later. Building requires Xcode, its command line tools, Node.js 20 or later, and npm.
 
 ```sh

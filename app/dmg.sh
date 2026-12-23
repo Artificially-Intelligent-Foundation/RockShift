@@ -48,7 +48,14 @@ fi
 STAGE=$(mktemp -d "${TMPDIR:-/tmp}/openskydive-dmg.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
 ditto "$APP" "$STAGE/RockShift.app"
-node "$APP_DIR/dmg-spec.js" "$STAGE/RockShift.app" > "$STAGE/dmg.json"
+HELPER="$APP_DIR/../native/build/OpenSkydiveControl.app"
+[[ -d "$HELPER" ]] || { print -u2 "Build the separate helper first: native/build.sh --control --adhoc"; exit 1; }
+codesign --verify --deep --strict "$HELPER"
+mkdir "$STAGE/.RockShift Support"
+ditto "$HELPER" "$STAGE/.RockShift Support/OpenSkydiveControl.app"
+cp "$APP_DIR/../native/install-control.sh" "$STAGE/.RockShift Support/install-control.sh"
+cp "$APP_DIR/Install RockShift.command" "$STAGE/Install RockShift.command"
+node "$APP_DIR/dmg-spec.js" "$STAGE/RockShift.app" "$STAGE/Install RockShift.command" "$STAGE/.RockShift Support" > "$STAGE/dmg.json"
 rm -f "$OUT"
 npx --yes "$APPDMG" "$STAGE/dmg.json" "$OUT"
 # The copy inside the image must still carry the app's own signature.

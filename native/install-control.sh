@@ -46,13 +46,15 @@ fi
 
 pin() {
   local hash scratch
-  hash=$(code_hash "$1")
-  [[ "$hash" =~ '^[0-9a-fA-F]{40}$' ]]
-  scratch=$(mktemp)
-  print -r -- "$hash" > "$scratch"
-  sudo -n /usr/bin/install -o root -g wheel -m 644 "$scratch" "$2.new"
+  hash=$(code_hash "$1") || return 1
+  [[ "$hash" =~ '^[0-9a-fA-F]{40}$' ]] || return 1
+  scratch=$(mktemp) || return 1
+  print -r -- "$hash" > "$scratch" || { rm -f "$scratch"; return 1; }
+  if ! sudo -n /usr/bin/install -o root -g wheel -m 644 "$scratch" "$2.new"; then
+    rm -f "$scratch"; return 1
+  fi
+  rm -f "$scratch"
   sudo -n /bin/mv -f "$2.new" "$2"
-  rm "$scratch"
 }
 
 # Helper updates are explicit. App-only updates keep the enrolled bundle intact.
@@ -89,15 +91,22 @@ if ! sudo -n /bin/mv "$new" "$live"; then
   [[ ! -d "$old" ]] || sudo -n /bin/mv "$old" "$live"
   exit 1
 fi
-[[ -e "$control_pin" ]] || pin "$control" "$control_pin"
-pin "$live" /private/etc/openskydive-broker.cdhash
+if ! { [[ -e "$control_pin" ]] || pin "$control" "$control_pin"; } || ! pin "$live" /private/etc/openskydive-broker.cdhash; then
+  print -u2 "Could not enroll RockShift. Restoring the previous installation."
+  sudo -n /bin/mv "$live" "$dest/.rejected-$$.app"
+  if [[ -d "$old" ]]; then
+    sudo -n /bin/mv "$old" "$live"
+    pin "$live" /private/etc/openskydive-broker.cdhash || print -u2 "Could not restore the previous broker identity."
+  fi
+  exit 1
+fi
 if [[ -e "$link" && ! -L "$link" ]]; then
   sudo -n /bin/mv "$link" "$dest/.legacy-$$.app"
   sudo -n /bin/ln -s "$live" "$link"
-  sudo -n /bin/rm -rf "$dest/.legacy-$$.app"
+  print "Previous application retained at $dest/.legacy-$$.app"
 elif [[ ! -e "$link" && ! -L "$link" ]]; then
   sudo -n /bin/ln -s "$live" "$link"
 fi
-[[ ! -d "$old" ]] || sudo -n /bin/rm -rf "$old"
+[[ ! -d "$old" ]] || print "Previous installation retained at $old"
 codesign --verify --deep --strict "$live"
 open "$live"

@@ -9,6 +9,8 @@ import { DMG } from '../design/src/dmg-layout.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = process.argv[2];
+const setup = process.argv[3];
+const support = process.argv[4];
 if (!app) {
   console.error('usage: node app/dmg-spec.js <path to OpenSkydive.app>');
   process.exit(2);
@@ -25,5 +27,7 @@ console.log(JSON.stringify({
   contents: [
     { x: DMG.app.x, y: DMG.app.y, type: 'file', path: appPath },
     { x: DMG.applications.x, y: DMG.applications.y, type: 'link', path: '/Applications' },
+    ...(setup ? [{ x: 550, y: 330, type: 'file', path: resolve(setup) }] : []),
+    ...(support ? [{ x: 20, y: 400, type: 'file', path: resolve(support) }] : []),
   ],
 }, null, 2));
