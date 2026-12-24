@@ -276,6 +276,21 @@ export class RunManager {
 
   resetMemory() { this.threads.reset(); }
 
+  // Recent work for the Memory tab (newest first): local time, instruction, actions and result.
+  memoryInfo() {
+    const runs = this.memory.load().slice(-30).reverse();
+    return {
+      runs: runs.map((r) => ({
+        at: r.at ?? null,
+        instruction: String(r.instruction ?? ""),
+        actions: (r.actions ?? []).map((a) => `${a.summary}${a.ok === false ? " (failed)" : ""}`),
+        answer: String(r.answer ?? "").slice(0, 500),
+        ok: r.ok !== false,
+        state: r.state ?? "",
+      })),
+    };
+  }
+
   deciderInfo() { return deciderInfo(this); }
 
   setDecider(body = {}) {

@@ -308,6 +308,7 @@ public sealed class SettingsWindow : Window
             SettingsPaneId.Shortcuts => GeneralPanes.BuildShortcuts(),
             SettingsPaneId.Voice => VoicePane.Build(this),
             SettingsPaneId.Model => ModelPane.Build(_config, _supervisor),
+            SettingsPaneId.Memory => MemoryPane.Build(_supervisor),
             SettingsPaneId.Agents => SystemPanes.BuildAgents(_supervisor),
             SettingsPaneId.Service => SystemPanes.BuildService(_supervisor),
             SettingsPaneId.Requirements => SystemPanes.BuildRequirements(_openOnboarding),

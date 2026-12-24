@@ -5,7 +5,6 @@ import SwiftUI
 struct ModelSettings: View {
     @ObservedObject var config: ConfigFile
     @ObservedObject var supervisor: ServiceSupervisor
-    @State private var memoryNote = ""
     @State private var pastedKey = ""
     @State private var liveKey = ""
     @State private var decisionKey = ""
@@ -93,10 +92,6 @@ struct ModelSettings: View {
                         .frame(height: 72)
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.12)))
                 }
-                HStack {
-                    Button("Reset memory…", role: .destructive, action: resetMemory)
-                    if !memoryNote.isEmpty { Text(memoryNote).font(.caption).foregroundStyle(.secondary) }
-                }
             }
 
         }
@@ -142,6 +137,7 @@ struct ModelSettings: View {
         ModelKeys.save(pastedKey, for: config.providers[i].name)
         pastedKey = ""
     }
+<<<<<<< HEAD
 
     /// Asks the agent loop to forget, then removes its memory file if one exists.
     private func resetMemory() {
@@ -160,4 +156,6 @@ struct ModelSettings: View {
             memoryNote = status?.statusCode == 200 || removed ? String(ui: "Memory cleared") : String(ui: "Nothing to clear yet")
         }
     }
+=======
+>>>>>>> 85349b7 (Add a Memory settings tab)
 }

@@ -17,6 +17,7 @@
 //   POST /agent/memory/reset {}                             -> {reset: true}  (clears agent-memory.json,
 //                      the thread and its observations)
 //   GET  /agent/thread  -> {thread_id, observations, current_task, raw_messages (count), observed_until, ...}
+//   GET  /agent/memory  -> {runs: [{at, instruction, actions, answer, ok, state}]} newest first
 //   context: what the HUD saw when the user started speaking or typing, every field optional:
 //     {pointer: {x, y}, app, app_name, window_title, element: {role, label, value}} (screen points,
 //     top-left origin on the main display); rendered as one line before the user's words.
@@ -51,6 +52,7 @@ export async function agentRoute(req, res, url, runs) {
   if (req.headers.origin) return json(res, 403, { error: "browser requests are not accepted" });
   if (req.method === "GET" && url.pathname === "/events") return events(req, res, url, runs);
   if (req.method === "GET" && url.pathname === "/agent/thread") return json(res, 200, runs.threadInfo());
+  if (req.method === "GET" && url.pathname === "/agent/memory") return json(res, 200, runs.memoryInfo());
   if (req.method === "GET" && url.pathname === "/agent/decider") return json(res, 200, runs.deciderInfo());
   if (req.method === "GET" && url.pathname === "/agent/approvals") return json(res, 200, { pending: runs.approvals.list(url.searchParams.get("run_id")) });
   if (req.method === "GET" && url.pathname === "/agent/task") {

@@ -54,7 +54,7 @@ struct SettingsView: View {
         case .shortcuts: SettingsPage(pane: .shortcuts) { ShortcutSettingsSection(settings: AppSettings.shared) }
         case .voice: SettingsPage(pane: .voice) { VoiceSettingsSection(settings: AppSettings.shared) }
         case .skills: GeneralSettings()
-        case .memory: GeneralSettings()
+        case .memory: MemorySettings(supervisor: supervisor)
         case .model: ModelSettings(config: config, supervisor: supervisor)
         case .agents: AgentsSettings()
         case .service: ServiceSettings(supervisor: supervisor)

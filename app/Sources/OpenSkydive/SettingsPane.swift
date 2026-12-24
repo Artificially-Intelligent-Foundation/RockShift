@@ -14,7 +14,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     var isAction: Bool { self == .support }
 
     /// Sidebar groups by meaning, one tone each, separated by a gap as in System Settings.
-    static let groups: [[SettingsPane]] = [[.general, .shortcuts], [.voice, .model], [.agents, .service], [.permissions]]
+    static let groups: [[SettingsPane]] = [[.general, .shortcuts], [.voice, .model, .memory], [.agents, .service], [.permissions]]
 
     /// `--settings-tab <pane>` picks the first pane (for scripted screenshots); unknown names open General.
     static var initial: SettingsPane {
@@ -62,7 +62,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .shortcuts: return String(ui: "The keys that open the command bar, start voice input and stop a running task.")
         case .voice: return String(ui: "Voice models to download and use, your vocabulary and how what you say is cleaned up.")
         case .skills: return String(ui: "Step-by-step guides the agent follows when your words name a task: your own, your account's and the built-in ones.")
-        case .memory: return String(ui: "What the agent remembers about you across sessions and Macs, kept in your account.")
+        case .memory: return String(ui: "What the agent remembers.")
         case .model: return String(ui: "The models that see the screen and plan each step, how the agent decides, and what it remembers.")
         case .agents: return String(ui: "Connect DeepSeek Harness, WorkBuddy, Doubao and other agents to RockShift, and see which ones have called it.")
         case .service: return String(ui: "The local service that does the work: its status, endpoint, version and log.")

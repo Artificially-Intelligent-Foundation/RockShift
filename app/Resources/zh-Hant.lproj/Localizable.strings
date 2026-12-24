@@ -1026,5 +1026,9 @@
 "Context window (tokens)" = "上下文視窗（詞元）";
 
 "Maximum output (tokens)" = "最大輸出（詞元）";
-
 "Connect another agent with its MCP settings." = "透過 MCP 設定連接其他代理。";
+
+"What the agent remembers." = "智慧代理記住的內容。";
+"Nothing remembered yet." = "還沒有記憶。";
+"Reset memory?" = "重設記憶？";
+"Could not reset memory." = "無法重設記憶。";

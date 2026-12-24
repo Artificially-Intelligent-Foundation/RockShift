@@ -758,4 +758,12 @@
   <data name="Model_ReasoningOpenAIMinimal" xml:space="preserve"><value>相容 OpenAI（最少）</value></data>
   <data name="Model_ContextTokens" xml:space="preserve"><value>上下文視窗（詞元）</value></data>
   <data name="Model_OutputTokens" xml:space="preserve"><value>最大輸出（詞元）</value></data>
+  <data name="Pane_Memory" xml:space="preserve"><value>記憶</value></data>
+  <data name="Pane_Memory_Summary" xml:space="preserve"><value>智慧代理記住的內容。</value></data>
+  <data name="Memory_Empty" xml:space="preserve"><value>還沒有記憶。</value></data>
+  <data name="Memory_Reset" xml:space="preserve"><value>重設記憶…</value></data>
+  <data name="Memory_ResetTitle" xml:space="preserve"><value>重設記憶？</value></data>
+  <data name="Memory_ResetConfirm" xml:space="preserve"><value>之前的任務將被遺忘。</value></data>
+  <data name="Memory_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Memory_ResetFailed" xml:space="preserve"><value>無法重設記憶。</value></data>
 </root>

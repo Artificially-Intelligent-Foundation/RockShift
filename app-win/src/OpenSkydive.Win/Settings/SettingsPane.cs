@@ -10,6 +10,7 @@ public enum SettingsPaneId
     Shortcuts,
     Voice,
     Model,
+    Memory,
     Agents,
     Service,
     Requirements,
@@ -59,6 +60,9 @@ public static class SettingsPanes
         new(SettingsPaneId.Model, "Pane_Model", "Pane_Model_Summary",
             WindowChrome.Hex(0xC978FA), WindowChrome.Hex(0xAE4BEC),
             ["provider", "vision", "planner", "decider", "antigravity", "api", "speed", "memory", "模型"]),
+        new(SettingsPaneId.Memory, "Pane_Memory", "Pane_Memory_Summary",
+            WindowChrome.Hex(0xC978FA), WindowChrome.Hex(0xAE4BEC),
+            ["memory", "remember", "context", "notes", "history", "记忆", "上下文", "长期记忆"]),
         new(SettingsPaneId.Agents, "Pane_Agents", "Pane_Agents_Summary",
             WindowChrome.Hex(0x4ED867), WindowChrome.Hex(0x2DBE4E),
             ["mcp", "antigravity", "agy", "client", "calls", "connected", "智能体"]),
@@ -76,7 +80,7 @@ public static class SettingsPanes
     public static readonly SettingsPaneId[][] Groups =
     [
         [SettingsPaneId.General, SettingsPaneId.Shortcuts],
-        [SettingsPaneId.Voice, SettingsPaneId.Model],
+        [SettingsPaneId.Voice, SettingsPaneId.Model, SettingsPaneId.Memory],
         [SettingsPaneId.Agents, SettingsPaneId.Service],
         [SettingsPaneId.Requirements],
     ];
@@ -94,6 +98,7 @@ public static class SettingsPanes
         "shortcuts" => SettingsPaneId.Shortcuts,
         "voice" => SettingsPaneId.Voice,
         "model" => SettingsPaneId.Model,
+        "memory" => SettingsPaneId.Memory,
         "agents" => SettingsPaneId.Agents,
         "service" => SettingsPaneId.Service,
         "permissions" or "requirements" => SettingsPaneId.Requirements,

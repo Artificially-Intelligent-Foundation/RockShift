@@ -758,4 +758,12 @@
   <data name="Model_ReasoningOpenAIMinimal" xml:space="preserve"><value>OpenAI-compatible (minimal)</value></data>
   <data name="Model_ContextTokens" xml:space="preserve"><value>Context window (tokens)</value></data>
   <data name="Model_OutputTokens" xml:space="preserve"><value>Maximum output (tokens)</value></data>
+  <data name="Pane_Memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Pane_Memory_Summary" xml:space="preserve"><value>What the agent remembers.</value></data>
+  <data name="Memory_Empty" xml:space="preserve"><value>Nothing remembered yet.</value></data>
+  <data name="Memory_Reset" xml:space="preserve"><value>Reset memory…</value></data>
+  <data name="Memory_ResetTitle" xml:space="preserve"><value>Reset memory?</value></data>
+  <data name="Memory_ResetConfirm" xml:space="preserve"><value>Earlier tasks will be forgotten.</value></data>
+  <data name="Memory_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Memory_ResetFailed" xml:space="preserve"><value>Could not reset memory.</value></data>
 </root>
