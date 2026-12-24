@@ -13,6 +13,9 @@ OpenAI's terms; this repository does not include, modify or redistribute any par
 
 ## Third-party code
 
+The Windows installer uses the Chinese language files from Inno Setup 6.7.4. They retain their original notices and are distributed under the Inno Setup license in `app-win/installer/Languages/INNO-LICENSE.txt`.
+
+
 The cursor click sound, `app/Resources/button_click.wav`, is `click_001.wav` from
 [Kenney Interface Sounds](https://github.com/Calinou/kenney-interface-sounds), created by Kenney
 and distributed under CC0 1.0. The pack's license notice is in `app/Resources/kenney-interface-LICENSE.txt`.

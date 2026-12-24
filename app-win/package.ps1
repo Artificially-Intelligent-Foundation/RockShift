@@ -80,6 +80,7 @@ New-Item -ItemType Directory -Force $service | Out-Null
 foreach ($item in @("bin", "src", "skills", "package.json", "package-lock.json", "LICENSE", "LICENSES", "NOTICE.md")) {
     Copy-Item -Recurse (Join-Path $repo $item) $service
 }
+Copy-Item (Join-Path $appWin "installer\Languages\INNO-LICENSE.txt") (Join-Path $service "LICENSES\Inno-Setup.txt")
 # Product documentation is read by the assistant's product_docs tool.
 New-Item -ItemType Directory -Force (Join-Path $service "docs") | Out-Null
 Copy-Item -Recurse (Join-Path $repo "docs\product") (Join-Path $service "docs\product")

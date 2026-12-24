@@ -56,8 +56,8 @@ SignedUninstaller=yes
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
-Name: "zhhans"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
-Name: "zhhant"; MessagesFile: "compiler:Languages\ChineseTraditional.isl"
+Name: "zhhans"; MessagesFile: "Languages\ChineseSimplified.isl"
+Name: "zhhant"; MessagesFile: "Languages\ChineseTraditional.isl"
 
 [CustomMessages]
 en.StartAtLogin=Start RockShift when I sign in
