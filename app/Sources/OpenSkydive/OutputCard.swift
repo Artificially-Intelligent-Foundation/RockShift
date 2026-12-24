@@ -102,11 +102,17 @@ struct OutputCard: View {
                             if model.outputOpen {
                                 Text(String(ui: "Output")).lineLimit(1)
                             } else {
-                                TypewriterText(text: model.activity, start: revealStart)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
-                                        onClosedHeight(model.activity, max(Pill.height, ceil(h) + 2 * Self.textInset))
+                                Group {
+                                    if model.phase == .running || model.phase == .queued {
+                                        TypewriterText(text: model.activity, start: revealStart)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    } else {
+                                        MarkdownText(text: model.activity, size: 16, weight: .semibold)
                                     }
+                                }
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                                    onClosedHeight(model.activity, max(Pill.height, ceil(h) + 2 * Self.textInset))
+                                }
                             }
                         }
                         // Running: light sweeps across the text, left to right (the rainbow is for listening only).
@@ -150,8 +156,7 @@ struct OutputCard: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
-                        Text(line).font(.system(size: 12)).textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading).id(i)
+                        MarkdownText(text: line, size: 12, fill: true).id(i)
                     }
                 }
             }

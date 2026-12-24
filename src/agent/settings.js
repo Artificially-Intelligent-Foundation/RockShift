@@ -5,11 +5,13 @@
 //   agent.memoryProvider  provider for the observer and reflector (default: the planner's)
 // and the agent memory (~/.local/state/openskydive/agent-memory.json): the last runs and the
 // current thread, shown to the planner as context. POST /agent/memory/reset clears it.
-import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { loadConfig } from "../config.js";
 import { SYSTEM_PROMPT, fastSystemPromptFor } from "./tools.js";
 import { reasoningLevel, withReasoning, checkLevel, CLAUDE_EFFORTS } from "./reasoning.js";
+import { memoryContext } from "./memory.js";
+export { AgentMemory } from "./memory.js";
 
 export const DECIDERS = ["auto", "mcp", "local"];
 export const SPEEDS = {
@@ -17,7 +19,6 @@ export const SPEEDS = {
   balanced: { reasoning: "low", maxTurns: Infinity },
   thorough: { reasoning: "high", maxTurns: Infinity },
 };
-const MEMORY_RUNS = 8;
 
 // Live video (Settings > Model > Live video): agent.realtime on and agent.provider a realtime provider. It runs on
 // the user's own key, so it wins over a hosted model, signed in or not; the provider's name, else undefined.
@@ -122,47 +123,13 @@ export function plannerConfig(p, settings) {
   return withReasoning(tuned, level, { picked });
 }
 
-// The agent memory file: the last runs of every thread (instruction, steers, answer, state) and
-// the current thread's observations (thread.js). Stopped and steered runs count too: switching
-// tasks is the common case.
-export class AgentMemory {
-  constructor(dir) { this.file = join(dir, "agent-memory.json"); }
-
-  read() {
-    try { return existsSync(this.file) ? JSON.parse(readFileSync(this.file, "utf8")) : {}; } catch { return {}; }
-  }
-
-  write(v) { writeFileSync(this.file, JSON.stringify(v, null, 1)); }
-
-  load() { return this.read().runs ?? []; }
-
-  loadThread() { return this.read().thread ?? null; }
-
-  saveThread(thread) { this.write({ ...this.read(), thread }); }
-
-  remember(run) {
-    if (!run.result) return;
-    const said = run.said ?? [run.instruction];
-    const entry = { at: new Date().toISOString(), instruction: said.join(" / "), answer: run.result.text, ok: run.result.ok, state: run.result.state, ...(run.threadId && { thread: run.threadId }) };
-    const v = this.read();
-    this.write({ ...v, runs: [...(v.runs ?? []), entry].slice(-MEMORY_RUNS) });
-  }
-
-  reset() { rmSync(this.file, { force: true }); }
-}
-
 // `past`: runs to show as recent tasks (an array, or an AgentMemory to read them from).
 // `current`: this run's instruction. An earlier run with the same words is left out: the request
 // is being made again, and that run's answer ("I have created …") would read as already done.
-const sameWords = (a, b) => String(a).trim().toLowerCase().replace(/\s+/g, " ") === String(b).trim().toLowerCase().replace(/\s+/g, " ");
-
-export function systemPrompt(settings, past = [], current = "") {
+// `memory`: the AgentMemory, for older tasks and archived notes that match this request.
+export function systemPrompt(settings, past = [], current = "", memory = null) {
   let s = settings.speed === "fast" ? fastSystemPromptFor() : SYSTEM_PROMPT;
-  const runs = (Array.isArray(past) ? past : past.load()).filter((r) => !current || !sameWords(r.instruction, current));
-  if (runs.length) {
-    s += `\n\nRecent tasks, newest last (context only: an answer is what was said then, not the screen now; do not redo them unless asked. What blocked them, such as a locked screen or a missing window, may have changed since: look again with a tool before you answer from them):\n` +
-      runs.map((r) => `- "${r.instruction}" -> ${r.state === "stopped" ? "(stopped by the user)" : `${r.ok ? "" : "(not finished) "}${String(r.answer).slice(0, 200)}`}`).join("\n");
-  }
+  s += memoryContext(past, current, memory);
   if (typeof settings.instructions === "string" && settings.instructions.trim()) {
     s += `\n\nThe user's standing instructions:\n${settings.instructions.trim().slice(0, 4000)}`;
   }

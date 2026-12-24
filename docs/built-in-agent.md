@@ -82,8 +82,9 @@ the built-in planner's provider. The run's `final` text says what changed, in th
   asks the model for a short report of what is done and what is left, ends with state `error` and
   message `paused: …`, and continues on the same thread when the user replies "continue".
 - `instructions`: appended to the planner's system prompt.
-- Memory: the last 8 runs' instructions and answers, in
-  `~/.local/state/openskydive/agent-memory.json`, are shown to the planner as context.
+- Memory: recent work in `~/.local/state/openskydive/agent-memory.json` is shown to the planner with
+  local time, the instruction, actions taken and the answer/state; older tasks and archived
+  observations matching the request by words or time are recalled too.
 - A provider may take its key from `apiKey`, from `apiKeyEnv`, or from `apiKeyCommand` (an argv array,
   for example a Keychain lookup).
 - **Realtime brain (optional, off by default).** A provider with `"realtime": "gemini-live"` runs the

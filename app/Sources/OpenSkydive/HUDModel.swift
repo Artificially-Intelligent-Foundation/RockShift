@@ -68,6 +68,11 @@ final class HUDModel: ObservableObject {
     let voice = VoiceSession()
     private var runID: String?
     private var approvalTask: Task<Void, Never>?
+
+    private func cancelApproval() {
+        approvalTask?.cancel()
+        approvalTask = nil
+    }
     private var activeAgentID: String?
     /// Corrections typed after a run was requested but before its run_id arrived.
     private var pending: [(text: String, context: [String: Any]?)] = []
@@ -182,6 +187,7 @@ final class HUDModel: ObservableObject {
         recall.release()
         // A run this one replaces (a new task while running) must not finish it with its late events.
         if let runID { ended.insert(runID) }
+        cancelApproval()
         pending.removeAll()
         offersPermissions = false
         modelLatencyMs = nil
@@ -259,6 +265,7 @@ final class HUDModel: ObservableObject {
         guard phase == .running else { return }
         let id = runID
         Task { await client.stop(id) }
+        cancelApproval()
         markEnded(id)
         pending.removeAll()
         phase = .idle
@@ -339,8 +346,9 @@ final class HUDModel: ObservableObject {
             let previous = approvalTask
             approvalTask = Task { @MainActor [weak self] in
                 await previous?.value
-                guard let self, mine(run), phase == .running else { return }
-                let allow = ActionApprovalPrompt.show(action: action, app: app, target: target, summary: summary)
+                guard let self, !Task.isCancelled, mine(run), phase == .running else { return }
+                let allow = await ActionApprovalPrompt.show(action: action, app: app, target: target, summary: summary)
+                guard !Task.isCancelled else { return }
                 await client.approve(runID: run, id: id, allow: allow)
             }
         case .modelLatency(let run, let milliseconds):
@@ -379,6 +387,7 @@ final class HUDModel: ObservableObject {
 
     private func finish(_ run: String?, ok: Bool, text: String) {
         guard phase == .running else { return }
+        cancelApproval()
         resultToSpeak(runID ?? run, steersPending: !pending.isEmpty)
         markEnded(runID ?? run)
         phase = ok ? .finished(true) : .failed(text)

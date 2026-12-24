@@ -176,7 +176,7 @@ export class RunManager {
         const result = decision?.invalid ? { review: true } : await decisionReview(decision, { instruction, name, app: args.app }, { signal });
         return result.review ? this.approvals.gate(run, name, args, signal) : null;
       },
-      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction) + (drawing ? drawNote(canDraw) : "") + taskNotes(said, { mod: osWords().mod }),
+      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction, this.memory) + (drawing ? drawNote(canDraw) : "") + taskNotes(said, { mod: osWords().mod }),
     });
     run.provider = p.name;
     run.closed = run.start(prev?.closed).then(() => this.recordRun(run, p)).then(() => this.afterRun(run, settings, p, limits));

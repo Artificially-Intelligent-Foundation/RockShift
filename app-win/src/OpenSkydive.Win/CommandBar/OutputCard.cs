@@ -26,6 +26,7 @@ public sealed partial class OutputCard : Grid
 
     readonly Grid cardHost;
     readonly Grid iconHost;
+    readonly Grid headerHost;
     readonly TextBlock headerText;
     readonly FontIcon chevron;
     readonly ScrollViewer transcriptScroll;
@@ -88,11 +89,13 @@ public sealed partial class OutputCard : Grid
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        headerHost = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch };
+        headerHost.Children.Add(headerText);
         Grid.SetColumn(iconHost, 0);
-        Grid.SetColumn(headerText, 1);
+        Grid.SetColumn(headerHost, 1);
         Grid.SetColumn(chevron, 2);
         headerRow.Children.Add(iconHost);
-        headerRow.Children.Add(headerText);
+        headerRow.Children.Add(headerHost);
         headerRow.Children.Add(chevron);
 
         var headerBtn = ControlPalette.CreateBareButton();
@@ -186,11 +189,20 @@ public sealed partial class OutputCard : Grid
         var closable = model.Phase is not (HudPhase.Running or HudPhase.Idle);
         var maxCardW = closable ? MaxTotalWidth - DiscSize - Gap : MaxTotalWidth;
 
-        headerText.Text = open ? Loc.T("Bar_Output") : model.Activity;
-        // Collapsed, the whole result shows, wrapped; open, the header is one line over the transcript.
-        headerText.TextWrapping = open ? TextWrapping.NoWrap : TextWrapping.Wrap;
-        headerText.TextTrimming = open ? TextTrimming.CharacterEllipsis : TextTrimming.None;
-        headerText.MaxLines = open ? 1 : 0;
+        headerHost.Children.Clear();
+        if (open || model.Phase is HudPhase.Running or HudPhase.Queued)
+        {
+            headerText.Text = open ? Loc.T("Bar_Output") : model.Activity;
+            // Collapsed, the whole result shows, wrapped; open, the header is one line over the transcript.
+            headerText.TextWrapping = open ? TextWrapping.NoWrap : TextWrapping.Wrap;
+            headerText.TextTrimming = open ? TextTrimming.CharacterEllipsis : TextTrimming.None;
+            headerText.MaxLines = open ? 1 : 0;
+            headerHost.Children.Add(headerText);
+        }
+        else
+        {
+            headerHost.Children.Add(MarkdownView.Build(model.Activity, 16, true));
+        }
         chevron.Glyph = open ? "\uE70E" : "\uE70D";
         chevron.Visibility = model.Phase == HudPhase.Running ? Visibility.Visible : Visibility.Collapsed;
 
@@ -210,17 +222,7 @@ public sealed partial class OutputCard : Grid
             transcriptList.Children.Clear();
             var lines = model.Transcript.Count > 0 ? model.Transcript : [model.Activity];
             foreach (var line in lines)
-            {
-                transcriptList.Children.Add(new TextBlock
-                {
-                    Text = line,
-                    FontFamily = new FontFamily("Segoe UI Variable Text"),
-                    FontSize = 12,
-                    Foreground = new SolidColorBrush(Color.FromArgb(255, 0xE9, 0xE9, 0xE9)),
-                    TextWrapping = TextWrapping.Wrap,
-                    IsTextSelectionEnabled = true,
-                });
-            }
+                transcriptList.Children.Add(MarkdownView.Build(line, 12));
             transcriptScroll.ChangeView(null, transcriptScroll.ScrollableHeight, null, disableAnimation: true);
         }
     }
