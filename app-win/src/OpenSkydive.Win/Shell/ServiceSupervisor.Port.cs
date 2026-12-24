@@ -27,8 +27,6 @@ public sealed partial class ServiceSupervisor
         if (FreePort(after: Port) is not { } free) return false;
         AppPrefs.Shared.StoredServicePort = free;
         AppPrefs.Shared.Save();
-        AppendLog(Path.Combine(AppPrefs.StateDir, "service-host.log"),
-            $"[{DateTime.Now:O}] port {Port} is held by another program; moving the service to {free}");
         PortMoved.Invoke();
         return true;
     }

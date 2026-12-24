@@ -94,3 +94,30 @@ jobs:
         if: always() && (steps.service_tests.outcome == 'failure' || steps.native_tests.outcome == 'failure')
         shell: pwsh
         run: exit 1
+
+  linux-package:
+    name: Linux service source package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test portable core
+        run: node --test test/empty-retry.test.js test/compact-context.test.js test/reasoning.test.js
+      - name: Package service source
+        run: |
+          mkdir -p "$RUNNER_TEMP/rockshift-linux"
+          npm pack --pack-destination "$RUNNER_TEMP/rockshift-linux"
+          printf '%s\n' 'This package contains the service source. RockShift does not yet provide a Linux desktop app or Linux computer-control executor.' > "$RUNNER_TEMP/rockshift-linux/README.txt"
+      - name: Upload service source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: rockshift-linux-service-source-not-desktop
+          path: ${{ runner.temp }}/rockshift-linux/*
+          if-no-files-found: error
+          retention-days: 14
