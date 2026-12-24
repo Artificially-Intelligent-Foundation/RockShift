@@ -146,9 +146,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mv release-assets/linux/README.txt release-assets/linux/Linux-service-README.txt
-          (cd release-assets && sha256sum windows/RockShift-Setup-*.exe linux/*.tgz linux/Linux-service-README.txt > SHA256SUMS.txt)
-          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" release-assets/windows/RockShift-Setup-*.exe release-assets/linux/*.tgz release-assets/linux/Linux-service-README.txt release-assets/SHA256SUMS.txt
+          mv release-assets/linux/README.txt release-assets/Linux-service-README.txt
+          for file in release-assets/linux/*.tgz; do mv "$file" "release-assets/$(basename "${file%.tgz}")-linux-service-source.tgz"; done
+          cp release-assets/windows/RockShift-Setup-*.exe release-assets/
+          (cd release-assets && sha256sum RockShift-Setup-*.exe *-linux-service-source.tgz Linux-service-README.txt > SHA256SUMS.txt)
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" release-assets/RockShift-Setup-*.exe release-assets/*-linux-service-source.tgz release-assets/Linux-service-README.txt release-assets/SHA256SUMS.txt
       - name: Add testing notice
         env:
           GH_TOKEN: ${{ github.token }}
