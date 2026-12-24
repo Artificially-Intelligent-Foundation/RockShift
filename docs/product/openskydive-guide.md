@@ -32,4 +32,4 @@ The service includes tools for spreadsheets, timeline operations and drawing. Av
 ## Context hub and memory
 <!-- keywords: 上下文中枢,上下文中樞,记忆,記憶,长期记忆,長期記憶,文件索引,檔案索引,隐私,隱私,context hub,memory,file index,recall,privacy -->
 
-The command bar remembers recent work with local times and the actions taken, so follow-ups such as a site opened last night can be recalled. Settings includes a control to reset this memory. Do not assume a file-indexing or cross-agent memory service is enabled.
+The command bar remembers recent work with local times, sites visited and actions taken, so follow-ups such as a site opened last night can be recalled. Settings includes a control to reset this memory. Do not assume a file-indexing or cross-agent memory service is enabled.

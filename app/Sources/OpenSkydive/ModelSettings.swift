@@ -137,25 +137,4 @@ struct ModelSettings: View {
         ModelKeys.save(pastedKey, for: config.providers[i].name)
         pastedKey = ""
     }
-<<<<<<< HEAD
-
-    /// Asks the agent loop to forget, then removes its memory file if one exists.
-    private func resetMemory() {
-        let alert = NSAlert()
-        alert.messageText = String(ui: "Reset what RockShift remembers?")
-        alert.informativeText = String(ui: "Learned preferences and past task notes are deleted. Settings stay.")
-        alert.addButton(withTitle: String(ui: "Reset"))
-        alert.addButton(withTitle: String(ui: "Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        Task {
-            var req = URLRequest(url: supervisor.baseURL.appendingPathComponent("agent/memory/reset"))
-            req.httpMethod = "POST"
-            let status = (try? await ControlBroker.session.data(for: req))?.1 as? HTTPURLResponse
-            let file = StateDir.url.appendingPathComponent("agent-memory.json")
-            let removed = (try? FileManager.default.removeItem(at: file)) != nil
-            memoryNote = status?.statusCode == 200 || removed ? String(ui: "Memory cleared") : String(ui: "Nothing to clear yet")
-        }
-    }
-=======
->>>>>>> 85349b7 (Add a Memory settings tab)
 }

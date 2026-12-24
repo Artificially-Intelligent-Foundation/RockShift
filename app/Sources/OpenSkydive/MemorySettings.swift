@@ -3,7 +3,7 @@ import SwiftUI
 private struct MemoryRun: Decodable, Identifiable {
     let at: String?
     let instruction: String
-    let actions: [String]?
+    let facts: [String]?
     let answer: String?
     let state: String?
     var id: String { "\(at ?? "")|\(instruction)" }
@@ -29,8 +29,8 @@ struct MemorySettings: View {
                                 Text(verbatim: Self.stamp(run.at)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                                 Text(run.instruction).font(.system(size: 13, weight: .medium)).lineLimit(2)
                             }
-                            if let actions = run.actions, !actions.isEmpty {
-                                Text(verbatim: actions.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                            if let facts = run.facts, !facts.isEmpty {
+                                Text(verbatim: facts.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                             }
                         }
                         .padding(.vertical, 2)

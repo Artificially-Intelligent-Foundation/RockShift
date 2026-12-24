@@ -10,6 +10,8 @@ import { ChatBrain } from "./chat.js";
 import { RealtimeBrain } from "./realtime.js";
 import { DoubaoBrain } from "./doubao.js";
 import { agentSettings, plannerConfig, systemPrompt, AgentMemory } from "./settings.js";
+import { embeddingContext, detailsOf } from "./memory.js";
+import { embeddingOptions } from "./embeddings.js";
 import { Threads } from "./thread.js";
 import { limitsFor } from "./projection.js";
 import { scheduleObservation } from "./observer.js";
@@ -49,7 +51,7 @@ export class RunManager {
     this.subs = new Set();
     this.runs = new Map();
     this.active = null;
-    this.memory = new AgentMemory(rt.cfg.logDir);
+    this.memory = new AgentMemory(rt.cfg.logDir, { embedding: () => embeddingOptions(rt) });
     this.threads = new Threads(this.memory);
     this.channel = new Channel(rt, this);
     this.heldTake = new HeldTake(); // a voice take left out, which the next one may continue (intent.js)
@@ -161,6 +163,8 @@ export class RunManager {
     brain.failFast = true; // a used-up quota is told at once, never retried (fallback.js)
     let decision;
     try { decision = decisionConfig(this.rt.cfg.decision); } catch { decision = { invalid: true }; }
+    const past = p.realtime ? this.memory.load() : t.past;
+    const baseSystem = systemPrompt(settings, past, instruction, this.memory) + (drawing ? drawNote(canDraw) : "") + taskNotes(said, { mod: osWords().mod });
     const run = new AgentRun({
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name), screen: this.rt.screen ?? null, judge: !!this.rt.judge,
@@ -176,10 +180,12 @@ export class RunManager {
         const result = decision?.invalid ? { review: true } : await decisionReview(decision, { instruction, name, app: args.app }, { signal });
         return result.review ? this.approvals.gate(run, name, args, signal) : null;
       },
-      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction, this.memory) + (drawing ? drawNote(canDraw) : "") + taskNotes(said, { mod: osWords().mod }),
+      system: baseSystem,
     });
     run.provider = p.name;
-    run.closed = run.start(prev?.closed).then(() => this.recordRun(run, p)).then(() => this.afterRun(run, settings, p, limits));
+    const recall = embeddingContext(this.memory, instruction, past).then((extra) => { if (extra) run.system += extra; });
+    const ready = Promise.allSettled([prev?.closed, recall]).then(() => {});
+    run.closed = run.start(ready).then(() => this.recordRun(run, p)).then(() => this.afterRun(run, settings, p, limits));
     this.runs.set(run.id, run);
     if (this.runs.size > KEEP_RUNS) this.runs.delete(this.runs.keys().next().value);
     this.active = run;
@@ -276,14 +282,14 @@ export class RunManager {
 
   resetMemory() { this.threads.reset(); }
 
-  // Recent work for the Memory tab (newest first): local time, instruction, actions and result.
+  // Recent work for the Memory tab (newest first): local time, instruction, key details and result.
   memoryInfo() {
     const runs = this.memory.load().slice(-30).reverse();
     return {
       runs: runs.map((r) => ({
         at: r.at ?? null,
         instruction: String(r.instruction ?? ""),
-        actions: (r.actions ?? []).map((a) => `${a.summary}${a.ok === false ? " (failed)" : ""}`),
+        facts: detailsOf(r),
         answer: String(r.answer ?? "").slice(0, 500),
         ok: r.ok !== false,
         state: r.state ?? "",

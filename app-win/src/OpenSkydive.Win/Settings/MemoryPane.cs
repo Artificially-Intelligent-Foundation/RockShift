@@ -16,7 +16,7 @@ internal static class MemoryPane
     {
         [JsonPropertyName("at")] public string? At { get; set; }
         [JsonPropertyName("instruction")] public string? Instruction { get; set; }
-        [JsonPropertyName("actions")] public List<string>? Actions { get; set; }
+        [JsonPropertyName("facts")] public List<string>? Facts { get; set; }
     }
 
     sealed class MemoryList
@@ -58,7 +58,7 @@ internal static class MemoryPane
                     });
                     var meta = new List<string>();
                     if (!string.IsNullOrWhiteSpace(r.At)) meta.Add(FormatTime(r.At));
-                    if (r.Actions is { Count: > 0 }) meta.Add(string.Join(" · ", r.Actions));
+                    if (r.Facts is { Count: > 0 }) meta.Add(string.Join(" · ", r.Facts));
                     if (meta.Count > 0)
                         card.Children.Add(new TextBlock
                         {

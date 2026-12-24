@@ -1,77 +1,17 @@
-// Agent memory: the recent work of every thread (local time, instruction, actions taken, answer and
-// state), the current thread's observations, and archived observations of earlier threads. Runs are
-// capped; the planner gets the newest entries with timestamps and actions, plus older entries and
-// observation lines that match the new request by words or time ("the polko website we did last night").
+// Agent memory: recent work of every thread (local time, instruction, key details, answer and state),
+// the current thread's observations and archived observations of earlier threads. Key details come
+// from memory-facts.js (sites, searches, typed text, menus); raw clicks and scrolls are not kept.
+// The planner gets recent entries, keyword/time matches, and on demand the closest entries found by
+// an embedding model (src/agent/embeddings.js), so older work is loaded only when it matches.
 import { existsSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { meta } from "./projection.js";
+import { clip, factsOf, detailsOf } from "./memory-facts.js";
+import { EmbeddingClient, cosine } from "./embeddings.js";
 
 export const MEMORY_RUNS = 200;
 export const ARCHIVED_THREADS = 20;
-const RECENT_IN_PROMPT = 20;
-const ANSWER_CHARS = 1000;
-const READ_ONLY = new Set(["observe", "wait_for", "product_docs"]);
-
-const clip = (s, n) => {
-  const t = String(s ?? "").replace(/\s+/g, " ").trim();
-  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
-};
-
-/** One tool call as a short action line: the app, what was asked for, and the target. */
-export function summarizeAction(name, args = {}) {
-  const app = args?.app ? String(args.app) : "";
-  if (name === "open_app") {
-    const bits = [app, args.url && `url=${args.url}`, args.search && `search="${clip(args.search, 60)}"`, args.file && `file=${args.file}`].filter(Boolean);
-    return clip(`open_app ${bits.join(" ")}`, 180);
-  }
-  if (name === "act" && Array.isArray(args.steps)) {
-    const steps = args.steps.slice(0, 4).map((s) => [
-      s?.action, s?.element !== undefined && `#${s.element}`, s?.ref, s?.text && `"${clip(s.text, 40)}"`,
-      s?.url && `url=${s.url}`, s?.search && `search="${clip(s.search, 40)}"`,
-    ].filter(Boolean).join(" ")).join(", ");
-    return clip(`act ${app} ${steps}${args.steps.length > 4 ? ", …" : ""}`.trim(), 180);
-  }
-  const bits = [];
-  for (const k of ["element", "description", "text", "key", "option", "url", "search", "file", "direction", "pages"]) {
-    const v = args?.[k];
-    if (v === undefined || v === null || v === "") continue;
-    bits.push(k === "text" || k === "description" ? `"${clip(v, 60)}"` : String(v));
-  }
-  if (!bits.length && args && Object.keys(args).length) bits.push(clip(JSON.stringify(args), 100));
-  return clip(`${name}${app ? ` ${app}` : ""}${bits.length ? ` ${bits.join(" ")}` : ""}`, 180);
-}
-
-/** The actions a run took, read from its thread log entries tagged with the run id. */
-export function actionsOf(run) {
-  const log = run?.thread?.log;
-  if (!Array.isArray(log)) return [];
-  const results = new Map();
-  for (const m of log) {
-    const k = meta(m);
-    if (k.run !== run.id || m.role !== "tool" || !m.tool_call_id) continue;
-    results.set(m.tool_call_id, String(m.content ?? ""));
-  }
-  const out = [];
-  for (const m of log) {
-    const k = meta(m);
-    if (k.run !== run.id || m.role !== "assistant") continue;
-    for (const c of m.tool_calls ?? []) {
-      const name = c?.function?.name;
-      if (!name || READ_ONLY.has(name)) continue;
-      let args = {};
-      try { args = JSON.parse(c.function.arguments || "{}"); } catch { /* keep empty args */ }
-      const res = results.get(c.id) ?? "";
-      out.push({
-        at: new Date(k.at ?? Date.now()).toISOString(),
-        tool: name,
-        app: String(args?.app ?? ""),
-        summary: summarizeAction(name, args),
-        ok: !/^(error|failed|cancelled|pending)/i.test(res.trim()),
-      });
-    }
-  }
-  return out;
-}
+const RECENT_IN_PROMPT = 10;
+const ANSWER_CHARS = 400;
 
 const pad = (n) => String(n).padStart(2, "0");
 export function localStamp(ms) {
@@ -84,9 +24,9 @@ const sameWords = (a, b) => String(a ?? "").trim().toLowerCase().replace(/\s+/g,
 
 export function formatRun(r) {
   const when = r?.at ? `${localStamp(r.at)} ` : "";
-  const acts = Array.isArray(r?.actions) ? r.actions.map((a) => `${a.summary}${a.ok === false ? " (failed)" : ""}`).join("; ") : "";
+  const facts = detailsOf(r).join("; ");
   const done = r?.state === "stopped" ? "(stopped by the user)" : `${r?.ok ? "" : "(not finished) "}${clip(r?.answer, 240)}`;
-  return `- ${when}"${clip(r?.instruction, 200)}"${acts ? ` [${clip(acts, 360)}]` : ""} -> ${done}`;
+  return `- ${when}"${clip(r?.instruction, 200)}"${facts ? ` [${clip(facts, 320)}]` : ""} -> ${done}`;
 }
 
 const STOP = new Set([
@@ -137,7 +77,7 @@ function recallRuns(memory, current, exclude) {
     if (exclude.has(runKey(r))) continue;
     const at = Date.parse(r?.at ?? "");
     const inWin = !!win && Number.isFinite(at) && at >= win.start && at <= win.end;
-    const hay = [r?.instruction, r?.answer, ...(r?.actions ?? []).map((a) => a.summary), ...(r?.apps ?? [])].join(" ").toLowerCase();
+    const hay = [r?.instruction, r?.answer, ...detailsOf(r), ...(r?.apps ?? [])].join(" ").toLowerCase();
     const hits = kws.filter((k) => hay.includes(k)).length;
     if (!hits && !inWin) continue;
     const recency = Number.isFinite(at) ? Math.max(0, 1 - (Date.now() - at) / (30 * 86400000)) : 0;
@@ -157,8 +97,7 @@ function archivedNotes(memory, current) {
       const trim = line.trim();
       if (trim.startsWith("Date:")) { date = trim; continue; }
       if (!trim.startsWith("*") && !trim.startsWith("->")) continue;
-      const low = line.toLowerCase();
-      if (!kws.some((k) => low.includes(k))) continue;
+      if (!kws.some((k) => line.toLowerCase().includes(k))) continue;
       out.push(clip(`${date ? `${date} ` : ""}${trim}`, 220));
       if (out.length >= 6) return out;
     }
@@ -166,7 +105,7 @@ function archivedNotes(memory, current) {
   return out;
 }
 
-/** The memory section appended to the planner's system prompt (empty when there is none). */
+/** Recent work, keyword/time matches and archived notes appended to the planner's system prompt. */
 export function memoryContext(past = [], current = "", memory = null) {
   const all = Array.isArray(past) ? past : (typeof past?.load === "function" ? past.load() : []);
   const runs = all.filter((r) => !current || !sameWords(r?.instruction, current));
@@ -189,9 +128,35 @@ export function memoryContext(past = [], current = "", memory = null) {
   return parts.length ? `\n\n${parts.join("\n\n")}` : "";
 }
 
-/** Persistent agent memory in agent-memory.json. */
+/** Semantic matches found with the embedding model; loaded only when a task starts. */
+export async function embeddingContext(memory, current, past = []) {
+  if (!memory || !current) return "";
+  try {
+    const all = Array.isArray(past) ? past : (typeof past?.load === "function" ? past.load() : []);
+    const recent = all.filter((r) => !sameWords(r?.instruction, current)).slice(-RECENT_IN_PROMPT);
+    const exclude = new Set(recent.map(runKey));
+    for (const r of recallRuns(memory, current, exclude)) exclude.add(runKey(r));
+    const found = await memory.semanticRecall(current, exclude);
+    return found.length ? `\n\nRelated earlier tasks:\n${found.map(formatRun).join("\n")}` : "";
+  } catch {
+    return "";
+  }
+}
+
+const encodeVec = (a) => Buffer.from(new Float32Array(a).buffer).toString("base64");
+const decodeVec = (s) => {
+  const b = Buffer.from(s, "base64");
+  return Array.from(new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)));
+};
+const embedText = (r) => clip([r?.instruction, ...detailsOf(r), r?.answer ? `Result: ${clip(r.answer, 200)}` : ""].filter(Boolean).join(". "), 800);
+
+/** Persistent agent memory in agent-memory.json, with an embedding index beside it. */
 export class AgentMemory {
-  constructor(dir) { this.file = join(dir, "agent-memory.json"); }
+  constructor(dir, { embedding } = {}) {
+    this.file = join(dir, "agent-memory.json");
+    this.vectorsFile = join(dir, "agent-memory-vectors.json");
+    this.embedding = typeof embedding === "function" ? new EmbeddingClient(embedding) : null;
+  }
 
   read() {
     try { return existsSync(this.file) ? JSON.parse(readFileSync(this.file, "utf8")) : {}; } catch { return {}; }
@@ -228,14 +193,13 @@ export class AgentMemory {
   remember(run) {
     if (!run?.result) return;
     const said = run.said ?? [run.instruction];
-    const actions = actionsOf(run);
-    const apps = [...new Set([...(run.appsUsed ?? []), ...actions.map((a) => a.app).filter(Boolean)])];
-    const stamped = (run.thread?.log ?? []).map((m) => meta(m)).filter((k) => k.run === run.id && k.at).map((k) => k.at);
+    const { facts, apps } = factsOf(run);
+    const stamped = run.thread?.log ? run.thread.log.map((m) => m?.meta).filter((k) => k?.run === run.id && k.at).map((k) => k.at) : [];
     const at = run.stats?.started ?? (stamped.length ? Math.min(...stamped) : null) ?? run.thread?.lastActive ?? Date.now();
     const entry = {
       at: new Date(at).toISOString(),
       instruction: said.join(" / "),
-      ...(actions.length && { actions }),
+      ...(facts.length && { facts }),
       ...(apps.length && { apps }),
       answer: String(run.result.text ?? "").slice(0, ANSWER_CHARS),
       ok: run.result.ok,
@@ -246,5 +210,55 @@ export class AgentMemory {
     this.write({ ...v, runs: [...(v.runs ?? []), entry].slice(-MEMORY_RUNS) });
   }
 
-  reset() { rmSync(this.file, { force: true }); }
+  readVectors() {
+    try {
+      if (!existsSync(this.vectorsFile)) return { model: null, vectors: {} };
+      const v = JSON.parse(readFileSync(this.vectorsFile, "utf8"));
+      return { model: v?.model ?? null, vectors: v?.vectors && typeof v.vectors === "object" ? v.vectors : {} };
+    } catch {
+      return { model: null, vectors: {} };
+    }
+  }
+
+  writeVectors(model, vectors) {
+    try { writeFileSync(this.vectorsFile, JSON.stringify({ model, vectors })); } catch { /* memory still works without vectors */ }
+  }
+
+  /** Closest older runs by embedding similarity; lazily embeds missing runs and keeps the index. */
+  async semanticRecall(query, exclude = new Set()) {
+    if (!this.embedding || !query?.trim()) return [];
+    const all = this.load();
+    const candidates = all.filter((r) => !exclude.has(runKey(r)));
+    if (!candidates.length) return [];
+    const q = await this.embedding.embed([query]);
+    if (!q) return [];
+    let store = this.readVectors();
+    if (store.model !== q.model) store = { model: q.model, vectors: {} };
+    const missing = candidates.filter((r) => !store.vectors[runKey(r)]);
+    for (let i = 0; i < missing.length; i += 32) {
+      const batch = missing.slice(i, i + 32);
+      const out = await this.embedding.embed(batch.map(embedText));
+      if (!out || out.model !== store.model) break;
+      batch.forEach((r, k) => { store.vectors[runKey(r)] = encodeVec(out.vectors[k]); });
+    }
+    const keys = new Set(all.map(runKey));
+    for (const k of Object.keys(store.vectors)) if (!keys.has(k)) delete store.vectors[k];
+    this.writeVectors(store.model, store.vectors);
+    const scored = [];
+    for (const r of candidates) {
+      const enc = store.vectors[runKey(r)];
+      if (!enc) continue;
+      const sim = cosine(q.vectors[0], decodeVec(enc));
+      if (sim >= 0.2) scored.push({ r, sim });
+    }
+    scored.sort((a, b) => b.sim - a.sim);
+    return scored.slice(0, 4).map((x) => x.r);
+  }
+
+  reset() {
+    rmSync(this.file, { force: true });
+    rmSync(this.vectorsFile, { force: true });
+  }
 }
+
+export { detailsOf };
