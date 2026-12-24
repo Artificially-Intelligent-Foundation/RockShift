@@ -2,6 +2,8 @@ name: Build Windows installer
 
 on:
   workflow_dispatch:
+  release:
+    types: [published]
   push:
     branches: [main]
     paths:
@@ -121,3 +123,40 @@ jobs:
           path: ${{ runner.temp }}/rockshift-linux/*
           if-no-files-found: error
           retention-days: 14
+
+  publish-release-assets:
+    name: Attach builds to release
+    if: github.event_name == 'release' && github.event.action == 'published'
+    needs: [windows-x64, linux-package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rockshift-windows-x64-unsigned
+          path: release-assets/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: rockshift-linux-service-source-not-desktop
+          path: release-assets/linux
+      - name: Attach release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mv release-assets/linux/README.txt release-assets/linux/Linux-service-README.txt
+          (cd release-assets && sha256sum windows/RockShift-Setup-*.exe linux/*.tgz linux/Linux-service-README.txt > SHA256SUMS.txt)
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" release-assets/windows/RockShift-Setup-*.exe release-assets/linux/*.tgz release-assets/linux/Linux-service-README.txt release-assets/SHA256SUMS.txt
+      - name: Add testing notice
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body --jq .body > release-notes.txt
+          if ! grep -Fq 'Windows and Linux artifacts have not been manually tested.' release-notes.txt; then
+            printf '\n\nWindows and Linux artifacts have not been manually tested. The Windows installer is unsigned. The Linux artifact is service source only; a Linux desktop app and control helper are not available.\n' >> release-notes.txt
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.txt
+          fi
